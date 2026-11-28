@@ -1827,7 +1827,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "6a69fdd8e0fa52c406bc3713285ba710a0b5191a7015ab9564304faf14fe6b63",
+      "sha256": "8b16b0b692a32d696439b8952f5b9128eec902208c0b6cded94fc0950a63cfdd",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -1887,7 +1887,7 @@
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
-      "sha256": "9f400e659f5c2f252212467d6d1f85dbadabac04ed7af22cea96a8334d98d6e9",
+      "sha256": "617eb790ea49e3c331677f2b71d5ebd1c7f8d04a4bdc92ffacb86ece127a5598",
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
