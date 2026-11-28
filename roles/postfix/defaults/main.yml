@@ -1,0 +1,4 @@
+---
+postfix_relay_auth_enabled: true
+postfix_relay_ca_src: ''
+postfix_relay_tls_name: ''
