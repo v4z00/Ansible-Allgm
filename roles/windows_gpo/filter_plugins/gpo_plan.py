@@ -63,9 +63,9 @@ def encode_switch(feature, value, key, name, *, inverted=False):
 
 
 def bounded_int(value, low, high, field):
-    if type(value) is not int or not low <= value <= high:
+    if isinstance(value, bool) or not isinstance(value, int) or not low <= value <= high:
         raise ValueError(f'{field} must be an integer from {low} through {high}')
-    return value
+    return int(value)
 
 
 def compile_compound(feature, value):
@@ -84,9 +84,9 @@ def compile_compound(feature, value):
             'PostAuthenticationResetDelay': bounded_int(value['post_authentication_reset_hours'], 0, 24, 'LAPS reset hours'),
         }
         action = value['post_authentication_actions']
-        if type(action) is not int or action not in (1, 3, 5, 11):
+        if isinstance(action, bool) or not isinstance(action, int) or action not in (1, 3, 5, 11):
             raise ValueError('Use a supported Windows LAPS post-authentication action')
-        data['PostAuthenticationActions'] = action
+        data['PostAuthenticationActions'] = int(action)
         return [entry(feature, LAPS, name, datum) for name, datum in data.items()]
     if value is not True:
         raise ValueError(f'{feature} accepts true or an unmanaged null')

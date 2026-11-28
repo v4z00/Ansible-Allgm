@@ -50,6 +50,20 @@ class Gpo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one Workgroup profile'):
             gpo.plan([profile, dict(profile, id='other', name='Other')], scope='workgroup')
 
+    def test_laps_accepts_ansible_integer_subclasses_without_accepting_booleans(self):
+        class TaggedInt(int):
+            pass
+
+        options = {'password_length': TaggedInt(20), 'password_complexity': TaggedInt(5),
+                   'history_size': TaggedInt(3), 'post_authentication_actions': TaggedInt(11),
+                   'post_authentication_reset_hours': TaggedInt(4)}
+        topic = {'id': 'security_ad', 'name': 'Security AD', 'settings': {'laps_ad': options}}
+        output = gpo.plan([topic])['profiles'][0]['values']
+        self.assertTrue(all(type(setting['value']) is int for setting in output))
+        options['post_authentication_actions'] = True
+        with self.assertRaisesRegex(ValueError, 'post-authentication'):
+            gpo.plan([topic])
+
     def test_initial_backup_is_scoped_and_typed(self):
         backup = {'path': r'C:\GpoTemplates', 'id': '11111111-1111-4111-8111-111111111111'}
         topic = {'id': 'audit', 'name': 'Security Audit', 'initial_backup': backup}

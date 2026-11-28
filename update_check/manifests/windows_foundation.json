@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "windows_foundation",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "files": {
     "artifacts/script-library/windows/bin/job-status.ps1": "079b16b49a9465be181c91d9d7dccf104dbffc06435420815297e31fdcf78203",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
@@ -43,7 +43,7 @@
     "bin/control.d/windows-setup.json": "cb3df6fe981ebf693ecbe77a6e47d1f3b778bdbc4b49dae1f854e9736a56235d",
     "bin/control.d/windows-setup.sh": "e836be47701c88a7ec783ac09c1886fc50234a89022cdfbfbb2102722fca3949",
     "descriptions/commands/windows-check.md": "b64c5011c9c71f39190c62e464840742a94b6b3078bc45fe9e8c9a6e834ff420",
-    "descriptions/commands/windows-gpo.md": "5c5e53812d7eb12ad00bc88ed16ded7a260c7f75f7e90e6c2219e5b5a95b61d2",
+    "descriptions/commands/windows-gpo.md": "78f896ef96ee9e98c246c40458fa4f48b01cf947c2343bcd2a223523caae2294",
     "descriptions/commands/windows-setup.md": "3431feaafe8040aed588acada6830755fc23b71283661477a858a9fa0f5c4256",
     "descriptions/configurations/windows-code-signing.md": "d73d72c9a7c39bc853d07bd250e3f0ec2ebabacf8cbc58cc12fd46839de19a99",
     "descriptions/playbooks/playbooks__windows__stage_library.md": "28bb23297a6e27f652b459da5f4f9686ac80d09a7a9ad20f32c6904d9856169e",
@@ -76,7 +76,7 @@
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "8ab75f7e193da0b047b0a9bafdd8898e1862771912660b5c4f7741870259fbac",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "df1a2b6fefa76fd09a7f921c097174fe4aea6b8461655e2e65bd7420be3c272a",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "07a3c53c759eaf168e8d9ad8385c07d1f3650476912c3a94096b5fa6f72d36f0",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "5040a666e3b9de831aacbb0831d25b6a595e3715da3a2b518515f5485683857e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",

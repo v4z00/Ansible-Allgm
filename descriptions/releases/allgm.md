@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.7 – Accept typed YAML numeric LAPS settings
+
+The GPO planner accepts integer values loaded by ansible-core 2.19 while
+continuing to reject booleans and out-of-range settings. Windows foundation
+is 0.2.4. No host configuration changes are required.
+
 ## s0.9.6 – Windows logoff notices and reusable hardening
 
 Enable Windows interactive logoff notices per host. The signed Windows library

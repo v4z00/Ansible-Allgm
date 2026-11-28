@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "fd51233354c9a61adaf49572b45f44f7e9cc76fc2465ea25beca00ef95856ee1",
+      "sha256": "6c38d2d8c19dec053f658ac7e8963ce25e98f2ab00fe058e62c07010c1988c6c",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -967,7 +967,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "5c5e53812d7eb12ad00bc88ed16ded7a260c7f75f7e90e6c2219e5b5a95b61d2",
+      "sha256": "78f896ef96ee9e98c246c40458fa4f48b01cf947c2343bcd2a223523caae2294",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1231,7 +1231,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "2265855219b8d606bb8769558034133a0afb3fb714b9f83af2a840e240d3db8a",
+      "sha256": "a05f63e89afb80771401b24cd404de27e87d9187af2353da4004b5fe38898cb9",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2015,7 +2015,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/filter_plugins/gpo_plan.py": {
-      "sha256": "df1a2b6fefa76fd09a7f921c097174fe4aea6b8461655e2e65bd7420be3c272a",
+      "sha256": "07a3c53c759eaf168e8d9ad8385c07d1f3650476912c3a94096b5fa6f72d36f0",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/local.yml": {
@@ -2347,7 +2347,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_gpo.py": {
-      "sha256": "bbf642b96357287c6030efe771769723507853af7e3c0b27846fa5c605012256",
+      "sha256": "fa60f2699ad5e71c9957bc0a5f46b757f5a3c18c89fef744a47b80adeddd311c",
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_signing.py": {
@@ -2423,7 +2423,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "a16a52fde4ba89ec7f5bcb121eb0aed9a30210c9f89818f9a3976a804b441870",
+      "sha256": "3c879f85e4481e398775be10b525c728232e0eb979016611580735942de808a4",
       "mode": "0644"
     },
     "update_check/probes.py": {
