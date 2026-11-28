@@ -1,0 +1,26 @@
+# Select a Workgroup host explicitly. Configure management firewall rules first.
+windows_hardening_local_enabled: true
+windows_hardening_local_profiles:
+  - id: security
+    name: Security
+    settings:
+      winrm_basic: false
+      winrm_unencrypted: false
+      smb_client_signing: true
+      smb_server_signing: true
+      lan_manager_authentication: ntlmv2_only
+      disable_lm_hashes: true
+      restrict_anonymous: true
+      restrict_anonymous_sam: true
+      defender_behavior_monitoring: true
+      defender_scan_downloads: true
+      defender_on_access_protection: true
+  - id: windows
+    name: Windows
+    settings:
+      rdp_enabled: true
+      rdp_nla: true
+      rdp_disable_password_saving: true
+      powershell_execution_policy: remote_signed
+# Set only when restoring a saved receipt for this host:
+windows_hardening_local_restore: ''

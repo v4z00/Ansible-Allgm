@@ -14,3 +14,5 @@ script_security_config:
   SMTP_USERNAME: "{{ script_jobs_smtp.username | default('') }}"
   SMTP_PASSWORD: "{{ script_jobs_smtp.password | default('') }}"
 windows_powershell_exe: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
+# Add informational messages for completed, interactive sessions on explicitly selected hosts.
+script_security_windows_logoff_enabled: false

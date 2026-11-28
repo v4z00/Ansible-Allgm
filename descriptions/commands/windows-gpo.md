@@ -19,13 +19,60 @@ application remain manual in GPMC. Newly created objects are unlinked; an existi
 object's links are preserved, so changing a linked object can affect its clients
 on their next policy refresh.
 
-The first catalog covers WinRM Basic/unencrypted transport, SMB client/server
-signature requirements and outgoing NTLM allow/audit/deny. Missing/null values
-mean unmanaged; false explicitly writes 0. Removing a switch retains the last
-policy value. NTLM deny is rejected while this management path uses NTLM/CredSSP.
-These are selected registry policies, not a complete Microsoft security baseline.
-Other security templates, per-task GPP merging and ADMX rollout remain separate
-work. No private SYSVOL exports, binaries, domains or host settings are shipped.
+## WinRM HTTPS firewall
+
+Set `windows_gpo_winrm_https_firewall` in private variables to manage one inbound
+TCP 5986 allow rule in an existing GPO. Set `gpo_name` to its display name and
+`remote_addresses` to the controller's IPv4/IPv6 addresses or CIDR networks.
+The rule applies to the Domain profile. An empty mapping leaves the rule
+unmanaged. The role owns the rule named `Ansible-Allgm-WinRM-HTTPS-In`.
+Ansible previews changes in check mode and backs up the GPO before saving
+any changes. This option also requires the NetSecurity module.
+
+The rule takes effect through existing links and policy refresh. Review existing
+allow rules for overlapping source ranges. Windows can still allow traffic under
+another rule. The management host needs working WinRM access, and each Windows
+target needs an HTTPS listener with a trusted server certificate.
+Manage the GPO during a window without concurrent edits in GPMC. The role
+checks the backed-up GPO version before invoking the native firewall cmdlet
+against the domain policy store.
+
+Die optionale Firewall-Regel setzt TCP 5986 im Domänenprofil für die
+konfigurierten Controller-Adressen. Auf dem Verwaltungshost muss WinRM
+bereits erreichbar sein. Andere Freigaben und der HTTPS-Listener werden
+weiter in ihren jeweiligen Richtlinien verwaltet.
+
+## Policy profiles
+
+The typed catalog covers WinRM, SMB signing, firewall profile defaults, NTLMv2
+and anonymous logon restrictions, Defender real-time protection, RDP with NLA,
+PowerShell script policy and optional Update driver settings. LDAP signing, Windows
+LAPS with AD backup and BitLocker AD escrow require domain profiles. Verify AD
+schema, delegated permissions and recovery before selecting LAPS or escrow.
+Test WinRM/RDP sources before enabling stricter firewall defaults. NTLM denial
+requires configured Kerberos or certificate authentication.
+
+A topic can optionally include `initial_backup.path` on the management host and
+`initial_backup.id` for a reviewed GPMC backup. Use this for audit subcategories,
+security templates and DC rights. The source is imported only when creating a new
+unlinked target. A different backup requires a different target. Place reviewed
+templates in private storage. After initial import, registry switches update
+only the selected values. Domain account policy scope is still set in GPMC.
+
+Missing or null switches leave a setting unmanaged. Explicit booleans change the
+matching Windows setting, including inverted Disable values.
+
+## Workgroup systems
+
+Use `playbooks/windows/hardening_local.yml --limit HOST --check` with
+`windows_hardening_local_enabled: true` and `windows_hardening_local_profiles`.
+The same compatible settings are written to the local registry in the live run.
+Domain-joined targets and AD-only settings are rejected. Use the existing
+bootstrap and firewall rules before enabling stricter inbound behavior. A local
+receipt contains the changed settings and their previous values. Set
+`windows_hardening_local_restore` to the receipt basename for a single host and
+preview the restore first. A later external change to a selected setting stops the
+restore for review. Local policy refresh can override these registry settings.
 
 Existing GPO names require the matching creation marker or explicit
 `windows_gpo_adopt_existing: true`. Adoption allows only the listed values to be
@@ -37,8 +84,7 @@ backup and changed values before retry. A full restore would also replace manual
 settings, so recovery is a separate deliberate operation. Concurrent MMC edits
 cannot be locked by this role; schedule a common maintenance window.
 
-Registry.pol is read structurally for comparison; string/password contents are
-not decoded or printed. Native GroupPolicy cmdlets perform updates and version
+Registry.pol comparison reads DWORDs and only the catalogued PowerShell policy string. Native GroupPolicy cmdlets perform updates and version
 bookkeeping. Offline fixtures verify parsing, check mode and preservation of
 unmanaged content; real domain execution remains a required pilot.
 
@@ -50,6 +96,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
 [Set-GPRegistryValue](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/set-gpregistryvalue),
 [SMB signing](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/overview-server-message-block-signing),
 [WinRM policy](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-remotemanagement),
+[Windows Firewall policy stores](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/configure-with-command-line),
 [NTLM modes](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-restrict-ntlm-outgoing-ntlm-traffic-to-remote-servers).
 
 <details>
@@ -64,41 +111,50 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
   "documented": true,
   "fields": [],
   "constraints": [
-    "Explicit single management host; no automatic policy links."
+    "Explicit single management host; no automatic policy links.",
+    "Optional TCP 5986 firewall management requires an existing GPO and explicit controller sources."
   ],
   "sources": [
     "bin/control.d/windows-gpo.json",
     "bin/control.d/windows-gpo.sh",
     "playbooks/windows/gpo.yml",
+    "playbooks/windows/hardening_local.yml",
     "roles/windows_gpo/defaults/main.yml",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1",
+    "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1",
     "roles/windows_gpo/filter_plugins/gpo_plan.py",
+    "roles/windows_gpo/tasks/local.yml",
     "roles/windows_gpo/tasks/main.yml",
+    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2",
     "roles/windows_gpo/templates/manage.ps1.j2"
   ],
   "source_hashes": {
     "bin/control.d/windows-gpo.json": "44b49d43fb875fe8d27c6121313c62cfb59c2fa75d2da39a3294c68657b5a2bd",
     "bin/control.d/windows-gpo.sh": "421ce77a02e8414f37c00887a9e708d7c49c99295c28369ba36f30c897aa6200",
     "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
-    "roles/windows_gpo/defaults/main.yml": "959e9af437de883ff792b95f0e7b88c01f93e2244289d9a94f240f1062726748",
+    "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
+    "roles/windows_gpo/defaults/main.yml": "23daca42f479881c5778e4f7c0e6208a70bad61d87d78e29b162c904d56a66fd",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "e878e71709a985b0aa2cf4d6bb9138d87403206f75c57726b372c9a68ce5e518",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
-    "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "18039c42061fa0df67c0909214ba486dbad3500d77222f9c3e271ac1075bae2a",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "13a5d1c6c73144c236245254c6a8615d2a54279ba40bffb51afc506537b9d6f1",
-    "roles/windows_gpo/tasks/main.yml": "a6faef14a9dbada96489ea09ca7f01ad5f7435b44577f4ece8bef7589f0294da",
-    "roles/windows_gpo/templates/manage.ps1.j2": "cc921f320ebd1586ea6859ab1e5a9a6de50cfd70c0af0debc826e17bd88dd0f8"
+    "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "8ab75f7e193da0b047b0a9bafdd8898e1862771912660b5c4f7741870259fbac",
+    "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "df1a2b6fefa76fd09a7f921c097174fe4aea6b8461655e2e65bd7420be3c272a",
+    "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
+    "roles/windows_gpo/tasks/main.yml": "5040a666e3b9de831aacbb0831d25b6a595e3715da3a2b518515f5485683857e",
+    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
+    "roles/windows_gpo/templates/manage.ps1.j2": "7ad83835f6a5ce755e1245d1f77ea254cb5a5fc3bb27adf8ba549664bbd9000d"
   },
   "i18n": {
     "en": {
       "title": "Manage grouped GPO hardening",
-      "description": "# Windows GPO hardening / GPO-Basishardening\n\n`bin/control windows-gpo --limit INVENTORY_HOST --check` reads the selected domain\nand previews grouped, unlinked policy objects. Remove `--check` to apply the\nreviewed settings. Configure exactly one `windows_gpo_management_host`, explicitly\nset `windows_gpo_enabled: true` and supply `windows_gpo_profiles` in private host or\ngroup variables. The example is `examples/windows/gpo.yml.example`. Install the\nGroupPolicy and ActiveDirectory PowerShell modules on that host first. The role\nuses the configured account via Windows runas to obtain a network logon; this\nneeds valid `ansible_user`/`ansible_password` and the required AD/GPO permissions.\nCredentials are consumed by Ansible and never included in source or output.\n\nNames default to `Ansible: Security`, `Ansible: Windows` or `Ansible: Tasks` as\nselected by the operator. Prefix and topic names are variables. Group by purpose:\na task that escrows BitLocker keys belongs to Security, even though it uses Task\nScheduler. Use separate profiles only where target scopes/precedence differ.\nNo profile is automatically attached to an OU, domain or site. Links and policy\napplication remain manual in GPMC. Newly created objects are unlinked; an existing\nobject's links are preserved, so changing a linked object can affect its clients\non their next policy refresh.\n\nThe first catalog covers WinRM Basic/unencrypted transport, SMB client/server\nsignature requirements and outgoing NTLM allow/audit/deny. Missing/null values\nmean unmanaged; false explicitly writes 0. Removing a switch retains the last\npolicy value. NTLM deny is rejected while this management path uses NTLM/CredSSP.\nThese are selected registry policies, not a complete Microsoft security baseline.\nOther security templates, per-task GPP merging and ADMX rollout remain separate\nwork. No private SYSVOL exports, binaries, domains or host settings are shipped.\n\nExisting GPO names require the matching creation marker or explicit\n`windows_gpo_adopt_existing: true`. Adoption allows only the listed values to be\nupdated and does not rename/delete the object or mark all its contents as owned.\nUnrelated values, manual settings and files remain. Before changing an existing\nobject, `Backup-GPO` creates a protected local recovery backup. No full import is\nused for merging. A failure may leave a partially updated object; review the\nbackup and changed values before retry. A full restore would also replace manual\nsettings, so recovery is a separate deliberate operation. Concurrent MMC edits\ncannot be locked by this role; schedule a common maintenance window.\n\nRegistry.pol is read structurally for comparison; string/password contents are\nnot decoded or printed. Native GroupPolicy cmdlets perform updates and version\nbookkeeping. Offline fixtures verify parsing, check mode and preservation of\nunmanaged content; real domain execution remains a required pilot.\n\nDeutsch: Generische Bausteine bleiben in Allgm, Umgebungswerte privat. Pro Thema\neine GPO mit Schaltern, keine GPO pro Kleinstfunktion. Verknuepfungen ausschliesslich\nin der GUI. Vorschau und Sicherung sind vorhanden; noch kein bestaetigter AD-Rollout.\n\nReferences: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/new-gpo),\n[Set-GPRegistryValue](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/set-gpregistryvalue),\n[SMB signing](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/overview-server-message-block-signing),\n[WinRM policy](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-remotemanagement),\n[NTLM modes](https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-10/security/threat-protection/security-policy-settings/network-security-restrict-ntlm-outgoing-ntlm-traffic-to-remote-servers).\n",
+      "description": "Preview and back up grouped Windows policies. Optionally manage a TCP 5986 firewall rule for explicit controller addresses in an existing GPO. Manage links in GPMC.",
       "fields": {}
     },
     "de": {
       "title": "GPO-Basishardening verwalten",
-      "description": "Generische Themen-GPOs mit expliziten Schaltern. Vorhandene manuelle Inhalte erhalten, vor Aenderung sichern und nie automatisch verknuepfen. Echter Windows-/AD-Pilot steht aus.",
+      "description": "Gruppenrichtlinien mit Vorschau und Sicherung verwalten. Optional eine TCP-5986-Regel für definierte Controller-Adressen in einer vorhandenen GPO pflegen. Verknüpfungen erfolgen in der GUI.",
       "fields": {}
     }
   }

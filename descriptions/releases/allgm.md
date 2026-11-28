@@ -1,5 +1,18 @@
 # Changelog
 
+## s0.9.6 – Windows logoff notices and reusable hardening
+
+Enable Windows interactive logoff notices per host. The signed Windows library
+records the completed session in SQLite and queues the configured direct channels.
+Windows mail remains opt-in and the outbox retains deliveries across retries.
+
+Build granular domain policies and local Workgroup profiles from the shared
+catalog. Approved GPMC templates can initialize new unlinked policy objects.
+Workgroup registry changes have protected rollback receipts. Use client tags to
+separate explicitly marked workstations from Windows servers. An existing WinRM
+GPO can receive a controller-scoped HTTPS rule. The Windows foundation module
+is 0.2.3 and the job module is 0.6.4.
+
 ## s0.9.5 – Windows security mail is opt-in
 
 Windows security alerts use Telegram by default. Add `mail` to

@@ -27,8 +27,19 @@ try {
         if ($found.Count -gt 1) { throw 'GPO name is ambiguous; use a distinct topic name.' }
         $gpo = if ($found.Count) { $found[0] } else { $null }
         $marker = '[Ansible-Allgm:' + $profile.id + ']'
+        $seed = if ($profile.PSObject.Properties['initial_backup']) { $profile.initial_backup } else { $null }
+        $seedMarker = if ($seed) { ' [InitialBackup:' + $seed.id + ']' } else { '' }
         if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $AdoptExisting) {
             throw 'A GPO with this name already exists and has not been adopted explicitly.'
+        }
+        if ($seed) {
+            if ($gpo -and -not ([string]$gpo.Description).Contains($marker + $seedMarker)) {
+                throw 'Use a new, unlinked target for a different or first GPO template.'
+            }
+            if (-not $gpo) {
+                $folder = '{' + $seed.id + '}'
+                $null = Get-Item -LiteralPath (Join-Path $seed.path $folder) -ErrorAction Stop
+            }
         }
         $snapshot = @{}
         if ($gpo) {
@@ -40,8 +51,8 @@ try {
             -not $snapshot.ContainsKey($key) -or $snapshot[$key] -ne $_.value
         })
         if (-not $gpo -or $pending.Count) {
-            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature)})
-            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker;Pending=$pending}
+            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature);initial_import=[bool]($seed -and -not $gpo)})
+            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;Seed=$seed}
         }
     }
     $Ansible.Changed = $changed.Count -gt 0
@@ -56,9 +67,20 @@ try {
             else {
                 # New-GPO creates an unlinked object. No OU/domain/site action follows.
                 $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + ' Managed registry values; manual contents preserved.') @context
+                if ($item.Seed) {
+                    try {
+                        $null = Import-GPO -BackupId ([guid]$item.Seed.id) -Path $item.Seed.path -TargetGuid $gpo.Id @context
+                    }
+                    catch {
+                        Remove-GPO -Guid $gpo.Id @context -Confirm:$false
+                        throw
+                    }
+                }
             }
             foreach ($value in $item.Pending) {
-                $null = Set-GPRegistryValue -Guid $gpo.Id -Key $value.key -ValueName $value.name -Type DWord -Value ([uint32]$value.value) @context
+                $kind = if ($value.PSObject.Properties['type']) { $value.type } else { 'DWord' }
+                $data = if ($kind -eq 'String') { [string]$value.value } else { [uint32]$value.value }
+                $null = Set-GPRegistryValue -Guid $gpo.Id -Key $value.key -ValueName $value.name -Type $kind -Value $data @context
             }
         }
     }

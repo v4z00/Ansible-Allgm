@@ -27,6 +27,62 @@ class Gpo(unittest.TestCase):
                          [{'id':'security','name':'Security','settings':{'ntlm_outgoing':'deny'}}]):
             with self.assertRaises(ValueError):gpo.plan(profiles)
         self.assertEqual(gpo.plan([{'id':'security','name':'Security','settings':{'ntlm_outgoing':'deny'}}],transport='kerberos')['profiles'][0]['values'][0]['value'],2)
+
+    def test_domain_catalog_and_workgroup_guards(self):
+        profile = {'id': 'security', 'name': 'Security', 'settings': {
+            'firewall_baseline': True, 'bitlocker_ad_escrow': True,
+            'defender_behavior_monitoring': True, 'powershell_execution_policy': 'all_signed',
+            'ldap_server_signing': True,
+        }}
+        values = gpo.plan([profile])['profiles'][0]['values']
+        resolved = {v['name']: (v['type'], v['value']) for v in values}
+        self.assertEqual(resolved['DisableBehaviorMonitoring'], ('DWord', 0))
+        self.assertEqual(resolved['ExecutionPolicy'], ('String', 'AllSigned'))
+        self.assertEqual(resolved['OSRequireActiveDirectoryBackup'], ('DWord', 1))
+        self.assertEqual(resolved['LDAPServerIntegrity'], ('DWord', 2))
+        self.assertEqual(sum(v['feature'] == 'firewall_baseline' for v in values), 9)
+        with self.assertRaisesRegex(ValueError, 'Active Directory'):
+            gpo.plan([profile], scope='workgroup')
+        profile['settings'] = {'winrm_basic': False}
+        with self.assertRaisesRegex(ValueError, 'disabling Basic'):
+            gpo.plan([profile], transport='basic', scope='workgroup')
+        self.assertEqual(gpo.plan([profile], transport='certificate', scope='workgroup')['profiles'][0]['values'][0]['value'], 0)
+        with self.assertRaisesRegex(ValueError, 'one Workgroup profile'):
+            gpo.plan([profile, dict(profile, id='other', name='Other')], scope='workgroup')
+
+    def test_initial_backup_is_scoped_and_typed(self):
+        backup = {'path': r'C:\GpoTemplates', 'id': '11111111-1111-4111-8111-111111111111'}
+        topic = {'id': 'audit', 'name': 'Security Audit', 'initial_backup': backup}
+        self.assertEqual(gpo.plan([topic])['profiles'][0]['initial_backup'], backup)
+        for path in (r'\server\share', r'C:\staging\..\other', 'C:relative', 'C:/forward'):
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                gpo.plan([dict(topic, initial_backup=dict(backup, path=path))])
+        with self.assertRaisesRegex(ValueError, 'domain GPO'):
+            gpo.plan([topic], scope='workgroup')
+
+    def test_firewall_requires_explicit_controller_sources(self):
+        self.assertEqual(gpo.winrm_https_firewall({}), {})
+        config = {'gpo_name': 'Existing policy', 'remote_addresses': ['192.0.2.10/32', '2001:0db8::10', '192.0.2.10']}
+        self.assertEqual(gpo.winrm_https_firewall(config)['remote_addresses'], ['192.0.2.10', '2001:db8::10'])
+        for sources in ([], '192.0.2.10', ['Any'], ['LocalSubnet'], ['::/0'], ['0.0.0.0/0'], ['192.0.2.1/24'], ['fe80::1%6']):
+            with self.subTest(sources=sources), self.assertRaises(ValueError):
+                gpo.winrm_https_firewall(dict(config, remote_addresses=sources))
+        with self.assertRaises(ValueError):
+            gpo.winrm_https_firewall(dict(config, gpo_name=r'other.invalid\Policy'))
+
+    @unittest.skipUnless(PWSH, 'PowerShell runtime required')
+    def test_firewall_preview_apply_and_existing_policy_protection(self):
+        template = ROOT / 'roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2'
+        fixture = Path(__file__).with_name('gpo_firewall_fixture.ps1')
+        with tempfile.TemporaryDirectory() as directory:
+            manager = Path(directory) / 'manage-winrm-firewall.ps1'
+            manager.write_text(Environment(undefined=StrictUndefined).from_string(template.read_text()).render())
+            result = subprocess.run(
+                [PWSH, '-NoProfile', '-NonInteractive', '-File', str(fixture), '-Manager', str(manager)],
+                capture_output=True, text=True, timeout=30,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
     @unittest.skipUnless(PWSH,'PowerShell runtime required')
     def test_native_parser_and_mocked_gpo_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:

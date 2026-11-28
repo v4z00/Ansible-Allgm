@@ -1,4 +1,8 @@
 ---
+- name: Validate the Windows user logoff notification switch
+  ansible.builtin.assert:
+    that: script_security_windows_logoff_enabled is boolean
+
 - name: Deploy the Windows SQL and alarm runtime
   ansible.builtin.include_role:
     name: windows_script_library
@@ -36,3 +40,6 @@
     start_when_available: true
     enabled: true
     state: present
+
+- name: Apply the optional setting for immediate Windows user-logoff notifications
+  ansible.builtin.include_tasks: windows-logoff.yml

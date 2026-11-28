@@ -1,0 +1,52 @@
+---
+- name: Verify the configured Windows authentication policy
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Require a local opt-in and an explicit target selection
+  ansible.builtin.assert:
+    that:
+      - windows_hardening_local_enabled is boolean
+      - windows_hardening_local_enabled
+      - ansible_limit | default('') | trim | length > 0
+      - windows_hardening_local_restore is string
+      - windows_hardening_local_restore | length == 0 or ansible_play_hosts_all | length == 1
+
+- name: Verify the target is a Workgroup machine before creating local state
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param()
+      $ErrorActionPreference = 'Stop'
+      if ((Get-CimInstance Win32_ComputerSystem).PartOfDomain) {
+          throw 'Use the managed GPO playbook for a domain-joined Windows host.'
+      }
+      $Ansible.Changed = $false
+
+- name: Validate and resolve the local profile
+  ansible.builtin.set_fact:
+    windows_hardening_local_plan: "{{ windows_hardening_local_profiles |
+      windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport | default('ntlm'), 'workgroup') }}"
+
+- name: Protect the local rollback directory
+  ansible.builtin.include_role:
+    name: windows_private_paths
+  vars:
+    windows_private_paths:
+      - "{{ windows_hardening_local_backup_root }}"
+  when: windows_hardening_local_plan.profiles or windows_hardening_local_restore
+
+- name: Apply discrete Windows registry settings with a local rollback receipt
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Set-LocalRegistryProfile.ps1') }}"
+    parameters:
+      Plan: "{{ windows_hardening_local_plan | to_json }}"
+      BackupRoot: "{{ windows_hardening_local_backup_root }}"
+      Restore: "{{ windows_hardening_local_restore }}"
+  when: windows_hardening_local_plan.profiles or windows_hardening_local_restore
+  register: windows_hardening_local_result
+
+- name: Show the local settings plan and rollback receipt name
+  ansible.builtin.debug:
+    msg: "{{ windows_hardening_local_result.result }}"
+  when: windows_hardening_local_plan.profiles or windows_hardening_local_restore

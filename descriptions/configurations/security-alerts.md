@@ -24,8 +24,19 @@ is at-least-once, not exactly-once. Pending notification reports survive retenti
 implicit tls. Missing STARTTLS fails without plaintext fallback. Without SMTP_HOST,
 Linux/controller may retain the existing mail/mailx transport. German mail text uses the
 shared fixed transliteration table; Telegram retains Unicode/emoji. Do not send raw logs.
-Deployment creates transports/retries only. Each security detector must call the API;
-this preview is not a claim that every existing detector has already been migrated.
+## Windows user logoff
+
+Set `script_security_windows_logoff_enabled: true` on the selected hosts and
+reapply the security role with the signed library. The effective **Audit Logoff
+(Success)** policy is a prerequisite. The scheduled task uses local event 4634 for
+completed console or Remote Desktop logoffs and runs an additional catch-up scan
+every minute. Network and machine sessions are ignored. Service, disconnect and
+lockout notifications have separate semantics. The feature records a successful
+security notice, stores it once in SQLite and delivers through the selected host
+channels. It begins from deployment and can catch up to 24 hours after downtime.
+The ordinary summary does not include security notices.
+
+Additional detectors can call the same API. Existing Windows mail stays opt-in.
 
 <details>
 <summary>Deutsch</summary>
@@ -57,9 +68,11 @@ Fehlendes STARTTLS führt zum Fehler, nicht zur unverschlüsselten Ersatzsendung
 SMTP bleibt unter Linux der bisherige mail/mailx-Weg möglich. Deutsche Mailzeichen
 verwenden die gemeinsame feste Tabelle, Telegram behält Unicode/Smileys.
 
-Die Rolle richtet Versand und Wiederholung ein. Jeder Sicherheitsdetektor muss die
-Alarm-API ausdrücklich aufrufen; die vorhandenen Detektoren sind noch nicht vollständig
-umgebaut. Keine Rohlogs als Alarmtext übernehmen.
+Mit `script_security_windows_logoff_enabled: true` meldet der Windows-Host
+abgeschlossene interaktive Abmeldungen direkt. Voraussetzung ist die wirksame
+Überwachung erfolgreicher Abmeldungen. Ein minütlicher Nachlauf ergänzt den
+Ereignistrigger. Die SQLite-Warteschlange speichert je Ereignis eine Hinweismeldung.
+Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
 
 </details>
 
@@ -79,25 +92,37 @@ umgebaut. Keine Rohlogs als Alarmtext übernehmen.
     "artifacts/script-library/lib/common/hm_security_alert.sh",
     "artifacts/script-library/lib/python/job_notify.py",
     "artifacts/script-library/lib/python/job_security.py",
+    "artifacts/script-library/windows/bin/script-jobs.ps1",
+    "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1",
+    "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1",
+    "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1",
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1",
+    "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1",
     "playbooks/scripts/security_alerts.yml",
     "roles/script_security_alerts/defaults/main.yml",
     "roles/script_security_alerts/filter_plugins/security_config.py",
     "roles/script_security_alerts/tasks/linux.yml",
     "roles/script_security_alerts/tasks/main.yml",
+    "roles/script_security_alerts/tasks/windows-logoff.yml",
     "roles/script_security_alerts/tasks/windows.yml"
   ],
   "source_hashes": {
     "artifacts/script-library/lib/common/hm_security_alert.sh": "c49632199db5fd4fda2acd123108aa926d024fc525683c538b982bdc33dd8579",
     "artifacts/script-library/lib/python/job_notify.py": "193b7dd2684f9f4bba059032328be8c6dfd2020a72b62807c481b30268558f96",
     "artifacts/script-library/lib/python/job_security.py": "c46d4a7fe0fa1c3c3452472b829a6d1df5c6a142cc5a450d2e3c400bbd1fdc40",
+    "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
+    "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1": "1bc32ebb7c2a55123c561d757099ac1243f2cd870926dc39de05d59d9900959d",
+    "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
+    "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": "7ae2ab55cabe3902e7229a04d54f8c80a4e7ee6f0cb64f543f90da4764d378e2",
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "5a4bb765ca975c5fb3f4137de7e07d65fa4a4aadaf0841bd6d755929dbc9d81f",
+    "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "3a45ae57cebeb2d4cc306f62eada42fe5222eda82ab4f3ca8d5021f5f6971cab",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
-    "roles/script_security_alerts/defaults/main.yml": "b666551b5d1c8bff7f4baa7151a19356775fac246d674a496a464afecbfdb3b3",
+    "roles/script_security_alerts/defaults/main.yml": "fff2876f93410c8bebdfce606c5aec14a1fbde760cf9002fc743270c6e22ebe4",
     "roles/script_security_alerts/filter_plugins/security_config.py": "ad19715118643aca33470cd58855c440708b59e7c50a672e0e3e34d2659613d7",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
     "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
-    "roles/script_security_alerts/tasks/windows.yml": "7ee74697d6cbd47da24531b808afdb60d418a110897005794024afa15c33a62e"
+    "roles/script_security_alerts/tasks/windows-logoff.yml": "1b6eb04a95505ec971965dd6d4259e9e29b798d8788a5a5c02888a92f9443591",
+    "roles/script_security_alerts/tasks/windows.yml": "05117ee6fd27addb7c95003d3708f9723243ed71cee92bcc6775c29e0616d605"
   },
   "i18n": {
     "en": {

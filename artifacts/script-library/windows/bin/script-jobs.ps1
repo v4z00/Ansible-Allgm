@@ -1,6 +1,6 @@
 #requires -Version 5.1
 param(
-    [Parameter(Mandatory)][ValidateSet('init','latest','export','prune','run','security-alert','security-retry')][string]$Command,
+    [Parameter(Mandatory)][ValidateSet('init','latest','export','prune','run','security-alert','security-retry','user-logoff-init','user-logoff')][string]$Command,
     [string]$Database = 'C:\ProgramData\ScriptJobs\jobs.sqlite3',
     [string]$Sqlite = (Join-Path (Split-Path -Parent $PSScriptRoot) 'runtime/sqlite3.exe'),
     [string[]]$ConfigFile = @(),
@@ -47,6 +47,12 @@ try {
             $event = $text | ConvertFrom-Json
             $details = if ($event.PSObject.Properties['details']) { [string]$event.details } else { '' }
             $result = Send-SecurityAlert -Store $store -Config $config -EventKey $EventKey -Job $event.job -Summary $event.summary -Details $details
+            if ($result.pending) { $exitCode = 1 }
+        }
+        user-logoff-init { $result = Update-JobUserLogoffs -Store $store -Initialize }
+        user-logoff {
+            $config = Get-JobConfig -Path $ConfigFile
+            $result = Update-JobUserLogoffs -Store $store -Config $config
             if ($result.pending) { $exitCode = 1 }
         }
         security-retry {

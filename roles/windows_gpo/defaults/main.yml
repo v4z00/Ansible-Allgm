@@ -6,4 +6,9 @@ windows_gpo_server: ''
 windows_gpo_prefix: 'Ansible: '
 windows_gpo_adopt_existing: false
 windows_gpo_profiles: []
+windows_gpo_winrm_https_firewall: {}
 windows_gpo_backup_root: 'C:\ProgramData\AnsibleGpo\Backups'
+windows_hardening_local_enabled: false
+windows_hardening_local_profiles: []
+windows_hardening_local_backup_root: 'C:\ProgramData\AnsibleWindowsHardening'
+windows_hardening_local_restore: ''

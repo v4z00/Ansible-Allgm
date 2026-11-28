@@ -1,0 +1,12 @@
+---
+- name: Apply the common Windows settings on explicitly selected Workgroup hosts
+  hosts: all_windows_systems
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Use the local Windows hardening path
+      ansible.builtin.include_role:
+        name: windows_gpo
+        tasks_from: local
+      tags: [windows, hardening]
+  tags: [windows, hardening]

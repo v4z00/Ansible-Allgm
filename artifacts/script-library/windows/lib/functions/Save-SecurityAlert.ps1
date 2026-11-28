@@ -5,7 +5,8 @@ function Save-SecurityAlert {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.:-]{1,160}$')][string]$Job,
         [Parameter(Mandatory)][string]$Summary,
         [string]$Details = '',
-        [Parameter(Mandatory)][ValidateSet('mail','telegram')][string[]]$Channels
+        [Parameter(Mandatory)][ValidateSet('mail','telegram')][string[]]$Channels,
+        [ValidateSet('alert','notice')][string]$Severity = 'alert'
     )
     if ($EventKey -match '[\x00-\x1F]') { throw 'Invalid stable event key.' }
     $eventSql = ConvertTo-JobSqlLiteral $EventKey
@@ -19,7 +20,11 @@ function Save-SecurityAlert {
     $now = ConvertTo-JobSqlLiteral (Get-JobTimestamp)
     $safeSummary = ConvertTo-JobSafeText $Summary -Limit 200
     $text = ConvertTo-JobSqlLiteral $safeSummary
-    $body = 'Security alert ' + [char]::ConvertFromUtf32(0x274C) + "`n" + (ConvertTo-JobSafeText $Store.Source -Limit 160) + ' / ' + $Job + "`n" + $safeSummary
+    $isNotice = $Severity -eq 'notice'
+    $runStatus = if ($isNotice) { "'success'" } else { "'failed'" }
+    $exitCode = if ($isNotice) { 0 } else { 1 }
+    $heading = if ($isNotice) { 'Security notice ' + [char]0x2139 } else { 'Security alert ' + [char]0x274C }
+    $body = $heading + "`n" + (ConvertTo-JobSafeText $Store.Source -Limit 160) + ' / ' + $Job + "`n" + $safeSummary
     if ($Details) { $body += "`n" + (ConvertTo-JobSafeText $Details) }
     $bodySql = ConvertTo-JobSqlLiteral $body
     $event = Get-JobEventSql -Store $Store -RunId $runId -Kind finish -OnlyAfterChange
@@ -30,7 +35,7 @@ function Save-SecurityAlert {
     $sql = @"
 BEGIN IMMEDIATE;
 INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity,finished,exit_code,summary,duration_seconds)
-SELECT $source,$epoch,$run,$name,'security','failed',$now,$now,$now,1,$text,0
+SELECT $source,$epoch,$run,$name,'security',$runStatus,$now,$now,$now,$exitCode,$text,0
 WHERE NOT EXISTS(SELECT 1 FROM security_alerts WHERE event_key=$eventSql);
 $event
 INSERT INTO reports SELECT $report,'security',$now,$bodySql

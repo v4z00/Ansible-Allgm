@@ -1,0 +1,108 @@
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)][string]$Name,
+    [Parameter(Mandatory)][string[]]$RemoteAddresses,
+    [AllowEmptyString()][string]$Domain,
+    [AllowEmptyString()][string]$Server,
+    [Parameter(Mandatory)][string]$BackupRoot
+)
+
+$ErrorActionPreference = 'Stop'
+Import-Module GroupPolicy, ActiveDirectory, NetSecurity -ErrorAction Stop
+
+function Get-GpoVersion($Gpo) {
+    @(
+        $Gpo.Id
+        $Gpo.ModificationTime.Ticks
+        $Gpo.Computer.DSVersion
+        $Gpo.Computer.SysvolVersion
+        $Gpo.User.DSVersion
+        $Gpo.User.SysvolVersion
+    ) -join ':'
+}
+
+function ConvertTo-ComparableAddress([string]$Address) {
+    $parts = $Address.Split('/')
+    # Keep unexpected filters (for example ranges or keywords) distinct from our IP list.
+    $ip = $null
+    if (-not [System.Net.IPAddress]::TryParse($parts[0], [ref]$ip)) { return $Address }
+    $prefix = if ($parts.Length -eq 2) { $parts[1] } else { '' }
+    if ($ip.AddressFamily -eq 'InterNetwork' -and $prefix.Contains('.')) {
+        $maskIp = $null
+        if (-not [System.Net.IPAddress]::TryParse($prefix, [ref]$maskIp)) { return $Address }
+        $mask = $maskIp.GetAddressBytes()
+        $bits = ($mask | ForEach-Object { [Convert]::ToString($_, 2).PadLeft(8, '0') }) -join ''
+        if ($bits -notmatch '^1*0*$') { return $Address }
+        $prefix = $bits.TrimEnd('0').Length.ToString()
+    }
+    if (-not $prefix -or ($ip.AddressFamily -eq 'InterNetwork' -and $prefix -eq '32') -or
+        ($ip.AddressFamily -eq 'InterNetworkV6' -and $prefix -eq '128')) { return $ip.ToString() }
+    return "$ip/$prefix"
+}
+
+$domainObject = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
+$Domain = $domainObject.DNSRoot
+if (-not $Server) { $Server = $domainObject.PDCEmulator }
+$context = @{Domain = $Domain; Server = $Server; ErrorAction = 'Stop'}
+$ruleName = 'Ansible-Allgm-WinRM-HTTPS-In'
+$description = '[Ansible-Allgm:winrm-https] Managed controller access over HTTPS.'
+$mutex = New-Object Threading.Mutex($false, 'Global\AnsibleAllgmGpoProfiles')
+$held = $false
+try {
+    try { $held = $mutex.WaitOne(30000) } catch [Threading.AbandonedMutexException] { $held = $true }
+    if (-not $held) { throw 'Another GPO deployment is still running.' }
+
+    $gpo = Get-GPO -Name $Name @context
+    $initialVersion = Get-GpoVersion $gpo
+    $policyStore = "$Domain\$($gpo.DisplayName)"
+    $rules = @(Get-NetFirewallRule -PolicyStore $policyStore | Where-Object Name -eq $ruleName)
+    if ($rules.Count -gt 1 -or ($rules.Count -eq 1 -and $rules[0].Description -cne $description)) {
+        throw 'The WinRM firewall rule name is already in use by a rule outside this role.'
+    }
+    $rule = $rules | Select-Object -First 1
+    $operation = 'create'
+    if ($rule) {
+        $port = $rule | Get-NetFirewallPortFilter
+        $address = $rule | Get-NetFirewallAddressFilter
+        $actual = @($address.RemoteAddress | ForEach-Object { ConvertTo-ComparableAddress $_ } | Sort-Object -Unique)
+        $wanted = @($RemoteAddresses | ForEach-Object { ConvertTo-ComparableAddress $_ } | Sort-Object -Unique)
+        $matches = $rule.Enabled -eq 'True' -and $rule.Direction -eq 'Inbound' -and $rule.Action -eq 'Allow' -and
+            $rule.Profile -eq 'Domain' -and $port.Protocol -in @('TCP', '6') -and
+            ($port.LocalPort -join ',') -eq '5986' -and ($port.RemotePort -join ',') -eq 'Any' -and
+            ($address.LocalAddress -join ',') -eq 'Any' -and ($actual -join ',') -eq ($wanted -join ',')
+        $operation = if ($matches) { 'none' } else { 'update' }
+    }
+
+    $Ansible.Changed = $operation -ne 'none'
+    $Ansible.Result = @{operation = $operation; rule = $ruleName; backup_id = $null}
+    if (-not $Ansible.Changed -or $Ansible.CheckMode) { return }
+
+    $backup = Backup-GPO -Guid $gpo.Id -Path $BackupRoot @context
+    if (-not $backup.Id) { throw 'The GPO backup did not return a recovery ID.' }
+    $Ansible.Result.backup_id = $backup.Id.ToString()
+    if ((Get-GpoVersion (Get-GPO -Guid $gpo.Id @context)) -ne $initialVersion) {
+        throw 'The GPO changed during planning. Review it and retry.'
+    }
+    $settings = @{
+        PolicyStore = $policyStore
+        Name = $ruleName
+        Enabled = 'True'
+        Direction = 'Inbound'
+        Action = 'Allow'
+        Profile = 'Domain'
+        Protocol = 'TCP'
+        LocalPort = '5986'
+        RemotePort = 'Any'
+        LocalAddress = 'Any'
+        RemoteAddress = $RemoteAddresses
+    }
+    if ($rule) {
+        Set-NetFirewallRule @settings
+    } else {
+        $null = New-NetFirewallRule @settings -DisplayName 'Ansible WinRM HTTPS (TCP 5986)' -Description $description
+    }
+}
+finally {
+    if ($held) { $mutex.ReleaseMutex() }
+    $mutex.Dispose()
+}

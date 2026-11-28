@@ -19,9 +19,14 @@ function Read-GpoRegistryPolicy {
             if ($reader.ReadUInt16() -ne 59 -or $size -gt $stream.Length - $stream.Position - 2) { throw 'Invalid registry policy value size.' }
             $data = $reader.ReadBytes($size)
             if ($reader.ReadUInt16() -ne 93) { throw 'Invalid registry policy terminator.' }
-            # No string/password values are decoded, logged or returned.
+            $identity = ('HKLM\' + $key + '\' + $name).ToLowerInvariant()
             if ($type -eq 4 -and $size -eq 4 -and -not $name.StartsWith('**')) {
-                $values[('HKLM\' + $key + '\' + $name).ToLowerInvariant()] = [BitConverter]::ToUInt32($data,0)
+                $values[$identity] = [BitConverter]::ToUInt32($data,0)
+            }
+            # Compare only this known policy string; do not decode unrelated registry strings.
+            if ($type -eq 1 -and $size -in @(20,26) -and $identity -eq 'hklm\software\policies\microsoft\windows\powershell\executionpolicy') {
+                $mode = [Text.Encoding]::Unicode.GetString($data).TrimEnd([char]0)
+                if ($mode -cin @('AllSigned','RemoteSigned')) { $values[$identity] = $mode }
             }
         }
     }

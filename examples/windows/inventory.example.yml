@@ -15,3 +15,8 @@ all:
                 app-example:
                   ansible_host: app-example.example.invalid
                   inventory_os_family: windows
+        windows_clients:
+          hosts:
+            workstation-example:
+              ansible_host: workstation-example.example.invalid
+              inventory_os_family: windows

@@ -12,17 +12,19 @@
     - ansible_limit | default('') | trim | length > 0
     - windows_gpo_enabled
     fail_msg: Select exactly the configured GPO management host and explicitly enable GPO management.
-- name: Compile the selected neutral policy switches
+- name: Compile the selected registry policies and WinRM HTTPS firewall rule
   ansible.builtin.set_fact:
     windows_gpo_effective_plan: '{{ windows_gpo_profiles | windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport
       | default(''ntlm'')) }}'
+    windows_gpo_effective_firewall: '{{ windows_gpo_winrm_https_firewall | windows_gpo_winrm_https_plan }}'
+  no_log: true
 - name: Protect local GPO recovery backups
   ansible.builtin.include_role:
     name: windows_private_paths
   vars:
     windows_private_paths:
     - '{{ windows_gpo_backup_root }}'
-  when: windows_gpo_effective_plan.profiles | length > 0
+  when: (windows_gpo_effective_plan.profiles | length > 0) or (windows_gpo_effective_firewall | length > 0)
 - name: Create unlinked topic GPOs and update only the selected registry values
   ansible.windows.win_powershell:
     script: '{{ lookup(''ansible.builtin.template'', ''manage.ps1.j2'') }}'
@@ -40,6 +42,27 @@
   when: windows_gpo_effective_plan.profiles | length > 0
   no_log: true
   register: windows_gpo_result
+- name: Manage the controller-scoped WinRM HTTPS firewall rule in an existing GPO
+  ansible.windows.win_powershell:
+    script: '{{ lookup(''ansible.builtin.template'', ''manage-winrm-firewall.ps1.j2'') }}'
+    parameters:
+      Name: '{{ windows_gpo_effective_firewall.gpo_name }}'
+      RemoteAddresses: '{{ windows_gpo_effective_firewall.remote_addresses }}'
+      Domain: '{{ windows_gpo_domain }}'
+      Server: '{{ windows_gpo_server }}'
+      BackupRoot: '{{ windows_gpo_backup_root }}'
+  become: true
+  become_method: runas
+  become_user: '{{ ansible_user }}'
+  vars:
+    ansible_become_password: '{{ ansible_password }}'
+  when: windows_gpo_effective_firewall | length > 0
+  no_log: true
+  register: windows_gpo_firewall_result
+- name: Show the WinRM HTTPS firewall plan and recovery reference
+  ansible.builtin.debug:
+    msg: '{{ windows_gpo_firewall_result.result }}'
+  when: windows_gpo_effective_firewall | length > 0
 - name: Show the bounded plan and recovery references without credentials
   ansible.builtin.debug:
     msg:

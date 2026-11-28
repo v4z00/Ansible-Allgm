@@ -82,6 +82,16 @@ class WindowsStore(unittest.TestCase):
             self.assertEqual(len(store.runs(category='security')),1)
             self.assertIsNone(store.report())
         finally:store.close()
+    def test_windows_logoff_selection_without_duplicate_notifications(self):
+        fixture = Path(__file__).with_name("user_logoff_fixture.ps1")
+        result = subprocess.run(
+            [PWSH, "-NoProfile", "-NonInteractive", "-File", str(fixture),
+             "-Root", str(ROOT), "-Database", str(self.directory / "logoff.sqlite3"),
+             "-Sqlite", SQLITE],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
     def test_retention_preserves_running_and_reports_gaps(self):self.fixture('retention')
     def test_process_runner_failure_timeout_and_private_logs(self):self.fixture('runner')
     def test_local_checks_match_linux(self):

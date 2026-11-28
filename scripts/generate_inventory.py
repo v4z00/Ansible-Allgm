@@ -270,8 +270,11 @@ def make_inventory(hosts, cfg, notes):
             if 'dmz' in t:
                 member('dmz_linux_servers', name)
         elif values.get('inventory_os_family') == 'windows':
-            member('windows_servers', name)
             member('all_windows_systems', name)
+            server_tags = {'dc', 'domain-controller', 'app', 'application-server', 'windows-server'}
+            client_tags = {'windows-client', 'workstation'}
+            is_client = bool(t.intersection(client_tags)) and not t.intersection(server_tags)
+            member('windows_clients' if is_client else 'windows_servers', name)
             for group in windows_groups:
                 member(group, name)
             windows_tag_groups = {
