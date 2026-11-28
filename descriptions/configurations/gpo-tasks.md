@@ -1,0 +1,58 @@
+# Build standard Windows GPO tasks
+
+Copy the JSON example to private configuration, set your AD DNS name and list the
+signed PowerShell entry points under `\\<domain>\SYSVOL\<domain>\scripts`.
+Use `tools/gpo_tasks.py` with Python 3.9 or newer. A task ID is stable within its
+profile. Each generated task gets a predictable Ansible name and preference UID.
+Choose computer scope for SYSTEM startup or calendar tasks and user scope for
+interactive logon or calendar tasks. The daily and weekly triggers use client local
+time. User task names include the logged-on domain and user. Scripts inherit the
+target's PowerShell execution policy. The `background`
+option starts PowerShell hidden. A script can call a site-specific wrapper itself.
+
+```bash
+python3 tools/gpo_tasks.py /private/tasks.json
+python3 tools/gpo_tasks.py /private/tasks.json --output /private/task-xml-v1
+```
+
+The first command previews the task names. The second writes `ScheduledTasks.xml`
+for each configured scope in a new directory. Set `enabled: false` to publish a
+disabled task in a later revision. Omitting a task or unlinking the GPO can leave
+the existing task on clients. Use the native removal workflow for retirement.
+Arguments and SYSVOL sources are readable to their target accounts. Keep secrets
+in protected host configuration. Keep immediate actions, custom identities,
+Item-Level Targeting and private background/logging workflows in separate policies.
+
+## Prepare an unlinked GPMC candidate
+
+In GPMC create a dedicated unlinked seed GPO with one disabled scheduled task for
+each selected scope. Name each placeholder `Ansible GPO Task Seed` and use the
+current Task Scheduler action type instead of a legacy or immediate task. Keep
+this GPO restricted to the placeholders. Back it up into an empty folder.
+
+```bash
+python3 tools/gpo_tasks.py /private/tasks.json \
+  --seed /private/gpmc-task-seed --output /private/gpmc-task-candidate-v1
+```
+
+Only the copy's `ScheduledTasks.xml` files are generated. The GPMC metadata stays
+with the copy. Transfer the candidate privately to the GPO management host, then
+set `initial_backup.path` and `initial_backup.id` on a **new** topic in the
+existing `windows_gpo` role. Use the backup ID from the build output. Preview on
+the single designated writer before applying. Read the imported task definitions
+back in GPMC and test the trigger on a pilot client. Set links manually after that
+check. For revisions, use a new target topic with a distinct display name and keep
+the old GPO for rollback. The framework keeps the same task IDs across revisions.
+
+The compiler and the standard backup layout have offline tests. Confirm native
+GPMC import of the generated backup and client registration in your pilot.
+[Example](../../examples/windows/gpo-tasks.json.example) · [GPO role](../commands/windows-gpo.md) · [Microsoft Scheduled Tasks specification](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gppref/d7e12f74-a7bc-4aea-9d30-dd7f7ff2b922)
+
+## Deutsch
+
+Das Framework nimmt eine private JSON-Datei mit Domäne, signierten SYSVOL-Skripten,
+Trigger und Ausführungskontext an. Ohne `--output` läuft eine Vorschau. Ein frisches
+Zielverzeichnis erhält entweder XML-Dateien oder mit `--seed` die Kopie einer
+vorbereiteten GPMC-Sicherung. Importiere den Kandidaten über `initial_backup` in
+ein neues GPO-Objekt und prüfe ihn dort. Verknüpfungen und Pilotzuordnung setzt du
+in GPMC. Sonderaufgaben, eigene Konten und Infrastrukturwerte pflegst du separat.

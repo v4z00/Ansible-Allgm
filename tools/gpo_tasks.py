@@ -1,0 +1,246 @@
+#!/usr/bin/env python3
+"""Build Windows scheduled-task preferences for an unlinked GPO candidate."""
+
+import argparse
+from datetime import datetime
+import json
+from pathlib import Path, PureWindowsPath
+import re
+import shutil
+import subprocess
+import tempfile
+import uuid
+from xml.etree import ElementTree as ET
+
+
+ROOT_CLSID = '{CC63F200-7309-4BA0-B154-A71CD118DBCC}'
+TASK_CLSID = '{D8896631-B747-47A7-84A6-C155337F3BC8}'
+SCOPE_DIR = {'computer': 'Machine', 'user': 'User'}
+DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
+SEED_NAME = 'Ansible GPO Task Seed'
+POWERSHELL = r'%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe'
+MAX_INPUT = 1024 * 1024
+
+
+def require_object(value, required, optional=()):
+    if not isinstance(value, dict) or not set(required) <= value.keys() or value.keys() - set(required) - set(optional):
+        raise ValueError('Missing or unsupported fields in GPO task configuration')
+    return value
+
+
+def slug(value):
+    if not isinstance(value, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,39}', value):
+        raise ValueError('Use an ID of up to 40 lowercase letters, digits and hyphens')
+    return value
+
+
+def clean_text(value, limit):
+    if not isinstance(value, str) or len(value) > limit or re.search(r'[\x00-\x1f\x7f]', value):
+        raise ValueError('Use printable text within the allowed length')
+    return value
+
+
+def win_bool(value):
+    if type(value) is not bool:
+        raise ValueError('An explicit boolean is required')
+    return 'true' if value else 'false'
+
+
+def script_path(domain, relative):
+    parts = clean_text(relative, 180).split('/')
+    if not all(re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_. -]*', part) and not part.endswith(('.', ' ')) for part in parts):
+        raise ValueError('Use a relative PowerShell path with forward slash separators')
+    if not parts[-1].lower().endswith('.ps1'):
+        raise ValueError('The entry point must be a PowerShell script')
+    return PureWindowsPath(fr'\\{domain}\SYSVOL\{domain}\scripts', *parts)
+
+
+def task_element(parent, name, value=None, **attributes):
+    element = ET.SubElement(parent, name, attributes)
+    element.text = value
+    return element
+
+
+def add_trigger(parent, trigger, scope, principal):
+    require_object(trigger, ('type',), ('start', 'days'))
+    kind = trigger['type']
+    if kind == 'logon' and scope == 'user' and len(trigger) == 1:
+        node = task_element(parent, 'LogonTrigger')
+        task_element(node, 'UserId', principal)
+        return
+    if kind == 'startup' and scope == 'computer' and len(trigger) == 1:
+        task_element(parent, 'BootTrigger')
+        return
+    if kind not in ('daily', 'weekly') or set(trigger) != ({'type', 'start', 'days'} if kind == 'weekly' else {'type', 'start'}):
+        raise ValueError('Select startup on a computer, logon for a user, or a daily/weekly schedule')
+    start = clean_text(trigger['start'], 19)
+    if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}', start):
+        raise ValueError('A calendar trigger requires a local YYYY-MM-DDTHH:MM:SS start')
+    datetime.fromisoformat(start)
+    node = task_element(parent, 'CalendarTrigger')
+    task_element(node, 'StartBoundary', start)
+    if kind == 'daily':
+        task_element(task_element(node, 'ScheduleByDay'), 'DaysInterval', '1')
+        return
+    days = trigger['days']
+    if not isinstance(days, list) or not days or any(day not in DAYS for day in days) or len(days) != len(set(days)):
+        raise ValueError('Supply distinct English weekday names for the weekly trigger')
+    schedule = task_element(node, 'ScheduleByWeek')
+    task_element(schedule, 'WeeksInterval', '1')
+    weekdays = task_element(schedule, 'DaysOfWeek')
+    for day in DAYS:
+        if day in days:
+            task_element(weekdays, day)
+
+
+def make_task(profile, domain, spec):
+    require_object(spec, ('id', 'scope', 'script', 'trigger'),
+                   ('description', 'arguments', 'enabled', 'background', 'timeout_minutes'))
+    identity = slug(spec['id'])
+    scope = spec['scope']
+    if scope not in ('computer', 'user'):
+        raise ValueError('Scope must be computer or user')
+    script = script_path(domain, spec['script'])
+    description = clean_text(spec.get('description', ''), 250)
+    arguments = spec.get('arguments', [])
+    if not isinstance(arguments, list) or len(arguments) > 32:
+        raise ValueError('Arguments must be a list of at most 32 strings')
+    arguments = [clean_text(arg, 256) for arg in arguments]
+    minutes = spec.get('timeout_minutes', 15)
+    if type(minutes) is not int or not 1 <= minutes <= 720:
+        raise ValueError('Timeout must be 1 to 720 minutes')
+    enabled = win_bool(spec.get('enabled', True))
+    hidden = win_bool(spec.get('background', True))
+    user = scope == 'user'
+    account = r'%LogonDomain%\%LogonUser%' if user else 'S-1-5-18'
+    logon = 'InteractiveToken' if user else 'ServiceAccount'
+    name = f'Ansible - {profile} - {identity}'
+    if user:
+        name += ' - %LogonDomain%-%LogonUser%'
+    marker = f'[Ansible-GPP:{profile}:{scope}:{identity}]'
+    uid = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-task:' + marker)).upper() + '}'
+    node = ET.Element('TaskV2', clsid=TASK_CLSID, name=name, uid=uid, image='2',
+                      userContext='0', removePolicy='0', desc=f'{marker} {description}'.strip())
+    props = ET.SubElement(node, 'Properties', action='U', name=name, runAs=account, logonType=logon)
+    task = task_element(props, 'Task', version='1.2')
+    registration = task_element(task, 'RegistrationInfo')
+    task_element(registration, 'Description', node.get('desc'))
+    add_trigger(task_element(task, 'Triggers'), spec['trigger'], scope, account)
+    principal = task_element(task_element(task, 'Principals'), 'Principal', id='TaskAccount')
+    task_element(principal, 'UserId', account)
+    task_element(principal, 'LogonType', logon)
+    task_element(principal, 'RunLevel', 'LeastPrivilege' if user else 'HighestAvailable')
+    settings = task_element(task, 'Settings')
+    for field, value in (
+        ('MultipleInstancesPolicy', 'IgnoreNew'), ('DisallowStartIfOnBatteries', 'false'),
+        ('StopIfGoingOnBatteries', 'false'), ('StartWhenAvailable', 'true'),
+        ('Enabled', enabled), ('Hidden', hidden), ('ExecutionTimeLimit', f'PT{minutes}M'),
+    ):
+        task_element(settings, field, value)
+    action = task_element(task_element(task, 'Actions', Context='TaskAccount'), 'Exec')
+    task_element(action, 'Command', POWERSHELL)
+    argv = ['-NoLogo', '-NoProfile', '-NonInteractive']
+    if hidden == 'true':
+        argv += ['-WindowStyle', 'Hidden']
+    task_element(action, 'Arguments', subprocess.list2cmdline([*argv, '-File', str(script), *arguments]))
+    return scope, node
+
+
+def build_tasks(config):
+    require_object(config, ('schema', 'profile', 'domain', 'tasks'))
+    if type(config['schema']) is not int or config['schema'] != 1:
+        raise ValueError('Unsupported GPO task schema')
+    profile = slug(config['profile'])
+    domain = clean_text(config['domain'], 253)
+    if '.' not in domain or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label) for label in domain.split('.')):
+        raise ValueError('Use the DNS name of the Active Directory domain')
+    tasks = config['tasks']
+    if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
+        raise ValueError('Supply between one and one hundred tasks')
+    sections = {}
+    identities = set()
+    for spec in tasks:
+        scope, item = make_task(profile, domain.lower(), spec)
+        if spec['id'] in identities:
+            raise ValueError('Task IDs must be unique across scopes')
+        identities.add(spec['id'])
+        sections.setdefault(scope, ET.Element('ScheduledTasks', clsid=ROOT_CLSID)).append(item)
+    return sections
+
+
+def read_bytes(path):
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_INPUT:
+        raise ValueError('Input must be a regular file of at most 1 MiB')
+    return path.read_bytes()
+
+
+def preference_path(scope):
+    return Path(SCOPE_DIR[scope], 'Preferences', 'ScheduledTasks', 'ScheduledTasks.xml')
+
+
+def seed_files(seed, sections):
+    if seed.is_symlink() or not seed.is_dir() or any(item.is_symlink() for item in seed.rglob('*')):
+        raise ValueError('Use a regular, dedicated GPMC backup directory')
+    children = [item for item in seed.iterdir() if item.is_dir()]
+    if len(children) != 1 or not re.fullmatch(r'\{[A-Fa-f0-9-]{36}\}', children[0].name):
+        raise ValueError('The seed must contain one GPMC backup GUID')
+    folder = Path(children[0].name)
+    backup_id = str(uuid.UUID(folder.name))
+    prefix = folder / 'DomainSysvol' / 'GPO'
+    selected_files = {prefix / preference_path(scope) for scope in sections}
+    metadata = {Path('manifest.xml'), folder / 'Backup.xml', folder / 'bkupInfo.xml'}
+    optional = {folder / 'gpreport.xml', folder / 'DomainSysvol' / 'GPO' / 'GPT.INI'}
+    files = {item.relative_to(seed) for item in seed.rglob('*') if not item.is_dir()}
+    if not (metadata | selected_files) <= files or files - metadata - selected_files - optional:
+        raise ValueError('Use a clean GPMC backup with a task placeholder for each selected scope only')
+    for relative in selected_files:
+        root = ET.fromstring(read_bytes(seed / relative))
+        if (root.tag != 'ScheduledTasks' or root.get('clsid', '').upper() != ROOT_CLSID or len(root) != 1 or
+                root[0].tag != 'TaskV2' or root[0].get('name') != SEED_NAME or
+                any('cpassword' in element.attrib for element in root.iter()) or
+                root.findtext('TaskV2/Properties/Task/Settings/Enabled') != 'false'):
+            raise ValueError('Each seed scope must contain only the disabled Ansible GPO Task Seed')
+    return backup_id, prefix, {relative: read_bytes(seed / relative) for relative in files - selected_files}
+
+
+def render_xml(root):
+    ET.indent(root, space='  ')
+    return ET.tostring(root, encoding='utf-8', xml_declaration=True) + b'\n'
+
+
+def write_package(output, files):
+    output.mkdir(mode=0o700)
+    try:
+        for relative, data in files.items():
+            path = output / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open('xb') as stream:
+                stream.write(data)
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('profile', type=Path)
+    parser.add_argument('--seed', type=Path, help='a clean GPMC backup with one disabled placeholder per scope')
+    parser.add_argument('--output', type=Path, help='write a candidate into a new directory; default is preview')
+    args = parser.parse_args()
+    try:
+        sections = build_tasks(json.loads(read_bytes(args.profile)))
+        backup_id, prefix, files = seed_files(args.seed, sections) if args.seed else (None, Path(), {})
+        for scope, root in sections.items():
+            files[prefix / preference_path(scope)] = render_xml(root)
+        if args.output:
+            write_package(args.output, files)
+        print(json.dumps({'backup_id': backup_id, 'written': args.output is not None,
+                          'tasks': {scope: [item.get('name') for item in root] for scope, root in sections.items()}}))
+    except (ValueError, ET.ParseError) as error:
+        parser.exit(2, f'GPO task candidate could not be built. {error}\n')
+    except OSError as error:
+        parser.exit(2, f'GPO task candidate could not be written or read ({type(error).__name__}).\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,5 +1,13 @@
 # Changelog
 
+## s0.9.17 – Security baseline and standard GPO tasks
+
+Use the baseline example to select deterministic Windows and LDAP settings in
+private inventory. The offline GPO task builder turns private JSON profiles into
+scheduled-task XML or a copy of a clean GPMC seed backup. Scheduled tasks, backups
+and links have separate lifecycles. Verify native import and client registration
+on a pilot. Windows foundation 0.2.8.
+
 ## 0.9.16 – Windows automation and logoff delivery controls
 
 Choose mail and Telegram independently for interactive Windows logoff notices.

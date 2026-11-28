@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "profile": "client-maintenance",
+  "domain": "example.invalid",
+  "tasks": [
+    {
+      "id": "machine-inventory",
+      "scope": "computer",
+      "description": "Run the signed inventory script each weekday morning",
+      "script": "inventory/1.0.0/Get-Inventory.ps1",
+      "trigger": {
+        "type": "weekly",
+        "start": "2026-01-01T07:00:00",
+        "days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
+      },
+      "timeout_minutes": 10
+    },
+    {
+      "id": "user-environment",
+      "scope": "user",
+      "script": "user-environment/1.0.0/Set-UserEnvironment.ps1",
+      "trigger": {"type": "logon"},
+      "background": true
+    }
+  ]
+}

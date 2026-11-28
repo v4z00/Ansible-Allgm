@@ -1,0 +1,29 @@
+---
+# Copy approved settings to private inventory and select a single writer.
+windows_gpo_enabled: true
+windows_gpo_management_host: INVENTORY_HOST
+windows_gpo_prefix: 'Ansible: '
+windows_gpo_adopt_existing: false
+windows_gpo_profiles:
+  - id: security
+    name: Security
+    settings:
+      disable_lm_hashes: true
+      restrict_anonymous: true
+      restrict_anonymous_sam: true
+      smb_client_signing: true
+      smb_server_signing: true
+      lan_manager_authentication: refuse_lm_and_ntlmv1
+      tls_protocols:
+        tls_1_0: {server: false}
+        tls_1_1: {server: false}
+      defender_behavior_monitoring: true
+      defender_scan_downloads: true
+      defender_on_access_protection: true
+      rdp_nla: true
+      rdp_disable_password_saving: true
+  # Keep LDAP signing separate where only domain controllers are in scope.
+  - id: security_ldap
+    name: Security LDAP
+    settings:
+      ldap_server_signing: true

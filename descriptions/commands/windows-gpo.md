@@ -19,6 +19,9 @@ application remain manual in GPMC. Newly created objects are unlinked; an existi
 object's links are preserved, so changing a linked object can affect its clients
 on their next policy refresh.
 
+For a baseline with explicit settings, start with the [Security example](../../examples/windows/security-baseline.yml.example).
+Build ordinary signed SYSVOL tasks independently using the [GPO task framework](../configurations/gpo-tasks.md).
+
 ## WinRM HTTPS firewall
 
 Set `windows_gpo_winrm_https_firewall` in private variables to manage one inbound
