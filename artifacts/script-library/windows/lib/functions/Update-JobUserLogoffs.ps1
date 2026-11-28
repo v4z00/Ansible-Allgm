@@ -20,7 +20,7 @@ function Update-JobUserLogoffs {
     $until = $now.AddSeconds(-2)
     if ($until -le $from) { return @{ scanned = 0; pending = 0 } }
     $start = if ($from -lt $now.AddDays(-1)) { $now.AddDays(-1) } else { $from }
-    $channels = @(Get-SecurityAlertChannels -Config $Config)
+    $channels = @(Get-SecurityAlertChannels -Config $Config -Logoff)
     $count = 0
     Get-JobUserLogoffEvents -From $start -Until $until | ForEach-Object {
         $notice = ConvertTo-JobUserLogoff -Event $_

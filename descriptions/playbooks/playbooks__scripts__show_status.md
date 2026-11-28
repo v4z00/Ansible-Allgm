@@ -29,7 +29,7 @@ lokalen SQLite-Statushelfer aus.
     "playbooks/scripts/show_status.yml"
   ],
   "source_hashes": {
-    "playbooks/scripts/show_status.yml": "aec30a471cedc72b02a4329033b60becba505cdf119067184c5de64affb8a420"
+    "playbooks/scripts/show_status.yml": "4eac44190f78fa0e81207acc0f3c6a20f13f16e86345910af77bf062d15c9de7"
   },
   "i18n": {
     "de": {

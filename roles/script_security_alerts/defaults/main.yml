@@ -16,3 +16,5 @@ script_security_config:
 windows_powershell_exe: 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe'
 # Add informational messages for completed, interactive sessions on explicitly selected hosts.
 script_security_windows_logoff_enabled: false
+# Null inherits active security channels. An empty list records the logoff locally only.
+script_security_windows_logoff_channels: null

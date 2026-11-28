@@ -3,6 +3,12 @@
   ansible.builtin.assert:
     that: script_security_windows_logoff_enabled is boolean
 
+- name: Resolve the Windows logoff delivery channels
+  ansible.builtin.set_fact:
+    security_windows_logoff_channels: >-
+      {{ script_security_channels | script_security_logoff_channels(
+        script_security_windows_logoff_channels, script_security_windows_logoff_enabled) }}
+
 - name: Verify that Windows is auditing successful session logoffs
   ansible.windows.win_powershell:
     script: |
@@ -38,7 +44,7 @@
 
 - name: Render the private Windows alarm configuration
   ansible.windows.win_copy:
-    content: "{{ security_runtime_config | to_nice_json }}"
+    content: "{{ security_runtime_config | combine({'WINDOWS_LOGOFF_CHANNELS': security_windows_logoff_channels}) | to_nice_json }}"
     dest: "{{ windows_state_root }}\\config\\security.json"
   no_log: true
 

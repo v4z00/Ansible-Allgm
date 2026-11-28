@@ -7,6 +7,12 @@ function Send-SecurityAlertQueue {
     )
     $channels = @(Get-SecurityAlertChannels -Config $Config | ForEach-Object { ConvertTo-JobSqlLiteral $_ }) -join ','
     $pendingFilter = "p.category='security' AND d.status!='sent' AND d.channel COLLATE NOCASE IN ($channels)"
+    if ($Config.ContainsKey('WINDOWS_LOGOFF_CHANNELS')) {
+        $logoffChannels = @(Get-SecurityAlertChannels -Config $Config -Logoff |
+            ForEach-Object { ConvertTo-JobSqlLiteral $_ }) -join ','
+        # The stable key remains available when retention removes the associated run.
+        $pendingFilter += " AND (d.channel COLLATE NOCASE IN ($logoffChannels) OR NOT EXISTS (SELECT 1 FROM security_alerts a WHERE a.report_id=p.id AND a.event_key GLOB 'windows-logoff:*'))"
+    }
     $now = ConvertTo-JobSqlLiteral (Get-JobTimestamp)
     $selection = if ($ReportId) { ' AND p.id=' + (ConvertTo-JobSqlLiteral $ReportId) } else { '' }
     $rows = @(Invoke-JobSql -Store $Store -Sql "SELECT p.id,p.body,d.channel FROM reports p JOIN deliveries d ON d.report_id=p.id WHERE $pendingFilter AND d.lease_until<$now$selection ORDER BY p.created,d.channel LIMIT $Limit;")

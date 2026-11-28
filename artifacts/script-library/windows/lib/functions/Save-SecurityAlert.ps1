@@ -5,7 +5,7 @@ function Save-SecurityAlert {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.:-]{1,160}$')][string]$Job,
         [Parameter(Mandatory)][string]$Summary,
         [string]$Details = '',
-        [Parameter(Mandatory)][ValidateSet('mail','telegram')][string[]]$Channels,
+        [Parameter(Mandatory)][AllowEmptyCollection()][ValidateSet('mail','telegram')][string[]]$Channels,
         [ValidateSet('alert','notice')][string]$Severity = 'alert'
     )
     if ($EventKey -match '[\x00-\x1F]') { throw 'Invalid stable event key.' }

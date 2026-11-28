@@ -163,15 +163,15 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
     "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
     "roles/windows_gpo/defaults/main.yml": "23daca42f479881c5778e4f7c0e6208a70bad61d87d78e29b162c904d56a66fd",
-    "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "e878e71709a985b0aa2cf4d6bb9138d87403206f75c57726b372c9a68ce5e518",
+    "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
-    "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "8ab75f7e193da0b047b0a9bafdd8898e1862771912660b5c4f7741870259fbac",
+    "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "07a3c53c759eaf168e8d9ad8385c07d1f3650476912c3a94096b5fa6f72d36f0",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "191460d6589cb7fe4a46b47a67bb2668b0f4654b3d704938d91a24d9f14a5594",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "5040a666e3b9de831aacbb0831d25b6a595e3715da3a2b518515f5485683857e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "7ad83835f6a5ce755e1245d1f77ea254cb5a5fc3bb27adf8ba549664bbd9000d"
+    "roles/windows_gpo/templates/manage.ps1.j2": "82902da8191596a32139fee900884a270753c318a741dc131b621abcb571b1b7"
   },
   "i18n": {
     "en": {

@@ -53,8 +53,8 @@ No migration is needed to keep German. To try English for a single command, run 
 
 I use AI to help write and maintain this project. I do little of the implementation by hand. If a workflow behaves differently on your system, an issue with the command, version and expected result helps me reproduce it. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · [MIT licence](LICENSE)
 
-## Windows in the current staging preview
+## Windows automation
 
-Start with [Windows access](descriptions/commands/windows-setup.md) and the [read-only connection check](descriptions/commands/windows-check.md). The preview adds shared SQLite/PowerShell primitives, separate Windows bootstrap and Checkmk paths, and [direct security alerts](descriptions/configurations/security-alerts.md). Real Windows pilots and private script/SYSVOL migration remain pending; see the [staging release notes](descriptions/releases/allgm.md).
+Start with the Windows access setup and the read-only connection check. Windows roles support signed PowerShell and SQLite job tracking, Checkmk, Windows Update and Telegraf. Direct security alerts use the host outbox. Informational Windows logoff notices have their own delivery settings. [Windows access](descriptions/commands/windows-setup.md) · [Connection check](descriptions/commands/windows-check.md) · [Security alerts](descriptions/configurations/security-alerts.md)
 
-Grouped [GPO hardening](descriptions/commands/windows-gpo.md) is an explicit preview: selected registry settings, backups and no automatic links.
+Preview grouped GPO hardening to review its managed registry settings and backups. Set GPO links separately in Group Policy Management. [GPO hardening](descriptions/commands/windows-gpo.md)

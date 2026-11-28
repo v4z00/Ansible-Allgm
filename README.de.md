@@ -52,8 +52,8 @@ Ohne Sprachvorgabe verwendet der Controller weiter Deutsch. Für einen einzelnen
 
 Ich programmiere nur selten selbst und entwickle das Projekt mit KI-Unterstützung. Wenn etwas bei dir anders läuft, schreib mir gern ein Issue mit Befehl, Version und erwartetem Ergebnis. Damit kann ich den Fehler nachstellen. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · [MIT-Lizenz](LICENSE)
 
-## Windows in der aktuellen Staging-Vorschau
+## Windows-Automatisierung
 
-Mit [Windows-Zugang](descriptions/commands/windows-setup.md) und [lesendem Verbindungscheck](descriptions/commands/windows-check.md) beginnen. Neu sind die PowerShell-/SQLite-Basis, getrennte Windows-Bootstrap-/Checkmk-Pfade und [direkte Sicherheitsalarme](descriptions/configurations/security-alerts.md). Echte Windows-Piloten und private Skript-/SYSVOL-Migration stehen noch aus; der [Staging-Änderungstext](descriptions/releases/allgm.md) nennt die Grenzen.
+Mit dem Windows-Zugang und dem lesenden Verbindungscheck beginnen. Die Windows-Rollen unterstützen signierte PowerShell-Skripte, SQLite-Jobstatus, Checkmk, Windows Update und Telegraf. Sicherheitsalarme versendet der Host direkt. Windows-Abmeldemeldungen haben eigene Versandoptionen. [Windows-Zugang](descriptions/commands/windows-setup.md) · [Verbindungscheck](descriptions/commands/windows-check.md) · [Sicherheitsalarme](descriptions/configurations/security-alerts.md)
 
-Die generische Windows-Vorschau umfasst [GPO-Basishardening](descriptions/commands/windows-gpo.md) ohne automatische Verknuepfungen. [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC) bleibt ein eigenstaendiges, zusaetzlich installierbares Add-on mit eigener Updatequelle. Private Hostskripte werden nicht veroeffentlicht.
+Registry-Einstellungen und Sicherungen für das GPO-Basishardening lassen sich in der Vorschau prüfen. GPO-Verknüpfungen werden in der Gruppenrichtlinienverwaltung gesetzt. Windows-Core-DC ist ein eigenständiges Add-on mit eigener Updatequelle. [GPO-Hardening](descriptions/commands/windows-gpo.md) · [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC)

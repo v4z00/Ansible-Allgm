@@ -1,5 +1,5 @@
 function Get-SecurityAlertChannels {
-    param([Parameter(Mandatory)][hashtable]$Config)
+    param([Parameter(Mandatory)][hashtable]$Config, [switch]$Logoff)
     $channels = @($Config['SECURITY_CHANNELS'])
     if (-not $Config.ContainsKey('SECURITY_CHANNELS')) {
         $channels = @()
@@ -11,6 +11,13 @@ function Get-SecurityAlertChannels {
     }
     foreach ($channel in $channels) {
         if ($channel -notin @('mail','telegram')) { throw 'Invalid security channel.' }
+    }
+    if ($Logoff -and $Config.ContainsKey('WINDOWS_LOGOFF_CHANNELS')) {
+        $selected = $Config['WINDOWS_LOGOFF_CHANNELS']
+        if ($selected -isnot [array] -or @($selected | Where-Object { $_ -cnotin @('mail','telegram') }).Count) {
+            throw 'Invalid Windows logoff channels.'
+        }
+        return $channels | Where-Object { $_ -in $selected }
     }
     return $channels
 }

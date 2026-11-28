@@ -75,8 +75,8 @@ Eine spätere Überwachung des Collectors mit Checkmk ist hier nicht enthalten.
     "roles/script_jobs_controller/tasks/main.yml"
   ],
   "source_hashes": {
-    "roles/script_jobs_controller/defaults/main.yml": "6ed7c2a5fc02ca90ca0f0b3a36e81ec81ec5f3edd50952c8f170ef57db040cba",
-    "roles/script_jobs_controller/tasks/main.yml": "72f1e99feb83af463a9515a92c6eccba4452395d5dcf9ffc5e0e047e6c5cbe67"
+    "roles/script_jobs_controller/defaults/main.yml": "cd31debbe084f36ce814e4305e7b0bfe8d769ff387242ff51fa22fc8f0477fc5",
+    "roles/script_jobs_controller/tasks/main.yml": "41cb8f369d2090cff89c2e15a08758710130f59ac7af1fc3beb0cca1e1764c37"
   },
   "i18n": {
     "de": {

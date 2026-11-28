@@ -33,5 +33,21 @@ def configuration(values,channels,windows=False):
     return result
 
 
+def logoff_channels(active_channels, requested_channels, enabled):
+    if requested_channels is None:
+        requested_channels = active_channels
+    if (
+        not isinstance(requested_channels, list)
+        or any(channel not in ('mail', 'telegram') for channel in requested_channels)
+        or len(requested_channels) != len(set(requested_channels))
+    ):
+        raise ValueError('Windows logoff channels must be a list of unique mail or telegram values, or null')
+    return [channel for channel in active_channels if enabled and channel in requested_channels]
+
+
 class FilterModule:
-    def filters(self):return {'script_security_config':configuration}
+    def filters(self):
+        return {
+            'script_security_config': configuration,
+            'script_security_logoff_channels': logoff_channels,
+        }

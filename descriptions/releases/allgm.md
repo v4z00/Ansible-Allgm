@@ -1,5 +1,14 @@
 # Changelog
 
+## s0.9.16 – Windows logoff delivery controls
+
+Choose mail and Telegram independently for interactive Windows logoff notices.
+Keep SQLite history with both channels off, or turn off the managed logoff task.
+Security alarms use the existing host channels. Reapply the security playbook
+with the matching signed Windows library if changing logoff delivery. Job module
+0.6.8 and Windows foundation 0.2.7. The controller catalog now matches the current
+English and German documentation and the associated source hashes.
+
 ## s0.9.15 – Locale-independent Telegraf service account check
 
 Validate an existing service against the local name of the Windows SYSTEM SID.

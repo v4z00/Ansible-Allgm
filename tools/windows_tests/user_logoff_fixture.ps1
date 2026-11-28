@@ -40,9 +40,15 @@ if ((ConvertTo-JobUserLogoff -Event $rdp).key -ne $good[0].key) {
     $old = ConvertTo-JobSqlLiteral ([string][datetime]::UtcNow.AddMinutes(-10).Ticks)
     $null = Invoke-JobSql -Store $store -Sql "UPDATE meta SET value=$old WHERE key=$word;"
 
-    function Get-JobUserLogoffEvents { param($From,$Until) $Events }
-    function Send-SecurityAlertQueue { param($Store,$Config) @{ pending = 2 } }
-    $config = @{ CHANNELS = @('telegram'); CHAT_ID = '1'; BOT_TOKEN = 'synthetic-value' }
+    $scannedEvents = $Events
+    $transport = @{ Available = $false; Messages = [Collections.Generic.List[string]]::new() }
+    function Get-JobUserLogoffEvents { param($From,$Until) $scannedEvents }
+    function Send-JobNotification {
+        param($Channel, $Body, $Config)
+        if (-not $transport.Available) { throw 'Synthetic transport outage.' }
+        $transport.Messages.Add("${Channel}: $Body")
+    }
+    $config = @{ SECURITY_CHANNELS = @('telegram') }
     $one = Update-JobUserLogoffs -Store $store -Config $config
     $two = Update-JobUserLogoffs -Store $store -Config $config
     if ($one.scanned -ne 2 -or $two.scanned -ne 2 -or $one.pending -ne 2) {
@@ -59,6 +65,39 @@ if ((ConvertTo-JobUserLogoff -Event $rdp).key -ne $good[0].key) {
     $reports = @(Invoke-JobSql -Store $store -Sql "SELECT body FROM reports;")
     if ($reports[0].body -notlike "*DROP TABLE runs*") {
         throw 'The account text must survive as inert notification data.'
+    }
+
+    $transport.Available = $true
+    $config.SECURITY_CHANNELS = @('mail', 'telegram')
+    $config.WINDOWS_LOGOFF_CHANNELS = @()
+    $scannedEvents = @(New-FakeEvent 4634 46 2 $userSid 'RecordedOnly')
+    $alert = Send-SecurityAlert -Store $store -Config $config -EventKey 'genuine-alert' -Job 'security-check' -Summary 'An alert'
+    $silent = Update-JobUserLogoffs -Store $store -Config $config
+    $run = @(Invoke-JobSql -Store $store -Sql "SELECT status FROM runs WHERE job='windows-user-logoff';")
+    if ($alert.pending -ne 0 -or $silent.scanned -ne 1 -or $silent.pending -ne 0 -or
+        $run.Count -ne 3 -or $transport.Messages.Count -ne 2 -or
+        @($transport.Messages | Where-Object { $_ -notlike '*An alert*' }).Count) {
+        throw 'Disabling both logoff channels must preserve local records and genuine alarm delivery.'
+    }
+
+    $config.WINDOWS_LOGOFF_CHANNELS = @('mail')
+    $scannedEvents = @(New-FakeEvent 4634 47 10 $userSid 'MailOnly')
+    $mailOnly = Update-JobUserLogoffs -Store $store -Config $config
+    if ($mailOnly.pending -ne 0 -or $transport.Messages.Count -ne 3 -or $transport.Messages[2] -notlike 'mail:*MailOnly*') {
+        throw 'Mail-only logoff delivery must keep previously queued Telegram messages held.'
+    }
+
+    $transport.Messages.Clear()
+    $null = Invoke-JobSql -Store $store -Sql "DELETE FROM report_runs WHERE report_id IN (SELECT report_id FROM security_alerts WHERE event_key GLOB 'windows-logoff:*');"
+    $held = Send-SecurityAlertQueue -Store $store -Config $config
+    if ($held.pending -ne 0 -or $transport.Messages.Count -ne 0) {
+        throw 'A held logoff must stay held after its run association is pruned.'
+    }
+    $config.WINDOWS_LOGOFF_CHANNELS = @('telegram')
+    $released = Send-SecurityAlertQueue -Store $store -Config $config
+    if ($released.pending -ne 0 -or $transport.Messages.Count -ne 2 -or
+        @($transport.Messages | Where-Object { $_ -notlike 'telegram:*' }).Count) {
+        throw 'Reactivating Telegram must release only the two previously held Telegram logoffs.'
     }
 } $Database $Sqlite $events
 'User logoff filtering and SQLite deduplication passed'
