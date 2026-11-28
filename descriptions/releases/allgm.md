@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.9 – Use the installed Windows notification paths
+
+Windows security tasks now use the same script, SQLite and state paths as the
+installed library, including when a host overrides the standard directories.
+Reapply the security playbook to update existing scheduled tasks. Job module 0.6.6.
+
 ## s0.9.8 – Check Windows logoff audit before deployment
 
 The preflight lets auditpol create its temporary CSV and cleans it up even in

@@ -7,13 +7,13 @@
       - -NoProfile
       - -NonInteractive
       - -File
-      - "{{ windows_script_root | default('C:\\Scripte') }}\\bin\\script-jobs.ps1"
+      - "{{ windows_script_root }}\\bin\\script-jobs.ps1"
       - -Command
       - user-logoff-init
       - -Database
-      - "{{ windows_job_database | default('C:\\ProgramData\\ScriptJobs\\jobs.sqlite3') }}"
+      - "{{ windows_job_database }}"
       - -Sqlite
-      - "{{ windows_sqlite_exe | default('C:\\Scripte\\runtime\\sqlite3.exe') }}"
+      - "{{ windows_sqlite_exe }}"
   become: true
   become_method: runas
   become_user: SYSTEM
@@ -28,10 +28,10 @@
     actions:
       - path: "{{ windows_powershell_exe }}"
         arguments: >-
-          -NoLogo -NoProfile -NonInteractive -File "{{ windows_script_root | default('C:\\Scripte') }}\bin\script-jobs.ps1"
-          -Command user-logoff -Database "{{ windows_job_database | default('C:\\ProgramData\\ScriptJobs\\jobs.sqlite3') }}"
-          -Sqlite "{{ windows_sqlite_exe | default('C:\\Scripte\\runtime\\sqlite3.exe') }}"
-          -ConfigFile "{{ windows_state_root | default('C:\\ProgramData\\ScriptJobs') }}\config\security.json"
+          -NoLogo -NoProfile -NonInteractive -File "{{ windows_script_root }}\bin\script-jobs.ps1"
+          -Command user-logoff -Database "{{ windows_job_database }}"
+          -Sqlite "{{ windows_sqlite_exe }}"
+          -ConfigFile "{{ windows_state_root }}\config\security.json"
     triggers:
       - type: event
         delay: PT4S

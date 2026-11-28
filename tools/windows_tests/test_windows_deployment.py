@@ -93,6 +93,50 @@ class WindowsDeployment(unittest.TestCase):
                                     env=environment, capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
+    def test_security_tasks_follow_the_installed_windows_library_paths(self):
+        binary = Path(sys.executable).with_name('ansible-playbook')
+        if not binary.exists():
+            self.skipTest('Ansible required')
+        tasks_dir = ROOT / 'roles/script_security_alerts/tasks'
+        windows = yaml.safe_load((tasks_dir / 'windows.yml').read_text())
+        logoff = yaml.safe_load((tasks_dir / 'windows-logoff.yml').read_text())
+        library = next(task for task in windows if 'ansible.builtin.include_role' in task)
+        retry = next(task['community.windows.win_scheduled_task'] for task in windows
+                     if 'community.windows.win_scheduled_task' in task)
+        watcher = logoff[1]['community.windows.win_scheduled_task']
+        initializer = logoff[0]['ansible.windows.win_command']['argv']
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            role = root / 'roles/windows_script_library'
+            (role / 'tasks').mkdir(parents=True)
+            (role / 'tasks/main.yml').write_text('[]\n')
+            (role / 'defaults').mkdir()
+            (role / 'defaults/main.yml').write_bytes(
+                (ROOT / 'roles/windows_script_library/defaults/main.yml').read_bytes())
+            playbook = root / 'playbook.yml'
+            playbook.write_text(yaml.safe_dump([{
+                'hosts': 'localhost', 'connection': 'local', 'gather_facts': False,
+                'vars': {
+                    'windows_script_root': r'D:\Managed Scripts',
+                    'windows_state_root': r'E:\Job State',
+                    'launcher': r'D:\Managed Scripts\bin\script-jobs.ps1',
+                    'sqlite': r'D:\Managed Scripts\runtime\sqlite3.exe',
+                    'database': r'E:\Job State\jobs.sqlite3',
+                    'config': r'E:\Job State\config\security.json',
+                },
+                'tasks': [library, {'ansible.builtin.assert': {'that': [
+                    'launcher in initialize', 'sqlite in initialize', 'database in initialize',
+                    'launcher in retry and sqlite in retry and database in retry and config in retry',
+                    'launcher in watch and sqlite in watch and database in watch and config in watch',
+                ]}, 'vars': {'initialize': initializer, 'retry': retry['actions'][0]['arguments'],
+                            'watch': watcher['actions'][0]['arguments'], 'windows_powershell_exe': 'powershell.exe'}}],
+            }]))
+            environment = {**os.environ, 'ANSIBLE_LOCAL_TEMP': str(root / 'tmp'),
+                           'ANSIBLE_ROLES_PATH': str(root / 'roles')}
+            result = subprocess.run([str(binary), '-i', 'localhost,', str(playbook)],
+                                    env=environment, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_public_library_allowlist_excludes_runtime_binaries_and_configs(self):
         module=load('staging_public_windows','update_check/staging_manifest.py')
         for path in ('artifacts/script-library/windows/lib/ScriptLibrary.psm1',
