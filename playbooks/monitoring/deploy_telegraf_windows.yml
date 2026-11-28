@@ -144,7 +144,7 @@
           ansible.windows.win_service:
             name: "{{ telegraf_name }}"
             display_name: Telegraf
-            path: '"{{ telegraf_exe }}" --config "{{ telegraf_conf }}"'
+            path: '"{{ telegraf_exe }}" --config "{{ telegraf_conf }}" --service-name "{{ telegraf_name }}"'
             start_mode: auto
             state: started
           register: telegraf_windows_registration
@@ -154,4 +154,8 @@
           ansible.windows.win_service:
             name: "{{ telegraf_name }}"
             state: restarted
-          when: not ansible_check_mode and (telegraf_config.changed or telegraf_windows_registration.changed)
+          when:
+            - not ansible_check_mode
+            - telegraf_service.exists
+            - telegraf_service.services[0].state == 'started'
+            - telegraf_config.changed or telegraf_windows_registration.changed

@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.13 – Named Telegraf services on Windows
+
+Use the configured Windows service name in the Telegraf process arguments.
+A newly installed or previously stopped service starts with the validated
+configuration. Reapply the opt-in Telegraf playbook for an existing managed service.
+
 ## s0.9.12 – Windows Update, Telegraf and job status
 
 Add Windows Update search and explicit install modes. Keep the configured
