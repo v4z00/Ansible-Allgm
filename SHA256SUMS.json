@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "050990d5e9bd0494fa852a4a9ab0d60b91c583a63307920c7887a39e692f9998",
+      "sha256": "cd8f34a6873bdd24cb055e5d97d11fc0dac541a6939c13ef3b700c6bd28344e4",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1231,7 +1231,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a35f068d535c87c3fdf11c777acb12fd75b6b46e933e801a82563f6dad2ccfc4",
+      "sha256": "051eada9b8fd674f093ebba4a362aa92489e7ab416422cdc9888d7f9f65349d5",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1271,7 +1271,7 @@
       "mode": "0644"
     },
     "descriptions/roles/roles__postfix.md": {
-      "sha256": "33418a99868d80871a1a2fafbd308b23c7e2b23c6d062c0650b847806dfeea63",
+      "sha256": "d9fc62224f0c927d7fbd6deab5632778413716ce518e0b876ac501071b462fa1",
       "mode": "0644"
     },
     "descriptions/roles/roles__rsyslog.md": {
@@ -1754,16 +1754,20 @@
       "sha256": "feb97925f49eff54fda357645b3b622361c764666629e28f96472f3eb73ed5b9",
       "mode": "0644"
     },
+    "roles/postfix/defaults/main.yml": {
+      "sha256": "df35705c7ba13be04af3d4b1787d599c7de83eeff8cdde6fad7ee72973403292",
+      "mode": "0644"
+    },
     "roles/postfix/handlers/main.yml": {
       "sha256": "649e1b7741e057efbc927315a10b7174c60ba064e1fc05cad70919fc03ac2064",
       "mode": "0644"
     },
     "roles/postfix/tasks/main.yml": {
-      "sha256": "bb1c1de37bdda95c5fe7a89bc437f5d7beb2253e4741bdb09b9094515d47d06e",
+      "sha256": "f1ee5212dbcf2d609e9857080b34ef9f8c7070f3ad96cead149d6fd1fb137269",
       "mode": "0644"
     },
     "roles/postfix/templates/main.cf.j2": {
-      "sha256": "57e5e134ceb67336b7173adbf3b8e4251f98e40dd71126f8698479ced0699a0a",
+      "sha256": "6dbb62319b22618b226a4988671e82a74c99f984ed997d89afe23532a9605609",
       "mode": "0644"
     },
     "roles/postfix/templates/sasl_passwd.j2": {
@@ -2387,7 +2391,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "fb28ce7323701bafe1606778df0bdbbc1ebee8013f4593127108b66b1a5dbdd0",
+      "sha256": "f1f9a2beba2129c8fd21bc62818e5ac4c88d9453e71ddc473ed15dbfd08eddf2",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2403,7 +2407,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "b19edbfcb543ccd85374da8dbf08fa54178b9a1c15060c44896bfdb94802cd41",
+      "sha256": "aaba237d4dd53500b68cb26fe8432d9360a3f65537c5f258ca8684fafe2a57cd",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2411,7 +2415,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "a516b6538c24470466b20bce78773e103a62d1941d1058a718093da2f3146fb1",
+      "sha256": "90ed8dc8acd84c683a2f18ece5ab245e2ef9fb6b4d76c7673280cd89a4d1b7c7",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2423,7 +2427,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "3c879f85e4481e398775be10b525c728232e0eb979016611580735942de808a4",
+      "sha256": "c1cd8070708bd3c1eb96abc880484258ea6df17e3847c04252f1aa7a37c21479",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2435,7 +2439,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "fdb55b98db116a244ef6c6dc8aaff6bdbb39eb49145e4a26273d49e4103b6617",
+      "sha256": "cc9a153badc54424773335ee5d7954d33589b40e58a34cd1ffeba2ecbddabb04",
       "mode": "0644"
     },
     "update_check/rollout.py": {

@@ -97,7 +97,7 @@
     "tools/windows_tests/signing_fixture.ps1": "4c447aca789218d0cb27c1c8caa87bf330284a0e459971ca9512f60d4aa16a82",
     "tools/windows_tests/store_fixture.ps1": "c19f8344f36262632a776c91678b2209f4d7a963ad8042a3ccbf13cb79163784",
     "tools/windows_tests/test_windows_connection.py": "bcd56fe8f51fbb7c7a4ba8588ce88833dbc4202d73a3ebb505147981a402946d",
-    "tools/windows_tests/test_windows_deployment.py": "0fb434275defaf161c085814ee515100e55221d7bae66d582f14d80338197b8a",
+    "tools/windows_tests/test_windows_deployment.py": "3a0685fc2a3b0a34c4f9d995c42e2336239fbc880d0391d4f89abd0ea1884593",
     "tools/windows_tests/test_windows_signing.py": "0884888963874bb347dfe22f270e94c91edc854771f5e1592dc4f77525a0bf22",
     "tools/windows_tests/test_windows_store.py": "9ab23bd26e8dd47d62c0548ecd8724f87f081f6b966bbd9b3df9bb92ee0165fc"
   },

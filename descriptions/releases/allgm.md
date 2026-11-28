@@ -1,5 +1,15 @@
 # Changelog
 
+## s0.9.10 – Source-address SMTP relay
+
+Postfix supports a source-address-authorized relay with a dedicated CA and an
+explicit certificate DNS name. The default keeps SMTP authentication. Reapply
+the Postfix role to selected clients after provisioning the relay.
+
+Postfix unterstützt die IP-Freigabe mit eigener CA und festem Zertifikatsnamen.
+Die Standardkonfiguration verwendet weiter SMTP-Authentifizierung. Nach
+Einrichtung des Relays die Postfix-Rolle auf die ausgewählten Clients anwenden.
+
 ## s0.9.9 – Use the installed Windows notification paths
 
 Windows security tasks now use the same script, SQLite and state paths as the
