@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "script_jobs",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "files": {
     "artifacts/script-library/bin/job-status": "48e59321a3f8cd7e907205e00fbf48fa4a4c42d4ffa6c0165f3243fdf202bbf0",
     "artifacts/script-library/bin/script-jobs": "7926026731e7861232d432c07b2cb4ad11017043837e3c5b07e7b3410339fb80",
@@ -48,7 +48,7 @@
     "bin/control.d/jobs.json": "24dcd5c94d8d2bb818f3b3100d74f2b294d8ff07479395dc4273307a61384c68",
     "bin/control.d/jobs.sh": "7247b8df4c0662e5a92338d005fac347d9632ce52f3f2bfc84217b363702293e",
     "descriptions/configurations/job-local-checks.md": "c809047f770c62555987a517b6bbde0bfd91463b1313240659a8c515a2dde17d",
-    "descriptions/configurations/security-alerts.md": "79ff4ddc813bca667e8dd8c5240dabda6ec206cbc973b8a978b766a8b888e367",
+    "descriptions/configurations/security-alerts.md": "21cd4f310b95528afb9fac4e37754a7a942dfa50a6cbeaecd1df9c707222423d",
     "descriptions/configurations/systemd-job-deployment.md": "654aec99b4cde6b6fa19f5124d1321bee5a8f7b71de4b2d014a6c3e1ea259ae2",
     "descriptions/configurations/systemd-job-status.md": "f92cda9441bb40895e5f465cd6938d9e13ba143eaaf74d59229b106a617d67c5",
     "descriptions/playbooks/playbooks__scripts__deploy_systemd.md": "00adc6bff151b44af5c81b27167e34920578c5d6f4d261a00a0fc4b940e309a1",
@@ -83,8 +83,8 @@
     "roles/script_security_alerts/filter_plugins/security_config.py": "ad19715118643aca33470cd58855c440708b59e7c50a672e0e3e34d2659613d7",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
     "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
-    "roles/script_security_alerts/tasks/windows-logoff.yml": "1b6eb04a95505ec971965dd6d4259e9e29b798d8788a5a5c02888a92f9443591",
-    "roles/script_security_alerts/tasks/windows.yml": "05117ee6fd27addb7c95003d3708f9723243ed71cee92bcc6775c29e0616d605",
+    "roles/script_security_alerts/tasks/windows-logoff.yml": "19bca0a41005c3627e9722edb834ff1d60e47c5fc1f57b027f2e0f1453d9b044",
+    "roles/script_security_alerts/tasks/windows.yml": "f0657077319e4dd6e09c5c055c02c71e340d9bb43cad6b6db123f34cf4c4e192",
     "scripts/get_systemd_scripts.py": "65d48b1c8525f1bf341668a5ebe415e11783142d6008c6d405aa1e2de860fb24",
     "scripts/job_console.py": "b5cc33fede7baf0b6e845b3d83ab75295bf9a9bbf22e68784478341751cd1438",
     "scripts/job_cron_guard.py": "c34ea1082b716021447fcff3869c73d9dfac808775118d3d38cde965543457d2",

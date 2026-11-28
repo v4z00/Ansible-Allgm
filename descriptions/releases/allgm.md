@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.8 – Check Windows logoff audit before deployment
+
+The preflight lets auditpol create its temporary CSV and cleans it up even in
+check mode. It verifies the audit before updating the Windows library. The job
+module is 0.6.5. No host variables change.
+
 ## s0.9.7 – Accept typed YAML numeric LAPS settings
 
 The GPO planner accepts integer values loaded by ansible-core 2.19 while

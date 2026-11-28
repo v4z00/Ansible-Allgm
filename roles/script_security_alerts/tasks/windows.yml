@@ -3,6 +3,34 @@
   ansible.builtin.assert:
     that: script_security_windows_logoff_enabled is boolean
 
+- name: Verify that Windows is auditing successful session logoffs
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param()
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $temporary = Join-Path ([IO.Path]::GetTempPath()) ('ansible-logoff-' + [guid]::NewGuid().ToString('N') + '.csv')
+      try {
+          & "$env:SystemRoot\System32\auditpol.exe" /backup "/file:$temporary" | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Windows audit policy could not be read.' }
+          $policy = @(Get-Content -LiteralPath $temporary | Select-Object -Skip 1 |
+              ConvertFrom-Csv -Header Machine,Target,Name,Guid,Inclusion,Exclusion,Value |
+              Where-Object Guid -eq '{0CCE9216-69AE-11D9-BED3-505054503030}')
+          if ($policy.Count -ne 1 -or ($policy[0].Value -notin @('1','3'))) {
+              throw 'Enable Audit Logoff (Success) in the effective Windows audit policy before deploying logoff notifications.'
+          }
+      }
+      finally {
+          if (Test-Path -LiteralPath $temporary) {
+              Remove-Item -LiteralPath $temporary -Force -WhatIf:$false
+          }
+      }
+  when: script_security_windows_logoff_enabled
+  become: true
+  become_method: runas
+  become_user: SYSTEM
+
 - name: Deploy the Windows SQL and alarm runtime
   ansible.builtin.include_role:
     name: windows_script_library

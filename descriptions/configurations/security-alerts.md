@@ -121,8 +121,8 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
     "roles/script_security_alerts/filter_plugins/security_config.py": "ad19715118643aca33470cd58855c440708b59e7c50a672e0e3e34d2659613d7",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
     "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
-    "roles/script_security_alerts/tasks/windows-logoff.yml": "1b6eb04a95505ec971965dd6d4259e9e29b798d8788a5a5c02888a92f9443591",
-    "roles/script_security_alerts/tasks/windows.yml": "05117ee6fd27addb7c95003d3708f9723243ed71cee92bcc6775c29e0616d605"
+    "roles/script_security_alerts/tasks/windows-logoff.yml": "19bca0a41005c3627e9722edb834ff1d60e47c5fc1f57b027f2e0f1453d9b044",
+    "roles/script_security_alerts/tasks/windows.yml": "f0657077319e4dd6e09c5c055c02c71e340d9bb43cad6b6db123f34cf4c4e192"
   },
   "i18n": {
     "en": {
