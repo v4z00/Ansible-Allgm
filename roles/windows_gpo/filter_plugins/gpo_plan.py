@@ -18,6 +18,21 @@ FIREWALL = r'HKLM\Software\Policies\Microsoft\WindowsFirewall'
 LAPS = r'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\LAPS'
 FVE = r'HKLM\Software\Policies\Microsoft\FVE'
 POWERSHELL = r'HKLM\Software\Policies\Microsoft\Windows\PowerShell'
+SCHANNEL_PROTOCOLS = r'HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols'
+CIPHER_POLICY = r'HKLM\Software\Policies\Microsoft\Cryptography\Configuration\SSL\00010002'
+SECURITY_POLICY_AREAS = tuple(area.casefold() for area in (
+    r'HKLM\Software\Policies\Microsoft\Windows Defender',
+    r'HKLM\Software\Policies\Microsoft\FVE',
+    r'HKLM\Software\Policies\Microsoft\Biometrics',
+    r'HKLM\Software\Policies\Microsoft\PassportForWork',
+    r'HKLM\Software\Policies\Microsoft\Cryptography\AutoEnrollment',
+    r'HKLM\Software\Policies\Microsoft\Windows\System',
+    r'HKLM\Software\Policies\Microsoft\Windows NT\MitigationOptions',
+    r'HKLM\Software\Policies\Microsoft\Edge',
+    r'HKLM\Software\Policies\Google\Chrome',
+    r'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\CredUI',
+    r'HKLM\Software\Microsoft\Windows\CurrentVersion\WinBio\Credential Provider',
+))
 NTLM_MODES = {'allow': 0, 'audit': 1, 'deny': 2}
 
 CATALOG.update({
@@ -44,7 +59,7 @@ MODES = {
         POWERSHELL, 'ExecutionPolicy', {'remote_signed': 'RemoteSigned', 'all_signed': 'AllSigned'}),
 }
 DOMAIN_ONLY = {'ldap_server_signing', 'laps_ad', 'bitlocker_ad_escrow'}
-COMPOUND = {'firewall_baseline'} | DOMAIN_ONLY
+COMPOUND = {'firewall_baseline', 'tls_protocols', 'tls_cipher_suite_order', 'security_registry'} | DOMAIN_ONLY
 
 
 def entry(feature, key, name, value):
@@ -68,7 +83,60 @@ def bounded_int(value, low, high, field):
     return int(value)
 
 
+def tls_protocols(feature, protocols):
+    if not isinstance(protocols, dict) or not protocols or set(protocols) - {'tls_1_0', 'tls_1_1', 'tls_1_2', 'tls_1_3'}:
+        raise ValueError('Select explicitly named TLS protocol versions')
+    values = []
+    for protocol, directions in protocols.items():
+        if not isinstance(directions, dict) or not directions or set(directions) - {'client', 'server'}:
+            raise ValueError('Select TLS client and/or server with a boolean setting')
+        version = protocol.removeprefix('tls_').replace('_', '.')
+        for direction, enabled in directions.items():
+            key = f'{SCHANNEL_PROTOCOLS}\\TLS {version}\\{direction.title()}'
+            values.append(encode_switch(feature, enabled, key, 'Enabled'))
+    return values
+
+
+def tls_cipher_suite_order(feature, suites):
+    if not isinstance(suites, list) or not suites or any(
+        not isinstance(suite, str) or not re.fullmatch(r'(?:TLS|SSL)_[A-Z0-9_]+', suite) for suite in suites
+    ):
+        raise ValueError('Provide an ordered list of TLS cipher suite names')
+    order = ','.join(suites) + ','
+    if len(suites) != len(set(suites)) or len(order) > 1023:
+        raise ValueError('Cipher suites must be unique and the policy string may contain at most 1023 characters')
+    return [entry(feature, CIPHER_POLICY, 'Functions', order)]
+
+
+def security_registry(feature, settings):
+    if not isinstance(settings, list) or not settings or len(settings) > 160:
+        raise ValueError('Supply a bounded list of explicit security registry policy values')
+    values = []
+    for setting in settings:
+        if not isinstance(setting, dict) or set(setting) != {'key', 'name', 'value'}:
+            raise ValueError('Each security registry policy value requires a key, name and value')
+        key, name, value = setting['key'], setting['name'], setting['value']
+        if not isinstance(key, str) or not re.fullmatch(r'HKLM(?:\\[A-Za-z0-9 ._(){},-]+)+', key, re.I):
+            raise ValueError('Security registry policy keys must be namespaced HKLM paths')
+        folded = key.casefold()
+        if not any(folded == area or folded.startswith(area + '\\') for area in SECURITY_POLICY_AREAS):
+            raise ValueError('Use a supported security registry policy family')
+        if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_. -]{1,128}', name) or not name.strip():
+            raise ValueError('Security registry policy values require a literal registry value name')
+        if isinstance(value, str):
+            if len(value) > 4096 or re.search(r'[\x00-\x1f]', value):
+                raise ValueError('Security registry policy strings must be short and printable')
+        else:
+            value = bounded_int(value, 0, 0xffffffff, 'Security registry DWORD')
+        values.append(entry(feature, key, name, value))
+    return values
+
+
 def compile_compound(feature, value):
+    structured = {'tls_protocols': tls_protocols, 'tls_cipher_suite_order': tls_cipher_suite_order,
+                  'security_registry': security_registry}
+    if feature in structured:
+        return structured[feature](feature, value)
     if feature == 'laps_ad':
         if not isinstance(value, dict) or set(value) != {
             'password_length', 'password_complexity', 'history_size',
@@ -128,6 +196,9 @@ def compile_settings(settings, transports, scope):
             values.append(entry(feature, key, name, modes[value]))
         else:
             values.extend(compile_compound(feature, value))
+    identities = {(v['key'].casefold(), v['name'].casefold()) for v in values}
+    if len(identities) != len(values):
+        raise ValueError('Select one source per registry setting in a profile')
     return values
 
 
@@ -142,6 +213,17 @@ def initial_backup(value):
     if not isinstance(identity, str) or not re.fullmatch(r'[a-fA-F0-9-]{36}', identity):
         raise ValueError('Use the explicit GUID of the reviewed GPO backup')
     return {'path': path, 'id': str(uuid.UUID(identity))}
+
+
+def initial_source(value):
+    if not isinstance(value, dict) or set(value) != {'id', 'computer_version', 'user_version'}:
+        raise ValueError('Provide the reviewed GPO id and both revisions')
+    identity = value['id']
+    if not isinstance(identity, str) or not re.fullmatch(r'[a-fA-F0-9-]{36}', identity):
+        raise ValueError('Use the explicit GUID of the reviewed source GPO')
+    return {'id': str(uuid.UUID(identity)), **{
+        field: bounded_int(value[field], 0, 65535, field) for field in ('computer_version', 'user_version')
+    }}
 
 
 def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
@@ -160,7 +242,7 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     names = set()
     local_keys = set()
     for profile in profiles:
-        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'settings', 'initial_backup'}:
+        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'settings', 'initial_backup', 'initial_source'}:
             raise ValueError('Unknown GPO profile fields')
         identity = profile.get('id', '')
         name = profile.get('name', '')
@@ -181,11 +263,16 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
                     raise ValueError('Select only one Workgroup profile per setting')
                 local_keys.add(key)
         topic = {'id': identity, 'name': full, 'values': values}
-        if profile.get('initial_backup') is not None:
+        seeds = [(field, compile_seed) for field, compile_seed in (
+            ('initial_backup', initial_backup), ('initial_source', initial_source),
+        ) if profile.get(field) is not None]
+        if len(seeds) > 1:
+            raise ValueError('Choose a GPO backup or a reviewed live source, one per profile')
+        for field, compile_seed in seeds:
             if scope != 'domain':
-                raise ValueError('An initial GPO backup requires a domain GPO')
-            topic['initial_backup'] = initial_backup(profile['initial_backup'])
-        if values or 'initial_backup' in topic:
+                raise ValueError('A GPO template requires a domain GPO')
+            topic[field] = compile_seed(profile[field])
+        if values or seeds:
             output.append(topic)
     return {'schema': 1, 'profiles': output}
 

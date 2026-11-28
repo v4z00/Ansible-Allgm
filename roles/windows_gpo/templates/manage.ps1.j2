@@ -16,6 +16,15 @@ $changed = New-Object 'System.Collections.Generic.List[object]'
 $backups = New-Object 'System.Collections.Generic.List[object]'
 $mutex = New-Object Threading.Mutex($false,'Global\AnsibleAllgmGpoProfiles')
 $held = $false
+
+function Assert-GpoSourceVersion($Gpo, $Source) {
+    if (-not $Gpo -or $Gpo.Computer.DSVersion -ne $Source.computer_version -or
+        $Gpo.Computer.SysvolVersion -ne $Source.computer_version -or
+        $Gpo.User.DSVersion -ne $Source.user_version -or $Gpo.User.SysvolVersion -ne $Source.user_version) {
+        throw 'The reviewed source GPO has changed, is missing, or is not replicated on the selected DC.'
+    }
+}
+
 try {
     try { $held = $mutex.WaitOne(30000) } catch [Threading.AbandonedMutexException] { $held=$true }
     if (-not $held) { throw 'Another GPO deployment is still running.' }
@@ -28,31 +37,39 @@ try {
         $gpo = if ($found.Count) { $found[0] } else { $null }
         $marker = '[Ansible-Allgm:' + $profile.id + ']'
         $seed = if ($profile.PSObject.Properties['initial_backup']) { $profile.initial_backup } else { $null }
+        $source = if ($profile.PSObject.Properties['initial_source']) { $profile.initial_source } else { $null }
         $seedMarker = if ($seed) { ' [InitialBackup:' + $seed.id + ']' } else { '' }
+        if ($source) { $seedMarker = ' [InitialSource:{0}/{1}/{2}]' -f $source.id, $source.computer_version, $source.user_version }
         if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $AdoptExisting) {
             throw 'A GPO with this name already exists and has not been adopted explicitly.'
         }
-        if ($seed) {
+        if ($seed -or $source) {
             if ($gpo -and -not ([string]$gpo.Description).Contains($marker + $seedMarker)) {
                 throw 'Use a new, unlinked target for a different or first GPO template.'
             }
-            if (-not $gpo) {
+            if ($seed -and -not $gpo) {
                 $folder = '{' + $seed.id + '}'
                 $null = Get-Item -LiteralPath (Join-Path $seed.path $folder) -ErrorAction Stop
+            }
+            if ($source -and -not $gpo) {
+                $sourceGpo = $existing | Where-Object Id -eq ([guid]$source.id)
+                Assert-GpoSourceVersion $sourceGpo $source
             }
         }
         $snapshot = @{}
         if ($gpo) {
             $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
-            $snapshot = Get-GpoRegistrySnapshot -Root $root
+            $strings = @($profile.values | Where-Object type -eq 'String' |
+                ForEach-Object { ($_.key + '\' + $_.name).ToLowerInvariant() })
+            $snapshot = Get-GpoRegistrySnapshot -Root $root -StringNames $strings
         }
         $pending = @($profile.values | Where-Object {
             $key = ($_.key + '\' + $_.name).ToLowerInvariant()
             -not $snapshot.ContainsKey($key) -or $snapshot[$key] -ne $_.value
         })
         if (-not $gpo -or $pending.Count) {
-            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature);initial_import=[bool]($seed -and -not $gpo)})
-            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;Seed=$seed}
+            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature);initial_import=[bool](($seed -or $source) -and -not $gpo)})
+            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;Seed=$seed;Source=$source}
         }
     }
     $Ansible.Changed = $changed.Count -gt 0
@@ -65,11 +82,20 @@ try {
                 $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString()})
             }
             else {
+                $seed = $item.Seed
+                if ($item.Source) {
+                    $sourceId = [guid]$item.Source.id
+                    Assert-GpoSourceVersion (Get-GPO -Guid $sourceId @context) $item.Source
+                    $backup = Backup-GPO -Guid $sourceId -Path $BackupRoot @context
+                    Assert-GpoSourceVersion (Get-GPO -Guid $sourceId @context) $item.Source
+                    $seed = @{ id=$backup.Id; path=$BackupRoot }
+                    $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString();source=$true})
+                }
                 # New-GPO creates an unlinked object. No OU/domain/site action follows.
                 $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + ' Managed registry values; manual contents preserved.') @context
-                if ($item.Seed) {
+                if ($seed) {
                     try {
-                        $null = Import-GPO -BackupId ([guid]$item.Seed.id) -Path $item.Seed.path -TargetGuid $gpo.Id @context
+                        $null = Import-GPO -BackupId ([guid]$seed.id) -Path $seed.path -TargetGuid $gpo.Id @context
                     }
                     catch {
                         Remove-GPO -Guid $gpo.Id @context -Confirm:$false

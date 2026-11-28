@@ -17,6 +17,8 @@ Add-Value 'String' 1 ([Text.Encoding]::Unicode.GetBytes('private fixture'+[char]
 $writer.Flush();$bytes=$stream.ToArray()
 $parsed=Read-GpoRegistryPolicy $bytes
 if ($parsed.Count -ne 1 -or $parsed['hklm\software\example\enabled'] -ne 1) {throw 'Registry comparison failed'}
+$chosen=Read-GpoRegistryPolicy $bytes -StringNames @('hklm\software\example\string')
+if ($chosen.Count -ne 2 -or $chosen['hklm\software\example\string'] -cne 'private fixture') {throw 'Selected string comparison failed'}
 $bad=$bytes.Clone();$bad[0]=0
 try { $null=Read-GpoRegistryPolicy $bad;throw 'Invalid header accepted' } catch {if ($_.Exception.Message -eq 'Invalid header accepted'){throw}}
 try { $null=Read-GpoRegistryPolicy $bytes[0..($bytes.Length-2)];throw 'Truncated policy accepted' } catch {if ($_.Exception.Message -eq 'Truncated policy accepted'){throw}}
@@ -24,12 +26,17 @@ try { $null=Read-GpoRegistryPolicy $bytes[0..($bytes.Length-2)];throw 'Truncated
 function Import-Module {param($Name,$ErrorAction)}
 function Get-ADDomain {param($Identity);[pscustomobject]@{DNSRoot='example.invalid';PDCEmulator='dc.example.invalid'}}
 $global:Objects=@();$global:Writes=0;$global:BackupCount=0;$global:Values=@{'hklm\manual\keep'=19}
-function Get-GPO {param([switch]$All,$Domain,$Server,$ErrorAction);$global:Objects}
+$global:Imports=0
+function Get-GPO {param([switch]$All,$Guid,$Domain,$Server,$ErrorAction)
+    if ($All) { return $global:Objects }
+    return $global:Objects | Where-Object Id -eq $Guid
+}
 function New-GPO {param($Name,$Comment,$Domain,$Server,$ErrorAction)
     $object=[pscustomobject]@{Id=[guid]::NewGuid();DisplayName=$Name;Description=$Comment}
     $global:Objects+=@($object);return $object
 }
 function Backup-GPO {param($Guid,$Path,$Domain,$Server,$ErrorAction);$global:BackupCount++;[pscustomobject]@{Id=[guid]::NewGuid()}}
+function Import-GPO {param($BackupId,$Path,$TargetGuid,$Domain,$Server,$ErrorAction);$global:Imports++}
 function Set-GPRegistryValue {param($Guid,$Key,$ValueName,$Type,$Value,$Domain,$Server,$ErrorAction);$global:Writes++;$global:Values[($Key+'\'+$ValueName).ToLowerInvariant()]=$Value}
 function Get-GpoRegistrySnapshot {param($Root);return $global:Values}
 $plan=@{schema=1;profiles=@(@{id='security';name='Ansible: Security';values=@(@{feature='test';key='HKLM\Software\Example';name='Enabled';value=1})})}|ConvertTo-Json -Depth 10
@@ -46,4 +53,17 @@ $plan=$plan -replace '"value": 1','"value": 0'
 if ($BackupCount -ne 1 -or $Writes -ne 2 -or $Values['hklm\manual\keep'] -ne 19) {throw 'Update lost a manual value or skipped its backup'}
 $Objects[0].Description='Manual policy'
 try { & $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false;throw 'Foreign object accepted' } catch {if ($_.Exception.Message -eq 'Foreign object accepted'){throw}}
+$origin = [pscustomobject]@{Id=[guid]'22222222-2222-4222-8222-222222222222';DisplayName='Original';Computer=@{DSVersion=9;SysvolVersion=9};User=@{DSVersion=4;SysvolVersion=4}}
+$Objects += $origin
+$seeded = @{schema=1;profiles=@(@{id='audit';name='Ansible: Security Audit';values=@();initial_source=@{id=$origin.Id;computer_version=9;user_version=4}})} | ConvertTo-Json -Depth 10
+$Ansible.CheckMode=$true
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+if (-not $Ansible.Result.changes[0].initial_import -or $BackupCount -ne 1 -or $Imports) {throw 'Seed preview must be read-only'}
+$origin.Computer.SysvolVersion=8
+try { & $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false;throw 'Outdated source accepted' } catch {if ($_.Exception.Message -eq 'Outdated source accepted'){throw}}
+$origin.Computer.SysvolVersion=9
+$Ansible.CheckMode=$false
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+if ($Ansible.Changed -or $Objects.Count -ne 3 -or $BackupCount -ne 2 -or $Imports -ne 1) {throw 'First import or idempotence failed'}
 'GPO parser/check/update fixture OK'

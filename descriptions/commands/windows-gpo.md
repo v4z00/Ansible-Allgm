@@ -62,6 +62,30 @@ only the selected values. Domain account policy scope is still set in GPMC.
 Missing or null switches leave a setting unmanaged. Explicit booleans change the
 matching Windows setting, including inverted Disable values.
 
+## TLS and additional security settings
+
+Set `tls_protocols` per version and direction. For example, use
+`tls_1_0: {server: false}` to disable TLS 1.0 for Schannel servers.
+Only the specified client or server keys are changed. Use
+`tls_cipher_suite_order` for an ordered list of supported suite names.
+Test affected WinRM, RDP, LDAP and application clients on the target OS before
+linking. Windows applies the configured cipher order after a restart.
+
+Use `security_registry` for explicit DWORD or string values in the supported
+Defender, BitLocker, device authentication, certificate auto-enrollment and
+browser policy families. For multiple values, list each key, name and value.
+Use the dedicated controls for WinRM, NTLM and other access settings.
+
+As an alternative to a stored backup, set `initial_source` on a new topic.
+Supply the reviewed source GPO GUID and its computer and user revisions.
+The source must have matching AD and SYSVOL versions on the selected DC.
+Check mode resolves the source without taking a backup or creating a GPO.
+Apply backs up the source in protected storage and imports its settings into
+the newly created unlinked object. The first import includes the source
+settings and preferences. Review any scheduled tasks and private dependencies.
+Source links, permissions, WMI filters and policy precedence are assigned
+separately in GPMC.
+
 ## Workgroup systems
 
 Use `playbooks/windows/hardening_local.yml --limit HOST --check` with
@@ -84,8 +108,8 @@ backup and changed values before retry. A full restore would also replace manual
 settings, so recovery is a separate deliberate operation. Concurrent MMC edits
 cannot be locked by this role; schedule a common maintenance window.
 
-Registry.pol comparison reads DWORDs and only the catalogued PowerShell policy string. Native GroupPolicy cmdlets perform updates and version
-bookkeeping. Offline fixtures verify parsing, check mode and preservation of
+Registry.pol comparison reads DWORDs and the string values selected for the
+profile. Native GroupPolicy cmdlets perform updates and version bookkeeping. Offline fixtures verify parsing, check mode and preservation of
 unmanaged content; real domain execution remains a required pilot.
 
 Deutsch: Generische Bausteine bleiben in Allgm, Umgebungswerte privat. Pro Thema
@@ -94,6 +118,9 @@ in der GUI. Vorschau und Sicherung sind vorhanden; noch kein bestaetigter AD-Rol
 
 References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/new-gpo),
 [Set-GPRegistryValue](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/set-gpregistryvalue),
+[Schannel registry settings](https://learn.microsoft.com/en-us/windows-server/security/tls/tls-registry-settings),
+[Cipher suite order](https://learn.microsoft.com/en-us/windows-server/security/tls/manage-tls),
+[Import-GPO](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/import-gpo),
 [SMB signing](https://learn.microsoft.com/en-us/troubleshoot/windows-server/networking/overview-server-message-block-signing),
 [WinRM policy](https://learn.microsoft.com/en-us/windows/client-management/mdm/policy-csp-remotemanagement),
 [Windows Firewall policy stores](https://learn.microsoft.com/en-us/windows/security/operating-system-security/network-security/windows-firewall/configure-with-command-line),

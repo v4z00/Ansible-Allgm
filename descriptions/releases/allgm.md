@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.11 – Windows TLS and native security GPO migration
+
+Add explicit Schannel protocols, ordered cipher suites and selected Windows
+security registry settings. A new unlinked GPO can inherit settings from a
+reviewed same-domain source pinned to its AD and SYSVOL revisions. Existing
+GPOs keep their links and are never reimported. Windows foundation 0.2.5.
+
 ## s0.9.10 – Source-address SMTP relay
 
 Postfix supports a source-address-authorized relay with a dedicated CA and an

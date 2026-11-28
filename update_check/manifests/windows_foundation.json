@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "windows_foundation",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "files": {
     "artifacts/script-library/windows/bin/job-status.ps1": "079b16b49a9465be181c91d9d7dccf104dbffc06435420815297e31fdcf78203",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",

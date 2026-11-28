@@ -74,6 +74,35 @@ class Gpo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'domain GPO'):
             gpo.plan([topic], scope='workgroup')
 
+    def test_tls_and_explicit_security_values(self):
+        option = {'tls_protocols': {'tls_1_0': {'server': False}, 'tls_1_1': {'server': False}},
+                  'tls_cipher_suite_order': ['TLS_AES_256_GCM_SHA384', 'TLS_AES_128_GCM_SHA256'],
+                  'security_registry': [{'key': r'HKLM\Software\Policies\Microsoft\Windows Defender\Scan',
+                                         'name': 'DisableArchiveScanning', 'value': 0}]}
+        topic = {'id': 'security', 'name': 'Security', 'settings': option}
+        values = gpo.plan([topic])['profiles'][0]['values']
+        self.assertEqual([v['value'] for v in values], [0, 0, 'TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,', 0])
+        self.assertTrue(values[0]['key'].endswith(r'\TLS 1.0\Server'))
+        self.assertTrue(values[1]['key'].endswith(r'\TLS 1.1\Server'))
+        for key, value in (
+            ('tls_protocols', {'tls_1_0': {'server': 'false'}}),
+            ('tls_cipher_suite_order', ['TLS_AES_256_GCM_SHA384'] * 2),
+            ('tls_cipher_suite_order', ['TLS_A' + 'A' * 1024]),
+            ('security_registry', [{'key': r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service',
+                                    'name': 'AllowUnencryptedTraffic', 'value': 1}]),
+        ):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gpo.plan([dict(topic, settings={**option, key: value})])
+
+    def test_live_source_requires_exact_versions_and_own_target(self):
+        source = {'id': '22222222-2222-4222-8222-222222222222', 'computer_version': 22, 'user_version': 4}
+        topic = {'id': 'security', 'name': 'Security', 'initial_source': source}
+        self.assertEqual(gpo.plan([topic])['profiles'][0]['initial_source'], source)
+        with self.assertRaisesRegex(ValueError, 'computer_version'):
+            gpo.plan([dict(topic, initial_source=dict(source, computer_version=True))])
+        with self.assertRaisesRegex(ValueError, 'one per profile'):
+            gpo.plan([dict(topic, initial_backup={'path': r'C:\GpoTemplates', 'id': source['id']})])
+
     def test_firewall_requires_explicit_controller_sources(self):
         self.assertEqual(gpo.winrm_https_firewall({}), {})
         config = {'gpo_name': 'Existing policy', 'remote_addresses': ['192.0.2.10/32', '2001:0db8::10', '192.0.2.10']}

@@ -56,3 +56,23 @@ windows_gpo_winrm_https_firewall: {}
 # initial_backup:
 #   path: 'C:\ProgramData\ReviewedGpoTemplates'
 #   id: '11111111-1111-4111-8111-111111111111'
+
+#
+# Explicit Schannel and cipher configuration inside a Security topic:
+# tls_protocols:
+#   tls_1_0: {server: false}
+#   tls_1_1: {server: false}
+# tls_cipher_suite_order:
+#   - TLS_AES_256_GCM_SHA384
+#   - TLS_AES_128_GCM_SHA256
+#   - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+# security_registry:
+#   - key: 'HKLM\Software\Policies\Microsoft\Windows Defender\Scan'
+#     name: DisableArchiveScanning
+#     value: 0
+#
+# Alternative one-time seed from a reviewed GPO in the target domain:
+# initial_source:
+#   id: '22222222-2222-4222-8222-222222222222'
+#   computer_version: 22
+#   user_version: 4

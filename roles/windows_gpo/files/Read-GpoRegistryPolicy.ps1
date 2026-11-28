@@ -1,6 +1,6 @@
 function Read-GpoRegistryPolicy {
     # Read registry.pol for comparison only. Updates use GroupPolicy cmdlets.
-    param([Parameter(Mandatory)][byte[]]$Bytes)
+    param([Parameter(Mandatory)][byte[]]$Bytes,[string[]]$StringNames = @())
     if ($Bytes.Length -gt 8MB) { throw 'Registry policy exceeds the supported size.' }
     $stream = New-Object IO.MemoryStream(,$Bytes)
     $reader = New-Object IO.BinaryReader($stream)
@@ -27,6 +27,9 @@ function Read-GpoRegistryPolicy {
             if ($type -eq 1 -and $size -in @(20,26) -and $identity -eq 'hklm\software\policies\microsoft\windows\powershell\executionpolicy') {
                 $mode = [Text.Encoding]::Unicode.GetString($data).TrimEnd([char]0)
                 if ($mode -cin @('AllSigned','RemoteSigned')) { $values[$identity] = $mode }
+            }
+            elseif ($type -eq 1 -and $size -le 8194 -and ($size % 2 -eq 0) -and $identity -in $StringNames) {
+                $values[$identity] = [Text.Encoding]::Unicode.GetString($data).TrimEnd([char]0)
             }
         }
     }
