@@ -114,12 +114,14 @@
                 suffix: '.conf'
                 state: file
               register: telegraf_candidate
+              changed_when: false
             - name: Render the candidate without exposing metrics credentials
               ansible.windows.win_template:
                 src: "{{ playbook_dir }}/../../templates/monitoring/telegraf-windows.conf.j2"
                 dest: "{{ telegraf_candidate.path }}"
               no_log: true
               diff: false
+              changed_when: false
             - name: Validate collection without publishing metrics
               ansible.windows.win_command:
                 argv: ["{{ telegraf_exe }}", --config, "{{ telegraf_candidate.path }}", --test]
@@ -138,12 +140,13 @@
               ansible.windows.win_file:
                 path: "{{ telegraf_candidate.path }}"
                 state: absent
+              changed_when: false
               when: telegraf_candidate.path is defined
 
         - name: Keep the Telegraf service automatic and running
           ansible.windows.win_service:
             name: "{{ telegraf_name }}"
-            display_name: Telegraf
+            display_name: "{{ 'Telegraf' if (telegraf_name | lower) == 'telegraf' else telegraf_name }}"
             path: '"{{ telegraf_exe }}" --config "{{ telegraf_conf }}" --service-name "{{ telegraf_name }}"'
             start_mode: auto
             state: started

@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.14 – Separate display names for Windows Telegraf instances
+
+Use a distinct display name for each non-default instance. Repeated deployments
+report only persistent changes. No new settings are required.
+
 ## s0.9.13 – Named Telegraf services on Windows
 
 Use the configured Windows service name in the Telegraf process arguments.
