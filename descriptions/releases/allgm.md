@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.15 – Locale-independent Telegraf service account check
+
+Validate an existing service against the local name of the Windows SYSTEM SID.
+This allows repeated deployments on localized Windows installations. No new
+settings are required.
+
 ## s0.9.14 – Separate display names for Windows Telegraf instances
 
 Use a distinct display name for each non-default instance. Repeated deployments

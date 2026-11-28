@@ -39,20 +39,31 @@
     - name: Reconcile the selected Telegraf installation
       when: telegraf_manage
       block:
-        - name: Validate managed Telegraf settings and service account
+        - name: Validate managed Telegraf settings
           ansible.builtin.assert:
             that:
               - telegraf_name is match('^[A-Za-z0-9_.-]+$')
               - telegraf_exe is match(telegraf_path_pattern)
               - telegraf_state_dir is match(telegraf_path_pattern)
               - victoriametrics_url is defined and victoriametrics_database is defined
-              - not telegraf_service.exists or (telegraf_service.services[0].username | lower) in telegraf_supported_accounts
           vars:
             telegraf_path_pattern: '^[A-Za-z]:\\[^"%\r\n]+$'
-            telegraf_supported_accounts:
-              - localsystem
-              - 'nt authority\system'
           no_log: true
+
+        - name: Verify that the existing service runs as Windows SYSTEM
+          ansible.windows.win_powershell:
+            script: |
+              [CmdletBinding(SupportsShouldProcess)]
+              param([Parameter(Mandatory)][string]$ServiceAccount)
+              $Ansible.Changed = $false
+              $systemSid = [Security.Principal.SecurityIdentifier]::new('S-1-5-18')
+              $systemAccount = $systemSid.Translate([Security.Principal.NTAccount]).Value
+              if ($ServiceAccount -notin @('LocalSystem', 'NT AUTHORITY\SYSTEM', $systemAccount)) {
+                  throw 'The selected Telegraf service must run as Windows SYSTEM.'
+              }
+            parameters:
+              ServiceAccount: "{{ telegraf_service.services[0].username }}"
+          when: telegraf_service.exists
 
         - name: Read the selected executable checksum
           ansible.windows.win_stat:
