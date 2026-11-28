@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.14 – Source-address SMTP relay
+
+Postfix supports a source-address-authorized relay with a dedicated CA and an
+explicit certificate DNS name. The default keeps SMTP authentication. Reapply
+the Postfix role to selected clients after provisioning the relay.
+
+Postfix unterstützt die IP-Freigabe mit eigener CA und festem Zertifikatsnamen.
+Die Standardkonfiguration verwendet weiter SMTP-Authentifizierung. Nach
+Einrichtung des Relays die Postfix-Rolle auf die ausgewählten Clients anwenden.
+
 ## 0.8.13 – Quiet service observations and Compose builds
 
 Job module 0.5.5 keeps healthy and intentionally inactive systemd snapshots out of new job summaries while retaining status/history and all service problems. Observation provenance is stored additively on import; host configurations and running services do not need changes.

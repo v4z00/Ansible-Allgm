@@ -11,11 +11,20 @@ inet_interfaces = loopback-only
 recipient_delimiter = +
 compatibility_level = 2
 relayhost = [{{ postfix_relay_host }}]:{{ postfix_relay_port }}
-smtp_sasl_auth_enable = yes
+smtp_sasl_auth_enable = {{ 'yes' if postfix_relay_auth_enabled | bool else 'no' }}
+{% if postfix_relay_auth_enabled | bool %}
 smtp_sasl_password_maps = hash:/etc/postfix/sasl_passwd
 smtp_sasl_security_options = noanonymous
+{% endif %}
+{% if postfix_relay_ca_src %}
+smtp_tls_security_level = secure
+smtp_tls_CAfile = /etc/postfix/relay-ca.pem
+smtp_tls_secure_cert_match = {{ postfix_relay_tls_name }}
+tls_append_default_CA = no
+{% else %}
 smtp_tls_security_level = encrypt
 smtp_tls_enforce_peername = no
+{% endif %}
 smtpd_tls_security_level = may
 inet_protocols = ipv4
 sender_canonical_classes = envelope_sender, header_sender

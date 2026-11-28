@@ -3,15 +3,45 @@
   ansible.builtin.assert:
     that:
       - postfix_relay_host | length > 0
-      - postfix_relay_user | length > 0
-      - postfix_relay_password | length > 0
+      - not postfix_relay_auth_enabled | bool or (postfix_relay_user | default('') | length > 0)
+      - not postfix_relay_auth_enabled | bool or (postfix_relay_password | default('') | length > 0)
     fail_msg: "Postfix-Relay und Credentials zentral konfigurieren."
+  no_log: true
+
+- name: Validate peer verification settings
+  ansible.builtin.assert:
+    that:
+      - postfix_relay_ca_src is match('^/')
+      - postfix_relay_tls_name is match('^[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$')
+      - postfix_relay_host is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+      - postfix_relay_port | int >= 1 and postfix_relay_port | int <= 65535
+    fail_msg: A source-address relay requires a trusted CA file and an explicit certificate DNS name.
+  when: not postfix_relay_auth_enabled | bool or postfix_relay_ca_src | length > 0
+
+- name: Verify that the controller trust bundle contains public certificates only
+  ansible.builtin.assert:
+    that:
+      - >-
+        (lookup('file', postfix_relay_ca_src) | trim)
+        is match('(?:-----BEGIN CERTIFICATE-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END CERTIFICATE-----\s*)+\Z')
+  when: postfix_relay_ca_src | length > 0
   no_log: true
 
 - name: Install Postfix packages
   ansible.builtin.apt:
     name: [postfix, libsasl2-modules, mailutils]
     state: present
+
+- name: Install the relay CA certificate
+  ansible.builtin.copy:
+    src: "{{ postfix_relay_ca_src }}"
+    dest: /etc/postfix/relay-ca.pem
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/bin/openssl x509 -noout -in %s
+  when: postfix_relay_ca_src | length > 0
+  notify: Reload Postfix
 
 - name: Deploy Postfix main.cf
   ansible.builtin.template:
@@ -45,6 +75,8 @@
     group: root
     mode: '0600'
   no_log: true
+  diff: false
+  when: postfix_relay_auth_enabled | bool
   notify: Update Postfix maps
 
 - name: Enable Postfix

@@ -162,8 +162,8 @@
     "roles/motd/templates/10-system-info.j2": "f655aaf7b9b7c31463871d73d3951963e9ae1deedb9662b9d9dda102d974b234",
     "roles/motd/templates/90-updates-available.j2": "feb97925f49eff54fda357645b3b622361c764666629e28f96472f3eb73ed5b9",
     "roles/postfix/handlers/main.yml": "649e1b7741e057efbc927315a10b7174c60ba064e1fc05cad70919fc03ac2064",
-    "roles/postfix/tasks/main.yml": "bb1c1de37bdda95c5fe7a89bc437f5d7beb2253e4741bdb09b9094515d47d06e",
-    "roles/postfix/templates/main.cf.j2": "57e5e134ceb67336b7173adbf3b8e4251f98e40dd71126f8698479ced0699a0a",
+    "roles/postfix/tasks/main.yml": "f1ee5212dbcf2d609e9857080b34ef9f8c7070f3ad96cead149d6fd1fb137269",
+    "roles/postfix/templates/main.cf.j2": "6dbb62319b22618b226a4988671e82a74c99f984ed997d89afe23532a9605609",
     "roles/postfix/templates/sasl_passwd.j2": "dd59c3a3e0cb0932d0b9438bac7e1854e90ceaecee1ab7f25ba400ba033d4d40",
     "roles/postfix/templates/sender_canonical.j2": "db3626c9db0861654897e365b6710eb3d7eefde8c9b9227bd0f2d939044b3039",
     "roles/rsyslog/handlers/main.yml": "b5c001d8abbf9cf8f120f2b9680dc3c7c7c369332fcdf6af3c574e1c332a7d30",
@@ -244,7 +244,8 @@
     "lib/i18n/en/migration.json": "3fbd51e16d1f8b138fcca422af11224f6261b4313caeacafa6d253d8660cf74a",
     "tools/migrate_local_extensions.py": "7043675fffecee75166ef62bebe1859a90b27e5ebca38ee4bd6d085003ea43ba",
     "playbooks/docker/vars/paths.yml": "c671e6daceabe0325db7a1434ef7630d91ae2e1e30bc9aba1893db2d7c5f9249",
-    "scripts/apache_certificate_files.py": "cab3219c00b8801e0791442e8632a36e723cd6fdbb09d526ecc68087c4966990"
+    "scripts/apache_certificate_files.py": "cab3219c00b8801e0791442e8632a36e723cd6fdbb09d526ecc68087c4966990",
+    "roles/postfix/defaults/main.yml": "df35705c7ba13be04af3d4b1787d599c7de83eeff8cdde6fad7ee72973403292"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [
@@ -563,6 +564,9 @@
     ],
     "playbooks/docker/check_portainer.yml": [
       "docker"
+    ],
+    "roles/postfix/defaults/main.yml": [
+      "postfix"
     ]
   }
 }
