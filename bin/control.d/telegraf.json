@@ -8,7 +8,8 @@
       "feature": "telegraf",
       "requires": [
         "lib/control/helpers.sh",
-        "playbooks/monitoring/deploy_telegraf.yml"
+        "playbooks/monitoring/deploy_telegraf.yml",
+        "playbooks/monitoring/deploy_telegraf_windows.yml"
       ],
       "aliases": [
         {

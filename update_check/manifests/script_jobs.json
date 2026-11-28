@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "script_jobs",
-  "version": "0.6.6",
+  "version": "0.6.7",
   "files": {
     "artifacts/script-library/bin/job-status": "48e59321a3f8cd7e907205e00fbf48fa4a4c42d4ffa6c0165f3243fdf202bbf0",
     "artifacts/script-library/bin/script-jobs": "7926026731e7861232d432c07b2cb4ad11017043837e3c5b07e7b3410339fb80",
@@ -57,7 +57,7 @@
     "playbooks/scripts/deploy_systemd.yml": "3cc77b91dbce76b62264d2d50e25f67382d0f7f5fabead1e346ab1dc1511742f",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
     "playbooks/scripts/setup_controller.yml": "7d6e336721b80f30686c4eb87e412a7343142edf2ade81182471c68d275d66c8",
-    "playbooks/scripts/show_status.yml": "aec30a471cedc72b02a4329033b60becba505cdf119067184c5de64affb8a420",
+    "playbooks/scripts/show_status.yml": "4eac44190f78fa0e81207acc0f3c6a20f13f16e86345910af77bf062d15c9de7",
     "playbooks/scripts/stage_library.yml": "cee843513e8779c47c3121a540bb03702cb2a66336d4e75316cb02ffbee25a39",
     "playbooks/scripts/summary_jobs.yml": "a700b3272841a77211b66abdd7923d83067a5be6267c552bf222574490eae436",
     "roles/script_jobs/defaults/main.yml": "d43bab89763028a7311e916b459847d8db9ea428b4ff625273f5d4a0e427e618",

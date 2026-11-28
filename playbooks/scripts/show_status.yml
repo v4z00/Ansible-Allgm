@@ -50,8 +50,8 @@
           $Ansible.Result = @(Get-JobState -Store $store | Select-Object source,job,status,started,exit_code)
         parameters:
           Root: "{{ windows_script_root | default('C:\\Scripte') }}"
-          Database: "{{ windows_job_database | default('C:\\ProgramData\\ScriptJobs\\jobs.sqlite3') }}"
-          Sqlite: "{{ windows_sqlite_exe | default('C:\\Scripte\\runtime\\sqlite3.exe') }}"
+          Database: "{{ windows_job_database | default((windows_state_root | default('C:\\ProgramData\\ScriptJobs')) ~ '\\jobs.sqlite3') }}"
+          Sqlite: "{{ windows_sqlite_exe | default((windows_script_root | default('C:\\Scripte')) ~ '\\runtime\\sqlite3.exe') }}"
       register: local_windows_status
       no_log: true
     - name: Show only recorded Windows job identities and states

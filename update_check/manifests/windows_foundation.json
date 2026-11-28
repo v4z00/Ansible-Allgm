@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "windows_foundation",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "files": {
     "artifacts/script-library/windows/bin/job-status.ps1": "079b16b49a9465be181c91d9d7dccf104dbffc06435420815297e31fdcf78203",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
@@ -57,6 +57,7 @@
     "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
     "playbooks/windows/setup_signing.yml": "0a93ad178f50e1b83c7517cb288792d8bb3ec78940611f785e19a5d213c84152",
     "playbooks/windows/stage_library.yml": "1c95dca690bc7a5203140ba695c6c041301baa83764246f2b27bbf4e058238c3",
+    "playbooks/windows/updates.yml": "edc60c7fff4654ac1cbb6b8fcbf45a1447ce6022032c7bd8c11349f608d471ce",
     "roles/windows_bootstrap/defaults/main.yml": "b37cf34e0fa01608147c3e264558d2452b45920946243fa49f0dc4054271c8d6",
     "roles/windows_bootstrap/tasks/firewall.yml": "e8e043ff5cc2cf57fd3205b1b2dcf7d81d98b77ad34c13298288ca6a782c087d",
     "roles/windows_bootstrap/tasks/main.yml": "fea094022dbcfd894b29adcd041afb05b3d799d4c2ba6d3480cf6d864b5cc772",

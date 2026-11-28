@@ -1,0 +1,78 @@
+---
+- name: Search for or apply updates from the configured Windows update service
+  hosts: all_windows_systems
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    update_state: "{{ windows_update_state | default('searched') }}"
+    update_reboot: "{{ windows_update_reboot | default(false) }}"
+    update_source: "{{ windows_update_source | default('default') }}"
+    update_dc_health: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param()
+      $Ansible.Changed = $false
+      foreach ($name in @('NTDS','DNS','Netlogon','DFSR')) {
+          $service = Get-Service -Name $name -ErrorAction Stop
+          if ($service.Status -ne 'Running') { throw ('Required DC service is unavailable: ' + $name) }
+      }
+      $result = @(Get-ADReplicationPartnerMetadata -Target $env:COMPUTERNAME -Scope Server -Partition '*' -ErrorAction Stop)
+      if (-not $result.Count -or ($result | Where-Object LastReplicationResult -ne 0)) {
+          throw 'Domain controller replication is unavailable or has a reported error.'
+      }
+  pre_tasks:
+    - name: Require an explicit Windows target and valid update options
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('') | trim | length > 0
+          - update_state in ['searched', 'downloaded', 'installed']
+          - update_source in ['default', 'windows_update', 'managed_server']
+          - update_reboot is boolean
+          - not update_reboot or update_state == 'installed'
+          - update_state == 'searched' or ansible_check_mode or (windows_update_apply | default(false) | bool)
+    - name: Verify Windows authentication prerequisites
+      ansible.builtin.include_role:
+        name: windows_connection_guard
+
+  tasks:
+    - name: Check the domain controller before changing Windows packages
+      ansible.windows.win_powershell:
+        script: "{{ update_dc_health }}"
+      when:
+        - inventory_hostname in groups.get('windows_domain_controllers', [])
+        - update_state == 'installed' and not ansible_check_mode
+
+    - name: Run Windows Update with the existing policy by default
+      ansible.windows.win_updates:
+        state: "{{ 'searched' if ansible_check_mode else update_state }}"
+        server_selection: "{{ update_source }}"
+        category_names: "{{ windows_update_categories | default(['CriticalUpdates','SecurityUpdates','UpdateRollups']) }}"
+        accept_list: "{{ windows_update_accept | default(omit) }}"
+        reject_list: "{{ windows_update_reject | default(omit) }}"
+        skip_optional: true
+        reboot: "{{ update_reboot and not ansible_check_mode }}"
+        reboot_timeout: "{{ windows_update_reboot_timeout | default(2400) }}"
+      register: windows_update_result
+
+    - name: Confirm Windows remoting after installation or restart
+      ansible.windows.win_ping:
+      when: update_state == 'installed' and not ansible_check_mode
+
+    - name: Recheck domain controller services and replication
+      ansible.windows.win_powershell:
+        script: "{{ update_dc_health }}"
+      when:
+        - inventory_hostname in groups.get('windows_domain_controllers', [])
+        - update_state == 'installed' and not ansible_check_mode
+
+    - name: Show the Windows Update result
+      ansible.builtin.debug:
+        msg:
+          found: "{{ windows_update_result.found_update_count | default(0) }}"
+          installed: "{{ windows_update_result.installed_update_count | default(0) }}"
+          downloaded: >-
+            {{ windows_update_result.updates | default({}) | dict2items
+               | selectattr('value.downloaded', 'defined')
+               | selectattr('value.downloaded', 'equalto', true) | list | length }}
+          failed: "{{ windows_update_result.failed_update_count | default(0) }}"
+          reboot_required: "{{ windows_update_result.reboot_required | default(false) }}"

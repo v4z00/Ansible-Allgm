@@ -1,0 +1,157 @@
+---
+- name: Verify or deploy Telegraf on explicitly selected Windows hosts
+  hosts: all_windows_systems
+  gather_facts: false
+  serial: 1
+  any_errors_fatal: true
+  vars:
+    telegraf_manage: "{{ windows_telegraf_manage | default(false) }}"
+    telegraf_name: "{{ windows_telegraf_service | default('telegraf') }}"
+    telegraf_default_exe: 'C:\Program Files\InfluxData\telegraf\telegraf.exe'
+    telegraf_default_state_dir: 'C:\ProgramData\Ansible\Telegraf'
+    telegraf_exe: "{{ windows_telegraf_exe | default(telegraf_default_exe) }}"
+    telegraf_state_dir: "{{ windows_telegraf_state_dir | default(telegraf_default_state_dir) }}"
+    telegraf_conf: "{{ telegraf_state_dir }}\\telegraf.conf"
+  pre_tasks:
+    - name: Require the Telegraf feature and an explicit Windows limit
+      ansible.builtin.assert:
+        that:
+          - features.telegraf | default(false) | bool
+          - ansible_limit | default('') | trim | length > 0
+          - telegraf_manage is boolean
+    - name: Verify Windows authentication prerequisites
+      ansible.builtin.include_role:
+        name: windows_connection_guard
+
+  tasks:
+    - name: Read the existing Telegraf Windows service
+      ansible.windows.win_service_info:
+        name: "{{ telegraf_name }}"
+      no_log: true
+      register: telegraf_service
+
+    - name: Report Telegraf service state
+      ansible.builtin.debug:
+        msg:
+          exists: "{{ telegraf_service.exists }}"
+          running: "{{ telegraf_service.exists and telegraf_service.services[0].state == 'started' }}"
+
+    - name: Reconcile the selected Telegraf installation
+      when: telegraf_manage
+      block:
+        - name: Validate managed Telegraf settings and service account
+          ansible.builtin.assert:
+            that:
+              - telegraf_name is match('^[A-Za-z0-9_.-]+$')
+              - telegraf_exe is match(telegraf_path_pattern)
+              - telegraf_state_dir is match(telegraf_path_pattern)
+              - victoriametrics_url is defined and victoriametrics_database is defined
+              - not telegraf_service.exists or (telegraf_service.services[0].username | lower) in telegraf_supported_accounts
+          vars:
+            telegraf_path_pattern: '^[A-Za-z]:\\[^"%\r\n]+$'
+            telegraf_supported_accounts:
+              - localsystem
+              - 'nt authority\system'
+          no_log: true
+
+        - name: Read the selected executable checksum
+          ansible.windows.win_stat:
+            path: "{{ telegraf_exe }}"
+            checksum_algorithm: sha256
+          register: telegraf_installed_exe
+
+        - name: Require a pinned vendor executable if installation is needed
+          ansible.builtin.assert:
+            that:
+              - telegraf_installed_exe.stat.exists or windows_telegraf_exe_src is defined
+              - windows_telegraf_exe_src is not defined or
+                (windows_telegraf_exe_sha256 | default('') is match('^[a-fA-F0-9]{64}$'))
+              - not telegraf_installed_exe.stat.exists or windows_telegraf_exe_src is not defined or
+                (telegraf_installed_exe.stat.checksum | default('') | lower == windows_telegraf_exe_sha256 | lower)
+            fail_msg: Choose a verified versioned executable path for a fresh install or binary upgrade.
+
+        - name: Get the controller artifact checksum
+          ansible.builtin.stat:
+            path: "{{ windows_telegraf_exe_src }}"
+            checksum_algorithm: sha256
+          delegate_to: localhost
+          register: telegraf_source
+          when: not telegraf_installed_exe.stat.exists
+
+        - name: Verify the pinned controller artifact
+          ansible.builtin.assert:
+            that:
+              - telegraf_source.stat.isreg | default(false)
+              - telegraf_source.stat.checksum | default('') | lower == windows_telegraf_exe_sha256 | lower
+          when: not telegraf_installed_exe.stat.exists
+
+        - name: Create the executable directory
+          ansible.windows.win_file:
+            path: "{{ telegraf_exe | win_dirname }}"
+            state: directory
+          when: not telegraf_installed_exe.stat.exists
+
+        - name: Install the verified executable
+          ansible.windows.win_copy:
+            src: "{{ windows_telegraf_exe_src }}"
+            dest: "{{ telegraf_exe }}"
+            force: false
+          when: not telegraf_installed_exe.stat.exists and not ansible_check_mode
+
+        - name: Protect the private Telegraf configuration directory
+          ansible.builtin.include_role:
+            name: windows_private_paths
+          vars:
+            windows_private_paths:
+              - "{{ telegraf_state_dir }}"
+
+        - name: Validate and install the configuration
+          when: not ansible_check_mode
+          block:
+            - name: Create a temporary candidate in the protected directory
+              ansible.windows.win_tempfile:
+                path: "{{ telegraf_state_dir }}"
+                suffix: '.conf'
+                state: file
+              register: telegraf_candidate
+            - name: Render the candidate without exposing metrics credentials
+              ansible.windows.win_template:
+                src: "{{ playbook_dir }}/../../templates/monitoring/telegraf-windows.conf.j2"
+                dest: "{{ telegraf_candidate.path }}"
+              no_log: true
+              diff: false
+            - name: Validate collection without publishing metrics
+              ansible.windows.win_command:
+                argv: ["{{ telegraf_exe }}", --config, "{{ telegraf_candidate.path }}", --test]
+              changed_when: false
+              no_log: true
+            - name: Install the validated candidate and back up the old configuration
+              ansible.windows.win_copy:
+                src: "{{ telegraf_candidate.path }}"
+                dest: "{{ telegraf_conf }}"
+                remote_src: true
+                backup: true
+              no_log: true
+              register: telegraf_config
+          always:
+            - name: Remove the temporary candidate
+              ansible.windows.win_file:
+                path: "{{ telegraf_candidate.path }}"
+                state: absent
+              when: telegraf_candidate.path is defined
+
+        - name: Keep the Telegraf service automatic and running
+          ansible.windows.win_service:
+            name: "{{ telegraf_name }}"
+            display_name: Telegraf
+            path: '"{{ telegraf_exe }}" --config "{{ telegraf_conf }}"'
+            start_mode: auto
+            state: started
+          register: telegraf_windows_registration
+          when: not ansible_check_mode
+
+        - name: Restart when the effective configuration or service definition changed
+          ansible.windows.win_service:
+            name: "{{ telegraf_name }}"
+            state: restarted
+          when: not ansible_check_mode and (telegraf_config.changed or telegraf_windows_registration.changed)

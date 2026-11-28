@@ -2,7 +2,9 @@
 
 Deploy Telegraf
 
-Run: `bin/control telegraf [options]`.
+Run: `bin/control telegraf [--platform linux|windows] [options]`.
+
+Pass `--platform windows` first and add `--limit` for the Windows service check. Set `windows_telegraf_manage: true` to reconcile the service.
 
 Aliases: `telegraf`.
 
@@ -11,6 +13,7 @@ Feature: telegraf. Control checks availability at runtime.
 Registry prerequisites:
 - `lib/control/helpers.sh`
 - `playbooks/monitoring/deploy_telegraf.yml`
+- `playbooks/monitoring/deploy_telegraf_windows.yml`
 
 ## Parameters
 
@@ -31,7 +34,9 @@ Maintain this description and its source hashes together when the code changes. 
 
 Telegraf ausrollen
 
-Aufruf: `bin/control telegraf [Optionen]`.
+Aufruf: `bin/control telegraf [--platform linux|windows] [Optionen]`.
+
+`--platform windows` an erster Stelle und `--limit` wählen, um den Windows-Dienst zu prüfen. `windows_telegraf_manage: true` aktiviert die Dienstverwaltung.
 
 Vorhandene Kurzformen: `telegraf`.
 
@@ -40,6 +45,7 @@ Feature: telegraf. Die aktuelle Aktivierung prueft weiterhin Control.
 Voraussetzungen laut Registry:
 - `lib/control/helpers.sh`
 - `playbooks/monitoring/deploy_telegraf.yml`
+- `playbooks/monitoring/deploy_telegraf_windows.yml`
 
 ## Parameter und maschinenlesbarer Vertrag
 
@@ -105,8 +111,8 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "lib/control/helpers.sh"
   ],
   "source_hashes": {
-    "bin/control.d/telegraf.json": "b0aebab888b98d6a7e39064b391c54aef27249a03a04c67a67a04def84e1570d",
-    "bin/control.d/telegraf.sh": "e561b9767b3dba2a71f9f667f1a6c42789d9518a76f1b240477c283693c7f74b",
+    "bin/control.d/telegraf.json": "c783e7bd63d9443f495605a26ca46c60362048a2ef7b18df434a5d94b96df6fa",
+    "bin/control.d/telegraf.sh": "0dc28ea6d2dab5e918fee3bf1debd1754341890341b47a446f55c224816c53fa",
     "lib/control/helpers.sh": "71898aff95dfffd6873a1e6c4f90e3bdce23c25f6eed0df640dde87afd3bc19e"
   },
   "i18n": {

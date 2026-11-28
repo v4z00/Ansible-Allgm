@@ -1,0 +1,25 @@
+[agent]
+  interval = "10s"
+  flush_interval = "10s"
+  metric_batch_size = 1000
+  metric_buffer_limit = 100000
+
+[[outputs.influxdb]]
+  urls = [{{ victoriametrics_url | to_json(ensure_ascii=False) }}]
+  database = {{ victoriametrics_database | to_json(ensure_ascii=False) }}
+{% if victoriametrics_username | default('') | length > 0 %}
+  username = {{ victoriametrics_username | to_json(ensure_ascii=False) }}
+  password = {{ victoriametrics_password | to_json(ensure_ascii=False) }}
+{% endif %}
+  skip_database_creation = true
+  exclude_retention_policy_tag = true
+  insecure_skip_verify = {{ (not ((tls_validate_certs | default({})).get('telegraf_metrics_output', tls_validate_certs_default | default(not (victoriametrics_insecure_skip_verify | default(false) | bool))) | bool)) | lower }}
+  content_encoding = "gzip"
+
+[[inputs.cpu]]
+  percpu = true
+  totalcpu = true
+[[inputs.mem]]
+[[inputs.disk]]
+[[inputs.net]]
+[[inputs.system]]

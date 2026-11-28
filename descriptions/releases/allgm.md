@@ -1,5 +1,13 @@
 # Changelog
 
+## s0.9.12 – Windows Update, Telegraf and job status
+
+Add Windows Update search and explicit install modes. Keep the configured
+update source by default and verify domain controllers before and after an
+install. Add a read-only Windows Telegraf check and an opt-in service
+deployment. Resolve Windows job status from the effective library and SQLite
+paths. Windows foundation 0.2.6 and job module 0.6.7.
+
 ## s0.9.11 – Windows TLS and native security GPO migration
 
 Add explicit Schannel protocols, ordered cipher suites and selected Windows
