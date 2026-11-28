@@ -12,7 +12,7 @@
     "manifests/script_jobs.json",
     "manifests/windows_foundation.json"
   ],
-  "checker_release": "1.5.5",
+  "checker_release": "1.5.6",
   "delivery_scope": "workspace",
   "feature_defaults": {
     "checkmk": false,

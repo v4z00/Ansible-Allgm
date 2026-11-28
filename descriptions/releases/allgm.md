@@ -1,13 +1,25 @@
 # Changelog
 
-## s0.9.16 – Windows logoff delivery controls
+## 0.9.16 – Windows automation and logoff delivery controls
 
 Choose mail and Telegram independently for interactive Windows logoff notices.
 Keep SQLite history with both channels off, or turn off the managed logoff task.
 Security alarms use the existing host channels. Reapply the security playbook
 with the matching signed Windows library if changing logoff delivery. Job module
-0.6.8 and Windows foundation 0.2.7. The controller catalog now matches the current
+0.6.8, Windows foundation 0.2.7 and checker 1.5.6. The controller catalog now matches the current
 English and German documentation and the associated source hashes.
+
+This release includes Windows access via verified WinRM HTTPS and Kerberos,
+signed script profiles, local SQLite, Checkmk, Windows Update and Telegraf.
+Host security alerts can use Telegram or the configured SMTP relay. Grouped
+GPO profiles support preview and protected backups. Operators link approved
+objects separately in Group Policy Management.
+
+Existing stable controllers use the documented verifier bridge before their
+first update to this release. Reapply the relevant playbooks to deploy changed
+Windows code or settings to selected hosts. Review each Windows profile and
+its effective domain policy before rollout.
+
 
 ## s0.9.15 – Locale-independent Telegraf service account check
 
@@ -158,6 +170,16 @@ staging checkout installer and its preview/backup/plan-hash flow for the first u
 a Homelab controller uses the matching Homelab installer with this Allgm checkout.
 Do not install an Allgm-only profile over an existing Homelab controller. No automatic
 host migration, cron replacement or promotion to main is included.
+
+## 0.8.14 – Source-address SMTP relay
+
+Postfix supports a source-address-authorized relay with a dedicated CA and an
+explicit certificate DNS name. The default keeps SMTP authentication. Reapply
+the Postfix role to selected clients after provisioning the relay.
+
+Postfix unterstützt die IP-Freigabe mit eigener CA und festem Zertifikatsnamen.
+Die Standardkonfiguration verwendet weiter SMTP-Authentifizierung. Nach
+Einrichtung des Relays die Postfix-Rolle auf die ausgewählten Clients anwenden.
 
 ## 0.8.13 – Quiet service observations and Compose builds
 

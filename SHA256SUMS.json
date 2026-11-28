@@ -951,7 +951,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "ce1742b9205db825d5f615f88db116c768bf5e5281bec3f35407bae09d2e2b78",
+      "sha256": "513c9d0e8bf9e7971ab8fa50345049df74ab0f691a69a92ae4906bce78f8f064",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1239,7 +1239,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "d467636a40200d3168991498927d14662f70b471391cc96e5a12f0d112b6a9ac",
+      "sha256": "b6d48c6d9a3d22befe0eea6d9c21205b769255ca754a6f0bded857934ba5e8b6",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2387,11 +2387,11 @@
       "mode": "0644"
     },
     "update_check/VERSION.txt": {
-      "sha256": "04c93b7e7635a43d0cb6d097f9af0a72a9973041d11847e521cc682f1668c605",
+      "sha256": "dab64e06c0817d77b4f887261832cbb34ba023cac7c74d72d81068553652d0c5",
       "mode": "0644"
     },
     "update_check/check.py": {
-      "sha256": "890f0b01367f27d240f86dfbdbed7cd40bac372997a40d4c8a80c00b293c7d53",
+      "sha256": "d656c9f1900c7132af23afc0a43669c5cd78482100f525a1d76f339edbe7fdad",
       "mode": "0644"
     },
     "update_check/check.sh": {
@@ -2411,7 +2411,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "ef2ef8fd72978ed325e641f1d1d032af73b612e92ffb07854cc02de2ec5b5bee",
+      "sha256": "f49765476d076ab116e345a8924ec9446df9915414ca3fccd91034c4d5f33664",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2443,7 +2443,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "cd359595158958fc8efd83f2386406a74b19c3577404cba629957dd52839870b",
+      "sha256": "1b489cd3ffb69ef7968916732d44d045e6cd02f086cde79bca9b9058eddf3e17",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2459,7 +2459,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "79eb1fa7ede44f4e3aa2e8a000bf14a3ebe3629c2be2279a71196f61e12ca9d9",
+      "sha256": "bf043df0b8d5a567c807ba97a92ffab9f0187c5fd8806ffd62d68b0abdc69c2a",
       "mode": "0644"
     },
     "update_check/rollout.py": {

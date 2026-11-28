@@ -21,7 +21,7 @@ except ImportError:
     cli_args(sys.argv[1:], Path(__file__).resolve().parents[1])
     raise SystemExit(tr('audit.dependency'))
 
-CHECKER_VERSION = '1.5.3'
+CHECKER_VERSION = '1.5.6'
 VERSION_RE = re.compile(r'(?<![A-Za-z0-9])\d+\.\d+\.\d+(?:[a-zA-Z][A-Za-z0-9.-]*)?')
 
 
@@ -794,14 +794,18 @@ def audit(root, here, only=None):
                 for file_path, file_hash in live_manifest.items()
                 if modules[owners[file_path]]["kind"] != "addon"
             }
-    if live_manifest is None:
+    # For an installed add-on, the ownership receipt defines its exact files.
+    # Local overlays can carry a different legacy seal for the controller itself.
+    selected_addon = any(only == item['id'] for item in addon_manifests)
+    audit_legacy_components = live_manifest is None and not selected_addon
+    if audit_legacy_components:
         seal = load_json(here / 'integrity.json')
         for rel, wanted in seal.get('files', {}).items():
             file_path = guarded(here, rel)
             if not file_path.is_file() or sha(file_path) != wanted:
                 raise AuditError('PRUEFER_ODER_MANIFEST_SHA_ABWEICHUNG')
     release = load_json(here / 'release.json')
-    if live_manifest is None:
+    if audit_legacy_components:
         expected_paths = set(
             release['manifests']
             + [
@@ -864,7 +868,7 @@ def audit(root, here, only=None):
                     },
                 )
             )
-    else:
+    elif audit_legacy_components:
         for rel in release['manifests']:
             result = check_component(root, load_json(guarded(here, rel)), features)
             if only is None or only == result['id']:
