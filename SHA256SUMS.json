@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "2d7df264db9cbcf2eed4bb7b2f9e67f5a9200bb2fc670d6af87b2994cd77c49f",
+      "sha256": "b0ff722841ca019a9b454fa14e8b30d9d34d84c3f74bd818095ee1bff872fabb",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -2043,7 +2043,7 @@
       "mode": "0644"
     },
     "roles/windows_fluent_bit/tasks/main.yml": {
-      "sha256": "b0d5205d465cf1004b9d3bcd7b34af6e3aee34c31bc4ef2310623294c015af77",
+      "sha256": "15dd4abf9dc48c3280c35676397fc6efe70ec64c9cd1a6f838954317c7d1444e",
       "mode": "0644"
     },
     "roles/windows_fluent_bit/templates/fluent-bit.conf.j2": {

@@ -8,7 +8,7 @@
     that:
       - windows_fluent_bit_start is boolean
       - windows_fluent_bit_service is match('^[A-Za-z][A-Za-z0-9_-]{1,63}$')
-      - windows_fluent_bit_root is match('^[A-Za-z]:\\[A-Za-z0-9_-]+(?:\\[A-Za-z0-9_-]+)*$')
+      - windows_fluent_bit_root is match(windows_fluent_bit_root_pattern)
       - windows_fluent_bit_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
       - windows_fluent_bit_zip_sha256 is match('^[a-f0-9]{64}$')
       - windows_fluent_bit_receiver is match('^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])$')
@@ -19,6 +19,8 @@
       - windows_fluent_bit_channels | reject('match', '^[A-Za-z0-9][A-Za-z0-9 _/.-]*$') | list | length == 0
       - windows_fluent_bit_queue_limit is match('^[1-9][0-9]*[MG]$')
       - windows_fluent_bit_message_bytes is integer and 2048 <= windows_fluent_bit_message_bytes <= 65536
+  vars:
+    windows_fluent_bit_root_pattern: '^[A-Za-z]:\\[A-Za-z0-9_-]+(?:\\[A-Za-z0-9_-]+)*$'
 
 - name: Inspect the existing Windows service
   ansible.windows.win_service_info:
