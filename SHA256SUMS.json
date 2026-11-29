@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "c9e75dc8129553646c44f2d1d35dcccae884bcab82610369b358b98dee424e02",
+      "sha256": "b307572307ecb6602151558c36275f5d29aac58fc7e175adf7b2cc5630ee2167",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -987,7 +987,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/installation-allgm.md": {
-      "sha256": "99ee9c2e112d101e9ba129f37671fee1a56b8a38d08c8895485a8c6224454001",
+      "sha256": "0767d063c719ea1d265d396a17e06f5743de2236bbf13d196dc7f17a1072c7fe",
       "mode": "0644"
     },
     "descriptions/configurations/job-local-checks.md": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "b670885da0453eae3347fbb12f95021fb0b06bba1aa40f652cd0bee9ffdb6f13",
+      "sha256": "8f2c11f123b9426bb9c983aa6d4afe246e5ffed813a85b1c5a7c98314d12fc7c",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1687,7 +1687,7 @@
       "mode": "0644"
     },
     "requirements-controller.txt": {
-      "sha256": "92b45f0f86ee004501da7bce75c83c751dc4e8ee321fa93a96612cdf2bf1f641",
+      "sha256": "b5db7c608dc12450bc175c93de01c54e3c614010c00e3c4b0df6acdd2473ad43",
       "mode": "0644"
     },
     "requirements-extra.yml": {

@@ -1,5 +1,13 @@
 # Changelog
 
+## s0.9.25 – Install the SSH password hashing dependency
+
+Include passlib in the controller runtime so security_ssh can hash the
+break-glass password. After updating an existing controller, run
+`bin/setup-runtime` before retrying the playbook. For an immediate repair
+before updating, run `.venv/bin/python -m pip install 'passlib==1.7.4'`
+from `/root/ansible`.
+
 ## s0.9.24 – Preserve Windows Telegraf performance counters
 
 Configure disk exclusions and structured Windows performance objects through
