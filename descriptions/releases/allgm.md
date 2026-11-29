@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.27 – Check existing Windows script profile paths
+
+Read file attributes from the exact filesystem path during profile deployment.
+Existing paths, missing directories and reparse points are handled consistently
+before any files or scheduled tasks change. No inventory changes are required.
+
 ## s0.9.26 – Preserve the Windows Telegraf service display name
 
 Keep the existing service display name during configuration updates. Windows

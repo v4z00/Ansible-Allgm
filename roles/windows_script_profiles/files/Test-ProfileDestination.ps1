@@ -6,17 +6,20 @@ $knownDirectories = ConvertFrom-Json $Directories
 foreach ($target in @($knownDirectories) + @(ConvertFrom-Json $Files)) {
     $path = $target
     while ($path -and $path.TrimEnd('\') -ne $Base.TrimEnd('\')) {
-        if ($path -eq $target) {
-            $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
-            if ($item -and $item.PSIsContainer -ne ($target -in $knownDirectories)) {
+        $attributes = $null
+        try {
+            $attributes = [IO.File]::GetAttributes($path)
+        }
+        catch [IO.FileNotFoundException], [IO.DirectoryNotFoundException] {
+            # Missing components are created only after every ancestor is checked.
+        }
+        if ($null -ne $attributes) {
+            if ($attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
+                throw 'A profile destination contains a reparse point.'
+            }
+            if ($path -eq $target -and $attributes.HasFlag([IO.FileAttributes]::Directory) -ne ($target -in $knownDirectories)) {
                 throw 'An existing object has the wrong type.'
             }
-        }
-        else {
-            $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue
-        }
-        if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-            throw 'A profile destination contains a reparse point.'
         }
         $path = [IO.Path]::GetDirectoryName($path)
     }

@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "64534544e1af45ce11c26d08fe3e2f1be45bb68f8261431e2d59d85101f3df35",
+      "sha256": "0c6471922aa464ba1899df40ecd6439107fb1de1f68de459840c19f1ead51a71",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "80b7cc1e7751de15c85184d0f70ede57eab7d0f03f575d43b0dd6ecca4ec7e4c",
+      "sha256": "b6e06a3c9cf0602a27e302deb49baee2abe85c9143a432db3f8f5831a90cde76",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2131,7 +2131,7 @@
       "mode": "0644"
     },
     "roles/windows_script_profiles/files/Test-ProfileDestination.ps1": {
-      "sha256": "fc90fb74201d4fed848877f2c63c473d3496cd90789426c844f183dc88793655",
+      "sha256": "bdc674e1d7c0b57b8eddd8d42611f1121008c07a1b060405e70278d86b89ee0f",
       "mode": "0644"
     },
     "roles/windows_script_profiles/filter_plugins/windows_profiles.py": {
