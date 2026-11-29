@@ -23,11 +23,15 @@
     Match                     windows.event
     Host                      {{ windows_fluent_bit_receiver }}
     Port                      {{ windows_fluent_bit_port }}
+{% if windows_fluent_bit_transport == 'tls' %}
     Mode                      tcp
     tls                       on
     tls.verify                on
     tls.verify_hostname       on
     tls.ca_file               {{ windows_fluent_bit_root | replace('\\', '/') }}/receiver-ca.pem
+{% else %}
+    Mode                      udp
+{% endif %}
     Syslog_Format             rfc5424
     Syslog_Maxsize            {{ windows_fluent_bit_message_bytes }}
     Syslog_Hostname_Key        Computer

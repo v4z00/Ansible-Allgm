@@ -18,6 +18,11 @@ severity and message on the receiver and the SIEM. The syslog message starts
 with its Windows channel and event ID. Fluent Bit uses TCP/TLS connection
 status for retrying and needs an end-to-end receipt test to verify ingestion.
 
+To test a migration on an existing UDP-only syslog input, explicitly set
+`windows_fluent_bit_transport: udp` and its port, usually 514. TLS remains
+the default. For UDP, verify receipt using a unique test event. UDP does
+not confirm delivery, including after a receiver outage.
+
 <details>
 <summary>Deutsch</summary>
 
@@ -34,6 +39,11 @@ Fluent Bit speichert Leseposition und Warteschlange auf dem Host. Die
 Obergrenzen für Warteschlange und Nachricht sind konfigurierbar. Die
 Nachricht enthält Windows-Kanal und Ereignis-ID. Vor dem produktiven
 Wechsel den Empfang und die Felder im Syslog und im SIEM prüfen.
+
+Für einen Pilot am vorhandenen UDP-Syslog-Eingang
+`windows_fluent_bit_transport: udp` und den Port, üblicherweise 514, explizit
+setzen. TLS bleibt Standard. Bei UDP die Zustellung mit einem eindeutigen
+Testereignis prüfen. UDP quittiert die Zustellung bei Empfängerausfällen nicht.
 
 </details>
 

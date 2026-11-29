@@ -6,6 +6,7 @@ windows_fluent_bit_root: 'C:\ProgramData\AnsibleFluentBit'
 windows_fluent_bit_version: '5.2.1'
 windows_fluent_bit_zip_sha256: '0211206273e96f14d5022baa04f6a4d10f695bfb5539393468c1d01592d6a0ca'
 windows_fluent_bit_receiver: ''
+windows_fluent_bit_transport: tls
 windows_fluent_bit_port: 6514
 windows_fluent_bit_ca_src: ''
 windows_fluent_bit_channels: [Application, System, Security]

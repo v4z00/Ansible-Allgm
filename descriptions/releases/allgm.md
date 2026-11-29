@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.22 – Windows Fluent Bit transport selection
+
+Allow an explicit UDP transport for migrations from an existing UDP syslog
+input. The default remains verified TLS. Select UDP and its port only on
+the hosts using that receiver. Verify the test event at the receiver.
+
 ## s0.9.21 – Windows private directory checks
 
 Ignore Windows' auto-inheritance marker when comparing an already protected

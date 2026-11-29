@@ -12,8 +12,9 @@
       - windows_fluent_bit_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
       - windows_fluent_bit_zip_sha256 is match('^[a-f0-9]{64}$')
       - windows_fluent_bit_receiver is match('^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])$')
+      - windows_fluent_bit_transport in ['tls', 'udp']
       - windows_fluent_bit_port is integer and 1 <= windows_fluent_bit_port <= 65535
-      - windows_fluent_bit_ca_src is match('^/[^\r\n]+$')
+      - windows_fluent_bit_transport == 'udp' or windows_fluent_bit_ca_src is match('^/[^\r\n]+$')
       - windows_fluent_bit_channels is sequence and windows_fluent_bit_channels is not string
       - windows_fluent_bit_channels | length > 0
       - windows_fluent_bit_channels | reject('match', '^[A-Za-z0-9][A-Za-z0-9 _/.-]*$') | list | length == 0
@@ -40,7 +41,7 @@
     host: '{{ windows_fluent_bit_receiver }}'
     port: '{{ windows_fluent_bit_port }}'
     timeout: 10
-  when: windows_fluent_bit_start and not ansible_check_mode
+  when: windows_fluent_bit_start and windows_fluent_bit_transport == 'tls' and not ansible_check_mode
 
 - name: Prepare private directories for the program, queue and bookmarks
   ansible.builtin.include_role:
@@ -97,6 +98,7 @@
     src: '{{ windows_fluent_bit_ca_src }}'
     dest: '{{ windows_fluent_bit_root }}\receiver-ca.pem'
   register: windows_fluent_bit_ca
+  when: windows_fluent_bit_transport == 'tls'
 
 - name: Install the Windows event mapping
   ansible.windows.win_copy:

@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "5aa08859eba72c154410287ad72d7b857f35768a0eb4d29393c16c33970130ab",
+      "sha256": "b092840e628fef3f3d89757723ea756d4f778c61175f24d99276ace077105eca",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1235,7 +1235,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__fluent_bit.md": {
-      "sha256": "6cb2262bc4d1b9d4174c3706401d3063633ecb08629004c1a572732d8eae6500",
+      "sha256": "f4941d1d9de1581516e68812243011d7749f04a6b62b872df77344670da2cb5b",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "637a5c5c3752888e761be161fe670cbd16b9316e72119f6b9038e11cb7a57e81",
+      "sha256": "9ab2f0a32b2f634a51048dc7375deed7521f9da29be423448fe9e41086d3a8d2",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2035,7 +2035,7 @@
       "mode": "0644"
     },
     "roles/windows_fluent_bit/defaults/main.yml": {
-      "sha256": "d308aedd0a48a1b4c9f6e1fd688241d524e276fb85dd2b66d274e290ef59a596",
+      "sha256": "c60a9a7194033aa7ec2040a962e68ca383a9c2c980f356eebc6f91224df02462",
       "mode": "0644"
     },
     "roles/windows_fluent_bit/files/windows-event.lua": {
@@ -2043,11 +2043,11 @@
       "mode": "0644"
     },
     "roles/windows_fluent_bit/tasks/main.yml": {
-      "sha256": "15dd4abf9dc48c3280c35676397fc6efe70ec64c9cd1a6f838954317c7d1444e",
+      "sha256": "1e349228a22b56b6ec9c70d22f7ed3b115ebff679ff012bbcb23267a20b39a76",
       "mode": "0644"
     },
     "roles/windows_fluent_bit/templates/fluent-bit.conf.j2": {
-      "sha256": "c0545cbcb114ca323f805a6dff984294d40143486fec5651d1b3e2f5248be9fa",
+      "sha256": "86dea0cdd4b722585f2d12b93991024539e8f42b9a548d7d12e2b8b315a77fa0",
       "mode": "0644"
     },
     "roles/windows_gpo/defaults/main.yml": {
