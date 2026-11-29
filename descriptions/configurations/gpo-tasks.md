@@ -5,7 +5,8 @@ signed PowerShell entry points under `\\<domain>\SYSVOL\<domain>\scripts`.
 Use `tools/gpo_tasks.py` with Python 3.9 or newer. A task ID is stable within its
 profile. Each generated task gets a predictable Ansible name and preference UID.
 Choose computer scope for SYSTEM startup or calendar tasks and user scope for
-interactive logon or calendar tasks. The daily and weekly triggers use client local
+interactive logon or calendar tasks. Both scopes support `{"type":"immediate"}`
+for a GPP immediate task. The daily and weekly triggers use client local
 time. User task names include the logged-on domain and user. Scripts inherit the
 target's PowerShell execution policy. The `background`
 option starts PowerShell hidden. A script can call a site-specific wrapper itself.
@@ -20,8 +21,14 @@ for each configured scope in a new directory. Set `enabled: false` to publish a
 disabled task in a later revision. Omitting a task or unlinking the GPO can leave
 the existing task on clients. Use the native removal workflow for retirement.
 Arguments and SYSVOL sources are readable to their target accounts. Keep secrets
-in protected host configuration. Keep immediate actions, custom identities,
-Item-Level Targeting and private background/logging workflows in separate policies.
+in protected host configuration. For migrations with custom identities,
+Item-Level Targeting or a private wrapper, a hash-pinned native task item can be
+carried in the same schema with `native: {"file":"…/ScheduledTasks.xml","uid":"…","sha256":"…"}`
+in place of the generated trigger and options. Pass the reviewed, private
+`--native-root` and declare the relative SYSVOL PowerShell `script`.
+The compiler preserves the source action, execution account and target filters.
+Use a separate profile per source GPO to retain its boundaries.
+Native task UIDs must be distinct within a generated policy.
 
 ## Prepare an unlinked GPMC candidate
 

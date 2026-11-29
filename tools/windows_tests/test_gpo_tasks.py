@@ -1,4 +1,5 @@
 import copy
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -41,7 +42,8 @@ class GpoTaskTests(unittest.TestCase):
 
     def test_rejects_unmanaged_trigger_path_and_field(self):
         for changed in (
-                {'script': '../payload.ps1'}, {'script': r'C:\payload.ps1'}, {'trigger': {'type': 'immediate'}},
+                {'script': '../payload.ps1'}, {'script': r'C:\payload.ps1'},
+                {'trigger': {'type': 'immediate', 'start': '2026-01-01T00:00:00'}},
                 {'trigger': {'type': 'daily', 'start': '2026-02-30T07:00:00'}}, {'cpassword': 'test-placeholder'},
                 {'enabled': 'false'}, {'timeout_minutes': True}, {'id': self.profile['tasks'][1]['id']}):
             with self.subTest(changed=changed):
@@ -49,6 +51,47 @@ class GpoTaskTests(unittest.TestCase):
                 profile['tasks'][0].update(changed)
                 with self.assertRaises(ValueError):
                     gpo_tasks.build_tasks(profile)
+
+    def test_immediate_tasks_use_the_gpp_item_and_refresh_time(self):
+        for task in self.profile['tasks']:
+            task['trigger'] = {'type': 'immediate'}
+        for root in gpo_tasks.build_tasks(self.profile).values():
+            item = root[0]
+            self.assertEqual(item.tag, 'ImmediateTaskV2')
+            self.assertEqual(item.get('clsid'), gpo_tasks.IMMEDIATE_TASK_CLSID)
+            self.assertEqual(item.find('Properties').get('action'), 'C')
+            boundary = 'Properties/Task/Triggers/TimeTrigger/'
+            self.assertEqual(item.findtext(boundary + 'StartBoundary'), '%LocalTimeXmlEx%')
+            self.assertEqual(item.findtext(boundary + 'EndBoundary'), '%LocalTimeXmlEx%')
+
+    def test_reviewed_native_task_preserves_filters_and_rejects_source_drift(self):
+        self.profile['tasks'][1]['trigger'] = {'type': 'immediate'}
+        root = gpo_tasks.build_tasks(self.profile)['user']
+        item = root[0]
+        ET.SubElement(ET.SubElement(item, 'Filters'), 'FilterGroup', sid='S-1-5-32-545')
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder)
+            relative = gpo_tasks.preference_path('user')
+            path = source / relative
+            path.parent.mkdir(parents=True)
+            content = gpo_tasks.render_xml(root)
+            path.write_bytes(content)
+            self.profile['tasks'][1] = {
+                'id': 'existing-task', 'scope': 'user',
+                'script': self.profile['tasks'][1]['script'],
+                'native': {'file': relative.as_posix(), 'uid': item.get('uid'),
+                           'sha256': hashlib.sha256(content).hexdigest()},
+            }
+            self.assertEqual(gpo_tasks.render_xml(gpo_tasks.build_tasks(self.profile, source)['user']), content)
+            path.write_bytes(content + b'\n')
+            with self.assertRaisesRegex(ValueError, 'SHA-256'):
+                gpo_tasks.build_tasks(self.profile, source)
+            path.write_bytes(content)
+            for change in ({'scope': 'computer'}, {'script': 'elsewhere/run.ps1'}):
+                variant = copy.deepcopy(self.profile)
+                variant['tasks'][1].update(change)
+                with self.assertRaises(ValueError):
+                    gpo_tasks.build_tasks(variant, source)
 
     def test_backup_copy_changes_only_selected_xml_and_refuses_existing_output(self):
         backup_id = '20202020-2020-4020-8020-202020202020'

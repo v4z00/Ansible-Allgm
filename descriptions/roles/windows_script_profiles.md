@@ -4,6 +4,13 @@ Die Windows-Inventorygruppen enthalten die Ziele. Gruppenvariablen definieren
 Profile, Hostvariablen wählen sie aus. `windows_script_profiles_source_root`
 bestimmt den privaten Quellordner. Standard ist `/root/skripte-config/windows`.
 
+Für lokale Aufgaben, die zentral auf einer Windows-Maschine laufen sollen,
+setzt die Gruppe `windows_script_profiles_execution_host` auf einen vorhandenen
+Windows-Inventory-Namen und listet die Profile unter
+`windows_script_profiles_execution_selected`. Die Rolle ergänzt diese
+Auswahl auf genau diesem Host. Der explizite Ansible-Limit gilt weiterhin.
+Signierhost und SYSVOL-Writer haben eigene Variablen.
+
 Jeder Profilordner enthält ein `deployment.json` mit `schema: 1` und einer
 expliziten Dateiliste unter `files`. Jeder Eintrag nennt den relativen `path`
 und die `sha256` der geprüften PowerShell-Datei. Ansible erhält die relative

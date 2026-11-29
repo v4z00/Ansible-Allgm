@@ -4,6 +4,8 @@ windows_script_profiles_principals: {}
 windows_script_profiles_target_root: 'C:\ProgramData\Ansible\PrivateScripts'
 windows_script_profiles: {}
 windows_script_profiles_selected: []
+windows_script_profiles_execution_host: ""
+windows_script_profiles_execution_selected: []
 windows_script_profiles_settings: {}
 windows_script_profiles_mode: local
 windows_script_profiles_sysvol_writer: ""

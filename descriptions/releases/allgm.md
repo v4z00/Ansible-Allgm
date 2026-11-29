@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.23 – Windows GPO task imports and execution host
+
+Generate immediate Group Policy tasks or carry reviewed native tasks from
+hash-pinned exports. The native form retains execution context, item-level
+filters and wrapper arguments. A configurable Windows inventory host can
+receive the explicitly selected central script profiles.
+
 ## s0.9.22 – Windows Fluent Bit transport selection
 
 Allow an explicit UDP transport for migrations from an existing UDP syslog

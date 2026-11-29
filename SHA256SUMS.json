@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "b092840e628fef3f3d89757723ea756d4f778c61175f24d99276ace077105eca",
+      "sha256": "84c9ced45df61115825e3ddb2d67293f086e60999e6b543c1599c2d1859c9f0c",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -975,7 +975,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/gpo-tasks.md": {
-      "sha256": "eeb5b7b80f1ec265adbe7f81e55b37cbe2971a9e86b6642d6512ed897c101e13",
+      "sha256": "080fdf5401b6e0f3db95307a532b54a2d014aecc56821e1542ce36c449d752c7",
       "mode": "0644"
     },
     "descriptions/configurations/group_vars__all__host_credentials.example.md": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "9ab2f0a32b2f634a51048dc7375deed7521f9da29be423448fe9e41086d3a8d2",
+      "sha256": "bf2474085ea46dd7350848547d781d4526f04dd0be94d7b2ea4f97562c0f0416",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1327,7 +1327,7 @@
       "mode": "0644"
     },
     "descriptions/roles/windows_script_profiles.md": {
-      "sha256": "4dccae14e18ea66801a523b577b7a38c8c31afb551256e005a56dbeac553780a",
+      "sha256": "833191a1da362cfabfd5e10350b89119ff75dd399bab66ecb49631a8dd9702d9",
       "mode": "0644"
     },
     "install.sh": {
@@ -2123,7 +2123,7 @@
       "mode": "0644"
     },
     "roles/windows_script_profiles/defaults/main.yml": {
-      "sha256": "80b42c19b112c0a2d95c3d61f034e3875a61d04740cac3826ed65e3e0408ec48",
+      "sha256": "43282011198a0a9443b418dfbaaa3d5aa798e3b55003cb41abf763de053a98cc",
       "mode": "0644"
     },
     "roles/windows_script_profiles/files/Resolve-ProfileRoot.ps1": {
@@ -2143,7 +2143,7 @@
       "mode": "0644"
     },
     "roles/windows_script_profiles/tasks/main.yml": {
-      "sha256": "b57531c630ea47a8c388cfbbc0a0caabe2a1dcec75cc655795bd145300b3cc7c",
+      "sha256": "7a7f6b4bcecf501a55c78c2d25921705e853f30c851d628bbb2c82d4eb50feb8",
       "mode": "0644"
     },
     "roles/windows_script_profiles/tasks/profile.yml": {
@@ -2315,7 +2315,7 @@
       "mode": "0644"
     },
     "tools/gpo_tasks.py": {
-      "sha256": "5e9a5ec5f093abdb953fd0d59a21bbaaee19b2f664262af61927d1ec5c5dbc74",
+      "sha256": "3d19824d940cc8c7791a950f26aa50705672f0494d9250cf78eca4013c95b022",
       "mode": "0644"
     },
     "tools/install_controller.py": {
@@ -2419,7 +2419,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/test_gpo_tasks.py": {
-      "sha256": "51f9083868550bddf83249ea38161b88e0ab312df2a546d558366d195d4daa81",
+      "sha256": "953a58d6c2b47fa45caa409b2ee67993f6a928d530249e366deafffc5586ca6c",
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_connection.py": {

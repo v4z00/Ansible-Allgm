@@ -3,8 +3,9 @@
 
 import argparse
 from datetime import datetime
+import hashlib
 import json
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import shutil
 import subprocess
@@ -15,6 +16,7 @@ from xml.etree import ElementTree as ET
 
 ROOT_CLSID = '{CC63F200-7309-4BA0-B154-A71CD118DBCC}'
 TASK_CLSID = '{D8896631-B747-47A7-84A6-C155337F3BC8}'
+IMMEDIATE_TASK_CLSID = '{9756B581-76EC-4169-9AFC-0CA8D43ADB5F}'
 SCOPE_DIR = {'computer': 'Machine', 'user': 'User'}
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 SEED_NAME = 'Ansible GPO Task Seed'
@@ -64,6 +66,12 @@ def task_element(parent, name, value=None, **attributes):
 def add_trigger(parent, trigger, scope, principal):
     require_object(trigger, ('type',), ('start', 'days'))
     kind = trigger['type']
+    if kind == 'immediate' and len(trigger) == 1:
+        node = task_element(parent, 'TimeTrigger')
+        task_element(node, 'StartBoundary', '%LocalTimeXmlEx%')
+        task_element(node, 'EndBoundary', '%LocalTimeXmlEx%')
+        task_element(node, 'Enabled', 'true')
+        return
     if kind == 'logon' and scope == 'user' and len(trigger) == 1:
         node = task_element(parent, 'LogonTrigger')
         task_element(node, 'UserId', principal)
@@ -72,7 +80,7 @@ def add_trigger(parent, trigger, scope, principal):
         task_element(parent, 'BootTrigger')
         return
     if kind not in ('daily', 'weekly') or set(trigger) != ({'type', 'start', 'days'} if kind == 'weekly' else {'type', 'start'}):
-        raise ValueError('Select startup on a computer, logon for a user, or a daily/weekly schedule')
+        raise ValueError('Select an immediate task, computer startup, user logon, or a daily/weekly schedule')
     start = clean_text(trigger['start'], 19)
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}', start):
         raise ValueError('A calendar trigger requires a local YYYY-MM-DDTHH:MM:SS start')
@@ -119,13 +127,16 @@ def make_task(profile, domain, spec):
         name += ' - %LogonDomain%-%LogonUser%'
     marker = f'[Ansible-GPP:{profile}:{scope}:{identity}]'
     uid = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-task:' + marker)).upper() + '}'
-    node = ET.Element('TaskV2', clsid=TASK_CLSID, name=name, uid=uid, image='2',
+    trigger = require_object(spec['trigger'], ('type',), ('start', 'days'))
+    immediate = trigger['type'] == 'immediate'
+    node = ET.Element('ImmediateTaskV2' if immediate else 'TaskV2',
+                      clsid=IMMEDIATE_TASK_CLSID if immediate else TASK_CLSID, name=name, uid=uid, image='2',
                       userContext='0', removePolicy='0', desc=f'{marker} {description}'.strip())
-    props = ET.SubElement(node, 'Properties', action='U', name=name, runAs=account, logonType=logon)
+    props = ET.SubElement(node, 'Properties', action='C' if immediate else 'U', name=name, runAs=account, logonType=logon)
     task = task_element(props, 'Task', version='1.2')
     registration = task_element(task, 'RegistrationInfo')
     task_element(registration, 'Description', node.get('desc'))
-    add_trigger(task_element(task, 'Triggers'), spec['trigger'], scope, account)
+    add_trigger(task_element(task, 'Triggers'), trigger, scope, account)
     principal = task_element(task_element(task, 'Principals'), 'Principal', id='TaskAccount')
     task_element(principal, 'UserId', account)
     task_element(principal, 'LogonType', logon)
@@ -146,7 +157,54 @@ def make_task(profile, domain, spec):
     return scope, node
 
 
-def build_tasks(config):
+def read_native_task(domain, spec, native_root):
+    require_object(spec, ('id', 'scope', 'script', 'native'))
+    slug(spec['id'])
+    scope = spec['scope']
+    if scope not in SCOPE_DIR or native_root is None:
+        raise ValueError('A native task requires a valid scope and an explicit private source root')
+    source = require_object(spec['native'], ('file', 'uid', 'sha256'))
+    relative = PurePosixPath(clean_text(source['file'], 240))
+    expected_tail = (SCOPE_DIR[scope].casefold(), 'preferences', 'scheduledtasks', 'scheduledtasks.xml')
+    if (relative.is_absolute() or '..' in relative.parts or '\\' in str(relative) or
+            tuple(part.casefold() for part in relative.parts[-4:]) != expected_tail):
+        raise ValueError('Use a relative ScheduledTasks.xml path matching the task scope')
+    root = native_root.resolve(strict=True)
+    path = root.joinpath(*relative.parts)
+    if not path.resolve(strict=True).is_relative_to(root) or any(
+        parent.is_symlink() for parent in path.parents if parent.is_relative_to(root)
+    ):
+        raise ValueError('Native task source must stay within the private source root')
+    content = read_bytes(path)
+    if hashlib.sha256(content).hexdigest() != source['sha256']:
+        raise ValueError('Native task source SHA-256 does not match the reviewed export')
+    uid = '{' + str(uuid.UUID(clean_text(source['uid'], 38))).upper() + '}'
+    container = ET.fromstring(content)
+    items = [item for item in container if item.get('uid', '').upper() == uid]
+    if container.tag != 'ScheduledTasks' or len(items) != 1:
+        raise ValueError('Expected one native preference item with the reviewed UID')
+    item = items[0]
+    expected_clsid = {'TaskV2': TASK_CLSID, 'ImmediateTaskV2': IMMEDIATE_TASK_CLSID}.get(item.tag)
+    if expected_clsid is None or item.get('clsid', '').upper() != expected_clsid or any(
+        element.tag.casefold() in {'password', 'cpassword'} or
+        any(key.casefold() in {'password', 'cpassword'} for key in element.attrib)
+        for element in item.iter()
+    ):
+        raise ValueError('The native item must be a supported task without stored credentials')
+    props = item.find('Properties')
+    actions = item.findall('Properties/Task/Actions/*')
+    if props is None or props.get('action', 'U') not in ('C', 'U', 'R') or len(actions) != 1 or actions[0].tag != 'Exec':
+        raise ValueError('A native task must have one executable action and no deletion action')
+    script = str(script_path(domain, spec['script']))
+    arguments = actions[0].findtext('Arguments', '')
+    execution_path = re.compile(r'(?:^|\s)-(?:File|ScriptPath)\s+(?:"([^"]+)"|([^\s"]+))', re.I)
+    referenced = [first or second for first, second in execution_path.findall(arguments)]
+    if len(referenced) != 1 or referenced[0].casefold() != script.casefold():
+        raise ValueError('The native action must use the declared relative SYSVOL entry point')
+    return scope, item
+
+
+def build_tasks(config, native_root=None):
     require_object(config, ('schema', 'profile', 'domain', 'tasks'))
     if type(config['schema']) is not int or config['schema'] != 1:
         raise ValueError('Unsupported GPO task schema')
@@ -159,11 +217,24 @@ def build_tasks(config):
         raise ValueError('Supply between one and one hundred tasks')
     sections = {}
     identities = set()
+    native_ids = set()
+    task_names = set()
     for spec in tasks:
-        scope, item = make_task(profile, domain.lower(), spec)
+        require_object(spec, ('id', 'scope', 'script'), ('native', 'description', 'arguments', 'enabled',
+                                                       'background', 'timeout_minutes', 'trigger'))
+        if 'native' in spec:
+            scope, item = read_native_task(domain.lower(), spec, native_root)
+        else:
+            scope, item = make_task(profile, domain.lower(), spec)
         if spec['id'] in identities:
             raise ValueError('Task IDs must be unique across scopes')
         identities.add(spec['id'])
+        native_id = item.get('uid', '').casefold()
+        task_name = (scope, item.get('name', '').casefold())
+        if not native_id or not task_name[1] or native_id in native_ids or task_name in task_names:
+            raise ValueError('Task UIDs and names must be distinct')
+        native_ids.add(native_id)
+        task_names.add(task_name)
         sections.setdefault(scope, ET.Element('ScheduledTasks', clsid=ROOT_CLSID)).append(item)
     return sections
 
@@ -225,10 +296,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profile', type=Path)
     parser.add_argument('--seed', type=Path, help='a clean GPMC backup with one disabled placeholder per scope')
+    parser.add_argument('--native-root', type=Path, help='private root for reviewed native task definitions')
     parser.add_argument('--output', type=Path, help='write a candidate into a new directory; default is preview')
     args = parser.parse_args()
     try:
-        sections = build_tasks(json.loads(read_bytes(args.profile)))
+        sections = build_tasks(json.loads(read_bytes(args.profile)), args.native_root)
         backup_id, prefix, files = seed_files(args.seed, sections) if args.seed else (None, Path(), {})
         for scope, root in sections.items():
             files[prefix / preference_path(scope)] = render_xml(root)
