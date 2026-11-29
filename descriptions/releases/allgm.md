@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.21 – Windows private directory checks
+
+Ignore Windows' auto-inheritance marker when comparing an already protected
+directory ACL. Changes to the owner, protection or access rules still trigger
+a repair. The Fluent Bit deployment can recheck existing private directories
+without rewriting their permissions.
+
 ## s0.9.18 – Windows LAPS and Windows Checkmk
 
 Inspect AD schema readiness and optionally delegate Windows LAPS to an explicit

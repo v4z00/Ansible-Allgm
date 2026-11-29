@@ -30,7 +30,9 @@
       $sections = [Security.AccessControl.AccessControlSections]'Access,Owner'
       $desired = $acl.GetSecurityDescriptorSddlForm($sections)
       $current = if ($exists) { (Get-Acl -LiteralPath $Path).GetSecurityDescriptorSddlForm($sections) } else { '' }
-      $Ansible.Changed = $current -ne $desired
+      # Windows can mark a protected DACL as auto-inherited when it saves it.
+      $normalizedCurrent = $current -replace 'D:PAI(?=\()', 'D:P'
+      $Ansible.Changed = $normalizedCurrent -ne $desired
       if ($Ansible.Changed -and -not $Ansible.CheckMode) {
           if (-not $exists) { $null = New-Item -ItemType Directory -Path $Path -Force }
           Set-Acl -LiteralPath $Path -AclObject $acl

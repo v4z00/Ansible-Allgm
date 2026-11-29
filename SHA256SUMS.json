@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "b0ff722841ca019a9b454fa14e8b30d9d34d84c3f74bd818095ee1bff872fabb",
+      "sha256": "5aa08859eba72c154410287ad72d7b857f35768a0eb4d29393c16c33970130ab",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -759,7 +759,7 @@
       "mode": "0644"
     },
     "descriptions/commands/bootstrap.md": {
-      "sha256": "d9afcaf87178ae2aa1ceea318c7a6d502a18243230079b50048e409fa42e3e2c",
+      "sha256": "7ac22baeb95f6034d0e9519f570f2c81abdde5d51f26881299e7d32876b22fd2",
       "mode": "0644"
     },
     "descriptions/commands/ca-distribute.md": {
@@ -1239,7 +1239,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "44176aea5e61a2714c532ae22740cf3716486c055e3245c05b747351d52c188b",
+      "sha256": "ffc00b72d9f0326b149ae60df849a7b2e5bc6ef2d086f1f06678dbd1dd12a86c",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "85e9a2c1e12ca6e56d71829278d9c4bae7e10d8b2587c4f1bb9e5c0176b74abb",
+      "sha256": "637a5c5c3752888e761be161fe670cbd16b9316e72119f6b9038e11cb7a57e81",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2107,7 +2107,7 @@
       "mode": "0644"
     },
     "roles/windows_private_paths/tasks/main.yml": {
-      "sha256": "339efbc5858ac5acb1fbd2a53a988be36e60d03aa6f47bc19a80f3b0a9fdb38e",
+      "sha256": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a",
       "mode": "0644"
     },
     "roles/windows_script_library/defaults/main.yml": {
