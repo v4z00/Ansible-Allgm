@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "7ded9c540ff6500386a3f47cdd7a992c476adff0c127e167e651fefcba187b95",
+      "sha256": "2d7df264db9cbcf2eed4bb7b2f9e67f5a9200bb2fc670d6af87b2994cd77c49f",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1234,6 +1234,10 @@
       "sha256": "eae46c5a8be124f221437cba6ccf1e2c9e615250d04814d3a3939cebcd539c0f",
       "mode": "0644"
     },
+    "descriptions/playbooks/playbooks__windows__fluent_bit.md": {
+      "sha256": "6cb2262bc4d1b9d4174c3706401d3063633ecb08629004c1a572732d8eae6500",
+      "mode": "0644"
+    },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
       "sha256": "44176aea5e61a2714c532ae22740cf3716486c055e3245c05b747351d52c188b",
       "mode": "0644"
@@ -1654,6 +1658,10 @@
       "sha256": "c05986fced46e0f959f44ec4a71d40fd66b198a2a134c94535e37308ad838823",
       "mode": "0644"
     },
+    "playbooks/windows/fluent_bit.yml": {
+      "sha256": "af6f39766696b93cc2b1aabf8c0b9f02a65addda85781671e5029fb28881fde6",
+      "mode": "0644"
+    },
     "playbooks/windows/gpo.yml": {
       "sha256": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
       "mode": "0644"
@@ -2024,6 +2032,22 @@
     },
     "roles/windows_connection_guard/tasks/main.yml": {
       "sha256": "4b154aa17c16a329f6a44186a241a3e45b1e98c1035eabf34475e88e050798b0",
+      "mode": "0644"
+    },
+    "roles/windows_fluent_bit/defaults/main.yml": {
+      "sha256": "d308aedd0a48a1b4c9f6e1fd688241d524e276fb85dd2b66d274e290ef59a596",
+      "mode": "0644"
+    },
+    "roles/windows_fluent_bit/files/windows-event.lua": {
+      "sha256": "4adc052e75a0fddd1a96564626fd4910f78d15ae19c12f7fd0de49f6a9fc0805",
+      "mode": "0644"
+    },
+    "roles/windows_fluent_bit/tasks/main.yml": {
+      "sha256": "b0d5205d465cf1004b9d3bcd7b34af6e3aee34c31bc4ef2310623294c015af77",
+      "mode": "0644"
+    },
+    "roles/windows_fluent_bit/templates/fluent-bit.conf.j2": {
+      "sha256": "c0545cbcb114ca323f805a6dff984294d40143486fec5651d1b3e2f5248be9fa",
       "mode": "0644"
     },
     "roles/windows_gpo/defaults/main.yml": {

@@ -1,0 +1,41 @@
+[SERVICE]
+    Flush             1
+    Log_Level         info
+    storage.path      {{ windows_fluent_bit_root | replace('\\', '/') }}/state/buffer
+    storage.sync      full
+
+[INPUT]
+    Name                  winevtlog
+    Tag                   windows.event
+    Channels              {{ windows_fluent_bit_channels | join(',') }}
+    Read_Existing_Events  false
+    DB                    {{ windows_fluent_bit_root | replace('\\', '/') }}/state/events.sqlite
+    storage.type          filesystem
+
+[FILTER]
+    Name        lua
+    Match       windows.event
+    Script      {{ windows_fluent_bit_root | replace('\\', '/') }}/windows-event.lua
+    Call        add_syslog_fields
+
+[OUTPUT]
+    Name                      syslog
+    Match                     windows.event
+    Host                      {{ windows_fluent_bit_receiver }}
+    Port                      {{ windows_fluent_bit_port }}
+    Mode                      tcp
+    tls                       on
+    tls.verify                on
+    tls.verify_hostname       on
+    tls.ca_file               {{ windows_fluent_bit_root | replace('\\', '/') }}/receiver-ca.pem
+    Syslog_Format             rfc5424
+    Syslog_Maxsize            {{ windows_fluent_bit_message_bytes }}
+    Syslog_Hostname_Key        Computer
+    Syslog_Appname_Key         ProviderName
+    Syslog_Appname_Preset      WindowsEventLog
+    Syslog_Msgid_Key           syslog_event_id
+    Syslog_Severity_Key        syslog_severity
+    Syslog_Message_Key         syslog_message
+    Retry_Limit               False
+    storage.total_limit_size  {{ windows_fluent_bit_queue_limit }}
+

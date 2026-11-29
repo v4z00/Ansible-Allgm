@@ -1,0 +1,128 @@
+---
+- name: Verify Windows authentication prerequisites
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Validate Windows event-forwarding settings and certificate source
+  ansible.builtin.assert:
+    that:
+      - windows_fluent_bit_start is boolean
+      - windows_fluent_bit_service is match('^[A-Za-z][A-Za-z0-9_-]{1,63}$')
+      - windows_fluent_bit_root is match('^[A-Za-z]:\\[A-Za-z0-9_-]+(?:\\[A-Za-z0-9_-]+)*$')
+      - windows_fluent_bit_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+      - windows_fluent_bit_zip_sha256 is match('^[a-f0-9]{64}$')
+      - windows_fluent_bit_receiver is match('^[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])$')
+      - windows_fluent_bit_port is integer and 1 <= windows_fluent_bit_port <= 65535
+      - windows_fluent_bit_ca_src is match('^/[^\r\n]+$')
+      - windows_fluent_bit_channels is sequence and windows_fluent_bit_channels is not string
+      - windows_fluent_bit_channels | length > 0
+      - windows_fluent_bit_channels | reject('match', '^[A-Za-z0-9][A-Za-z0-9 _/.-]*$') | list | length == 0
+      - windows_fluent_bit_queue_limit is match('^[1-9][0-9]*[MG]$')
+      - windows_fluent_bit_message_bytes is integer and 2048 <= windows_fluent_bit_message_bytes <= 65536
+
+- name: Inspect the existing Windows service
+  ansible.windows.win_service_info:
+    name: '{{ windows_fluent_bit_service }}'
+  register: windows_fluent_bit_before
+
+- name: Protect a service installed outside the Ansible directory
+  ansible.builtin.assert:
+    that:
+      - windows_fluent_bit_before.services | length == 1
+      - (windows_fluent_bit_before.services[0].path | lower).lstrip('"').startswith((windows_fluent_bit_root | lower) ~ '\\')
+    fail_msg: The selected service already exists outside the configured Ansible directory.
+  when: windows_fluent_bit_before.exists
+
+- name: Confirm the intended log receiver is reachable before starting the service
+  ansible.windows.win_wait_for:
+    host: '{{ windows_fluent_bit_receiver }}'
+    port: '{{ windows_fluent_bit_port }}'
+    timeout: 10
+  when: windows_fluent_bit_start and not ansible_check_mode
+
+- name: Prepare private directories for the program, queue and bookmarks
+  ansible.builtin.include_role:
+    name: windows_private_paths
+  vars:
+    windows_private_paths: ['{{ windows_fluent_bit_root }}', '{{ windows_fluent_bit_root }}\state']
+
+- name: Inspect the pinned program version
+  ansible.windows.win_stat:
+    path: '{{ windows_fluent_bit_program }}'
+  register: windows_fluent_bit_installed
+
+- name: Install the vendor binary from the pinned Windows archive
+  when: not windows_fluent_bit_installed.stat.exists and not ansible_check_mode
+  block:
+    - name: Download the reviewed Fluent Bit Windows package
+      ansible.windows.win_get_url:
+        url: 'https://packages.fluentbit.io/windows/fluent-bit-{{ windows_fluent_bit_version }}-win64.zip'
+        dest: '{{ windows_fluent_bit_root }}\package-{{ windows_fluent_bit_version }}.zip'
+        checksum_algorithm: sha256
+        checksum: '{{ windows_fluent_bit_zip_sha256 }}'
+        validate_certs: true
+
+    - name: Expand to an isolated directory and move the verified layout into place
+      ansible.windows.win_powershell:
+        error_action: stop
+        script: |
+          param([string]$Root, [string]$Version, [string]$Hash)
+          $zip = Join-Path $Root "package-$Version.zip"
+          $target = Join-Path $Root $Version
+          $temp = Join-Path $Root ('unpack-' + [guid]::NewGuid().ToString('N'))
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $Hash) { throw 'Fluent Bit package digest differs.' }
+          if (Test-Path -LiteralPath $target) { throw 'Version directory exists without the expected program.' }
+          try {
+              Expand-Archive -LiteralPath $zip -DestinationPath $temp
+              $exe = @(Get-ChildItem -LiteralPath $temp -Recurse -File -Filter fluent-bit.exe)
+              if ($exe.Count -ne 1 -or $exe[0].Directory.Name -ne 'bin') { throw 'Unexpected Fluent Bit archive layout.' }
+              Move-Item -LiteralPath $exe[0].Directory.Parent.FullName -Destination $target
+          } finally {
+              if (Test-Path -LiteralPath $temp) { Remove-Item -LiteralPath $temp -Recurse -Force }
+          }
+        parameters:
+          Root: '{{ windows_fluent_bit_root }}'
+          Version: '{{ windows_fluent_bit_version }}'
+          Hash: '{{ windows_fluent_bit_zip_sha256 }}'
+  always:
+    - name: Remove the pinned package download after installation
+      ansible.windows.win_file:
+        path: '{{ windows_fluent_bit_root }}\package-{{ windows_fluent_bit_version }}.zip'
+        state: absent
+
+- name: Install the receiver CA bundle for verified TLS
+  ansible.windows.win_copy:
+    src: '{{ windows_fluent_bit_ca_src }}'
+    dest: '{{ windows_fluent_bit_root }}\receiver-ca.pem'
+  register: windows_fluent_bit_ca
+
+- name: Install the Windows event mapping
+  ansible.windows.win_copy:
+    src: windows-event.lua
+    dest: '{{ windows_fluent_bit_root }}\windows-event.lua'
+  register: windows_fluent_bit_mapping
+
+- name: Render the Fluent Bit configuration with private file storage
+  ansible.windows.win_template:
+    src: fluent-bit.conf.j2
+    dest: '{{ windows_fluent_bit_root }}\fluent-bit.conf'
+  register: windows_fluent_bit_configuration
+
+- name: Validate the built-in parser on the installed Windows binary
+  ansible.windows.win_command:
+    argv: ['{{ windows_fluent_bit_program }}', --dry-run, -c, '{{ windows_fluent_bit_root }}\fluent-bit.conf']
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Register the Windows service and reconcile its startup mode
+  ansible.windows.win_service:
+    name: '{{ windows_fluent_bit_service }}'
+    path: '"{{ windows_fluent_bit_program }}" -c "{{ windows_fluent_bit_root }}\fluent-bit.conf"'
+    start_mode: '{{ windows_fluent_bit_start | ternary("auto", "disabled") }}'
+    state: '{{ (not windows_fluent_bit_start) | ternary("stopped", windows_fluent_bit_restart | ternary("restarted", "started")) }}'
+  vars:
+    windows_fluent_bit_restart: >-
+      {{ windows_fluent_bit_before.exists and
+         (windows_fluent_bit_ca.changed or windows_fluent_bit_mapping.changed or
+          windows_fluent_bit_configuration.changed or not windows_fluent_bit_installed.stat.exists) }}
+
