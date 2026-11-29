@@ -6,6 +6,13 @@
   ansible.builtin.include_role:
     name: windows_script_library
     public: true
+  when: script_jobs_checkmk_windows_deploy_library | bool
+- name: Verify the installed library before configuring only the Windows local check
+  ansible.builtin.include_role:
+    name: windows_script_library
+    tasks_from: checkmk_readiness.yml
+    public: true
+  when: not (script_jobs_checkmk_windows_deploy_library | bool)
 - name: Validate the literal paths used by the Windows agent launcher
   ansible.builtin.assert:
     that:

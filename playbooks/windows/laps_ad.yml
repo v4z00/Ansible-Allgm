@@ -1,0 +1,7 @@
+---
+- name: Inspect or prepare Windows LAPS in Active Directory
+  hosts: windows_domain_controllers
+  gather_facts: false
+  any_errors_fatal: true
+  roles:
+    - windows_laps_ad

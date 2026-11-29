@@ -36,13 +36,40 @@
     dest: "{{ checkmk_windows_plugin_dir }}\\{{ item }}"
   loop: "{{ checkmk_windows_plugins }}"
 
+- name: Keep the Windows agent service running
+  ansible.windows.win_service:
+    name: "{{ checkmk_windows_agent_service }}"
+    start_mode: auto
+    state: started
+
 - name: Read the Windows agent registration state
   ansible.windows.win_command:
     argv: ["{{ checkmk_windows_agent_controller }}", status, --json]
   register: cmk_windows_agent_status
   changed_when: false
-  failed_when: false
   no_log: true
+  when: not ansible_check_mode
+
+- name: Match the intended Windows agent site exactly
+  ansible.builtin.set_fact:
+    checkmk_windows_site_connections: >-
+      {{ (cmk_windows_agent_status.stdout | from_json).connections
+         | selectattr('site_id', 'in', checkmk_windows_site_ids) | list }}
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Preserve a Windows registration already assigned to this site
+  ansible.builtin.assert:
+    that:
+      - checkmk_windows_site_connections | length == 1
+      - checkmk_windows_site_connections[0].remote.status | default('') == 'Registered'
+      - checkmk_windows_site_connections[0].remote.hostname | default('') == cmk_hostname
+    fail_msg: >-
+      Windows already has a connection to this Checkmk site, but its registration
+      or hostname does not match. Review the existing agent connection before changing it.
+  when:
+    - not ansible_check_mode
+    - checkmk_windows_site_connections | length > 0
 
 - name: Register the Windows agent with the existing Checkmk settings
   ansible.windows.win_command:
@@ -60,20 +87,53 @@
       - --password
       - "{{ checkmk_registration_password }}"
       - --trust-cert
-  when: cmk_hostname not in (cmk_windows_agent_status.stdout | default(''))
+  when:
+    - not ansible_check_mode
+    - checkmk_windows_site_connections | length == 0
   no_log: true
 
-- name: Keep the Windows agent service running
-  ansible.windows.win_service:
-    name: "{{ checkmk_windows_agent_service }}"
-    start_mode: auto
-    state: started
+- name: Verify the newly registered Windows trust relationship
+  ansible.windows.win_command:
+    argv: ["{{ checkmk_windows_agent_controller }}", status, --json]
+  register: checkmk_windows_registration
+  changed_when: false
+  until: >-
+    (checkmk_windows_registration.stdout | from_json).connections
+    | selectattr('site_id', 'in', checkmk_windows_site_ids)
+    | selectattr('remote.status', 'defined')
+    | selectattr('remote.status', 'equalto', 'Registered')
+    | selectattr('remote.hostname', 'equalto', cmk_hostname)
+    | list | length > 0
+  retries: 4
+  delay: 3
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - checkmk_windows_site_connections | length == 0
 
 - name: Verify the Windows agent listener after registration
   ansible.windows.win_wait_for:
     host: 127.0.0.1
     port: "{{ checkmk_windows_agent_port }}"
     timeout: 60
+  when: not ansible_check_mode
+
+- name: Discover new Windows services without replacing existing services
+  checkmk.general.discovery:
+    validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_discovery', tls_validate_certs_default | default(true)) | bool }}"
+    server_url: "{{ checkmk_server_url }}"
+    site: "{{ checkmk_site }}"
+    automation_user: "{{ checkmk_api_user }}"
+    automation_secret: "{{ checkmk_api_password }}"
+    host_name: "{{ cmk_hostname }}"
+    state: new
+    wait_timeout: 120
+  delegate_to: localhost
+  become: false
+  no_log: true
+  when:
+    - not ansible_check_mode
+    - checkmk_windows_discover_new_services | bool
 
 - name: Remove the temporary Windows agent MSI
   ansible.windows.win_file:

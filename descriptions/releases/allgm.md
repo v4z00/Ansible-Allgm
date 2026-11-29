@@ -1,5 +1,16 @@
 # Changelog
 
+## s0.9.18 – Windows LAPS and Windows Checkmk
+
+Inspect AD schema readiness and optionally delegate Windows LAPS to an explicit
+reader group on selected OUs. Domain GPO topics accept the reader SID, managed
+account, age and separate DSRM choice. Existing GPO links are managed in GPMC.
+
+The Windows Checkmk agent checks the exact site and hostname before registering.
+Optional discovery adds new services. The Windows job local check can now
+verify and reuse an installed library. Existing deployments can keep their
+current settings. Windows foundation 0.2.9, job module 0.6.9.
+
 ## 0.9.17 – Security baseline and standard GPO tasks
 
 Use the baseline example to select deterministic Windows and LDAP settings in

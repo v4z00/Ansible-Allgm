@@ -1,0 +1,25 @@
+---
+- name: Verify local job check, SQLite runtime and execution policy
+  ansible.windows.win_powershell:
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param([string]$Root, [string]$Sqlite, [string]$Database)
+      $Ansible.Changed = $false
+      $loader = Join-Path $Root 'lib\ScriptLibrary.psm1'
+      $entry = Join-Path $Root 'bin\checkmk-jobs.ps1'
+      foreach ($path in @($loader, $entry, $Sqlite, $Database)) {
+          if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw 'Install the Windows job library and provision SQLite before adding its local check.'
+          }
+      }
+      if ((Get-ExecutionPolicy) -eq 'AllSigned') {
+          foreach ($path in @($loader, $entry)) {
+              if ((Get-AuthenticodeSignature -LiteralPath $path).Status -ne 'Valid') {
+                  throw 'The current policy requires a valid Authenticode signature for the local-check library.'
+              }
+          }
+      }
+    parameters:
+      Root: "{{ windows_script_root }}"
+      Sqlite: "{{ windows_sqlite_exe }}"
+      Database: "{{ windows_job_database }}"

@@ -1,0 +1,7 @@
+---
+windows_laps_ad_update_schema: false
+windows_laps_ad_apply_delegation: false
+windows_laps_ad_organizational_units: []
+windows_laps_ad_reader_group: ""
+windows_laps_ad_reader_group_ou: ""
+windows_laps_ad_reset_group: ""

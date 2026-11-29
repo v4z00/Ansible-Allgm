@@ -64,6 +64,24 @@ class Gpo(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'post-authentication'):
             gpo.plan([topic])
 
+    def test_laps_accepts_scoped_reader_and_existing_account(self):
+        options = {
+            'password_length': 20, 'password_complexity': 4, 'history_size': 3,
+            'post_authentication_actions': 3, 'post_authentication_reset_hours': 4,
+            'password_age_days': 30, 'administrator_account': 'LapsAdmin',
+            'encryption_principal_sid': 'S-1-5-21-100000001-100000002-100000003-1234',
+            'backup_dsrm': False,
+        }
+        topic = {'id': 'laps', 'name': 'Windows LAPS', 'settings': {'laps_ad': options}}
+        result = {item['name']: item['value'] for item in gpo.plan([topic])['profiles'][0]['values']}
+        self.assertEqual(result['ADPasswordEncryptionPrincipal'], options['encryption_principal_sid'])
+        self.assertEqual(result['AdministratorAccountName'], 'LapsAdmin')
+        self.assertEqual(result['ADBackupDSRMPassword'], 0)
+        for key, value in [('backup_dsrm', 'false'), ('administrator_account', 'bad/name'),
+                           ('password_age_days', 0), ('encryption_principal_sid', 'Everyone')]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gpo.compile_compound('laps_ad', dict(options, **{key: value}))
+
     def test_initial_backup_is_scoped_and_typed(self):
         backup = {'path': r'C:\GpoTemplates', 'id': '11111111-1111-4111-8111-111111111111'}
         topic = {'id': 'audit', 'name': 'Security Audit', 'initial_backup': backup}

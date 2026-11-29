@@ -1,0 +1,30 @@
+---
+- name: Require explicit LAPS scope and protect single-writer operations
+  ansible.builtin.assert:
+    that:
+      - ansible_limit | default('') | trim | length > 0
+      - windows_laps_ad_update_schema is boolean
+      - windows_laps_ad_apply_delegation is boolean
+      - not (windows_laps_ad_update_schema and windows_laps_ad_apply_delegation)
+      - not (windows_laps_ad_update_schema or windows_laps_ad_apply_delegation) or ansible_play_hosts_all | length == 1
+
+- name: Validate Windows connection configuration
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Inspect schema and manage explicitly selected LAPS delegation
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', 'Configure-LapsAd.ps1') }}"
+    error_action: stop
+    parameters:
+      UpdateSchema: "{{ windows_laps_ad_update_schema }}"
+      ApplyDelegation: "{{ windows_laps_ad_apply_delegation }}"
+      OrganizationalUnits: "{{ windows_laps_ad_organizational_units }}"
+      ReaderGroup: "{{ windows_laps_ad_reader_group }}"
+      ReaderGroupOu: "{{ windows_laps_ad_reader_group_ou }}"
+      ResetGroup: "{{ windows_laps_ad_reset_group }}"
+  register: windows_laps_ad_result
+
+- name: Report Windows LAPS readiness and delegation
+  ansible.builtin.debug:
+    var: windows_laps_ad_result.result

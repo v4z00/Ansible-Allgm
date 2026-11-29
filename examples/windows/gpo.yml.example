@@ -50,6 +50,10 @@ windows_gpo_winrm_https_firewall: {}
 #   history_size: 3
 #   post_authentication_actions: 11
 #   post_authentication_reset_hours: 4
+#   password_age_days: 30
+#   administrator_account: 'ManagedAdmin'
+#   encryption_principal_sid: 'S-1-5-21-100000001-100000002-100000003-1234'
+#   backup_dsrm: false
 # bitlocker_ad_escrow: true
 #
 # An initial GPMC backup is an optional sibling of settings on a new topic:

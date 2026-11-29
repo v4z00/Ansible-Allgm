@@ -138,11 +138,13 @@ def compile_compound(feature, value):
     if feature in structured:
         return structured[feature](feature, value)
     if feature == 'laps_ad':
-        if not isinstance(value, dict) or set(value) != {
+        required = {
             'password_length', 'password_complexity', 'history_size',
             'post_authentication_actions', 'post_authentication_reset_hours',
-        }:
-            raise ValueError('Set the complete Windows LAPS AD profile')
+        }
+        optional = {'password_age_days', 'administrator_account', 'encryption_principal_sid', 'backup_dsrm'}
+        if not isinstance(value, dict) or not required <= value.keys() <= required | optional:
+            raise ValueError('Set the complete Windows LAPS AD profile using supported keys')
         data = {
             'BackupDirectory': 2,
             'ADPasswordEncryptionEnabled': 1,
@@ -155,6 +157,22 @@ def compile_compound(feature, value):
         if isinstance(action, bool) or not isinstance(action, int) or action not in (1, 3, 5, 11):
             raise ValueError('Use a supported Windows LAPS post-authentication action')
         data['PostAuthenticationActions'] = int(action)
+        if 'password_age_days' in value:
+            data['PasswordAgeDays'] = bounded_int(value['password_age_days'], 1, 365, 'LAPS password age in days')
+        if 'administrator_account' in value:
+            account = value['administrator_account']
+            if not isinstance(account, str) or not re.fullmatch(r'(?=.*[^. ])[^\x00-\x1f"/\\\[\]:;|=,+*?<>@]{1,20}', account):
+                raise ValueError('Set a valid local Windows LAPS account name')
+            data['AdministratorAccountName'] = account
+        if 'encryption_principal_sid' in value:
+            sid = value['encryption_principal_sid']
+            if not isinstance(sid, str) or not re.fullmatch(r'S-1-5-21(?:-[0-9]{1,10}){4}', sid, re.I):
+                raise ValueError('Set the AD security group SID returned by the LAPS AD playbook')
+            data['ADPasswordEncryptionPrincipal'] = sid
+        if 'backup_dsrm' in value:
+            if not isinstance(value['backup_dsrm'], bool):
+                raise ValueError('Set backup_dsrm to a boolean')
+            data['ADBackupDSRMPassword'] = int(value['backup_dsrm'])
         return [entry(feature, LAPS, name, datum) for name, datum in data.items()]
     if value is not True:
         raise ValueError(f'{feature} accepts true or an unmanaged null')

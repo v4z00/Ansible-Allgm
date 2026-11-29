@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "controller_basis",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "files": {
     "artifacts/script-library/lib/common/hm_check_mount.sh": "cba2e85dd764ccc9700ca29d49d2c66257c8d8f25f7a1e20fc1f59520ded752d",
     "artifacts/script-library/lib/common/hm_gpg_encrypt.sh": "f38be7f05ddd5c3aa4eea9271f979f8e2d10795e7ea64f9c0f9abb708e553417",
@@ -188,7 +188,7 @@
     "roles/accounting/handlers/main.yml": "615787310ab413af2c2c658d7ca9386426f18af805f868e55fbb8231fe3ef000",
     "roles/accounting/tasks/main.yml": "f1d2532253fd7f44363734bd14316605371e8458c0a1a21dba82a6aefe026a3c",
     "roles/baseline/tasks/main.yml": "d122b75c8a034516cbdc680d4fdf49525442e31ee47710d696b3e8243f9cf689",
-    "roles/checkmk_agent/defaults/main.yml": "422897957fc27c7ba1ed404f0cf20ea170bd2780150e0f1c68f80a704c32f910",
+    "roles/checkmk_agent/defaults/main.yml": "f5762b69023e7aa8c9fa0ef9dc4ef3188cd3d895667fb584bb3dd6063519e4e3",
     "roles/fail2ban/defaults/main.yml": "5bb52f807b33493ab59615b1f8dbae46f3b7c3dce54c959e213a5fc58c098f86",
     "roles/fail2ban/handlers/main.yml": "638c92a6402a5b41a51b37fd6c70eca5649dbc40afaaf02cda89285caa7913c4",
     "roles/fail2ban/tasks/main.yml": "ff45239963d759b07c1870a9a4e1188093cb96e7ef2f8d6fcd191dcc8e82e137",
@@ -202,6 +202,7 @@
     "roles/motd/templates/00-header.j2": "3fac08a455019724fc32d43471237bb905f6af8303fe5667d569a41a8d5d13e7",
     "roles/motd/templates/10-system-info.j2": "f655aaf7b9b7c31463871d73d3951963e9ae1deedb9662b9d9dda102d974b234",
     "roles/motd/templates/90-updates-available.j2": "feb97925f49eff54fda357645b3b622361c764666629e28f96472f3eb73ed5b9",
+    "roles/postfix/defaults/main.yml": "df35705c7ba13be04af3d4b1787d599c7de83eeff8cdde6fad7ee72973403292",
     "roles/postfix/handlers/main.yml": "649e1b7741e057efbc927315a10b7174c60ba064e1fc05cad70919fc03ac2064",
     "roles/postfix/tasks/main.yml": "f1ee5212dbcf2d609e9857080b34ef9f8c7070f3ad96cead149d6fd1fb137269",
     "roles/postfix/templates/main.cf.j2": "6dbb62319b22618b226a4988671e82a74c99f984ed997d89afe23532a9605609",
@@ -244,8 +245,7 @@
     "tools/pipe_install.py": "157eaba3117dc73aecb1c7e2a9f7424438196c62a761b9da96bb4822b4933ef0",
     "tools/set-controller-language.py": "afddd6d235955cf513ac139989ea0bb35f2ba6e486b0a922b6d427c6bd84bdde",
     "update_check/rollout.py": "5fee32129a8d78b1dc85e55e734ebc5845d5fbcde4a5cd92024fa83fd78e45f9",
-    "update_check/staging_manifest.py": "617eb790ea49e3c331677f2b71d5ebd1c7f8d04a4bdc92ffacb86ece127a5598",
-    "roles/postfix/defaults/main.yml": "df35705c7ba13be04af3d4b1787d599c7de83eeff8cdde6fad7ee72973403292"
+    "update_check/staging_manifest.py": "617eb790ea49e3c331677f2b71d5ebd1c7f8d04a4bdc92ffacb86ece127a5598"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [

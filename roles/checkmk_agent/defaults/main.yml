@@ -10,6 +10,15 @@ checkmk_windows_agent_port: 6556
 checkmk_windows_plugin_dir: 'C:\ProgramData\checkmk\agent\plugins'
 checkmk_windows_plugins_src_dir: "{{ playbook_dir }}/../artifacts/checkmk/windows/plugins"
 checkmk_windows_plugins: []
+checkmk_windows_discover_new_services: false
+checkmk_windows_site_host: >-
+  {{ checkmk_server.rsplit(':', 1)[0]
+     if checkmk_server.count(':') == 1 or ']:' in checkmk_server
+     else checkmk_server }}
+checkmk_windows_site_ids: >-
+  {{ [checkmk_windows_registration_site_id]
+     if checkmk_windows_registration_site_id is defined
+     else [checkmk_windows_site_host ~ '/' ~ checkmk_site, checkmk_server ~ '/' ~ checkmk_site] }}
 checkmk_linux_base_plugins:
   - {name: mk_apt, interval: 3600}
   - {name: mk_logwatch.py, interval: null}
