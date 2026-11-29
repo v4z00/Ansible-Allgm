@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.26 – Preserve the Windows Telegraf service display name
+
+Keep the existing service display name during configuration updates. Windows
+can ignore a change that only affects capitalization, which previously caused
+an unnecessary restart on every run. No inventory changes are required.
+
 ## s0.9.25 – Install the SSH password hashing dependency
 
 Include passlib in the controller runtime so security_ssh can hash the

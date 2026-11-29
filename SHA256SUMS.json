@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "b307572307ecb6602151558c36275f5d29aac58fc7e175adf7b2cc5630ee2167",
+      "sha256": "64534544e1af45ce11c26d08fe3e2f1be45bb68f8261431e2d59d85101f3df35",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "8f2c11f123b9426bb9c983aa6d4afe246e5ffed813a85b1c5a7c98314d12fc7c",
+      "sha256": "80b7cc1e7751de15c85184d0f70ede57eab7d0f03f575d43b0dd6ecca4ec7e4c",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "playbooks/monitoring/deploy_telegraf_windows.yml": {
-      "sha256": "8533ca68d017aff11a5e17faaf65a781a605bcae73380fec1334afe990e3edbb",
+      "sha256": "5b936751e50d94b0030a4713b4e1c288224463abdea8d371c479bc1149da1991",
       "mode": "0644"
     },
     "playbooks/network/snmp_check.yml": {

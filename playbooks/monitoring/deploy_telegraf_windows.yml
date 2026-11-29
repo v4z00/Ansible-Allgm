@@ -174,7 +174,7 @@
         - name: Keep the Telegraf service automatic and running
           ansible.windows.win_service:
             name: "{{ telegraf_name }}"
-            display_name: "{{ 'Telegraf' if (telegraf_name | lower) == 'telegraf' else telegraf_name }}"
+            display_name: "{{ omit if telegraf_service.exists else ('Telegraf' if (telegraf_name | lower) == 'telegraf' else telegraf_name) }}"
             path: '"{{ telegraf_exe }}" --config "{{ telegraf_conf }}" --service-name "{{ telegraf_name }}"'
             start_mode: auto
             state: started
