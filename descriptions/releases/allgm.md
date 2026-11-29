@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.24 – Preserve Windows Telegraf performance counters
+
+Configure disk exclusions and structured Windows performance objects through
+inventory variables. The Windows VictoriaMetrics output uses the same
+ten-second timeout as Linux.
+
 ## s0.9.23 – Windows GPO task imports and execution host
 
 Generate immediate Group Policy tasks or carry reviewed native tasks from

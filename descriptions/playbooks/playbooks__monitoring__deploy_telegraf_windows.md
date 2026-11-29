@@ -14,4 +14,19 @@ The previous managed configuration is backed up. Existing custom service
 accounts need their own configuration access and are left for review. Linux
 remains the default platform for the control command.
 
+Use `windows_telegraf_disk_ignore_fs` to exclude filesystem types from the
+disk input. Use `windows_telegraf_perf_objects` to retain performance
+measurements from an existing Windows configuration, for example:
+
+```yaml
+windows_telegraf_perf_objects:
+  - object_name: LogicalDisk
+    instances: ["*"]
+    counters: ["% Disk Time", "Current Disk Queue Length"]
+    measurement: win_diskio
+```
+
+An empty list uses only the baseline inputs. Keep the same measurement
+names and counter names when moving an existing dashboard to this role.
+
 [Telegraf Windows service](https://docs.influxdata.com/telegraf/v1/administer/run-as-service/)

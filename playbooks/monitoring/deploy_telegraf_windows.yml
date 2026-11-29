@@ -46,9 +46,26 @@
               - telegraf_exe is match(telegraf_path_pattern)
               - telegraf_state_dir is match(telegraf_path_pattern)
               - victoriametrics_url is defined and victoriametrics_database is defined
+              - telegraf_disk_ignore_fs is sequence and telegraf_disk_ignore_fs is not string and telegraf_disk_ignore_fs is not mapping
+              - telegraf_disk_ignore_fs | reject('string') | list | length == 0
+              - telegraf_perf_objects is sequence and telegraf_perf_objects is not string and telegraf_perf_objects is not mapping
           vars:
             telegraf_path_pattern: '^[A-Za-z]:\\[^"%\r\n]+$'
+            telegraf_disk_ignore_fs: "{{ windows_telegraf_disk_ignore_fs | default([]) }}"
+            telegraf_perf_objects: "{{ windows_telegraf_perf_objects | default([]) }}"
           no_log: true
+
+        - name: Validate the selected Windows performance counter objects
+          ansible.builtin.assert:
+            that:
+              - item is mapping
+              - item.object_name is string and item.object_name | trim | length > 0
+              - item.instances is sequence and item.instances is not string and item.instances is not mapping
+              - item.instances | length > 0 and item.instances | reject('string') | list | length == 0
+              - item.counters is sequence and item.counters is not string and item.counters is not mapping
+              - item.counters | length > 0 and item.counters | reject('string') | list | length == 0
+              - item.measurement is not defined or (item.measurement is string and item.measurement | trim | length > 0)
+          loop: "{{ windows_telegraf_perf_objects | default([]) }}"
 
         - name: Verify that the existing service runs as Windows SYSTEM
           ansible.windows.win_powershell:

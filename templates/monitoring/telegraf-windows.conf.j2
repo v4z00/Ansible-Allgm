@@ -13,6 +13,7 @@
 {% endif %}
   skip_database_creation = true
   exclude_retention_policy_tag = true
+  timeout = "10s"
   insecure_skip_verify = {{ (not ((tls_validate_certs | default({})).get('telegraf_metrics_output', tls_validate_certs_default | default(not (victoriametrics_insecure_skip_verify | default(false) | bool))) | bool)) | lower }}
   content_encoding = "gzip"
 
@@ -21,5 +22,21 @@
   totalcpu = true
 [[inputs.mem]]
 [[inputs.disk]]
+{% if windows_telegraf_disk_ignore_fs | default([]) | length > 0 %}
+  ignore_fs = {{ windows_telegraf_disk_ignore_fs | to_json(ensure_ascii=False) }}
+{% endif %}
 [[inputs.net]]
 [[inputs.system]]
+{% if windows_telegraf_perf_objects | default([]) | length > 0 %}
+
+[[inputs.win_perf_counters]]
+{% for perf in windows_telegraf_perf_objects %}
+  [[inputs.win_perf_counters.object]]
+    ObjectName = {{ perf.object_name | to_json(ensure_ascii=False) }}
+    Instances = {{ perf.instances | to_json(ensure_ascii=False) }}
+    Counters = {{ perf.counters | to_json(ensure_ascii=False) }}
+{% if perf.measurement is defined %}
+    Measurement = {{ perf.measurement | to_json(ensure_ascii=False) }}
+{% endif %}
+{% endfor %}
+{% endif %}

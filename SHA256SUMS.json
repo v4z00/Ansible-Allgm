@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "84c9ced45df61115825e3ddb2d67293f086e60999e6b543c1599c2d1859c9f0c",
+      "sha256": "c9e75dc8129553646c44f2d1d35dcccae884bcab82610369b358b98dee424e02",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__monitoring__deploy_telegraf_windows.md": {
-      "sha256": "64903b94ebc2317fcb9c6628bbada1b15936f9bcf2028f11d673c4c81eacacf5",
+      "sha256": "2317ef6ae1ce5d446d14123569406ee5e4cbeb9c94c1ad455dd756d2fedaa7e1",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__network__snmp_check.md": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "bf2474085ea46dd7350848547d781d4526f04dd0be94d7b2ea4f97562c0f0416",
+      "sha256": "b670885da0453eae3347fbb12f95021fb0b06bba1aa40f652cd0bee9ffdb6f13",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "playbooks/monitoring/deploy_telegraf_windows.yml": {
-      "sha256": "7c0e93683200a6ebc8cfa7fab967e13f755f4feb1fef346d1c4da3df15e56346",
+      "sha256": "8533ca68d017aff11a5e17faaf65a781a605bcae73380fec1334afe990e3edbb",
       "mode": "0644"
     },
     "playbooks/network/snmp_check.yml": {
@@ -2271,7 +2271,7 @@
       "mode": "0644"
     },
     "templates/monitoring/telegraf-windows.conf.j2": {
-      "sha256": "6752f28c16c72f6147262f66a524d790b4c5a0f3242186ead1a9f108814af712",
+      "sha256": "66c16fd982bae858dba9760d821836d29141e491233fa560aae70bea7b6f425b",
       "mode": "0644"
     },
     "templates/monitoring/telegraf.conf.j2": {
