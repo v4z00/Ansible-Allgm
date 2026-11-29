@@ -22,6 +22,16 @@ try {
         & (Join-Path $Root 'tools/windows_tests/store_fixture.ps1') -Root $Root -Directory $target -Sqlite $sqlite -Case $case
         if (-not $?) { throw 'Windows store fixture failed.' }
     }
+    $Ansible = @{Changed = $true}
+    $profile = Join-Path $directory 'profile'
+    $null = New-Item -ItemType Directory -Path $profile
+    $existing = Join-Path $profile 'existing.ps1'
+    $missing = Join-Path $profile 'missing.ps1'
+    $null = New-Item -ItemType File -Path $existing
+    & (Join-Path $Root 'roles/windows_script_profiles/files/Test-ProfileDestination.ps1') `
+        -Base $directory -Directories (ConvertTo-Json -InputObject @($profile)) `
+        -Files (ConvertTo-Json -InputObject @($existing, $missing)) -TaskName '' -TaskDescription ''
+    if ($Ansible.Changed) { throw 'Profile destination probe changed state.' }
     Import-Module (Join-Path $Root 'artifacts/script-library/windows/lib/ScriptLibrary.psm1') -Force -DisableNameChecking
     $certificate = New-SelfSignedCertificate -Type CodeSigningCert -Subject ('CN=EphemeralRuntimeTest-' + [Guid]::NewGuid().ToString('N')) -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1) -KeyExportPolicy NonExportable
     $public = Join-Path $directory 'publisher.cer'

@@ -2,8 +2,10 @@
 param([string]$Base, [string]$Directories, [string]$Files, [string]$TaskName, [string]$TaskDescription)
 
 $ErrorActionPreference = 'Stop'
-$knownDirectories = ConvertFrom-Json $Directories
-foreach ($target in @($knownDirectories) + @(ConvertFrom-Json $Files)) {
+$knownDirectories = ConvertFrom-Json -InputObject $Directories
+$knownFiles = ConvertFrom-Json -InputObject $Files
+# Windows PowerShell 5.1 returns each decoded JSON array as a single object.
+foreach ($target in @($knownDirectories) + @($knownFiles)) {
     $path = $target
     while ($path -and $path.TrimEnd('\') -ne $Base.TrimEnd('\')) {
         $attributes = $null

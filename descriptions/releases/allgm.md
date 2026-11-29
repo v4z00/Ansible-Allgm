@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.28 – Decode profile paths on Windows PowerShell 5.1
+
+Unwrap the JSON arrays of profile paths before concatenating them. Each path
+reaches the destination guard individually on Windows PowerShell 5.1 and 7.
+No inventory changes are required.
+
 ## s0.9.27 – Check existing Windows script profile paths
 
 Read file attributes from the exact filesystem path during profile deployment.
