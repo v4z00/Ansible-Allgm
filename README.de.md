@@ -4,6 +4,12 @@
 
 Hallöchen! Hier liegt meine gehärtete Ansible-Controller-Basis für Debian 12 und 13. Sie erzeugt Inventories aus Proxmox, verwaltet Docker-Stacks, bindet Checkmk an und erfasst Jobs lokal in SQLite. Ein optionales Standortprofil und weitere Add-ons nutzen dieselbe SHA-256-Prüfung und denselben Rollback.
 
+**Windows-Pilotaufgaben**
+
+- **WIP** · [GPO-Erstinstallation als SYSTEM und unsichtbarer Benutzer-Wrapper](descriptions/configurations/gpo-tasks.md#deutsch)
+- **WIP** · [WinRM-Client und Workgroup-Abnahme](descriptions/commands/windows-gpo.md#winrm-https-firewall) sowie [LAPS-Rotation und Abruf](descriptions/playbooks/windows-laps-ad.md)
+- **WIP** · [Checkmk-Erstregistrierung und Jobmeldungen unter Windows](descriptions/commands/checkmk.md) sowie [SIEM-Alarmzustellung](descriptions/playbooks/playbooks__windows__fluent_bit.md)
+
 ## Für wen lohnt sich das?
 
 Ich nutze die Basis für wiederkehrende Wartung auf mehreren Hosts. Sie passt zu IT-Dienstleistern, internen IT-Teams und größeren Proxmox- oder Docker-Homelabs, wenn man wissen will, welcher Stand läuft, was ein Job gemacht hat und wie man ein Update zurücknimmt. Für drei Raspberry Pis ist der ganze Controller meist zu groß. Einzelne Rollen, die Bash-Bibliothek und der SSS-Notfallkoffer lassen sich auch für sich nutzen. [Rollen](roles/) · [Skriptbibliothek](artifacts/script-library/) · [SSS-Notfallkoffer](https://github.com/v4z00/Ansible-SSS)

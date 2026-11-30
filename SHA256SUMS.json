@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "f40d74d2c9345bd0339a64eeea73fb234eef1297e07b6a5f9a01e287b515cd6a",
+      "sha256": "b2de0a8143fb4c0af8f32a2bc6319fe830f52721abfa495d4dc5ad3375f03bf7",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1251,7 +1251,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "cc4f9f380dc8f3129cf8c15d8b999d822143f1b1b9d9596bd9cb4dd96b2e51cc",
+      "sha256": "b72d14a2f1f572d32c5decfedc10ab225fcafaa47b9cb1c05afe8c0ffa606f54",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2471,7 +2471,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "27cd08e5913cc56bf639f2bff055ba3279ff096c070ce35c780bb304ac6aa388",
+      "sha256": "e8c5ab837bc35ac1af01a142c8862aff4c1bcacd391989a9735851297eb09156",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2519,7 +2519,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "446c7b9e3b8ccf6263525ce134cbc4e29a1bd6774b8a4eae633c64cf2595884d",
+      "sha256": "61a2742434899a686249e29c51c4d31d0d042668019ee9c0bbcb892b9c32d981",
       "mode": "0644"
     },
     "update_check/rollout.py": {

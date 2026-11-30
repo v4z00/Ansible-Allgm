@@ -4,6 +4,12 @@
 
 A hardened Ansible controller framework for Debian 12 and 13. The shared core generates inventory from Proxmox, manages Docker stacks, integrates with Checkmk and records jobs in a local SQLite database. One optional site profile and additional add-ons share the same SHA-256 update and rollback process.
 
+**Windows pilot tasks**
+
+- **WIP** · [GPO application installation as SYSTEM and hidden user wrapper](descriptions/configurations/gpo-tasks.md)
+- **WIP** · [WinRM client and workgroup checks](descriptions/commands/windows-gpo.md#winrm-https-firewall) and [LAPS rotation and access](descriptions/playbooks/windows-laps-ad.md)
+- **WIP** · [Fresh Windows Checkmk enrollment and job reporting](descriptions/commands/checkmk.md) and [SIEM alert delivery](descriptions/playbooks/playbooks__windows__fluent_bit.md)
+
 ## Who is it for?
 
 This is the base I use for repeatable maintenance across a fleet. It fits internal IT teams, service providers and larger Proxmox or Docker homelabs where someone needs to see what ran, which version is installed and how to undo a rollout. For three Raspberry Pis, a single role or a few shell functions will usually be easier to run on their own. [Roles](roles/) · [Script library](artifacts/script-library/) · [Standalone SSS recovery kit](https://github.com/v4z00/Ansible-SSS)

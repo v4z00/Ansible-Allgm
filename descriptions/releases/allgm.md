@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.30 – Link pending pilot tasks from the README
+
+List the specific Windows pilot tasks at the start of the README. This
+documentation update requires no configuration changes.
+
 ## 0.9.29 – Mark pending Windows acceptance checks
 
 Mark pending Windows pilots in the GPO, LAPS, Checkmk and Fluent Bit
