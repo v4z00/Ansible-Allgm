@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.9.29 – Mark pending Windows acceptance checks
+## 0.9.29 – Mark pending Windows acceptance checks
 
 Mark pending Windows pilots in the GPO, LAPS, Checkmk and Fluent Bit
 descriptions. No runtime or inventory changes are required.
