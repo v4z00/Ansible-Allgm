@@ -24,6 +24,8 @@ Build ordinary signed SYSVOL tasks independently using the [GPO task framework](
 
 ## WinRM HTTPS firewall
 
+> **WIP** — The domain-client HTTPS pilot and certificate revocation checks in the SYSTEM context are pending. Der HTTPS-Clientpilot und die Sperrlistenprüfung im SYSTEM-Kontext stehen aus.
+
 Set `windows_gpo_winrm_https_firewall` in private variables to manage one inbound
 TCP 5986 allow rule in an existing GPO. Set `gpo_name` to its display name and
 `remote_addresses` to the controller's IPv4/IPv6 addresses or CIDR networks.
@@ -91,6 +93,8 @@ separately in GPMC.
 
 ## Workgroup systems
 
+> **WIP** — Native acceptance for workgroup systems is pending. Die native Abnahme für Workgroup-Systeme steht aus.
+
 Use `playbooks/windows/hardening_local.yml --limit HOST --check` with
 `windows_hardening_local_enabled: true` and `windows_hardening_local_profiles`.
 The same compatible settings are written to the local registry in the live run.
@@ -112,12 +116,16 @@ settings, so recovery is a separate deliberate operation. Concurrent MMC edits
 cannot be locked by this role; schedule a common maintenance window.
 
 Registry.pol comparison reads DWORDs and the string values selected for the
-profile. Native GroupPolicy cmdlets perform updates and version bookkeeping. Offline fixtures verify parsing, check mode and preservation of
-unmanaged content; real domain execution remains a required pilot.
+profile. Native GroupPolicy cmdlets perform updates and version bookkeeping.
+Offline fixtures cover parsing, check mode and preservation of unmanaged content.
+
+> **WIP** — Post-cutover checks for effective Defender, Windows Update and remote-access policy are pending on the intended targets.
 
 Deutsch: Generische Bausteine bleiben in Allgm, Umgebungswerte privat. Pro Thema
 eine GPO mit Schaltern, keine GPO pro Kleinstfunktion. Verknuepfungen ausschliesslich
-in der GUI. Vorschau und Sicherung sind vorhanden; noch kein bestaetigter AD-Rollout.
+in der GUI. Vorschau und Sicherung sind vorhanden.
+
+> **WIP** — Die Wirksamkeit von Defender-, Update- und Fernzugriffsrichtlinien nach der Umstellung steht auf den vorgesehenen Zielen noch zur Abnahme aus.
 
 References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/new-gpo),
 [Set-GPRegistryValue](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/set-gpregistryvalue),

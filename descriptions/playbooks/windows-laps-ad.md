@@ -1,5 +1,7 @@
 # Prepare Windows LAPS in Active Directory
 
+> **WIP** — Domain-client acceptance for password rotation and allowed or denied retrieval is pending. Die Clientabnahme für Rotation und erlaubten oder abgewiesenen Abruf steht aus.
+
 Run `ansible-playbook playbooks/windows/laps_ad.yml --limit windows_domain_controllers`
 from the configured controller. The default run reads the schema, domain mode
 and, when OUs are selected, their delegated extended rights.

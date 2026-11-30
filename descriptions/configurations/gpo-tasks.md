@@ -1,5 +1,7 @@
 # Build standard Windows GPO tasks
 
+> **WIP** — Client acceptance is pending for first-time application installation as SYSTEM with SMB log delivery and for hidden user wrapper runs.
+
 Copy the JSON example to private configuration, set your AD DNS name and list the
 signed PowerShell entry points under `\\<domain>\SYSVOL\<domain>\scripts`.
 Use `tools/gpo_tasks.py` with Python 3.9 or newer. A task ID is stable within its
@@ -56,6 +58,8 @@ GPMC import of the generated backup and client registration in your pilot.
 [Example](../../examples/windows/gpo-tasks.json.example) · [GPO role](../commands/windows-gpo.md) · [Microsoft Scheduled Tasks specification](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gppref/d7e12f74-a7bc-4aea-9d30-dd7f7ff2b922)
 
 ## Deutsch
+
+> **WIP** — Die Clientabnahme für Erstinstallationen als SYSTEM mit SMB-Protokollablage und für unsichtbare Wrapper-Aufrufe im Benutzerkontext steht aus.
 
 Das Framework nimmt eine private JSON-Datei mit Domäne, signierten SYSVOL-Skripten,
 Trigger und Ausführungskontext an. Ohne `--output` läuft eine Vorschau. Ein frisches

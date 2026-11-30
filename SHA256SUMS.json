@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "7149c16b95520610c5eba3f3c4fe191b3a2cfd31e296eaa3a7387b10de4baddd",
+      "sha256": "f40d74d2c9345bd0339a64eeea73fb234eef1297e07b6a5f9a01e287b515cd6a",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -787,7 +787,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk.md": {
-      "sha256": "148b815ebeb1819bc95e4680f35b3123698ee727cc9a05e493c4dc3f9b4c0d04",
+      "sha256": "e3add9a3dc7804fbdc893b1d912a8bd0f380fada2d0229c3042f47dd485fc253",
       "mode": "0644"
     },
     "descriptions/commands/chrony-uninstall.md": {
@@ -967,7 +967,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "e900f9140cb218b861ebee70f43fe795a15fe0fe2fbfdfbe8bcc019cae04417f",
+      "sha256": "0da95849560b161273b1dfe609801a7885b00c8c95ae43b6ab4b31215c7fdfa3",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -975,7 +975,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/gpo-tasks.md": {
-      "sha256": "080fdf5401b6e0f3db95307a532b54a2d014aecc56821e1542ce36c449d752c7",
+      "sha256": "5d6039c51a34684f937ad15655df6adfa62694b4b212fa042750403b91a1fab1",
       "mode": "0644"
     },
     "descriptions/configurations/group_vars__all__host_credentials.example.md": {
@@ -1235,7 +1235,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__fluent_bit.md": {
-      "sha256": "f4941d1d9de1581516e68812243011d7749f04a6b62b872df77344670da2cb5b",
+      "sha256": "97f0a74cf49e017d47c6564f3f3193bca5f3e289f30458d98b4949ec4178d210",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
@@ -1247,11 +1247,11 @@
       "mode": "0644"
     },
     "descriptions/playbooks/windows-laps-ad.md": {
-      "sha256": "f17ba6172a97e4257699ef738bc6881bad18a4fbab6b694d6a1e616de620dd8b",
+      "sha256": "162cbdda6608bd0b5752c27e52ab69cd2c75d449fac34956d5d197d62cc25c15",
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "d9bd6d40ac02f106972ed72483b73f5196f8931735de2e12fa7960fdc32a2ec5",
+      "sha256": "b3695c3eb511a6189b47525466895d5dc73cf5750f99fa3c4e986e44a8eb561e",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2471,7 +2471,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "2e301ad2503c8c98eb9ae36e72ab68a94a53637243fd29603cfce4c6cd046323",
+      "sha256": "27cd08e5913cc56bf639f2bff055ba3279ff096c070ce35c780bb304ac6aa388",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2507,7 +2507,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "626be89efb77f6291a80c1c3824aedcfb277ef96961e5b91948767f62b71e85d",
+      "sha256": "f1e3647ef1322b3ba6b50c03fd8376073e28381e39e68da9c2eb9f9fb9ed3633",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2519,7 +2519,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "8459e632e736c4b36e46a01bd8e1178c9c0a01b6d39d9b938a0409137cd04c01",
+      "sha256": "446c7b9e3b8ccf6263525ce134cbc4e29a1bd6774b8a4eae633c64cf2595884d",
       "mode": "0644"
     },
     "update_check/rollout.py": {

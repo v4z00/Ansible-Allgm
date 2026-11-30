@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.29 – Mark pending Windows acceptance checks
+
+Mark pending Windows pilots in the GPO, LAPS, Checkmk and Fluent Bit
+descriptions. No runtime or inventory changes are required.
+
 ## 0.9.28 – Windows deployment and controller runtime
 
 Adds Windows LAPS and Checkmk enrollment, native and immediate Group Policy
