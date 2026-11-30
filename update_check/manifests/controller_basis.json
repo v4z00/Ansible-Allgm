@@ -182,7 +182,7 @@
     "playbooks/scripts/stage_library.yml": "cee843513e8779c47c3121a540bb03702cb2a66336d4e75316cb02ffbee25a39",
     "playbooks/security/proxmox_stack_hardening.yml": "3c4aeefea67c66c75e7851284ab9bc048b727beb839b9e13e33cc306bd004284",
     "playbooks/site.yml": "a1370917868ac4cb7aa2118cf0211e6d21a817d6d13fc41793bf079d1b48d325",
-    "requirements-controller.txt": "92b45f0f86ee004501da7bce75c83c751dc4e8ee321fa93a96612cdf2bf1f641",
+    "requirements-controller.txt": "b5db7c608dc12450bc175c93de01c54e3c614010c00e3c4b0df6acdd2473ad43",
     "requirements-extra.yml": "e49aba39141e82b6b5a83935ca6233f93dc8030d82b8e1c15e95302cbfb75516",
     "requirements.yml": "681964fa47e5d0c1d959412ae6eaf3bf38482a77e94654684b328489e2ee7671",
     "roles/accounting/handlers/main.yml": "615787310ab413af2c2c658d7ca9386426f18af805f868e55fbb8231fe3ef000",

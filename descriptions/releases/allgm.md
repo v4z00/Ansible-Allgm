@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.28 – Windows deployment and controller runtime
+
+Adds Windows LAPS and Checkmk enrollment, native and immediate Group Policy
+tasks, explicit UDP transport for a Fluent Bit migration, and more reliable
+Telegraf and PowerShell 5.1 profile deployments. Existing Windows settings
+carry forward. Host deployments and GPO link changes remain explicit steps.
+Run `bin/setup-runtime` on existing controllers before using SSH break-glass
+password hashing, which now uses the included passlib dependency.
+
 ## s0.9.28 – Decode profile paths on Windows PowerShell 5.1
 
 Unwrap the JSON arrays of profile paths before concatenating them. Each path
