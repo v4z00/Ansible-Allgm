@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.9.30 – Link pending pilot tasks from the README
+## 0.9.30 – Link pending pilot tasks from the README
 
 List the specific Windows pilot tasks at the start of the README. This
 documentation update requires no configuration changes.
