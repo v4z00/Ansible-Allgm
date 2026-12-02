@@ -147,7 +147,23 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
   "ref": "windows-gpo",
   "title": "GPO-Basishardening verwalten",
   "documented": true,
-  "fields": [],
+  "fields": [
+    {
+      "id": "limit",
+      "label": "Target",
+      "description": "Inventory host or group.",
+      "type": "string",
+      "required": true,
+      "sensitive": false,
+      "binding": {
+        "kind": "option",
+        "name": "--limit"
+      },
+      "completion": {
+        "source": "inventory.targets"
+      }
+    }
+  ],
   "constraints": [
     "Explicit single management host; no automatic policy links.",
     "Optional TCP 5986 firewall management requires an existing GPO and explicit controller sources."
@@ -169,8 +185,8 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/templates/manage.ps1.j2"
   ],
   "source_hashes": {
-    "bin/control.d/windows-gpo.json": "44b49d43fb875fe8d27c6121313c62cfb59c2fa75d2da39a3294c68657b5a2bd",
-    "bin/control.d/windows-gpo.sh": "421ce77a02e8414f37c00887a9e708d7c49c99295c28369ba36f30c897aa6200",
+    "bin/control.d/windows-gpo.json": "460daea45e2abf59bab299e1033388bba5633fe09293f247a2f6fdc5217bbeea",
+    "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
     "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
     "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
     "roles/windows_gpo/defaults/main.yml": "23daca42f479881c5778e4f7c0e6208a70bad61d87d78e29b162c904d56a66fd",
@@ -180,7 +196,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
     "roles/windows_gpo/filter_plugins/gpo_plan.py": "537c53e702238793e249d3a4b5c187d7f4e289b9472c15b6b6d8d5cb88559192",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
-    "roles/windows_gpo/tasks/main.yml": "5040a666e3b9de831aacbb0831d25b6a595e3715da3a2b518515f5485683857e",
+    "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
     "roles/windows_gpo/templates/manage.ps1.j2": "82902da8191596a32139fee900884a270753c318a741dc131b621abcb571b1b7"
   },
@@ -188,12 +204,22 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "en": {
       "title": "Manage grouped GPO hardening",
       "description": "Preview and back up grouped Windows policies. Optionally manage a TCP 5986 firewall rule for explicit controller addresses in an existing GPO. Manage links in GPMC.",
-      "fields": {}
+      "fields": {
+        "limit": {
+          "label": "Management host",
+          "description": "The configured inventory hostname."
+        }
+      }
     },
     "de": {
       "title": "GPO-Basishardening verwalten",
       "description": "Gruppenrichtlinien mit Vorschau und Sicherung verwalten. Optional eine TCP-5986-Regel für definierte Controller-Adressen in einer vorhandenen GPO pflegen. Verknüpfungen erfolgen in der GUI.",
-      "fields": {}
+      "fields": {
+        "limit": {
+          "label": "Verwaltungshost",
+          "description": "Der konfigurierte Inventory-Hostname."
+        }
+      }
     }
   }
 }

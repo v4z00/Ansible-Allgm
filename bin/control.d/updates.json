@@ -19,7 +19,16 @@
           "name": "updates",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      },
+      "help": {
+        "de": "Für Windows: bin/control windows-updates --limit HOST.",
+        "en": "For Windows, use bin/control windows-updates --limit HOST."
+      }
     }
   ]
 }

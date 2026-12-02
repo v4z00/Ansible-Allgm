@@ -80,7 +80,7 @@ Jeder Stack ruft seine Images ab, baut sie und wird anschließend aktualisiert. 
     "bin/control.d/docker-update.sh"
   ],
   "source_hashes": {
-    "bin/control.d/docker-update.json": "61ea18d3fe1bd313555865b6c0eef25b63b610db157a92e7e6ba392389986970",
+    "bin/control.d/docker-update.json": "a72a2620a52ec39d8f01285123a194ebada2b6f4842725d595c8389632f94edd",
     "bin/control.d/docker-update.sh": "473e7c7fcf7bc2bb8402d6ac602d0e4c47fba2acd42387a4716cd283553b2cdf"
   },
   "i18n": {

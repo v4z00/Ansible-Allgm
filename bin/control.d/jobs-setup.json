@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "jobs-setup",
+    "description": "Configure scheduled result collection and reporting",
+    "handler": "bin/control.d/jobs-setup.sh",
+    "requires": ["lib/control/helpers.sh", "playbooks/scripts/setup_controller.yml"],
+    "aliases": [{"name": "jobs-setup", "args": []}],
+    "usage": "[--check]",
+    "menu": {"preview": "--check"}
+  }]
+}

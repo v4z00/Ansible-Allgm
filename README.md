@@ -9,6 +9,10 @@ hosts. [base-all](descriptions/commands/base-all.md) covers both platforms by
 inventory group. DC Group Policy hardening has a
 [separate command](descriptions/commands/windows-gpo.md).
 
+Run `bin/control menu` to choose an action, target and preview or apply mode.
+The menu prints the exact command before it runs, ready to reuse in a shell
+or a scheduled job. For a specific workflow, run `bin/control help COMMAND`.
+
 ## Who is it for?
 
 This is the base I use for repeatable maintenance across a fleet. It fits internal IT teams, service providers and larger Proxmox or Docker homelabs where someone needs to see what ran, which version is installed and how to undo a rollout. For three Raspberry Pis, a single role or a few shell functions will usually be easier to run on their own. [Roles](roles/) · [Script library](artifacts/script-library/) · [Standalone SSS recovery kit](https://github.com/v4z00/Ansible-SSS)

@@ -157,5 +157,14 @@
   "jobs.run_required": "--run ist erforderlich.",
   "jobs.source_keys": "Nur Quellpfade können überschrieben werden.",
   "jobs.source_overrides": "Quellpfad-Überschreibungen müssen ein Objekt sein.",
-  "jobs.source_required": "--source ist erforderlich."
+  "jobs.source_required": "--source ist erforderlich.",
+  "control.menu_hint": "  menu                        Aktion und Ziel wählen, fertigen Aufruf anzeigen",
+  "control.menu_terminal": "Aufruf: bin/control menu (interaktives Terminal erforderlich)",
+  "control.menu_title": "Was möchtest du tun?",
+  "control.menu_choice": "Nummer (Enter beendet): ",
+  "control.menu_target": "Host oder Gruppe (? zeigt das Inventory): ",
+  "control.menu_invalid": "Ungültige Auswahl.",
+  "control.menu_option": "{option} hinzufügen? [j/N]: ",
+  "control.menu_mode": "1 Vorschau / 2 Anwenden [1]: ",
+  "control.menu_run": "Diesen Befehl jetzt starten? [j/N]: "
 }

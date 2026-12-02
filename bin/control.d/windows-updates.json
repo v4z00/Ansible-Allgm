@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "windows-updates",
+      "description": "Windows-Updates suchen oder ausdrücklich installieren",
+      "handler": "bin/control.d/windows-updates.sh",
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/windows/updates.yml"
+      ],
+      "aliases": [
+        {
+          "name": "windows-updates",
+          "args": []
+        }
+      ],
+      "usage": "--limit HOST [--install] [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check",
+        "option": "--install"
+      },
+      "help": {
+        "de": "Standard: suchen. --install installiert ohne automatischen Neustart, sofern im Inventory kein Neustart aktiviert ist.",
+        "en": "Default: search. --install installs. Reboot remains off unless enabled in inventory."
+      }
+    }
+  ]
+}

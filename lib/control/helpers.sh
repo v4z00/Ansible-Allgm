@@ -121,35 +121,71 @@ run_base() {
     playbook_args+=(--limit all)
   fi
 
-  run_playbook_logged "$category" "$playbook" "${playbook_args[@]}"
+  prepare_playbook_targets "$playbook" false "${playbook_args[@]}" || return
+  run_playbook_logged "$category" "$playbook" "${playbook_target_args[@]}"
 }
 
-ask_yes_no() {
-  local prompt=$1 answer
-  read -r -p "${prompt} [y/N]: " answer
-  [[ "${answer}" =~ ^([yY]|[yY][eE][sS])$ ]]
+selected_playbook_hosts() {
+  awk '
+    /^  play #[0-9]+ \(localhost\):/ { controller=1; next }
+    /^  play #[0-9]+ / { controller=0; next }
+    /^    hosts \([0-9]+\):/ { rows=$2; gsub(/[^0-9]/, "", rows); next }
+    rows > 0 { rows--; if (!controller && NF == 1 && !seen[$1]++) print $1 }
+  ' | LC_ALL=C sort
+}
+
+prepare_playbook_targets() {
+  local playbook=$1 include_controller=$2
+  shift 2
+  local arg selection targets
+  playbook_target_args=("$@")
+  for arg in "$@"; do
+    case "$arg" in
+      --syntax-check|--list-tasks|--list-tags|--help|-h|--version) return 0 ;;
+    esac
+  done
+
+  selection=$(ANSIBLE_NOCOLOR=1 ansible-playbook "$playbook" "$@" --list-hosts) || return
+  targets=$(selected_playbook_hosts <<< "$selection")
+  if [[ -z "$targets" ]]; then
+    printf 'Keine passenden Zielhosts / No matching hosts (%s). --limit HOST\n' "$playbook" >&2
+    return 2
+  fi
+
+  if [[ "$include_controller" == true ]] && ! grep -Eq '^      localhost$' <<< "$selection"; then
+    # Resolve Ansible's original limit before adding localhost, so intersections
+    # and exclusions still select exactly the same managed hosts.
+    if grep -Eqv '^[[:alnum:]_.-]+$' <<< "$targets"; then
+      printf 'Bitte localhost im Limit angeben / Include localhost in --limit.\n' >&2
+      return 2
+    fi
+    playbook_target_args+=(--limit "${targets//$'\n'/,},localhost")
+    selection=$(ANSIBLE_NOCOLOR=1 ansible-playbook "$playbook" "${playbook_target_args[@]}" --list-hosts) || return
+    if [[ "$(selected_playbook_hosts <<< "$selection")" != "$targets" ]] ||
+        ! grep -Eq '^      localhost$' <<< "$selection"; then
+      printf 'Controller und Zielhosts nicht eindeutig / Controller and target hosts are ambiguous.\n' >&2
+      return 2
+    fi
+  fi
 }
 
 docker_deploy() {
-  local deploy_all=false deploy_networks=false deploy_users=false
-  if [[ "${1:-}" == "--all" ]]; then
-    deploy_all=true
-    shift
-  elif [[ ! -t 0 ]]; then
-    deploy_all=true
-  fi
-  if [[ "${deploy_all}" == true ]]; then
-    deploy_networks=true
-    deploy_users=true
-  else
-    ask_yes_no 'Neue Netzwerke oder Host-Konfigurationen ausrollen?' && deploy_networks=true
-    ask_yes_no 'Docker-Service-Accounts erstellen oder aktualisieren?' && deploy_users=true
-  fi
+  local deploy_users=false deploy_networks=false arg
+  local -a args=()
+  for arg in "$@"; do
+    case "$arg" in
+      --all) deploy_users=true; deploy_networks=true ;;
+      --users) deploy_users=true ;;
+      --networks) deploy_networks=true ;;
+      *) args+=("$arg") ;;
+    esac
+  done
 
-  run_playbook_logged docker-prepare playbooks/docker/prepare_deployment.yml "$@"
-  [[ "${deploy_users}" == false ]] || run_playbook_logged docker-users playbooks/docker/deploy_docker_users.yml "$@"
-  [[ "${deploy_networks}" == false ]] || run_playbook_logged docker-networks playbooks/docker/deploy_docker_networks.yaml "$@"
-  run_playbook_logged docker-stacks playbooks/docker/deploy_docker_stacks.yml "$@"
+  prepare_playbook_targets playbooks/docker/prepare_deployment.yml true "${args[@]}" || return
+  run_playbook_logged docker-prepare playbooks/docker/prepare_deployment.yml "${playbook_target_args[@]}" || return
+  [[ "$deploy_users" == false ]] || run_playbook_logged docker-users playbooks/docker/deploy_docker_users.yml "${playbook_target_args[@]}" || return
+  [[ "$deploy_networks" == false ]] || run_playbook_logged docker-networks playbooks/docker/deploy_docker_networks.yaml "${playbook_target_args[@]}" || return
+  run_playbook_logged docker-stacks playbooks/docker/deploy_docker_stacks.yml "${playbook_target_args[@]}"
 }
 
 show_last_log() {

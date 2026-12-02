@@ -19,7 +19,9 @@
           "name": "inventory-check",
           "args": []
         }
-      ]
+      ],
+      "usage": "",
+      "menu": {}
     }
   ]
 }

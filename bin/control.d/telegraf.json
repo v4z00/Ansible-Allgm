@@ -9,14 +9,20 @@
       "requires": [
         "lib/control/helpers.sh",
         "playbooks/monitoring/deploy_telegraf.yml",
-        "playbooks/monitoring/deploy_telegraf_windows.yml"
+        "playbooks/monitoring/deploy_telegraf_windows.yml",
+        "playbooks/monitoring/deploy_telegraf_all.yml"
       ],
       "aliases": [
         {
           "name": "telegraf",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--platform linux|windows] [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      }
     }
   ]
 }

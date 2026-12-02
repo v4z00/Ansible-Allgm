@@ -23,7 +23,17 @@
           "name": "docker-deploy",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--check] [--all|--users|--networks]",
+      "menu": {
+        "target": true,
+        "preview": "--check",
+        "option": "--all"
+      },
+      "help": {
+        "de": "Standard: Stacks vorbereiten und ausrollen. --all nimmt Benutzer und Netzwerke dazu.",
+        "en": "Default: prepare and deploy stacks. --all also includes users and networks."
+      }
     }
   ]
 }

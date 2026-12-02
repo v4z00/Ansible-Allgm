@@ -19,7 +19,11 @@
           "name": "inventory",
           "args": []
         }
-      ]
+      ],
+      "usage": "[--check]",
+      "menu": {
+        "preview": "--check"
+      }
     }
   ]
 }

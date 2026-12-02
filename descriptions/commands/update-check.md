@@ -733,7 +733,7 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
     "update_check/local_extensions.py"
   ],
   "source_hashes": {
-    "bin/control.d/update-check.json": "adb0a79c424f87249ca66e73d2256bc2f477017e3ce4ebc906364678a95b3177",
+    "bin/control.d/update-check.json": "1be036e964a6af82332e7af7cd86f5b05712f9b712d6ee1c296f8b92e42f1119",
     "bin/control.d/update-check.sh": "7cc1fc9287cff92e352ad038519366d7dfd04d4efe99d1c70d980de0c62ac807",
     "update_check/check.py": "d656c9f1900c7132af23afc0a43669c5cd78482100f525a1d76f339edbe7fdad",
     "update_check/configure.py": "2c7e913b78c703326eb4116bbb2f6a3ea7402903357eb12ba977bb988e2e22b7",

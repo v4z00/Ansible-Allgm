@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "${CONTROL_PROJECT_ROOT:?}/lib/control/helpers.sh"
-run_playbook_logged checkmk playbooks/checkmk.yml "$@"
+prepare_playbook_targets playbooks/checkmk.yml true "$@"
+run_playbook_logged checkmk playbooks/checkmk.yml "${playbook_target_args[@]}"

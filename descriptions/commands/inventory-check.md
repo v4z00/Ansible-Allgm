@@ -77,7 +77,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "bin/control.d/inventory-check.sh"
   ],
   "source_hashes": {
-    "bin/control.d/inventory-check.json": "25afaa0da09a7e798fc50cf94c5de74aa29d5e06ef7b11ec5b3d8a7905bb7913",
+    "bin/control.d/inventory-check.json": "acefdb2b385ea55783f2a46d875c9f5fb71a11e1c77c73f652678007eebd13ff",
     "bin/control.d/inventory-check.sh": "44d1d81bad4b4fede338786a46b81c0ff7ebbe1addc0dcb0dbfcf79b94b8e95e"
   },
   "i18n": {

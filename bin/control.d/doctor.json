@@ -15,7 +15,9 @@
           "name": "doctor",
           "args": []
         }
-      ]
+      ],
+      "usage": "",
+      "menu": {}
     }
   ]
 }

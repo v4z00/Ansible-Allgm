@@ -11,7 +11,18 @@
     - ansible_play_hosts_all | length == 1
     - ansible_limit | default('') | trim | length > 0
     - windows_gpo_enabled
-    fail_msg: Select exactly the configured GPO management host and explicitly enable GPO management.
+    fail_msg: >-
+      Set windows_gpo_management_host to one inventory host and windows_gpo_enabled
+      to true in its private host_vars. Use windows_gpo_profiles for the approved
+      settings (see examples/windows/gpo.yml.example). Run
+      bin/control windows-gpo --limit HOST --check for that host.
+- name: Require at least one configured GPO operation
+  ansible.builtin.assert:
+    that:
+    - windows_gpo_profiles | length > 0 or windows_gpo_winrm_https_firewall | length > 0
+    fail_msg: >-
+      Set windows_gpo_profiles or windows_gpo_winrm_https_firewall in private
+      inventory variables. See examples/windows/gpo.yml.example.
 - name: Compile the selected registry policies and WinRM HTTPS firewall rule
   ansible.builtin.set_fact:
     windows_gpo_effective_plan: '{{ windows_gpo_profiles | windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport

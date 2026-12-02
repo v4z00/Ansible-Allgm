@@ -19,7 +19,8 @@
           "name": "docker-deploy-all",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--check]"
     }
   ]
 }

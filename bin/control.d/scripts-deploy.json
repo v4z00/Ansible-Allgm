@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "scripts-deploy",
+    "description": "Deploy configured local scripts and schedules",
+    "handler": "bin/control.d/scripts-deploy.sh",
+    "requires": [
+      "lib/control/helpers.sh",
+      "playbooks/scripts/deploy_profiles.yml",
+      "playbooks/scripts/deploy_jobs.yml",
+      "playbooks/windows/deploy_profiles.yml"
+    ],
+    "aliases": [{"name": "scripts-deploy", "args": []}],
+    "usage": "--limit HOST [--check]",
+    "menu": {"target": true, "preview": "--check"}
+  }]
+}

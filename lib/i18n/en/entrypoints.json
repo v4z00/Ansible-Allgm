@@ -157,5 +157,14 @@
   "jobs.run_required": "--run required",
   "jobs.source_keys": "Only source paths can be overridden",
   "jobs.source_overrides": "Source overrides must be an object",
-  "jobs.source_required": "--source required"
+  "jobs.source_required": "--source required",
+  "control.menu_hint": "  menu                        Choose an action and target, then show the exact command",
+  "control.menu_terminal": "Usage: bin/control menu (requires an interactive terminal)",
+  "control.menu_title": "What do you want to do?",
+  "control.menu_choice": "Number (Enter exits): ",
+  "control.menu_target": "Host or group (? shows the inventory): ",
+  "control.menu_invalid": "Invalid selection.",
+  "control.menu_option": "Add {option}? [y/N]: ",
+  "control.menu_mode": "1 Preview / 2 Apply [1]: ",
+  "control.menu_run": "Run this command now? [y/N]: "
 }

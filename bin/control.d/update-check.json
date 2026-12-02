@@ -30,7 +30,12 @@
             "--versions"
           ]
         }
-      ]
+      ],
+      "usage": "[--remote|--apply|--versions]",
+      "menu": {
+        "preview": "--remote",
+        "apply": "--apply"
+      }
     }
   ]
 }

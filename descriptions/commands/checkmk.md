@@ -4,6 +4,9 @@ Deploy Checkmk
 
 Run: `bin/control checkmk [options]`.
 
+Run `bin/control checkmk --limit HOST --check` to preview one target and its
+controller steps. The command includes the local folder step automatically.
+
 Aliases: `checkmk`.
 
 Feature: checkmk. Control checks availability at runtime.
@@ -28,6 +31,9 @@ Maintain this description and its source hashes together when the code changes. 
 <summary>Deutsch</summary>
 
 # CheckMK ausrollen
+
+`bin/control checkmk --limit HOST --check` zeigt die Vorschau. Die lokale
+Ordnereinrichtung läuft für die Auswahl automatisch mit.
 
 CheckMK ausrollen
 
@@ -105,14 +111,14 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "lib/control/helpers.sh"
   ],
   "source_hashes": {
-    "bin/control.d/checkmk.json": "03fd89d3ba089ab5a3711c19cac5c1496b15b1dc4ee7411008a7ef4a2b951a9e",
-    "bin/control.d/checkmk.sh": "908d715d83021388e726fac0eee9aada5fa2f9c280f2da01cd3eb0a948136538",
-    "lib/control/helpers.sh": "a91267b660368e4c24dc8e257378876607b0e5333128456323c3c21cbda68a87"
+    "bin/control.d/checkmk.json": "55085aba9f84348c08eab9aaa38936139e35b7ef58a9fe7771157e844a7a4776",
+    "bin/control.d/checkmk.sh": "a6af236d6b91fd5570aa3c750d000126c259c0295fb39b20a69577ec27a8c070",
+    "lib/control/helpers.sh": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5"
   },
   "i18n": {
     "de": {
       "title": "CheckMK ausrollen",
-      "description": "# CheckMK ausrollen\n\nCheckMK ausrollen\n\nAufruf: `bin/control checkmk [Optionen]`.\n\nVorhandene Kurzformen: `checkmk`.\n\nFeature: checkmk. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "description": "# CheckMK ausrollen\n\n`bin/control checkmk --limit HOST --check` zeigt die Vorschau. Die lokale\nOrdnereinrichtung läuft für die Auswahl automatisch mit.\n\nCheckMK ausrollen\n\nAufruf: `bin/control checkmk [Optionen]`.\n\nVorhandene Kurzformen: `checkmk`.\n\nFeature: checkmk. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "targets": {
           "label": "targets",
@@ -126,7 +132,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     },
     "en": {
       "title": "Deploy Checkmk",
-      "description": "# Deploy Checkmk\n\nDeploy Checkmk\n\nRun: `bin/control checkmk [options]`.\n\nAliases: `checkmk`.\n\nFeature: checkmk. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "description": "# Deploy Checkmk\n\nDeploy Checkmk\n\nRun: `bin/control checkmk [options]`.\n\nRun `bin/control checkmk --limit HOST --check` to preview one target and its\ncontroller steps. The command includes the local folder step automatically.\n\nAliases: `checkmk`.\n\nFeature: checkmk. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "targets": {
           "label": "Target hosts or groups",

@@ -23,7 +23,12 @@
           "name": "docker-update",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      }
     }
   ]
 }

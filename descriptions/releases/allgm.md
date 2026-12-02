@@ -1,5 +1,18 @@
 # Changelog
 
+## s0.9.34 – Guided controller commands
+
+`bin/control menu` asks for the action, target and execution mode, then prints
+the reusable command. Use `bin/control help COMMAND` for a short reference.
+Windows updates, private script deployment and job schedule setup now have
+controller commands. Checkmk and Docker deployment include their local steps
+when selecting specific hosts. Telegraf follows the target platform with an
+explicit limit.
+
+Docker stack deployment uses the same default at a terminal and in automation.
+Scheduled calls that also manage Docker users and networks must use
+`docker-deploy --all` or `docker-deploy-all`.
+
 ## 0.9.33 – Allow services with independent reporting
 
 Set a managed systemd service to `mode: unmonitored` to keep its lifecycle

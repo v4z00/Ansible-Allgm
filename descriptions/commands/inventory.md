@@ -81,8 +81,8 @@ Bei direktem Skriptaufruf wählt `--root` oder `ANSIBLE_PROJECT_ROOT` das Projek
     "bin/control.d/inventory.sh"
   ],
   "source_hashes": {
-    "bin/control.d/inventory.json": "44b3088380337f845465df29fa9543843ebfdc0443c4a448ebf8a09cea464173",
-    "bin/control.d/inventory.sh": "6024609527250f4a1c286241dc7704f9148b7f364756d25254732fa3844eef22"
+    "bin/control.d/inventory.json": "d33e58681706cca9a75b435e29d9120b3167500e7c4b39943f0cb379b894f79f",
+    "bin/control.d/inventory.sh": "bc6a7e095f3c2a5cb164a82a1655d8c352ee26e703cf7854445305fa462756c4"
   },
   "i18n": {
     "de": {

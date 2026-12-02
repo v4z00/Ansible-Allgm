@@ -14,7 +14,7 @@ from controller_i18n import cli_args, language, tr
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
-BUILTINS = {'help', 'help-all', 'list', 'shell-init', 'alias-names', 'local-help', 'modules-check'}
+BUILTINS = {'help', 'help-all', 'list', 'menu', 'shell-init', 'alias-names', 'local-help', 'modules-check'}
 
 
 def inside(path):
@@ -100,6 +100,7 @@ def command_title(name, command):
 
 def help_text(commands, all_commands=False):
     print(tr('control.usage'))
+    print(tr('control.menu_hint'))
     for name, command in sorted(commands.items()):
         enabled, why = state(command)
         if enabled or all_commands:
@@ -109,6 +110,59 @@ def help_text(commands, all_commands=False):
                 suffix += ' [' + why + ']'
             print(f'  {name:<27} {command_title(name, command)}{suffix}')
     print(tr('control.modules_help'))
+
+
+def command_help(name, command):
+    print(f'{name} – {command_title(name, command)}')
+    suffix = command.get('usage', '')
+    print(f'bin/control {name} {suffix}'.rstrip())
+    if note := command.get('help', {}).get(language()):
+        print(note)
+    if (ROOT / 'descriptions/commands' / f'{name}.md').is_file():
+        print(f'descriptions/commands/{name}.md')
+    enabled, reason = state(command)
+    if not enabled:
+        print(reason)
+
+
+def interactive_command(commands):
+    choices = [(name, entry) for name, entry in sorted(available(commands).items()) if 'menu' in entry]
+    print(tr('control.menu_title'))
+    for index, (name, entry) in enumerate(choices, 1):
+        print(f'{index:2}. {command_title(name, entry)} ({name})')
+    choice = input(tr('control.menu_choice')).strip()
+    if not choice:
+        return []
+    if not choice.isdecimal() or not 1 <= int(choice) <= len(choices):
+        print(tr('control.menu_invalid'), file=sys.stderr)
+        return []
+    name, command = choices[int(choice) - 1]
+    spec = command['menu']
+    args = [name]
+    if spec.get('target'):
+        target = input(tr('control.menu_target')).strip()
+        if target == '?':
+            subprocess.run(['ansible-inventory', '--graph'], cwd=ROOT, check=False)
+            target = input(tr('control.menu_target')).strip()
+        if not target or target.startswith('-'):
+            print(tr('control.menu_invalid'), file=sys.stderr)
+            return []
+        args += ['--limit', target]
+    if option := spec.get('option'):
+        if input(tr('control.menu_option', option=option)).strip().lower() in {'j', 'ja', 'y', 'yes'}:
+            args.insert(1, option)
+    if preview := spec.get('preview'):
+        mode = input(tr('control.menu_mode')).strip()
+        if mode not in {'', '1', '2'}:
+            print(tr('control.menu_invalid'), file=sys.stderr)
+            return []
+        action = spec.get('apply') if mode == '2' else preview
+        if action:
+            args.append(action)
+    print(shlex.join([str(ROOT / 'bin/control'), '--lang', language(), *args]))
+    if input(tr('control.menu_run')).strip().lower() in {'j', 'ja', 'y', 'yes'}:
+        return args
+    return []
 
 
 def local_help(commands):
@@ -146,7 +200,26 @@ def main():
     args = cli_args(sys.argv[1:], root=ROOT)
     commands, aliases = registry()
     name = args.pop(0) if args else 'help'
+    if name == 'menu':
+        if args or not sys.stdin.isatty() or not sys.stdout.isatty():
+            print(tr('control.menu_terminal'), file=sys.stderr)
+            return 2
+        try:
+            args = interactive_command(commands)
+        except (EOFError, KeyboardInterrupt):
+            return 0
+        if not args:
+            return 0
+        name = args.pop(0)
     if name in {'help', '-h', '--help', 'help-all'}:
+        if args and name == 'help':
+            requested = args[0]
+            command = aliases.get(requested, (requested, []))[0]
+            if command not in commands:
+                print(tr('control.unknown', name=requested), file=sys.stderr)
+                return 2
+            command_help(command, commands[command])
+            return 0
         help_text(commands, name == 'help-all')
         return 0
     if name == 'list':
@@ -182,6 +255,9 @@ def main():
         print(tr('control.unknown', name=name), file=sys.stderr)
         return 2
     command = commands[name]
+    if args in (['--help'], ['-h']) and 'usage' in command:
+        command_help(name, command)
+        return 0
     enabled, why = state(command)
     if not enabled:
         print(name + ': ' + why, file=sys.stderr)

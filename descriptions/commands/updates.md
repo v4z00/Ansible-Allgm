@@ -2,6 +2,9 @@
 
 Update operating system packages
 
+Use `bin/control updates --limit HOST` for Linux. For Windows use
+`bin/control windows-updates --limit HOST`. An empty target selection fails.
+
 Run: `bin/control updates [options]`.
 
 Aliases: `update-system`, `updates`.
@@ -28,6 +31,9 @@ Maintain this description and its source hashes together when the code changes. 
 <summary>Deutsch</summary>
 
 # Betriebssystempakete aktualisieren
+
+`bin/control updates --limit HOST` aktualisiert Linux. Für Windows gibt es
+`bin/control windows-updates --limit HOST`. Leere Zielauswahlen melden einen Fehler.
 
 Betriebssystempakete aktualisieren
 
@@ -105,14 +111,14 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "lib/control/helpers.sh"
   ],
   "source_hashes": {
-    "bin/control.d/updates.json": "c71efc27b7b9b1bdd26adeadd9191954716a4cf765a5b6069e544e09bc05c80d",
-    "bin/control.d/updates.sh": "a9bf75cb5c605fcb59e4c72d19f44c3a654b158eca3c142accffd1b7662acd4e",
-    "lib/control/helpers.sh": "a91267b660368e4c24dc8e257378876607b0e5333128456323c3c21cbda68a87"
+    "bin/control.d/updates.json": "2794cee1ab21423d38913dd96adfa33ba45e0d90d84477a22c6b0c74bf6c2192",
+    "bin/control.d/updates.sh": "f7387493650420c891f158e3b8a81b53c664d911249080dc1f3cb21b3f22c594",
+    "lib/control/helpers.sh": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5"
   },
   "i18n": {
     "de": {
       "title": "Betriebssystempakete aktualisieren",
-      "description": "# Betriebssystempakete aktualisieren\n\nBetriebssystempakete aktualisieren\n\nAufruf: `bin/control updates [Optionen]`.\n\nVorhandene Kurzformen: `update-system`, `updates`.\n\nFeature: kein zusaetzlicher Feature-Schalter. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/update_hosts.yaml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/updates.json`\n- `bin/control.d/updates.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "description": "# Betriebssystempakete aktualisieren\n\n`bin/control updates --limit HOST` aktualisiert Linux. Für Windows gibt es\n`bin/control windows-updates --limit HOST`. Leere Zielauswahlen melden einen Fehler.\n\nBetriebssystempakete aktualisieren\n\nAufruf: `bin/control updates [Optionen]`.\n\nVorhandene Kurzformen: `update-system`, `updates`.\n\nFeature: kein zusaetzlicher Feature-Schalter. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/update_hosts.yaml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/updates.json`\n- `bin/control.d/updates.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "targets": {
           "label": "targets",
@@ -126,7 +132,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     },
     "en": {
       "title": "Update operating system packages",
-      "description": "# Update operating system packages\n\nUpdate operating system packages\n\nRun: `bin/control updates [options]`.\n\nAliases: `update-system`, `updates`.\n\nAvailable without a separate feature switch. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/update_hosts.yaml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/updates.json`\n- `bin/control.d/updates.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "description": "# Update operating system packages\n\nUpdate operating system packages\n\nUse `bin/control updates --limit HOST` for Linux. For Windows use\n`bin/control windows-updates --limit HOST`. An empty target selection fails.\n\nRun: `bin/control updates [options]`.\n\nAliases: `update-system`, `updates`.\n\nAvailable without a separate feature switch. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/update_hosts.yaml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/updates.json`\n- `bin/control.d/updates.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "targets": {
           "label": "Target hosts or groups",

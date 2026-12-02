@@ -10,7 +10,16 @@
         "lib/control/helpers.sh",
         "playbooks/windows/gpo.yml"
       ],
-      "aliases": []
+      "aliases": [],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      },
+      "help": {
+        "de": "Private host_vars: windows_gpo_management_host, windows_gpo_enabled und windows_gpo_profiles setzen. Vorlage: examples/windows/gpo.yml.example.",
+        "en": "Private host_vars: set windows_gpo_management_host, windows_gpo_enabled and windows_gpo_profiles. Template: examples/windows/gpo.yml.example."
+      }
     }
   ]
 }

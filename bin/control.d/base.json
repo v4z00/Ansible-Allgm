@@ -15,7 +15,12 @@
           "name": "base",
           "args": []
         }
-      ]
+      ],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      }
     }
   ]
 }

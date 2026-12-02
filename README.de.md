@@ -15,6 +15,10 @@ Ich nutze die Basis für wiederkehrende Wartung auf mehreren Hosts. Sie passt zu
 
 ## Ein erster Blick auf den Controller
 
+`bin/control menu` fragt Aktion, Ziel und Vorschau oder Anwenden ab.
+Vor dem Start zeigt es den fertigen Aufruf zum Kopieren, auch für Cron.
+Details zu einer Aktion zeigt `bin/control help BEFEHL`.
+
 Angenommen, du willst eine Gruppe Debian-Gäste warten. Im Controller-Verzeichnis kannst du zuerst nachsehen, was installiert ist und welche Befehle bereitstehen:
 
 ```sh

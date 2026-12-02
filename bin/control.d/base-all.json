@@ -13,7 +13,12 @@
         "playbooks/windows/base.yml",
         "playbooks/monitoring/deploy_telegraf_windows.yml"
       ],
-      "aliases": []
+      "aliases": [],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      }
     }
   ]
 }
