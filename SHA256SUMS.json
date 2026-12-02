@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "b2de0a8143fb4c0af8f32a2bc6319fe830f52721abfa495d4dc5ad3375f03bf7",
+      "sha256": "32b840fad4a326741cc06844fd7b49534d617bf47689b205c1c297166df934d1",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -831,7 +831,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-update.md": {
-      "sha256": "04c1014650d30433c050725a5da1cccf2b4e1cb641180a7e357e78d78cd81b57",
+      "sha256": "6230af34b9143a089003611fcce7e222212df97780887bfd9533bea741b9073d",
       "mode": "0644"
     },
     "descriptions/commands/docker-users-export.md": {
@@ -1091,7 +1091,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__update_containers.md": {
-      "sha256": "41409fb2177d9366ac7f8257e5c8ae552d6ed248cc7981503cca7c332951cc92",
+      "sha256": "065f8dc49b9ad66deb57a6f626182fe713bf17ad82ef760fb5ad145571e1fb43",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__identity__configure_kerberos.md": {
@@ -1319,7 +1319,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
-      "sha256": "91d75119b670b1d7fe8998df612bea1c501b132c0b45963a36b72397d2395ae6",
+      "sha256": "9b1f3d5c0c5c47ebf7570c6907e7a2ef4b3f501fb3c8990d8e8c5c57ccd038a6",
       "mode": "0644"
     },
     "descriptions/roles/script_library.md": {
@@ -1482,12 +1482,16 @@
       "sha256": "68eb8d2c5c579099bb03ec506ffa0ef3ddcb0c4eed0aead5760f4a40a02c7cba",
       "mode": "0644"
     },
+    "playbooks/docker/tasks/update_compose_stack.yml": {
+      "sha256": "c1064d053f2be25564be0d8edb4d9d68f10fef94c6966e0e1ad3ce88c0a7f23d",
+      "mode": "0644"
+    },
     "playbooks/docker/tasks/validate_networks.yml": {
       "sha256": "9523fac9bdc7e489c09ccd9f9a6d204deb8d2b5f52748bac25de3b6b028024cd",
       "mode": "0644"
     },
     "playbooks/docker/update_containers.yml": {
-      "sha256": "e066d2bb216623960332be7d82b20505011daa4630617e23c01a18ca923e9147",
+      "sha256": "35fe05ddbcb2fa890ea7af3f728409a3a7794046516bc092dfdb9f1082594322",
       "mode": "0644"
     },
     "playbooks/docker/vars/paths.yml": {
@@ -1883,11 +1887,11 @@
       "mode": "0644"
     },
     "roles/script_jobs_controller/defaults/main.yml": {
-      "sha256": "cd31debbe084f36ce814e4305e7b0bfe8d769ff387242ff51fa22fc8f0477fc5",
+      "sha256": "00da78f5e33fc6ddfa58291fb74e2eb62ea5d1b556b9a3f840207344777098ed",
       "mode": "0644"
     },
     "roles/script_jobs_controller/tasks/main.yml": {
-      "sha256": "41cb8f369d2090cff89c2e15a08758710130f59ac7af1fc3beb0cca1e1764c37",
+      "sha256": "b1dad86ab0878c3d23884066420482c53ca4e5e4ad59951991590da5fe0ce8e5",
       "mode": "0644"
     },
     "roles/script_library/defaults/main.yml": {
@@ -2207,7 +2211,7 @@
       "mode": "0644"
     },
     "scripts/job_console.py": {
-      "sha256": "b5cc33fede7baf0b6e845b3d83ab75295bf9a9bbf22e68784478341751cd1438",
+      "sha256": "e4fdb5f27af78b8c8c731c36df59079336c5e16fec20360103d949022ef12776",
       "mode": "0644"
     },
     "scripts/job_cron_guard.py": {
@@ -2332,6 +2336,10 @@
     },
     "tools/job_tests/test_central_summary.py": {
       "sha256": "d83ae5be686af2168a9bbf76af2950893f5e032f94e2cde14dc11b1217ddd5fe",
+      "mode": "0644"
+    },
+    "tools/job_tests/test_collection_paging.py": {
+      "sha256": "70e63dfc7b7d0307335e30fc946fe1738467aac82d0b78905b9d302193c33348",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_failures.py": {

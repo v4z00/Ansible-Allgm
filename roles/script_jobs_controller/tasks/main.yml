@@ -11,6 +11,7 @@
       - script_jobs_summary_cron.hour is defined
       - script_jobs_summary_cron.weekday is defined
       - script_jobs_controller_db is match('^/[^\n]+$')
+      - script_jobs_collection_cron_minute is string
       - script_jobs_report_labels is mapping
       - script_jobs_source_overrides is mapping
       - script_jobs_separate_failure_jobs is sequence and script_jobs_separate_failure_jobs is not string
@@ -37,6 +38,12 @@
     hour: "{{ script_jobs_summary_cron.hour }}"
     weekday: "{{ script_jobs_summary_cron.weekday }}"
     job: "{{ (script_jobs_controller_root ~ '/bin/control') | quote }} jobs-summary >> {{ (script_jobs_controller_db | dirname ~ '/summary.log') | quote }} 2>&1"
+- name: Manage collection without sending a report
+  ansible.builtin.cron:
+    name: script-jobs-collect
+    state: "{{ 'present' if script_jobs_collection_cron_minute | length > 0 else 'absent' }}"
+    minute: "{{ script_jobs_collection_cron_minute }}"
+    job: "{{ ansible_playbook_python | quote }} {{ (script_jobs_controller_root ~ '/scripts/job_console.py') | quote }} --project {{ script_jobs_controller_root | quote }} collect >/dev/null 2>> {{ (script_jobs_controller_db | dirname ~ '/collect.log') | quote }}"
 - name: Manage the separate collection and delivery of selected job failures
   ansible.builtin.cron:
     name: script-jobs-failures

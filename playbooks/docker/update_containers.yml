@@ -32,67 +32,16 @@
           - (compose_files.files | map(attribute='path') | map('dirname') | unique | length) == compose_files.matched
         fail_msg: Each stack requires exactly one Compose file. Check the Compose directories and file patterns.
 
-    - name: Pull registry images with bounded retries before changing containers
-      ansible.builtin.command:
-        argv: [docker, compose, --file, "{{ item.path }}", pull, --ignore-buildable]
-        expand_argument_vars: false
-        chdir: "{{ item.path | dirname }}"
-      environment:
-        COMPOSE_PARALLEL_LIMIT: '1'
-      loop: "{{ compose_files.files }}"
-      loop_control:
-        label: "{{ item.path }}"
-      register: stack_pull
-      until: stack_pull.rc == 0
-      retries: 4
-      delay: 20
-      changed_when: false
+    - name: Initialize stack update results
+      ansible.builtin.set_fact:
+        docker_update_failures: []
 
-    - name: Build locally defined images before changing containers
-      ansible.builtin.command:
-        argv: [docker, compose, --file, "{{ item.path }}", build, --pull]
-        expand_argument_vars: false
-        chdir: "{{ item.path | dirname }}"
-      environment:
-        COMPOSE_PARALLEL_LIMIT: '1'
-      loop: "{{ compose_files.files }}"
+    - name: Update each stack independently
+      ansible.builtin.include_tasks: tasks/update_compose_stack.yml
+      loop: "{{ compose_files.files | sort(attribute='path') }}"
       loop_control:
-        label: "{{ item.path }}"
-      when: docker_compose_build | default(true) | bool
-      no_log: true
-      changed_when: false
-
-    - name: Update containers and wait for running or healthy services
-      ansible.builtin.command:
-        expand_argument_vars: false
-        argv:
-          - docker
-          - compose
-          - --file
-          - "{{ item.path }}"
-          - up
-          - --detach
-          - --pull
-          - never
-          - --no-build
-          - --wait
-          - --wait-timeout
-          - "180"
-        chdir: "{{ item.path | dirname }}"
-      loop: "{{ compose_files.files }}"
-      loop_control:
-        label: "{{ item.path }}"
-      register: stack_update
-      changed_when: "'Recreated' in stack_update.stderr or 'Created' in stack_update.stderr"
-
-    - name: Record changed stacks in the update report
-      ansible.builtin.lineinfile:
-        path: "{{ summary_file }}"
-        line: "UPDATE: {{ item.item.path | dirname | basename }}"
-      loop: "{{ stack_update.results }}"
-      loop_control:
-        label: "{{ item.item.path }}"
-      when: item.changed
+        loop_var: compose_stack
+        label: "{{ compose_stack.path }}"
 
     # ==============================================================================
     # Prune unused images.
@@ -120,6 +69,7 @@
         fi
       args:
         executable: /bin/bash
+      when: docker_update_failures | length == 0
       register: prune_result
       # Report the task as changed when the script prints ANSIBLE_CHANGED.
       changed_when: "'ANSIBLE_CHANGED' in prune_result.stdout"
@@ -134,6 +84,11 @@
         dest: "/tmp/docker_reports/{{ inventory_hostname }}.txt"
         flat: yes
         fail_on_missing: no
+
+    - name: Report stacks that could not be updated
+      ansible.builtin.assert:
+        that: docker_update_failures | length == 0
+        fail_msg: "{{ docker_update_failures | join('; ') }}"
 
 - name: Check Docker sources and networks on the updated hosts
   ansible.builtin.import_playbook: check_docker.yml

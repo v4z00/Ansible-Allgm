@@ -11,18 +11,24 @@ import tempfile
 import uuid
 
 from controller_i18n import cli_args, tr
+from contextlib import contextmanager
+import fcntl
 import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'artifacts/script-library/lib/python'))
 from job_store import Store
 
+PAGE_SIZE = 100
+MAX_PAGES = 20
+
 PLAY='''- name: Read local host job events without executing jobs
-  hosts: "{{ job_targets }}"
+  hosts: "{{ job_page_hosts or job_targets }}"
   gather_facts: false
   become: "{{ not job_is_windows }}"
   become_user: "{{ script_jobs_owner | default('root') }}"
   vars:
+    job_page_hosts: []
     job_is_windows: "{{ ansible_connection | default('ssh') in ['winrm','psrp'] or inventory_hostname in groups.get('all_windows_systems', []) }}"
   tasks:
     - name: Verify Windows authentication prerequisites
@@ -40,7 +46,7 @@ PLAY='''- name: Read local host job events without executing jobs
       no_log: true
     - name: Query existing local SQLite helper
       ansible.builtin.command:
-        argv: "{{ [script_jobs_python | default('/usr/bin/python3'), job_source_overrides.get(inventory_hostname, {}).get('root', script_jobs_target_root | default(script_path | default('/scripte'))) ~ '/bin/script-jobs', '--db', job_source_overrides.get(inventory_hostname, {}).get('database', script_jobs_database_path | default('/var/lib/script-jobs/jobs.sqlite3')), 'export', '--after', (job_cursors.get(inventory_hostname, {}).get('last_id', 0) | string), '--limit', '100'] + (['--epoch', job_cursors[inventory_hostname]['epoch']] if job_cursors.get(inventory_hostname, {}).get('epoch') else []) }}"
+        argv: "{{ [script_jobs_python | default('/usr/bin/python3'), job_source_overrides.get(inventory_hostname, {}).get('root', script_jobs_target_root | default(script_path | default('/scripte'))) ~ '/bin/script-jobs', '--db', job_source_overrides.get(inventory_hostname, {}).get('database', script_jobs_database_path | default('/var/lib/script-jobs/jobs.sqlite3')), 'export', '--after', (job_cursors.get(inventory_hostname, {}).get('last_id', 0) | string), '--limit', (job_fetch_limit | string)] + (['--epoch', job_cursors[inventory_hostname]['epoch']] if job_cursors.get(inventory_hostname, {}).get('epoch') else []) }}"
       register: job_query
       when: not job_is_windows
       changed_when: false
@@ -56,18 +62,19 @@ PLAY='''- name: Read local host job events without executing jobs
       ansible.windows.win_powershell:
         depth: 10
         script: |
-          param([string]$Root, [string]$Database, [string]$Sqlite, [long]$After, [string]$Epoch)
+          param([string]$Root, [string]$Database, [string]$Sqlite, [long]$After, [string]$Epoch, [int]$Limit)
           $ErrorActionPreference = 'Stop'
           $Ansible.Changed = $false
           Import-Module (Join-Path $Root 'lib/ScriptLibrary.psm1') -DisableNameChecking
           $store = Open-JobStore -Database $Database -Sqlite $Sqlite
-          $Ansible.Result = Export-JobEvents -Store $store -After $After -Epoch $Epoch -Limit 100
+          $Ansible.Result = Export-JobEvents -Store $store -After $After -Epoch $Epoch -Limit $Limit
         parameters:
           Root: "{{ job_source_overrides.get(inventory_hostname, {}).get('root', windows_script_root | default('C:\\\\Scripte')) }}"
           Database: "{{ job_source_overrides.get(inventory_hostname, {}).get('database', windows_job_database | default('C:\\\\ProgramData\\\\ScriptJobs\\\\jobs.sqlite3')) }}"
           Sqlite: "{{ windows_sqlite_exe | default(job_source_overrides.get(inventory_hostname, {}).get('root', windows_script_root | default('C:\\\\Scripte')) ~ '\\\\runtime\\\\sqlite3.exe') }}"
           After: "{{ job_cursors.get(inventory_hostname, {}).get('last_id', 0) }}"
           Epoch: "{{ job_cursors.get(inventory_hostname, {}).get('epoch', '') }}"
+          Limit: "{{ job_fetch_limit }}"
       become: false
       when: job_is_windows
       register: windows_job_query
@@ -95,7 +102,7 @@ PLAY='''- name: Read local host job events without executing jobs
       no_log: true
 '''
 
-def transport(project,limit,cursors,inventory=None,source_overrides=None,systemd_sample=None):
+def transport(project,limit,cursors,inventory=None,source_overrides=None,systemd_sample=None,page_hosts=None):
     if not limit:raise ValueError(tr('jobs.limit'))
     if not (project/'ansible.cfg').is_file():raise ValueError(tr('jobs.config_required'))
     binary=shutil.which('ansible-playbook')
@@ -107,7 +114,7 @@ def transport(project,limit,cursors,inventory=None,source_overrides=None,systemd
         for name in ('group_vars','host_vars'):
             if (project/name).exists():(stage/name).symlink_to(project/name,target_is_directory=True)
         (stage/'query.yml').write_text(PLAY)
-        (stage/'params.json').write_text(json.dumps({'job_targets':limit,'job_cursors':cursors,'job_spool':str(spool),'job_source_overrides':source_overrides or {},'job_systemd_sample':systemd_sample or str(uuid.uuid4())}))
+        (stage/'params.json').write_text(json.dumps({'job_targets':limit,'job_page_hosts':page_hosts or [],'job_fetch_limit':PAGE_SIZE+1,'job_cursors':cursors,'job_spool':str(spool),'job_source_overrides':source_overrides or {},'job_systemd_sample':systemd_sample or str(uuid.uuid4())}))
         env=os.environ.copy();env.update(ANSIBLE_CONFIG=str(project/'ansible.cfg'),ANSIBLE_VERBOSITY='0',ANSIBLE_DEBUG='0',ANSIBLE_NOCOLOR='1')
         # Do not recursively record this internal collection as an Ansible job.
         env['SCRIPT_JOBS_CALLBACK']='0'
@@ -123,39 +130,92 @@ def transport(project,limit,cursors,inventory=None,source_overrides=None,systemd
         return records
 
 
-def collect(store,project,limit,inventory=None,source_overrides=None):
-    output=[];systemd_sample=str(uuid.uuid4())
-    for page in range(20):
-        cursors={r['source']:dict(r) for r in store.db.execute('SELECT source,epoch,last_id FROM cursors')}
-        try:records=transport(project,limit,cursors,inventory,source_overrides,systemd_sample)
-        except Exception:
-            store.health('controller:collection','query-failed')
-            return output+[{'host':'controller:collection','status':'query-failed'}]
-        store.health('controller:collection','ok');more=False
-        for record in records:
-            host=record['host']
-            if not record['ok']:
-                state='unreachable' if record.get('unreachable') else 'not-attached-or-query-failed'
-                store.health(host,state);output.append({'host':host,'status':state});continue
+@contextmanager
+def collection_lock(store):
+    path = store.path.with_name(store.path.name + '.collect.lock')
+    with path.open('a') as lock:
+        deadline = time.monotonic() + 120
+        while True:
             try:
-                store.ingest(host,record['data'])
-                from job_expectations import evaluate
-                rows=[dict(r) for r in store.db.execute('SELECT * FROM runs WHERE source=?',(host,))]
-                expected_keys=set()
-                for expected in record['data'].get('expectations',[]):
-                    key=host+'/'+expected['job'];expected_keys.add(key)
-                    try:state=evaluate(expected,rows)
-                    except (ValueError,KeyError):state='schedule-unconfigured'
-                    store.health(key,state,category=expected.get('category','vzdump' if expected['job'].startswith('vzdump') else 'general'))
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    yield False
+                    return
+                time.sleep(1)
+        yield True
+
+
+def collect(store, project, limit, inventory=None, source_overrides=None):
+    with collection_lock(store) as acquired:
+        if not acquired:
+            store.health('controller:collection', 'backlog-remains', 'Collection already active')
+            return [{'host': 'controller:collection', 'status': 'backlog-remains'}]
+        return collect_pages(store, project, limit, inventory, source_overrides)
+
+
+def collect_pages(store, project, limit, inventory, source_overrides):
+    from job_expectations import evaluate
+
+    output = []
+    systemd_sample = str(uuid.uuid4())
+    page_hosts = None
+    for _ in range(MAX_PAGES):
+        cursors = {
+            row['source']: dict(row)
+            for row in store.db.execute('SELECT source,epoch,last_id FROM cursors')
+        }
+        try:
+            records = transport(project, limit, cursors, inventory, source_overrides,
+                                systemd_sample, page_hosts)
+        except Exception:
+            store.health('controller:collection', 'query-failed')
+            return output + [{'host': 'controller:collection', 'status': 'query-failed'}]
+        store.health('controller:collection', 'ok')
+        pending = []
+        for record in records:
+            host = record['host']
+            if not record['ok']:
+                state = 'unreachable' if record.get('unreachable') else 'not-attached-or-query-failed'
+                store.health(host, state)
+                output.append({'host': host, 'status': state})
+                continue
+            data = record['data']
+            try:
+                events = data['events']
+                has_more = len(events) > PAGE_SIZE
+                if has_more:
+                    events = events[:PAGE_SIZE]
+                    data = {**data, 'events': events, 'next': events[-1]['id']}
+                store.ingest(host, data)
+                rows = [dict(row) for row in store.db.execute('SELECT * FROM runs WHERE source=?', (host,))]
+                expected_keys = set()
+                for expected in data.get('expectations', []):
+                    key = host + '/' + expected['job']
+                    expected_keys.add(key)
+                    try:
+                        state = evaluate(expected, rows)
+                    except (ValueError, KeyError):
+                        state = 'schedule-unconfigured'
+                    category = expected.get('category', 'vzdump' if expected['job'].startswith('vzdump') else 'general')
+                    store.health(key, state, category=category)
                 for previous in store.db.execute('SELECT source FROM collection_health').fetchall():
-                    if previous[0].startswith(host+'/') and previous[0] not in expected_keys:store.health(previous[0],'ok')
-                output.append({'host':host,'status':'ok','events':record['data']['events'],'cursor':record['data']['next']})
-                more=more or len(record['data']['events'])>=100
+                    if previous[0].startswith(host + '/') and previous[0] not in expected_keys:
+                        store.health(previous[0], 'ok')
+                output.append({'host': host, 'status': 'ok', 'events': events, 'cursor': data['next']})
+                if has_more:
+                    pending.append(host)
             except ValueError:
-                store.health(host,'gap-or-schema-error');output.append({'host':host,'status':'gap-or-schema-error'})
-        if not more:return output
-    store.health('controller:collection','backlog-remains')
-    return output+[{'host':'controller:collection','status':'backlog-remains'}]
+                store.health(host, 'gap-or-schema-error')
+                output.append({'host': host, 'status': 'gap-or-schema-error'})
+        if not pending:
+            return output
+        page_hosts = pending
+    for host in page_hosts:
+        store.health(host, 'backlog-remains')
+        output.append({'host': host, 'status': 'backlog-remains'})
+    return output
 
 
 def table(rows):
@@ -225,6 +285,8 @@ def main():
                         if time.monotonic()>=until:break
                         time.sleep(2)
         elif view in ('collect','live'):
+            if a.limit is None and a.view == 'collect':
+                a.limit = settings.get('targets')
             if not a.limit:p.error(tr('jobs.remote_limit'))
             end=time.monotonic()+(max(0,min(a.seconds,3600)) if view=='live' else 0)
             while True:
