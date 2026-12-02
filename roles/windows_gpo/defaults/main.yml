@@ -12,3 +12,5 @@ windows_hardening_local_enabled: false
 windows_hardening_local_profiles: []
 windows_hardening_local_backup_root: 'C:\ProgramData\AnsibleWindowsHardening'
 windows_hardening_local_restore: ''
+windows_gpo_backup_names: []
+windows_gpo_backup_write: false

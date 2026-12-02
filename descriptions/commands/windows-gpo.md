@@ -30,6 +30,9 @@ on their next policy refresh.
 For a baseline with explicit settings, start with the [Security example](../../examples/windows/security-baseline.yml.example).
 Build ordinary signed SYSVOL tasks independently using the [GPO task framework](../configurations/gpo-tasks.md).
 
+Use [windows-gpo-backup](windows-gpo-backup.md) to save existing domain
+policies separately from a deployment.
+
 ## WinRM HTTPS firewall
 
 > **WIP** — The domain-client HTTPS pilot and certificate revocation checks in the SYSTEM context are pending. Der HTTPS-Clientpilot und die Sperrlistenprüfung im SYSTEM-Kontext stehen aus.
@@ -197,7 +200,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
     "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
     "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
-    "roles/windows_gpo/defaults/main.yml": "23daca42f479881c5778e4f7c0e6208a70bad61d87d78e29b162c904d56a66fd",
+    "roles/windows_gpo/defaults/main.yml": "39a53bb48b93c7c527c46c37cc34f01b0972f97ac230e956a26da3822996749c",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
@@ -206,7 +209,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "77ce77390a8e47b6053422c85477684aac17676120be8080fb84dad0148f59c4"
+    "roles/windows_gpo/templates/manage.ps1.j2": "7104e9dcc4222af4b6733f2f6352f61a0a14178425c2654db399302fa082faf3"
   },
   "i18n": {
     "en": {

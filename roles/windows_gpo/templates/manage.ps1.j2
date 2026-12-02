@@ -76,7 +76,11 @@ try {
         }
         $pending = @($profile.values | Where-Object {
             $key = ($_.key + '\' + $_.name).ToLowerInvariant()
-            -not $snapshot.ContainsKey($key) -or $snapshot[$key] -ne $_.value
+            if (-not $snapshot.ContainsKey($key)) { return $true }
+            if ($_.feature -eq 'tls_cipher_suite_order') {
+                return ([string]$snapshot[$key]).TrimEnd(',') -cne ([string]$_.value).TrimEnd(',')
+            }
+            return $snapshot[$key] -ne $_.value
         })
         if (-not $gpo -or $pending.Count) {
             $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature);initial_import=[bool](($seed -or $source) -and -not $gpo)})

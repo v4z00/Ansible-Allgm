@@ -1,0 +1,39 @@
+[CmdletBinding(SupportsShouldProcess)]
+param(
+    [Parameter(Mandatory)][string]$NamesJson,
+    [string]$Domain,
+    [string]$Server,
+    [Parameter(Mandatory)][string]$BackupRoot
+)
+$ErrorActionPreference = 'Stop'
+Import-Module ActiveDirectory
+Import-Module GroupPolicy
+$adDomain = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
+$context = @{
+    Domain = $adDomain.DNSRoot
+    Server = if ($Server) { $Server } else { $adDomain.PDCEmulator }
+    ErrorAction = 'Stop'
+}
+$names = @($NamesJson | ConvertFrom-Json)
+if (-not $names.Count -or @($names | Sort-Object -Unique).Count -ne $names.Count -or
+    @($names | Where-Object { $_ -isnot [string] -or -not $_.Trim() }).Count) {
+    throw 'Select one or more distinct exact GPO display names.'
+}
+$existing = @(Get-GPO -All @context)
+$selected = foreach ($name in $names) {
+    $matches = @($existing | Where-Object DisplayName -eq $name)
+    if ($matches.Count -ne 1) { throw ('GPO name is missing or ambiguous: ' + $name) }
+    $matches[0]
+}
+$Ansible.Changed = $false
+$Ansible.Result = @{ selected = @($selected | ForEach-Object DisplayName); backups = @() }
+if ($Ansible.CheckMode) { return }
+foreach ($gpo in $selected) {
+    $backup = Backup-GPO -Guid $gpo.Id -Path $BackupRoot @context
+    $Ansible.Result.backups += @{
+        name = $gpo.DisplayName
+        id = $backup.Id.ToString()
+        path = $BackupRoot
+    }
+    $Ansible.Changed = $true
+}

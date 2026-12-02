@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "4f19b4c92e7df1452f10cee6d7687b212f7d4d627c3fa4d6d54218d7021cab30",
+      "sha256": "a498f8cd8fda74a006beb76b2b07758345878a55659e74dd251407451e98290e",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -742,6 +742,14 @@
       "sha256": "6ee135270ec378cfad418d3eba806d41a9df322be10b8ef48cc2a7e2375e3aae",
       "mode": "0755"
     },
+    "bin/control.d/windows-gpo-backup.json": {
+      "sha256": "63d0440d084683df446547602a0474892824d6f1056af3c04b58c1c59c4a2ea1",
+      "mode": "0644"
+    },
+    "bin/control.d/windows-gpo-backup.sh": {
+      "sha256": "970a9a3cec2f7c8f81b38f2c60813f2368d21f8001142993956c32e7f3c5eb54",
+      "mode": "0755"
+    },
     "bin/control.d/windows-gpo.json": {
       "sha256": "460daea45e2abf59bab299e1033388bba5633fe09293f247a2f6fdc5217bbeea",
       "mode": "0644"
@@ -1034,8 +1042,12 @@
       "sha256": "ce666a30b9cc61659193ecebcfec7dc100122e93e3b08e0b3697175bb89498f5",
       "mode": "0644"
     },
+    "descriptions/commands/windows-gpo-backup.md": {
+      "sha256": "c5d560a463f6584acafce1cfd178f410e7c1adcdc3b35e4098a2960ea2fe5091",
+      "mode": "0644"
+    },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "b737ddbedb5e337aa6ca7fbb54159faec957e0d6630bf80a2ad265a4cd9ca115",
+      "sha256": "934481c170b0e9b6ad492a4da95f865d070c87f268469dca97aa1384492a03de",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1323,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "5310f6f263569d79db82c41ad269ba0bde4a96be7981bcfa71607d17a271dfc9",
+      "sha256": "ad4cf4efdfebfe1c9a4676bca9785c59b1b6d8bc733dae93b4de265f881e1941",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1762,6 +1774,10 @@
       "sha256": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
       "mode": "0644"
     },
+    "playbooks/windows/gpo_backup.yml": {
+      "sha256": "110688fe10340dfe18706891a5d483f12fe1fa406edae6f01378498a9cf4f01c",
+      "mode": "0644"
+    },
     "playbooks/windows/hardening_local.yml": {
       "sha256": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
       "mode": "0644"
@@ -2159,7 +2175,11 @@
       "mode": "0644"
     },
     "roles/windows_gpo/defaults/main.yml": {
-      "sha256": "23daca42f479881c5778e4f7c0e6208a70bad61d87d78e29b162c904d56a66fd",
+      "sha256": "39a53bb48b93c7c527c46c37cc34f01b0972f97ac230e956a26da3822996749c",
+      "mode": "0644"
+    },
+    "roles/windows_gpo/files/Backup-NamedGpo.ps1": {
+      "sha256": "2b1e097a9a6ddedb35c370e35f327b639372e2d05efe904dc348b502df22821e",
       "mode": "0644"
     },
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": {
@@ -2182,6 +2202,10 @@
       "sha256": "d0cef0a0732a63b23cd4d064e34fb64e776a2e2fcb2bfe24ef8f8ee3091fb07d",
       "mode": "0644"
     },
+    "roles/windows_gpo/tasks/backup.yml": {
+      "sha256": "58210795549a3ca4062765b9030ee4a5e3c47387392b9c599d22fe1aa4adeb3f",
+      "mode": "0644"
+    },
     "roles/windows_gpo/tasks/local.yml": {
       "sha256": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
       "mode": "0644"
@@ -2195,7 +2219,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage.ps1.j2": {
-      "sha256": "77ce77390a8e47b6053422c85477684aac17676120be8080fb84dad0148f59c4",
+      "sha256": "7104e9dcc4222af4b6733f2f6352f61a0a14178425c2654db399302fa082faf3",
       "mode": "0644"
     },
     "roles/windows_laps_ad/defaults/main.yml": {
@@ -2518,12 +2542,16 @@
       "sha256": "f759c99332976b6cc8e3397f9f743a026e360b0aa3c2ee523b5b40d0d8a47638",
       "mode": "0644"
     },
+    "tools/windows_tests/gpo_backup_fixture.ps1": {
+      "sha256": "7601c0232926938b93828304c5bcfe5d5ea43632eb9c9bee3f597050e0392c49",
+      "mode": "0644"
+    },
     "tools/windows_tests/gpo_firewall_fixture.ps1": {
       "sha256": "0211bb7f8f0058d6ffe23570e6a90eec65561db653cb56e10dc60d614363e257",
       "mode": "0644"
     },
     "tools/windows_tests/gpo_fixture.ps1": {
-      "sha256": "8b76ced77d436a0d12ca1dfb5f7cf0bcf956f61d9d1a379570b76dd8000527cd",
+      "sha256": "78f7e51f579978c503a4bc64a3947f4a09148d36edb85172ef97cdfe114c0690",
       "mode": "0644"
     },
     "tools/windows_tests/signing_fixture.ps1": {
@@ -2587,7 +2615,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "4497697b4e78a34e4b54ff9aef4141604d702d2dc7fd563665a12c2af8c468be",
+      "sha256": "a88d4953f41317a7b2f51f3804c6a4056bffa5dd8c23251fcde5fb84fef5476b",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2623,7 +2651,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "db0dc76751620394b15da0eb9af9aee28992d79b46b3d4f2da651b258b133ea1",
+      "sha256": "b2913975ebe52c2c517b7f35b6f3508f060ea089a5e5b0c83d24bc1129d13a1d",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2635,7 +2663,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "e00c29a213e0e0b3b6d634eb51ff6d4fa64973836a6a3914141a3d3f7c96573f",
+      "sha256": "37adf304fe1001a087ac2e5401ff9827ed633eaff98f5e5d0c7813bb5862dd4e",
       "mode": "0644"
     },
     "update_check/rollout.py": {

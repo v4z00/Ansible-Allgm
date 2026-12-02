@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.38 – Back up named GPOs independently
+
+Use `windows-gpo-backup` to preview a private list of existing objects or
+write native backups with `--backup`. The backup workflow leaves the domain
+objects alone. The regular deploy treats a final comma in the same TLS cipher
+order as an equivalent encoding.
+
 ## s0.9.37 – Verify existing GPOs without taking ownership
 
 A topic with `require_existing: true` and no settings or seed verifies the

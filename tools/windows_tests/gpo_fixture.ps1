@@ -90,4 +90,14 @@ $verifyOnly = @{schema=1;profiles=@(@{id='inventory-only';name='WIN-RM';require_
     ConvertTo-Json -Depth 10
 & $Manager -Plan $verifyOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
 if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'Existence checks must not adopt or update a policy' }
+$cipher = @{
+    schema = 1
+    profiles = @(@{
+        id = 'winrm-live'; name = 'WIN-RM'; adopt_existing = $true; require_existing = $true
+        values = @(@{feature='tls_cipher_suite_order';key='HKLM\Software\Example';name='Functions';value='TLS_A,TLS_B,';type='String'})
+    })
+} | ConvertTo-Json -Depth 10
+$Values['hklm\software\example\functions'] = 'TLS_A,TLS_B'
+& $Manager -Plan $cipher -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'TLS terminal comma caused a write' }
 'GPO parser/check/update fixture OK'

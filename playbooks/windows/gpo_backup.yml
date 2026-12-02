@@ -1,0 +1,10 @@
+---
+- name: Back up explicitly named domain GPOs
+  hosts: all_windows_systems
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Run the explicit backup workflow
+      ansible.builtin.include_role:
+        name: windows_gpo
+        tasks_from: backup

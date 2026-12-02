@@ -1,0 +1,44 @@
+---
+- name: Require an exact writer limit and explicit GPO names
+  ansible.builtin.assert:
+    that:
+      - windows_gpo_management_host | length > 0
+      - windows_gpo_management_host == inventory_hostname
+      - ansible_play_hosts_all | length == 1
+      - ansible_limit | default('') == windows_gpo_management_host
+      - windows_gpo_backup_names | type_debug == 'list'
+      - windows_gpo_backup_names | length > 0
+      - ansible_check_mode or windows_gpo_backup_write is sameas true
+      - windows_gpo_backup_names | reject('string') | list | length == 0
+    fail_msg: Set windows_gpo_backup_names in private host variables and limit the run to the configured GPO writer.
+
+- name: Verify the configured Windows management transport
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Protect the backup directory in a write run
+  ansible.builtin.include_role:
+    name: windows_private_paths
+  vars:
+    windows_private_paths:
+      - "{{ windows_gpo_backup_root }}"
+  when: not ansible_check_mode
+
+- name: Resolve names and optionally run native GPO backups
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Backup-NamedGpo.ps1') }}"
+    parameters:
+      NamesJson: "{{ windows_gpo_backup_names | to_json }}"
+      Domain: "{{ windows_gpo_domain }}"
+      Server: "{{ windows_gpo_server }}"
+      BackupRoot: "{{ windows_gpo_backup_root }}"
+  become: true
+  become_method: runas
+  become_user: "{{ ansible_user }}"
+  vars:
+    ansible_become_password: "{{ ansible_password }}"
+  register: named_gpo_backups
+
+- name: Show selected GPOs and recovery references
+  ansible.builtin.debug:
+    msg: "{{ named_gpo_backups.result }}"

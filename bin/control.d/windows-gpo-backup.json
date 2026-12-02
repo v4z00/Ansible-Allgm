@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "windows-gpo-backup",
+    "description": "Review or back up explicitly named domain GPOs",
+    "handler": "bin/control.d/windows-gpo-backup.sh",
+    "feature": null,
+    "requires": ["lib/control/helpers.sh", "playbooks/windows/gpo_backup.yml", "roles/windows_gpo/tasks/backup.yml"],
+    "aliases": [],
+    "usage": "--limit HOST [--backup]",
+    "menu": {"target": true, "preview": "--check", "apply": "--backup"},
+    "help": {
+      "en": "Configure exact GPO display names in private windows_gpo_backup_names and select the configured writer. Add --backup to write native backups.",
+      "de": "Exakte GPO-Anzeigenamen privat in windows_gpo_backup_names eintragen und den Writer wählen. Erst --backup schreibt native Sicherungen."
+    }
+  }]
+}
