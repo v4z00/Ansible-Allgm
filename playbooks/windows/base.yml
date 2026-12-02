@@ -1,0 +1,29 @@
+---
+- name: Apply the shared Windows baseline
+  hosts: all_windows_systems
+  gather_facts: false
+  become: false
+
+  pre_tasks:
+    - name: Require an explicit Windows target selection
+      ansible.builtin.assert:
+        that: ansible_limit | default('') | trim | length > 0
+        fail_msg: Use windows-base or base-all with --limit or --all.
+      tags: [always]
+
+  roles:
+    # Bootstrap checks WinRM, reads Windows facts and prepares the local paths.
+    - role: windows_bootstrap
+    - role: windows_fluent_bit
+      when: windows_fluent_bit_enabled | bool
+    - role: checkmk_agent
+      when:
+        - (features | default({})).get('checkmk', false) | bool
+        - inventory_hostname in groups.get('checkmk_managed_hosts', [])
+    - role: windows_script_library
+      when: windows_base_script_library | default(false) | bool
+
+- ansible.builtin.import_playbook: ../monitoring/deploy_telegraf_windows.yml
+  when:
+    - (features | default({})).get('telegraf', false) | bool
+    - windows_telegraf_manage | default(false) | bool

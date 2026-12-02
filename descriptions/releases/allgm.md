@@ -1,5 +1,18 @@
 # Changelog
 
+## s0.9.32 – Windows and mixed-platform baseline
+
+`windows-base` configures Windows over existing WinRM HTTPS. Enable Fluent Bit,
+Checkmk, Telegraf and the PowerShell/SQLite library using the documented
+inventory settings. `base-all` applies the matching Windows or Linux
+baseline by inventory group. The Linux-only `base` and the separate
+`windows-gpo` workflow remain available. Existing inventories need no change.
+
+Docker updates isolate Compose stack outcomes and retry registry rate limits.
+Job collection can run independently of delivery, with backlog detection by
+host. Keep your existing delivery schedule or set a separate collection
+schedule in the controller settings.
+
 ## s0.9.30 – Link pending pilot tasks from the README
 
 List the specific Windows pilot tasks at the start of the README. This

@@ -1,7 +1,5 @@
 # Windows event forwarding with Fluent Bit
 
-> **WIP** — Acceptance of downstream SIEM rules and alert delivery is pending.
-
 Select one Inventory host and set `windows_fluent_bit_enabled: true` in its
 private variables. Set `windows_fluent_bit_receiver` to the TLS receiver
 hostname and `windows_fluent_bit_ca_src` to the receiver CA bundle on the
@@ -29,8 +27,6 @@ not confirm delivery, including after a receiver outage.
 <summary>Deutsch</summary>
 
 # Windows-Ereignisse mit Fluent Bit weiterleiten
-
-> **WIP** — Die Abnahme der nachgelagerten SIEM-Regeln und Alarmzustellung steht aus.
 
 `windows_fluent_bit_enabled: true` für einen ausgewählten Host setzen.
 `windows_fluent_bit_receiver` und `windows_fluent_bit_ca_src` geben den

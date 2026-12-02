@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "base-all",
+      "description": "Linux- und Windows-Basis nach Inventory-Gruppen anwenden",
+      "handler": "bin/control.d/base-all.sh",
+      "feature": null,
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/base_all.yml",
+        "playbooks/base.yml",
+        "playbooks/windows/base.yml",
+        "playbooks/monitoring/deploy_telegraf_windows.yml"
+      ],
+      "aliases": []
+    }
+  ]
+}

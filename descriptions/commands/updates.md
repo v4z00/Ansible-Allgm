@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/updates.json": "c71efc27b7b9b1bdd26adeadd9191954716a4cf765a5b6069e544e09bc05c80d",
     "bin/control.d/updates.sh": "a9bf75cb5c605fcb59e4c72d19f44c3a654b158eca3c142accffd1b7662acd4e",
-    "lib/control/helpers.sh": "71898aff95dfffd6873a1e6c4f90e3bdce23c25f6eed0df640dde87afd3bc19e"
+    "lib/control/helpers.sh": "a91267b660368e4c24dc8e257378876607b0e5333128456323c3c21cbda68a87"
   },
   "i18n": {
     "de": {

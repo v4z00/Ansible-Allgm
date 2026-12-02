@@ -4,11 +4,10 @@
 
 Hallöchen! Hier liegt meine gehärtete Ansible-Controller-Basis für Debian 12 und 13. Sie erzeugt Inventories aus Proxmox, verwaltet Docker-Stacks, bindet Checkmk an und erfasst Jobs lokal in SQLite. Ein optionales Standortprofil und weitere Add-ons nutzen dieselbe SHA-256-Prüfung und denselben Rollback.
 
-**Windows-Pilotaufgaben**
-
-- **WIP** · [GPO-Erstinstallation als SYSTEM und unsichtbarer Benutzer-Wrapper](descriptions/configurations/gpo-tasks.md#deutsch)
-- **WIP** · [WinRM-Client und Workgroup-Abnahme](descriptions/commands/windows-gpo.md#winrm-https-firewall) sowie [LAPS-Rotation und Abruf](descriptions/playbooks/windows-laps-ad.md)
-- **WIP** · [Checkmk-Erstregistrierung und Jobmeldungen unter Windows](descriptions/commands/checkmk.md) sowie [SIEM-Alarmzustellung](descriptions/playbooks/playbooks__windows__fluent_bit.md)
+Windows-Hosts lassen sich über [windows-base](descriptions/commands/windows-base.md)
+einrichten. [base-all](descriptions/commands/base-all.md) bedient beide Plattformen
+nach Inventory-Gruppe. DC-GPO-Hardening bleibt ein
+[eigener Befehl](descriptions/commands/windows-gpo.md).
 
 ## Für wen lohnt sich das?
 

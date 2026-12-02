@@ -1,6 +1,6 @@
 # Build standard Windows GPO tasks
 
-> **WIP** — Client acceptance is pending for first-time application installation as SYSTEM with SMB log delivery and for hidden user wrapper runs.
+> SYSTEM installation with SMB log delivery and background execution with an existing user wrapper have been verified in a domain pilot. Verify fresh wrapper installation in the target environment.
 
 Copy the JSON example to private configuration, set your AD DNS name and list the
 signed PowerShell entry points under `\\<domain>\SYSVOL\<domain>\scripts`.
@@ -59,7 +59,7 @@ GPMC import of the generated backup and client registration in your pilot.
 
 ## Deutsch
 
-> **WIP** — Die Clientabnahme für Erstinstallationen als SYSTEM mit SMB-Protokollablage und für unsichtbare Wrapper-Aufrufe im Benutzerkontext steht aus.
+> SYSTEM-Installation mit SMB-Protokollablage und Hintergrundaufruf mit vorhandenem Benutzer-Wrapper wurden im Domänenpilot geprüft. Die Erstinstallation des Wrappers in der Zielumgebung prüfen.
 
 Das Framework nimmt eine private JSON-Datei mit Domäne, signierten SYSVOL-Skripten,
 Trigger und Ausführungskontext an. Ohne `--output` läuft eine Vorschau. Ein frisches

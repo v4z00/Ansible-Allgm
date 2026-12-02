@@ -72,6 +72,8 @@ run_playbook_notified() {
 }
 
 run_base() {
+  local category=$1 playbook=$2
+  shift 2
   local explicit_all=false has_limit=false
   local -a playbook_args=()
 
@@ -84,11 +86,15 @@ run_base() {
         has_limit=true
         playbook_args+=("$1")
         shift
-        [[ $# -gt 0 ]] || {
+        [[ $# -gt 0 && -n "$1" && "$1" != -* ]] || {
           echo 'Fehler: Hinter --limit/-l fehlt das Ziel.' >&2
           return 2
         }
         playbook_args+=("$1")
+        ;;
+      --limit=)
+        echo 'Fehler: Hinter --limit= fehlt das Ziel.' >&2
+        return 2
         ;;
       --limit=*)
         has_limit=true
@@ -102,20 +108,20 @@ run_base() {
   done
 
   if [[ "${explicit_all}" == true && "${has_limit}" == true ]]; then
-    echo 'Fehler: Fuer base entweder --limit ZIEL oder --all verwenden, nicht beides.' >&2
+    printf 'Fehler: Fuer %s entweder --limit ZIEL oder --all verwenden, nicht beides.\n' "$category" >&2
     return 2
   fi
   if [[ "${explicit_all}" == false && "${has_limit}" == false ]]; then
-    cat >&2 <<'EOF'
-Sicherheitsstopp: base benoetigt ein ausdrueckliches Ziel.
-  Einzelner Host: bin/control base --limit example-host
-  Hostgruppe:      bin/control base --limit all_linux_systems
-  Bewusst alle:    bin/control base --all
-EOF
+    printf 'Sicherheitsstopp: bin/control %s benoetigt --limit ZIEL oder --all.\n' "$category" >&2
     return 2
   fi
 
-  run_playbook_logged base playbooks/base.yml "${playbook_args[@]}"
+  if [[ "${explicit_all}" == true && "${category}" != base ]]; then
+    # Existing Windows roles require an explicit Ansible limit.
+    playbook_args+=(--limit all)
+  fi
+
+  run_playbook_logged "$category" "$playbook" "${playbook_args[@]}"
 }
 
 ask_yes_no() {

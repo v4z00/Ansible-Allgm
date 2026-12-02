@@ -1,0 +1,7 @@
+---
+# Put enabled features in the relevant Windows inventory group settings.
+# Existing Checkmk and Telegraf feature flags retain their meanings.
+windows_base_script_library: false
+windows_fluent_bit_enabled: false
+windows_fluent_bit_start: false
+windows_telegraf_manage: false

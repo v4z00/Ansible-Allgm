@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "windows-base",
+      "description": "Windows-Basis und konfigurierte Integrationen einrichten",
+      "handler": "bin/control.d/windows-base.sh",
+      "feature": null,
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/windows/base.yml",
+        "roles/windows_bootstrap/tasks/main.yml",
+        "roles/windows_fluent_bit/tasks/main.yml",
+        "roles/windows_script_library/tasks/main.yml",
+        "roles/checkmk_agent/tasks/windows.yml",
+        "playbooks/monitoring/deploy_telegraf_windows.yml"
+      ],
+      "aliases": []
+    }
+  ]
+}
