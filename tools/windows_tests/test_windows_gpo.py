@@ -134,6 +134,16 @@ class Gpo(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 gpo.plan([dict(topic, settings={**option, key: value})])
 
+    def test_update_power_and_browser_policy_values(self):
+        for key, name, value in [
+            (r'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate\AU', 'NoAutoUpdate', 0),
+            (r'HKLM\Software\Policies\Microsoft\Power\PowerSettings', 'ActivePowerScheme', 'test'),
+            (r'HKLM\Software\Policies\Mozilla\Firefox', 'PasswordManagerEnabled', 0),
+        ]:
+            with self.subTest(key=key):
+                record = {'key': key, 'name': name, 'value': value}
+                self.assertEqual(gpo.security_registry('security_registry', [record])[0]['value'], value)
+
     def test_live_source_requires_exact_versions_and_own_target(self):
         source = {'id': '22222222-2222-4222-8222-222222222222', 'computer_version': 22, 'user_version': 4}
         topic = {'id': 'security', 'name': 'Security', 'initial_source': source}

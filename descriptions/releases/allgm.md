@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.41 – Cover additional standard Windows GPO values
+
+Review and apply explicit Windows Update, power, RDP, Firefox and selected
+Windows component policy values through the existing GPO command.
+
 ## s0.9.40 – Show exact names in the backup preview
 
 Display the validated list of policy names directly in the native backup plan.

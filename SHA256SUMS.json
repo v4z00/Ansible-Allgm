@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "6539238818f52576bf2fb54e3d370a71f371aee2d585deb77adbe3989e395b78",
+      "sha256": "6cc545953ff83eeca6d01cec8256999ae6315be6fb98375dbcea483cd719f6ff",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1047,7 +1047,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "934481c170b0e9b6ad492a4da95f865d070c87f268469dca97aa1384492a03de",
+      "sha256": "7880204a9b774462fb9d5a58b735e1a904b29ed36c7a7bc0b023d8076d7fc348",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "c93b619146b73a2f3f552044c18d5029f489c0adc76fb578d66738ee00f2b6e4",
+      "sha256": "340d080c5b4b34311fa293f7541b6d9ab5a030fd398c9d554c656fe6ebf91f09",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2199,7 +2199,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/filter_plugins/gpo_plan.py": {
-      "sha256": "d0cef0a0732a63b23cd4d064e34fb64e776a2e2fcb2bfe24ef8f8ee3091fb07d",
+      "sha256": "ecfb42548a7d8f983b0ae4cc4927b072903ee3e84fe5e7797bb06d1a0087aa8b",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/backup.yml": {
@@ -2575,7 +2575,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_gpo.py": {
-      "sha256": "20cf6b01c8651ae1997aa079476aa9e1fd59ff723c5a39669a29b1f79a83b1b4",
+      "sha256": "20b4bcdfba13185a89f61ec51fbfaddc195691865d4d065ed094d92226331a1f",
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_signing.py": {
@@ -2615,7 +2615,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "994eb671be41741bcc3da4c4f939d8b30416adb272df2592a3ba6a76ee11a11c",
+      "sha256": "d13900a0ec8aac5ec74e546dbb6408ad568dc76eba3bf09ab124aaabd1fb0531",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2651,7 +2651,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "5af1bd84a868e099b4ca15a3e5afbbb4aaefdb794ca43cdb63f70ae66752338a",
+      "sha256": "3213b87722e6badd66495261eacb8b690a120c87d1aca7f1ace1c80d3966f3ad",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2663,7 +2663,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "7ba6ca0489a80d6665c8707bd5fb3fee879108bdec8da92a54b31d04af9943d6",
+      "sha256": "85e6a5496f25b738624bed977f25146a8f6faf8832d71070e6d8d118aa556a03",
       "mode": "0644"
     },
     "update_check/rollout.py": {

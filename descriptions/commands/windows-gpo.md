@@ -88,8 +88,8 @@ Test affected WinRM, RDP, LDAP and application clients on the target OS before
 linking. Windows applies the configured cipher order after a restart.
 
 Use `security_registry` for explicit DWORD or string values in the supported
-Defender, BitLocker, device authentication, certificate auto-enrollment and
-browser policy families. For multiple values, list each key, name and value.
+Defender, BitLocker, device authentication, certificate auto-enrollment,
+Windows Update, power, RDP, selected Windows components and browser policy families. For multiple values, list each key, name and value.
 Use the dedicated controls for WinRM, NTLM and other access settings.
 
 As an alternative to a stored backup, set `initial_source` on a new topic.
@@ -205,7 +205,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "d0cef0a0732a63b23cd4d064e34fb64e776a2e2fcb2bfe24ef8f8ee3091fb07d",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "ecfb42548a7d8f983b0ae4cc4927b072903ee3e84fe5e7797bb06d1a0087aa8b",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
