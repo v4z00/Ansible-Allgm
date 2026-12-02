@@ -19,7 +19,8 @@
           "name": "dns-check",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

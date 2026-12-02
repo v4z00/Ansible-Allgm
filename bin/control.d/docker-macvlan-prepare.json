@@ -15,7 +15,8 @@
           "name": "docker-macvlan-prepare",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

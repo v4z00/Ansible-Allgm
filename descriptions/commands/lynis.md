@@ -107,9 +107,9 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "lib/control/helpers.sh"
   ],
   "source_hashes": {
-    "bin/control.d/lynis.json": "967d9bdc120daa504e51a06d960a4d1a07e7e1dc56fcee03263c4e4955cad81d",
+    "bin/control.d/lynis.json": "f94eaa49c4d208c62650d32f20eca5f09ff3021af88a1572ee033738d5c14291",
     "bin/control.d/lynis.sh": "af0c5f6f9255704c24741041209ead62452bd65197e2ee53f32dc303b331cfd8",
-    "lib/control/helpers.sh": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5"
+    "lib/control/helpers.sh": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92"
   },
   "i18n": {
     "de": {

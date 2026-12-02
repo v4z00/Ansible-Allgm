@@ -15,7 +15,8 @@
           "name": "chrony-uninstall",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

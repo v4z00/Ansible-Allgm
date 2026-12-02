@@ -15,7 +15,8 @@
           "name": "checkmk-uninstall",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

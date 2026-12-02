@@ -15,7 +15,8 @@
           "name": "proxmox-hardening",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

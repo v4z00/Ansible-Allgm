@@ -303,7 +303,7 @@
       "mode": "0755"
     },
     "bin/control.d/ca-distribute.json": {
-      "sha256": "ef37ae48dd35c45573a4d9b6aeca54d3de055e5a48e3acd369f06c42df36bec6",
+      "sha256": "30590223bfe14861568491386e7349a1ced438f89745cc63c9c98fc5ab8465b0",
       "mode": "0644"
     },
     "bin/control.d/ca-distribute.sh": {
@@ -311,7 +311,7 @@
       "mode": "0755"
     },
     "bin/control.d/check.json": {
-      "sha256": "adccc163560ff3aa8885d8d6d1bdbed87d09e5cf3ddfa523b5d41ebebb0d7886",
+      "sha256": "d97ccaaf1c10dc037e7c657a26ecbb8e97900613218965a4cb384ef153f9ce2b",
       "mode": "0644"
     },
     "bin/control.d/check.sh": {
@@ -343,7 +343,7 @@
       "mode": "0755"
     },
     "bin/control.d/checkmk-uninstall.json": {
-      "sha256": "93c02a059c2baa8b4590dae2853bef3e73b7e18175aabf77ca18ef5ec5610e0f",
+      "sha256": "801e4ab2863e1cdb0d0d31e7f4c487724d1da67a13b31a5e9f13f9926899fb31",
       "mode": "0644"
     },
     "bin/control.d/checkmk-uninstall.sh": {
@@ -359,7 +359,7 @@
       "mode": "0755"
     },
     "bin/control.d/chrony-uninstall.json": {
-      "sha256": "987d06254be844b074d2491d23d43454563b471505ed9b5e952abfb3788505da",
+      "sha256": "6b092ccedd1457db2c221afe30d69a1d71010254da06a38c19dfa3ce903b190d",
       "mode": "0644"
     },
     "bin/control.d/chrony-uninstall.sh": {
@@ -375,7 +375,7 @@
       "mode": "0755"
     },
     "bin/control.d/dns-check.json": {
-      "sha256": "6ed6411af62eb4cfa6700a8cf9e0f5faa1077e14c1033dd4532b5a9bbf3116fc",
+      "sha256": "73f9db4eef374587a65f6a88cb08158b61369a4e8800e804ceeb52cdfbe09a61",
       "mode": "0644"
     },
     "bin/control.d/dns-check.sh": {
@@ -383,7 +383,7 @@
       "mode": "0755"
     },
     "bin/control.d/docker-auto-update-stop.json": {
-      "sha256": "fad3a2fc2f5daa0b5af0c382ca7852e0748d3d7f3ea85b98a61721c982b981b6",
+      "sha256": "0bfc459c6387ee1877c22ff1f2334fa967663058c3513e1e498f225179e59f3e",
       "mode": "0644"
     },
     "bin/control.d/docker-auto-update-stop.sh": {
@@ -399,7 +399,7 @@
       "mode": "0755"
     },
     "bin/control.d/docker-deploy-all.json": {
-      "sha256": "91b63a67767739264f8354253c3f58a1177baf8ba9cc8e97c1c0e391167d0201",
+      "sha256": "4d934e7b946a173cb2aa5d47132e2170fc3220775cda3d34426f0152268b6ffc",
       "mode": "0644"
     },
     "bin/control.d/docker-deploy-all.sh": {
@@ -423,7 +423,7 @@
       "mode": "0755"
     },
     "bin/control.d/docker-macvlan-prepare.json": {
-      "sha256": "80e8bf3a8efa8dded36440a863c821c6551a79694875c0770f3f421e6bce264c",
+      "sha256": "6b97bf886dc2fa3694f0859535c7f76679351948afa218a2caec7b1c80904a18",
       "mode": "0644"
     },
     "bin/control.d/docker-macvlan-prepare.sh": {
@@ -431,7 +431,7 @@
       "mode": "0755"
     },
     "bin/control.d/docker-stop.json": {
-      "sha256": "794c4121f59a0732ecd08efcb027a398777d28472e71c4130bc30628ee51d1a2",
+      "sha256": "151c762bdecea09862446747db83217db1bde0323dcd76af089947cf4a48f8f0",
       "mode": "0644"
     },
     "bin/control.d/docker-stop.sh": {
@@ -471,7 +471,7 @@
       "mode": "0755"
     },
     "bin/control.d/fstab-audit.json": {
-      "sha256": "25b5cadf8d93116199975bac9f20f88f456da966013f3cf5c2380b0f5c4a0e92",
+      "sha256": "45fbb622f8cdece101dbcf555acfd5bd62eda6b5b1eb7078bddb4ccf725d4e98",
       "mode": "0644"
     },
     "bin/control.d/fstab-audit.sh": {
@@ -535,7 +535,7 @@
       "mode": "0644"
     },
     "bin/control.d/keytabs.json": {
-      "sha256": "1790131f74a92da0d55d81ca7662fb1f1b8f81f591ea743c8dfffd766bd22fd8",
+      "sha256": "b6a59eb863c1146ee5e8beb58a97c4bfabbd3e3286a94cf95134dc84930caa66",
       "mode": "0644"
     },
     "bin/control.d/keytabs.sh": {
@@ -551,7 +551,7 @@
       "mode": "0755"
     },
     "bin/control.d/lynis.json": {
-      "sha256": "967d9bdc120daa504e51a06d960a4d1a07e7e1dc56fcee03263c4e4955cad81d",
+      "sha256": "f94eaa49c4d208c62650d32f20eca5f09ff3021af88a1572ee033738d5c14291",
       "mode": "0644"
     },
     "bin/control.d/lynis.sh": {
@@ -559,7 +559,7 @@
       "mode": "0755"
     },
     "bin/control.d/mail-test.json": {
-      "sha256": "e44e79ee73d25fe58f485e89844a0457913d20c87922c2b77dd06595a95fe20d",
+      "sha256": "56588c7a8ac8633628630bdc6610c9ac4035252bbaab87ac251a67fa00527456",
       "mode": "0644"
     },
     "bin/control.d/mail-test.sh": {
@@ -567,7 +567,7 @@
       "mode": "0755"
     },
     "bin/control.d/mount-all.json": {
-      "sha256": "6d7a1dc11fd15835a904c12b1cf153f5240efe14797f28aae2a5ec57657ab470",
+      "sha256": "1aca1ee383679ff2379e85bcfd8abc7d3d88cc6cecfeb27fa9db09232d61760e",
       "mode": "0644"
     },
     "bin/control.d/mount-all.sh": {
@@ -575,7 +575,7 @@
       "mode": "0755"
     },
     "bin/control.d/optional.json": {
-      "sha256": "7884d5df6f4342421f9527f9dfb7529fbd7182e5a120cbd524aabd0ca51439e3",
+      "sha256": "5e52528e6fdde1e7e920c23bf3f6e24f56c8a5563653b3d7680b66c8049f40f3",
       "mode": "0644"
     },
     "bin/control.d/optional.sh": {
@@ -591,7 +591,7 @@
       "mode": "0755"
     },
     "bin/control.d/postfix-queue-clear.json": {
-      "sha256": "dd1ebe567e835e10ef368d4d361d23ce10ff942cc99ff10bd8cd7ca3c00db57c",
+      "sha256": "a1434416abe511dfd6aa9c31b005d1b98915c3d422060de95c4f28132bca0dee",
       "mode": "0644"
     },
     "bin/control.d/postfix-queue-clear.sh": {
@@ -599,7 +599,7 @@
       "mode": "0755"
     },
     "bin/control.d/prepare-paths.json": {
-      "sha256": "bcca5ae97bba1bf37502a01a9f36218c5ce7f70d9325b836d5e172beb2563a3a",
+      "sha256": "3ec58bc547611e1a90efd8cbfb61d8cf89fa79e6b485e79cb173bcc4463c5eab",
       "mode": "0644"
     },
     "bin/control.d/prepare-paths.sh": {
@@ -607,7 +607,7 @@
       "mode": "0755"
     },
     "bin/control.d/proxmox-hardening.json": {
-      "sha256": "f292bf1a0bb7dbdfbe2b0650ddda45e60db219efd2c2f253aed8620d8e909392",
+      "sha256": "be8f5a38f8cf1c37074456881946a6e5f70863542a2dc08424fca8eb74283c4c",
       "mode": "0644"
     },
     "bin/control.d/proxmox-hardening.sh": {
@@ -615,7 +615,7 @@
       "mode": "0755"
     },
     "bin/control.d/resolv-show.json": {
-      "sha256": "570a54f0bf24aedbcc2ea65855faae78d4a2c83324d65cb5312c3c1206681f69",
+      "sha256": "714a7f8e34b4e6496d4879e92441ac6f4b72ea6ddcf270c80e41cc1986c39681",
       "mode": "0644"
     },
     "bin/control.d/resolv-show.sh": {
@@ -623,7 +623,7 @@
       "mode": "0755"
     },
     "bin/control.d/rotate-service-passwords.json": {
-      "sha256": "4f003b4a05d6d51e1204f8db9b6c9d64992b5d6d3b5e17da185a63e0bc8cd398",
+      "sha256": "2dee1ebbbff4723f096ec69670834845771dcdd361bc29a67d0afdfb03572ddf",
       "mode": "0644"
     },
     "bin/control.d/rotate-service-passwords.sh": {
@@ -631,7 +631,7 @@
       "mode": "0755"
     },
     "bin/control.d/rsyslog-disable.json": {
-      "sha256": "472e8608e051263b01c2b4705284a237b0efd5fcab7f36adc0608d772e6d3ce5",
+      "sha256": "33680044653cda1c5a2720f60149d5bafa57844a86af8dd69cb8216f36c499b9",
       "mode": "0644"
     },
     "bin/control.d/rsyslog-disable.sh": {
@@ -647,7 +647,7 @@
       "mode": "0755"
     },
     "bin/control.d/set-fstab.json": {
-      "sha256": "ab0a259566df8956373e5572c29d6b1297db0cedf1fbdc7c9a0dca1f731f71d0",
+      "sha256": "35d4e5bb5445fad5b04f05a22efa6d67b3a04ba07cfcc6e443d1290532c7247c",
       "mode": "0644"
     },
     "bin/control.d/set-fstab.sh": {
@@ -655,7 +655,7 @@
       "mode": "0755"
     },
     "bin/control.d/site.json": {
-      "sha256": "8b44dec2d9900483b38af04b639a86a3eb7fafc51558debe6c4636143b8d63a4",
+      "sha256": "b2a734a333e5ce3d8ac950736f95f8b341e5a7fa61fc29f8e5900e208190f2d9",
       "mode": "0644"
     },
     "bin/control.d/site.sh": {
@@ -663,7 +663,7 @@
       "mode": "0755"
     },
     "bin/control.d/snmp-check.json": {
-      "sha256": "684268949ddc94febb49407cecc8f1bd6fc04bb5311e81abd6d6ac85e7c7d4ed",
+      "sha256": "62b3dae05d2777bd422a258dcec3591becc6615be1e18b1b566ee86224f31d94",
       "mode": "0644"
     },
     "bin/control.d/snmp-check.sh": {
@@ -687,7 +687,7 @@
       "mode": "0755"
     },
     "bin/control.d/uid-audit.json": {
-      "sha256": "5ff00f1fd19e01f784deee8f2006364451673587da50d6c54d2eb299ad82cda5",
+      "sha256": "e0bdaf0e7955a413399468825a49b25f7f388f0e31d05f28a05885992c3fdfb5",
       "mode": "0644"
     },
     "bin/control.d/uid-audit.sh": {
@@ -711,7 +711,7 @@
       "mode": "0755"
     },
     "bin/control.d/wan-check.json": {
-      "sha256": "1b4010d9d0b305495f87a31fc0125f94738927b850db646825acc7e07f94b443",
+      "sha256": "81d7522091b9c14070d3b1f5050b0482db2cf67bf97d5b05cd4f65358088987f",
       "mode": "0644"
     },
     "bin/control.d/wan-check.sh": {
@@ -795,11 +795,11 @@
       "mode": "0644"
     },
     "descriptions/commands/base-all.md": {
-      "sha256": "d63ee112b0c9db663a91fa0357f87f786e4f2a57b0d6fcad65278377c2a9ba57",
+      "sha256": "5175134d8e447e77603fc1b51cd659c4f66365ab79c0e4c3c410bdf3f0cdc82a",
       "mode": "0644"
     },
     "descriptions/commands/base.md": {
-      "sha256": "1050e78ef49d6f64efc9fde9096bccad0fecb841d825e57e90a78642d8f7541c",
+      "sha256": "ea8cd2c203e1d2fcc59d175c054bb0e6430921a7e30d5f24a4e238402271ae32",
       "mode": "0644"
     },
     "descriptions/commands/bootstrap.md": {
@@ -807,11 +807,11 @@
       "mode": "0644"
     },
     "descriptions/commands/ca-distribute.md": {
-      "sha256": "1d96e6748cda08c3d1792a7cb569382726c76f42d014ad7c40ec8867e11511f3",
+      "sha256": "a3ff705435e63358e2a3e910be14771d5fc53484af29e8b60200d045eeda0040",
       "mode": "0644"
     },
     "descriptions/commands/check.md": {
-      "sha256": "8b8c805ff80ed2a6d6b60963e52aed584d8663fcd600d623df091ff58cddccaf",
+      "sha256": "dc23f561bcd3eb003f30fc5acbcff01cd4260f96763973d4ee566af2b0dc99c5",
       "mode": "0644"
     },
     "descriptions/commands/checkmk-download.md": {
@@ -819,7 +819,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk-migration-apply.md": {
-      "sha256": "75f59c72a6ea2e4a30e58970348769b6f7d6e9aad52c97c8153a3a630d330d49",
+      "sha256": "c8d6187b499e3e1871e4feb995b77a9756f7899b6b550bb58d2aa7246a79e6b2",
       "mode": "0644"
     },
     "descriptions/commands/checkmk-migration-plan.md": {
@@ -827,27 +827,27 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk-uninstall.md": {
-      "sha256": "aa4b7a34cddb9267897f713213f2c1530575fb0deb4570e399c8fc951694b9be",
+      "sha256": "c26aee2bfad07699359a2a05587eeaee3224059abb8a6fcec39e52c757813c1f",
       "mode": "0644"
     },
     "descriptions/commands/checkmk.md": {
-      "sha256": "045609ba543263f917ea56297bdcfd414fc0a52864e8ce42d25cf6116e5fb728",
+      "sha256": "c2f0e4430bf8cb91d760e0c656b9cdfc53da57e2854781da544734ae8c00cb36",
       "mode": "0644"
     },
     "descriptions/commands/chrony-uninstall.md": {
-      "sha256": "b158ed3e8ab22beae5ba64a26f93fdc59ef79b82e09c76e9a28751117d78e685",
+      "sha256": "712f321f20a9e1e5ecbfacc1fc7d422f096288aa03caa6b921afba1aa4fcf5af",
       "mode": "0644"
     },
     "descriptions/commands/crl-renew.md": {
-      "sha256": "46307b011d9b27f05e2c4c4dbf44137e01ec6dc5894107fc6836f331ad01d9cd",
+      "sha256": "6eb991540f64834315236a5d5598f86da767f0ecc641e44d4e8f4ac6f7043567",
       "mode": "0644"
     },
     "descriptions/commands/dns-check.md": {
-      "sha256": "a516484d4f9d85964424b6484a0334cfa2fdc29934c51ad06739051fb08826e2",
+      "sha256": "73fc7121808507c9b5f25a59e0a9efe1b046ce887e7e9f3d40fda1b06833247b",
       "mode": "0644"
     },
     "descriptions/commands/docker-auto-update-stop.md": {
-      "sha256": "3de8e75a72bd73f0f1f77eb15f228987fa633c2a5e8e339aa841a3d80a3e3e3a",
+      "sha256": "b5f1e2db275697e29629655bf561d0b4081326a9d53832dd77361d7914cd50e8",
       "mode": "0644"
     },
     "descriptions/commands/docker-check.md": {
@@ -855,23 +855,23 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy-all.md": {
-      "sha256": "70c0f49dd6d00273c2828c3c986384bb8f753da46ed74e2cb9e961967d9ec056",
+      "sha256": "07ad2474690e5de60dd09fecae0c1b2517f99718109f78cba573e14c0e926855",
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy.md": {
-      "sha256": "53d1a1db0b17026857d93a91db18aec1243108d02a329db69b7923a1f98b689d",
+      "sha256": "35dc32dcc6e5b967146588f026cedad9e3671126cbbac0698f44f185698c7554",
       "mode": "0644"
     },
     "descriptions/commands/docker-ips.md": {
-      "sha256": "1d3f282cea3138b84a8979909fdf6bc2426a7fc0eba2127267fb2e50827785e0",
+      "sha256": "0b788e15558fdde580632e7ffb3bbca518c6a7236c117c7694259a0b7e108df3",
       "mode": "0644"
     },
     "descriptions/commands/docker-macvlan-prepare.md": {
-      "sha256": "9c0c55ba61a8888814c776488e350aa3879054425951c0d82ad9e14b38b4a9eb",
+      "sha256": "fc6efd2f0bf53c2d42cfbc3f9be57f0d9c23879c894e0b6f1f950ee2fd35c31e",
       "mode": "0644"
     },
     "descriptions/commands/docker-stop.md": {
-      "sha256": "47c5ac5d7e4cd9f1f0204d774eec3b58a05836bd7aab3e3afcacb796a35cba2e",
+      "sha256": "0441579d86bd00919593d82027a99e8eea6f582b0702b78b574086ddc16650f6",
       "mode": "0644"
     },
     "descriptions/commands/docker-update.md": {
@@ -891,7 +891,7 @@
       "mode": "0644"
     },
     "descriptions/commands/fstab-audit.md": {
-      "sha256": "7a7f7f5e0ee834b452d5862cdc0969b2e93796cc54fdc9ee54a77f12ea631691",
+      "sha256": "9ee120bcf930fc92ed879ec3831502118fe20cf60c9aa35da72d83aa163d4bff",
       "mode": "0644"
     },
     "descriptions/commands/graph.md": {
@@ -911,7 +911,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-setup.md": {
-      "sha256": "af976c4fc91fa6edf5f4ec2de301acda87109d52bda41f83b1488b06dd6c81f2",
+      "sha256": "99660b1a23a1f309873c2b2e6f824cb382efea8e9e03cb267c27608ce8c78fc4",
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
@@ -923,7 +923,7 @@
       "mode": "0644"
     },
     "descriptions/commands/keytabs.md": {
-      "sha256": "5b8da8ae35dfbb90468c8419b777e2c47b468919b49fcebedc895b950c9aa8b6",
+      "sha256": "ee57dedca4e27055ee89393b06cd2a3666866e74cb5b29b957d6b610334e2ce0",
       "mode": "0644"
     },
     "descriptions/commands/last-log.md": {
@@ -931,19 +931,19 @@
       "mode": "0644"
     },
     "descriptions/commands/lynis.md": {
-      "sha256": "811860440021542f2fd8575be52f66ce01192d189e7d43ea9da24d9fe32396cc",
+      "sha256": "313b3cc85489ce5f8812b673d7ad28e17714379318420404849366bf818b5e60",
       "mode": "0644"
     },
     "descriptions/commands/mail-test.md": {
-      "sha256": "1e874ca9eda9a8a399b13a8b8277f765691181cdbbd28dc80dfdbc0bff0808eb",
+      "sha256": "cb38803c2dee0ada3f18862e4384c200e9ed61209c0e52d6d524a24a98ccf6e1",
       "mode": "0644"
     },
     "descriptions/commands/mount-all.md": {
-      "sha256": "5c9c3de3078783e226350ac625524869bfe8fdfc9a51ac3a4a38854bbdd2d9b1",
+      "sha256": "3c262824a0763ed0f0f9e0dd230adc2017e8010d5ca2b86e9dce7fcf65f7c9cd",
       "mode": "0644"
     },
     "descriptions/commands/optional.md": {
-      "sha256": "dfcc17d0780e15e66c465606cc1c72ad9411150cbd6bb5133d65c9b1ccdda94b",
+      "sha256": "3d3bd2c58d94180529d2f2d803488869f1395b235be89936650befd7a68cdb6f",
       "mode": "0644"
     },
     "descriptions/commands/ping.md": {
@@ -951,43 +951,43 @@
       "mode": "0644"
     },
     "descriptions/commands/postfix-queue-clear.md": {
-      "sha256": "4cca9dd335a092271002211a7e9940009701bea23e7f70de6ff8996cbfabce6d",
+      "sha256": "4fe3fb895f0959889613713d8dcc3e528f5d91d0062b9864ec18ef6f0d3639ef",
       "mode": "0644"
     },
     "descriptions/commands/prepare-paths.md": {
-      "sha256": "7a0c142352d26b6eae23410fa0a98985bf0eb2e70491f6df76b482c07f8badd8",
+      "sha256": "413d19ee890896ad5fdf833f155f30128f833630fe794d0981bda241498675a2",
       "mode": "0644"
     },
     "descriptions/commands/proxmox-hardening.md": {
-      "sha256": "0f26ee8637b7563cd4636897c0118052713f1b77ee15b2945b9814656ee65a6b",
+      "sha256": "2a0db4b2aa7944f75173b5b45b93f98c3f1953a46a09f3fe882fe72786562e54",
       "mode": "0644"
     },
     "descriptions/commands/resolv-show.md": {
-      "sha256": "824ff4a9c269ddadd37210ba575a26eae1523be0b5c2e0c97e0ab490a2482a9d",
+      "sha256": "bad2a7625267b98beed99028111e97af34c771b41d92bd7c9dd8e7d952f8c7a9",
       "mode": "0644"
     },
     "descriptions/commands/rotate-service-passwords.md": {
-      "sha256": "84450d57a22ed55687f6be0277f7da26e4d9b592a753c713a3b8825cddfe2c86",
+      "sha256": "9ede1bcbb80e787753ac2ca2717ee8bc55e660ccefc9b71045cb63092483a25b",
       "mode": "0644"
     },
     "descriptions/commands/rsyslog-disable.md": {
-      "sha256": "a9aa0ffb69a54af825aeab7bcd7397c8073b495060cb59c653fffe5521815947",
+      "sha256": "71eae64842727f796d7ec6954059f7b772263fcbd97ef06c85b98326e3fadb33",
       "mode": "0644"
     },
     "descriptions/commands/scripts-deploy.md": {
-      "sha256": "373ad3067d88223b2db0076997be442980b58801549d1d298184e632fa3c8cf1",
+      "sha256": "f203512a7e8853a98d129d8082dab70b26f9ac9b00fc46080cbe807c4e96349e",
       "mode": "0644"
     },
     "descriptions/commands/set-fstab.md": {
-      "sha256": "c3512834839794a3c9113cd1d506a700bc1ece11089e93808c10f2e2f7445242",
+      "sha256": "16d6192ac89286c48998acb5bb1dd49b7a25d7da7323eed552f152872b06c523",
       "mode": "0644"
     },
     "descriptions/commands/site.md": {
-      "sha256": "32f246225495f6b38c0ce8ba39f7f5729d94711cab57b4a76464ef9e641cc102",
+      "sha256": "7385efb7cfc518973c6b5d3c53c1bb52377f25cc1c0e06c41ea7cc5b337121f0",
       "mode": "0644"
     },
     "descriptions/commands/snmp-check.md": {
-      "sha256": "d3d9c8fb08b9f8000a9f7c29369cf3b19c66f5c4fbb99a85ba8eb7c6740d0f8c",
+      "sha256": "6c4937e028a889f08b10474ed3ae54138ef72e95ca44f678e328b19536f5d187",
       "mode": "0644"
     },
     "descriptions/commands/syntax.md": {
@@ -995,11 +995,11 @@
       "mode": "0644"
     },
     "descriptions/commands/telegraf.md": {
-      "sha256": "6df838e24efd5eb1bc9e6c655e4064e2737992c99dc53a07a5b13269ef5e144f",
+      "sha256": "aecd1ce7b034bdc2b5bf88a1a77b7bb35b892b1847651249e96514d52bf753c6",
       "mode": "0644"
     },
     "descriptions/commands/uid-audit.md": {
-      "sha256": "9a54e6afe32ba63ca8ee9b288649d93e66131efc2b9e2f2ff60ef0a90e387e24",
+      "sha256": "0226b9518d14938d735f6ad0d2d9845ed4281e5b9e3c960af911e6fe06c15e34",
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
@@ -1007,15 +1007,15 @@
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
-      "sha256": "c9fd245224fa41b020822408843b0b50c8996805adb42c50edcd1c6b10cc3f17",
+      "sha256": "49cea7f999518980b031d1b707366ddcc03dacf896edb8d8501b67adf9329bf9",
       "mode": "0644"
     },
     "descriptions/commands/wan-check.md": {
-      "sha256": "ca9d6e0a8d0e62f7b17a2865ee0ec1edc203cd03aa29804d3c0baa8637ba6c39",
+      "sha256": "4d26a16a13585efbde3c3968ac5d5c934784fdd699b05d1fce054061d232f0c8",
       "mode": "0644"
     },
     "descriptions/commands/windows-base.md": {
-      "sha256": "c9cabec03de068779172b0a865410bf55a16084babbd71ffa5dce1b8ec19d257",
+      "sha256": "d6b0012dff797cc77117e1d8347c427fc82c9d460f36f5cae5c6c85606d71cdc",
       "mode": "0644"
     },
     "descriptions/commands/windows-check.md": {
@@ -1031,7 +1031,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-updates.md": {
-      "sha256": "7cd702bfffb3c7b2a03a3e442aadace9d04f8c48bd34dcb191347a89a31ee9f2",
+      "sha256": "6884fe5539d96435e449af37c5a96c021dbab561e926a02fc35485418b8e1646",
       "mode": "0644"
     },
     "descriptions/configurations/gpo-tasks.md": {
@@ -1311,7 +1311,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "548a4424e8af13554ec0d0ec0f06f902a14bfb0d14f17060ccc382a18ebd7fcb",
+      "sha256": "6baa594a101f7eec6f8684b94bc7a4d3e4c05cfa55a86970e566caaf629eb784",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1395,7 +1395,7 @@
       "mode": "0755"
     },
     "lib/control/helpers.sh": {
-      "sha256": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5",
+      "sha256": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92",
       "mode": "0644"
     },
     "lib/control/i18n.sh": {
@@ -2555,7 +2555,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "94a4b80e238a2032de65be13c1c9d2efdfc9bcf6f2657e80bd1d0c4a232e8955",
+      "sha256": "d1049155f23f934d253cfa2c64c07658d912a3f4ccd9163cd14082a73df443a5",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2571,15 +2571,15 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "ff89e8a384afdb31b31aae3240873462604f19ddc4781c1f78190cd57c155b20",
+      "sha256": "0e9d0740e6fff03bcefc48ab5ce47ca557fe0a547ff6b36e19e02bdfa37b6d09",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
-      "sha256": "b9de5f487ca39b84e02d9efce966f478bfef21d0cc70b6a784294035ee8f74b4",
+      "sha256": "26e620800ca44eca83a734411e64a017c4fe380e7983b5a02171a238fc419988",
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "ac495bd344f283a04814d71eb38c2593e8238980ccabd46bdd41c415aeaf7f68",
+      "sha256": "5636fe78ce9a50f5141a4f92098f6296b68ffbedfd8780fd0f2fa2e33248fbfb",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2591,7 +2591,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "435b0286d0b74c3a5a7a700c7afd902fa2a2a01899df7e568596f332861b4864",
+      "sha256": "bd84fe1d53ffe51ab75b8e3da335f66531ef8463cc372d36fe20c1fb9e62c1f2",
       "mode": "0644"
     },
     "update_check/probes.py": {

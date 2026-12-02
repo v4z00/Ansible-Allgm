@@ -15,7 +15,8 @@
           "name": "uid-audit",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

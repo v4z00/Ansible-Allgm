@@ -19,7 +19,8 @@
           "name": "keytabs",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

@@ -15,7 +15,8 @@
           "name": "mount-all",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

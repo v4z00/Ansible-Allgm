@@ -15,7 +15,8 @@
           "name": "mail-test",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

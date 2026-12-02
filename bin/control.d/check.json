@@ -15,7 +15,8 @@
           "name": "check",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

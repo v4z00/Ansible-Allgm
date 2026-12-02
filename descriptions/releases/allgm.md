@@ -1,13 +1,16 @@
 # Changelog
 
-## s0.9.35 – Direct prompts for missing targets
+## 0.9.35 – Direct prompts for missing targets
 
 Start a command with `my-help COMMAND` or `bin/control COMMAND`.
 Commands that support guided target selection ask for a missing host or group
 at a terminal and show a reusable invocation before running. Calls with a
 supplied target and unattended calls keep their existing behavior.
+Guided targets cover remote deployment, maintenance and reporting commands.
+Controller-only commands and workflows with a dedicated controller scope,
+such as CRL renewal and Checkmk migration, keep their existing target handling.
 
-## s0.9.34 – Guided controller commands
+### Also included from staging preview s0.9.34
 
 `bin/control menu` asks for the action, target and execution mode, then prints
 the reusable command. Use `bin/control help COMMAND` for a short reference.

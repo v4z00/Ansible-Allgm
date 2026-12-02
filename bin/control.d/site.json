@@ -15,7 +15,8 @@
           "name": "site",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

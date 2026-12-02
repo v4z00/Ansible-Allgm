@@ -15,7 +15,8 @@
           "name": "docker-stop",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

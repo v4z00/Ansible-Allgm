@@ -15,7 +15,8 @@
           "name": "docker-auto-update-stop",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

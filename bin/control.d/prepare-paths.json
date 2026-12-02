@@ -15,7 +15,8 @@
           "name": "prepare-paths",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

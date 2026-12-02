@@ -15,7 +15,8 @@
           "name": "set-fstab",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

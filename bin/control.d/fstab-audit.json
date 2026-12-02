@@ -19,7 +19,8 @@
           "name": "fstab-audit",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

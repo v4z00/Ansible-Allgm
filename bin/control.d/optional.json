@@ -15,7 +15,8 @@
           "name": "optional",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

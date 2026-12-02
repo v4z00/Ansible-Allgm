@@ -15,7 +15,8 @@
           "name": "postfix-queue-clear",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

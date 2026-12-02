@@ -15,7 +15,8 @@
           "name": "ca-distribute",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

@@ -15,7 +15,8 @@
           "name": "rsyslog-disable",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

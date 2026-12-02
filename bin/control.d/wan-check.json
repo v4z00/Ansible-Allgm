@@ -15,7 +15,8 @@
           "name": "wan-check",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

@@ -96,7 +96,7 @@ run_base() {
         echo 'Fehler: Hinter --limit= fehlt das Ziel.' >&2
         return 2
         ;;
-      --limit=*)
+      --limit=*|-l?*)
         has_limit=true
         playbook_args+=("$1")
         ;;

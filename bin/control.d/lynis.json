@@ -20,7 +20,8 @@
           "name": "lynis",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

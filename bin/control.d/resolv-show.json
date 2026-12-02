@@ -15,7 +15,8 @@
           "name": "resolv-show",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }

@@ -15,7 +15,8 @@
           "name": "snmp-check",
           "args": []
         }
-      ]
+      ],
+      "menu": {"target": true}
     }
   ]
 }
