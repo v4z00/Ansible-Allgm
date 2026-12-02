@@ -28,6 +28,24 @@ class Gpo(unittest.TestCase):
             with self.assertRaises(ValueError):gpo.plan(profiles)
         self.assertEqual(gpo.plan([{'id':'security','name':'Security','settings':{'ntlm_outgoing':'deny'}}],transport='kerberos')['profiles'][0]['values'][0]['value'],2)
 
+    def test_profiles_can_address_existing_names_without_changing_the_global_prefix(self):
+        profiles = [
+            {'id': 'security', 'name': 'Security', 'settings': {'smb_server_signing': True}},
+            {'id': 'remote', 'name': 'WIN-RM', 'prefix': '', 'adopt_existing': True, 'require_existing': True,
+             'settings': {'winrm_basic': False}},
+        ]
+        standard, remote = gpo.plan(profiles)['profiles']
+        self.assertEqual(standard['name'], 'Ansible: Security')
+        self.assertNotIn('adopt_existing', standard)
+        self.assertEqual(remote['name'], 'WIN-RM')
+        self.assertTrue(remote['adopt_existing'])
+        self.assertTrue(remote['require_existing'])
+
+        for field, invalid in [('prefix', '\n'), ('adopt_existing', 'true'), ('require_existing', 'true')]:
+            invalid_profile = {**profiles[1], field: invalid}
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gpo.plan([invalid_profile])
+
     def test_domain_catalog_and_workgroup_guards(self):
         profile = {'id': 'security', 'name': 'Security', 'settings': {
             'firewall_baseline': True, 'bitlocker_ad_escrow': True,

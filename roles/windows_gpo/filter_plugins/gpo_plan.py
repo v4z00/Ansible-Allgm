@@ -260,7 +260,7 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     names = set()
     local_keys = set()
     for profile in profiles:
-        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'settings', 'initial_backup', 'initial_source'}:
+        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'prefix', 'adopt_existing', 'require_existing', 'settings', 'initial_backup', 'initial_source'}:
             raise ValueError('Unknown GPO profile fields')
         identity = profile.get('id', '')
         name = profile.get('name', '')
@@ -268,7 +268,11 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
             raise ValueError('Stable GPO profile id required')
         if not isinstance(name, str) or not name.strip() or len(name) > 100 or re.search(r'[\x00-\x1f]', name):
             raise ValueError('Printable GPO topic name required')
-        full = prefix + name
+        profile_prefix = profile.get('prefix', prefix)
+        if (not isinstance(profile_prefix, str) or len(profile_prefix) > 80
+                or re.search(r'[\x00-\x1f]', profile_prefix)):
+            raise ValueError('A short, printable GPO profile prefix is required')
+        full = profile_prefix + name
         if identity in ids or full.casefold() in names:
             raise ValueError('Duplicate GPO profile')
         ids.add(identity)
@@ -281,6 +285,11 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
                     raise ValueError('Select only one Workgroup profile per setting')
                 local_keys.add(key)
         topic = {'id': identity, 'name': full, 'values': values}
+        for flag in ('adopt_existing', 'require_existing'):
+            if flag in profile:
+                if type(profile[flag]) is not bool:
+                    raise ValueError(f'GPO profile {flag} requires a boolean')
+                topic[flag] = profile[flag]
         seeds = [(field, compile_seed) for field, compile_seed in (
             ('initial_backup', initial_backup), ('initial_source', initial_source),
         ) if profile.get(field) is not None]

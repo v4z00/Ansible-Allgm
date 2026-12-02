@@ -66,4 +66,24 @@ $Ansible.CheckMode=$false
 & $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
 & $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
 if ($Ansible.Changed -or $Objects.Count -ne 3 -or $BackupCount -ne 2 -or $Imports -ne 1) {throw 'First import or idempotence failed'}
+$existingOnly = @{
+    schema = 1
+    profiles = @(@{
+        id = 'winrm-live'; name = 'WIN-RM'; adopt_existing = $true; require_existing = $true
+        values = @(@{feature='winrm_basic';key='HKLM\Software\Example';name='AllowBasic';value=0})
+    })
+} | ConvertTo-Json -Depth 10
+try {
+    & $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+    throw 'Missing existing-only profile was created'
+}
+catch {
+    if ($_.Exception.Message -ne 'The existing GPO was not found: WIN-RM') { throw }
+}
+$remote = [pscustomobject]@{Id=[guid]::NewGuid();DisplayName='WIN-RM';Description='Manual policy'}
+$Objects += $remote
+& $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+if ($Objects.Count -ne 4 -or $BackupCount -ne 3 -or $Values['hklm\software\example\allowbasic'] -ne 0) {
+    throw 'A profile could not update a single opted-in literal GPO'
+}
 'GPO parser/check/update fixture OK'

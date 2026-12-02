@@ -1,0 +1,8 @@
+---
+- name: Manage the versioned domain Central Store for administrative templates
+  hosts: windows_domain_controllers
+  gather_facts: false
+  become: false
+  roles:
+    - windows_admx
+  tags: [windows, admx]

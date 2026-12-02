@@ -8,6 +8,9 @@ windows_gpo_adopt_existing: false
 windows_gpo_profiles:
   - id: security
     name: Security
+    # prefix: ''  # Match this topic's exact existing display name.
+    # adopt_existing: true  # Opt this topic into adopting an existing object.
+    # require_existing: true  # Fail if the named GPO does not exist.
     settings:
       winrm_basic: false
       winrm_unencrypted: false

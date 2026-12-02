@@ -1,0 +1,34 @@
+---
+- name: Require opt-in and exactly one configured writer for the Central Store
+  ansible.builtin.assert:
+    that:
+      - windows_admx_enabled is sameas true
+      - windows_admx_activate is boolean
+      - windows_admx_writer == inventory_hostname
+      - ansible_play_hosts_all | length == 1
+      - ansible_limit | default('') == windows_admx_writer
+      - windows_admx_source | length > 0
+      - windows_admx_version is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}[a-zA-Z0-9]$')
+    fail_msg: Set the private ADMX source, version and writer, enable ADMX, and limit the run to that writer.
+
+- name: Verify the configured Windows management transport
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Inspect, stage or activate the reviewed Central Store
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Publish-AdmxCentralStore.ps1') }}"
+    parameters:
+      Source: "{{ windows_admx_source }}"
+      Version: "{{ windows_admx_version }}"
+      Activate: "{{ windows_admx_activate }}"
+  vars:
+    ansible_become_password: "{{ ansible_password }}"
+  become: true
+  become_method: runas
+  become_user: "{{ ansible_user }}"
+  register: windows_admx_result
+
+- name: Show the Central Store plan and previous version
+  ansible.builtin.debug:
+    msg: "{{ windows_admx_result.result }}"

@@ -10,6 +10,13 @@ uses the configured account via Windows runas to obtain a network logon; this
 needs valid `ansible_user`/`ansible_password` and the required AD/GPO permissions.
 Credentials are consumed by Ansible and never included in source or output.
 
+Set `prefix: ''` on an individual profile to use its existing display name
+verbatim. A topic can also override `adopt_existing` explicitly. This allows
+narrow adoption of a specific existing object while all other profiles continue
+to require their ownership marker. Set `require_existing: true` for a profile
+that may update an existing object only. Seed imports still require the
+matching source marker on existing targets.
+
 Names default to `Ansible: Security`, `Ansible: Windows` or `Ansible: Tasks` as
 selected by the operator. Prefix and topic names are variables. Group by purpose:
 a task that escrows BitLocker keys belongs to Security, even though it uses Task
@@ -194,11 +201,11 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "537c53e702238793e249d3a4b5c187d7f4e289b9472c15b6b6d8d5cb88559192",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "4843cae8d63ee997dc07f123899ff5cd8b6c81d452194f7cd2fe280de65bbd7e",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "82902da8191596a32139fee900884a270753c318a741dc131b621abcb571b1b7"
+    "roles/windows_gpo/templates/manage.ps1.j2": "3975d074541b5badf4ccbe6f4c05043af3140f7cf3dfe3dac87b787b0b16948d"
   },
   "i18n": {
     "en": {

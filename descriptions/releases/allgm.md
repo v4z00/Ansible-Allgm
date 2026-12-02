@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.36 – Existing GPO names and ADMX Central Store
+
+One private GPO configuration can address both prefixed and literal display
+names and opt in to adoption per profile. Use `bin/control windows-admx` to
+validate and stage a versioned Central Store from a private extracted artifact.
+Activation is a separate choice and retains the former store.
+
 ## 0.9.35 – Direct prompts for missing targets
 
 Start a command with `my-help COMMAND` or `bin/control COMMAND`.

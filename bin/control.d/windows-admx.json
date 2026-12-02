@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "windows-admx",
+    "description": "Review or stage a versioned ADMX Central Store",
+    "handler": "bin/control.d/windows-admx.sh",
+    "feature": null,
+    "requires": ["lib/control/helpers.sh", "playbooks/windows/admx.yml", "roles/windows_admx/files/Publish-AdmxCentralStore.ps1"],
+    "aliases": [],
+    "usage": "--limit HOST [--check]",
+    "menu": {"target": true, "preview": "--check"},
+    "help": {
+      "en": "Configure a private Windows or UNC PolicyDefinitions source and an explicit writer. Stage first and enable activation separately.",
+      "de": "Private PolicyDefinitions-Quelle unter Windows oder per UNC und einen Writer festlegen. Zuerst bereitstellen, dann Aktivierung separat freigeben."
+    }
+  }]
+}

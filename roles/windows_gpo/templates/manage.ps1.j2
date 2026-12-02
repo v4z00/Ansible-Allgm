@@ -35,12 +35,18 @@ try {
         $found = @($existing | Where-Object DisplayName -eq $profile.name)
         if ($found.Count -gt 1) { throw 'GPO name is ambiguous; use a distinct topic name.' }
         $gpo = if ($found.Count) { $found[0] } else { $null }
+        if (-not $gpo -and $profile.PSObject.Properties['require_existing'] -and $profile.require_existing) {
+            throw ('The existing GPO was not found: ' + $profile.name)
+        }
         $marker = '[Ansible-Allgm:' + $profile.id + ']'
         $seed = if ($profile.PSObject.Properties['initial_backup']) { $profile.initial_backup } else { $null }
         $source = if ($profile.PSObject.Properties['initial_source']) { $profile.initial_source } else { $null }
         $seedMarker = if ($seed) { ' [InitialBackup:' + $seed.id + ']' } else { '' }
         if ($source) { $seedMarker = ' [InitialSource:{0}/{1}/{2}]' -f $source.id, $source.computer_version, $source.user_version }
-        if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $AdoptExisting) {
+        $allowAdoption = if ($profile.PSObject.Properties['adopt_existing']) {
+            [bool]$profile.adopt_existing
+        } else { $AdoptExisting }
+        if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $allowAdoption) {
             throw 'A GPO with this name already exists and has not been adopted explicitly.'
         }
         if ($seed -or $source) {
