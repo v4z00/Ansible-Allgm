@@ -71,7 +71,7 @@ def service(spec, target, library, owner, group):
     unit = spec.get('unit')
     if not isinstance(unit, str) or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.:@-]*\.service', unit) or '@.service' in unit:
         raise ValueError('A concrete service name is required')
-    if spec.get('mode') not in ('active', 'oneshot', 'observe'):
+    if spec.get('mode') not in ('active', 'oneshot', 'observe', 'unmonitored'):
         raise ValueError('Explicit observation mode required')
     kind = spec.get('type', 'simple')
     if kind not in ('simple', 'exec', 'oneshot', 'notify', 'forking', 'dbus', 'idle'):

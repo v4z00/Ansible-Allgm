@@ -361,7 +361,7 @@ class Systemd:
             if not isinstance(unit, str) or not cls.UNIT.fullmatch(unit) or '@.service' in unit:
                 raise ValueError('Explicit system service instance required')
             mode = entry.get('mode')
-            if mode not in ('active', 'oneshot', 'observe'):
+            if mode not in ('active', 'oneshot', 'observe', 'unmonitored'):
                 raise ValueError('Explicit systemd observation mode required')
             name = entry.get('name', 'systemd:' + unit[:-8].replace('@', ':').replace('\\', ':'))
             if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', name):
@@ -369,7 +369,7 @@ class Systemd:
             result.append({'unit': unit, 'mode': mode, 'name': name})
         if len({row['unit'] for row in result}) != len(result) or len({row['name'] for row in result}) != len(result):
             raise ValueError('Duplicate systemd binding')
-        return result
+        return [row for row in result if row['mode'] != 'unmonitored']
 
 
     @classmethod

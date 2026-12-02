@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.33 – Allow services with independent reporting
+
+Set a managed systemd service to `mode: unmonitored` to keep its lifecycle
+in Ansible and omit its snapshots from the central job collection. Existing
+service profiles continue to report with their configured mode.
+
 ## 0.9.32 – Windows and mixed-platform baseline
 
 `windows-base` configures Windows over existing WinRM HTTPS. Enable Fluent Bit,

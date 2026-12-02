@@ -51,6 +51,12 @@ class Profiles(unittest.TestCase):
         self.assertEqual(second['services'][0]['action'], {'unit': 'example-watcher.service'})
         self.assertEqual(second['files'][0]['source'], first['files'][0]['source'])
 
+    def test_unmonitored_service_is_deployed_without_a_status_binding(self):
+        bindings = module('profile_observation', 'artifacts/script-library/lib/python/job_store.py').Systemd
+        self.profile['services'][0]['mode'] = 'unmonitored'
+        self.assertEqual(self.plan()['services'][0]['unit'], 'example-watcher.service')
+        self.assertEqual(bindings.resolve_profiles({'watcher': self.profile}, ['watcher']), [])
+
     def test_review_hash_links_traversal_and_library_overwrite_are_refused(self):
         self.program.write_text('changed')
         with self.assertRaises(ValueError):self.plan()

@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "295569b48068c85c872dcf6e41c2937b95c231da88ad9e6672297145c1df0bf7",
+      "sha256": "39b63d514745f697f9e447994828675a42b60c180266ea06a47e8ed3c29a88cf",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -123,7 +123,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "93fa4b1585bf0988ac09cb2ace36f7bc6cbb40d000b6ad0c4084b079901dc460",
+      "sha256": "8ed2dc27a7c15b18c0a1bf687c0637f48f1a48217a6646cb008f26925b3991a8",
       "mode": "0644"
     },
     "artifacts/script-library/windows/bin/checkmk-jobs.ps1": {
@@ -1023,7 +1023,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "04d31254cd65a76529e044f8cc0bc6dab181a78dc34a611eee7460d8de4c1d6f",
+      "sha256": "64620b5b998d71690bf53380cab9916132dcfa2a6193e4e16e8ed4e742077789",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1031,11 +1031,11 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-deployment.md": {
-      "sha256": "654aec99b4cde6b6fa19f5124d1321bee5a8f7b71de4b2d014a6c3e1ea259ae2",
+      "sha256": "2f4d4a1eaaec9489f91b4515400f7a9889d50c17e940c227486c95e3cd7baa91",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "1e1734b3a07f25d8c6f6d4c8cfe0835347ffa089df9eb5870a8f5de46453cbb6",
+      "sha256": "a84ea1c6492fa28725a41446cebda5b5630b87ddd42c7141ae9178bd55de6a7d",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1275,7 +1275,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "86658c0e9b463d2eb0b1afd58790dd77306c2ec08c0582a566aa18ea50fe9887",
+      "sha256": "ca2e611db59f389d6b0c506fc555f3119b9e7d5733bb60df1cbff6cb3ed2e971",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "f861c2685535d5f9ea6044e2870bddcc8f650c50df80b509fc0c32b4a813619c",
+      "sha256": "8a9aa3d339c23127fe51a25b70cb0af810c5178d0ef9aabda56c9d3030db37ae",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -1867,7 +1867,7 @@
       "mode": "0644"
     },
     "roles/script_jobs/filter_plugins/profile_deployment.py": {
-      "sha256": "bb149f44b4527aebba603a1c8dc0c0b1487d6cba0c2cec1adb48c305673e50d7",
+      "sha256": "24340cc548628952c6bcdff340bd99a12491a838bcdd056c4b5d4cc1b206984d",
       "mode": "0644"
     },
     "roles/script_jobs/tasks/main.yml": {
@@ -2387,7 +2387,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_profile_deployment.py": {
-      "sha256": "88ce18367b0093c75c21acbedcfa6b5074b5805f1ac1222b27522e141cfb822f",
+      "sha256": "fda86db5f3c4b1e2c97df35100c4a891fae342568503d3ae406cda02e3e79724",
       "mode": "0644"
     },
     "tools/job_tests/test_recovery.py": {
@@ -2511,7 +2511,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "113ceb960db26cf0dffccd3782466d0f680b0614afa0f08b2ba9125a9c64bf13",
+      "sha256": "2c80b0a8b1bd1de598f819275d3486583f811efa4a186a603a9a3361566fb608",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2535,7 +2535,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "35f7210d457425b4195133ccb4febb7bb008eb0fe0ab5e55a723853f38aa650f",
+      "sha256": "b2517dc4f3c99eb444992ebb3aa22bbfc1e2997796bf91f8d37442ee1de531f8",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2559,7 +2559,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "4bb02610495def251b99b4d8cd702416cdd99d76519fdc1a5e8b089370ce19e8",
+      "sha256": "d301db0534c6766855ee03b4c736263dd9918cb5967ea398e36684085c5af372",
       "mode": "0644"
     },
     "update_check/rollout.py": {
