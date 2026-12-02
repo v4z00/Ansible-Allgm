@@ -891,7 +891,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
-      "sha256": "f98531e87761db4805fce5fccdf9866dd8d50e72f8533ec94bdb16700694d606",
+      "sha256": "bc40c8cd515d917400bd5afbe53b3bed0bd74f3e7a35fc69d15194572343ede9",
       "mode": "0644"
     },
     "descriptions/commands/keytabs.md": {
@@ -1035,7 +1035,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "7dc9e0df238830d5a96b85d6028bc8d47e1c6c73cb5706f174741c33f3596905",
+      "sha256": "1e1734b3a07f25d8c6f6d4c8cfe0835347ffa089df9eb5870a8f5de46453cbb6",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
