@@ -1,5 +1,9 @@
 # Changelog
 
+## s0.9.40 – Show exact names in the backup preview
+
+Display the validated list of policy names directly in the native backup plan.
+
 ## s0.9.39 – Accept named backups on Windows PowerShell
 
 Treat the decoded JSON names as a flat list in Windows PowerShell 5.1.

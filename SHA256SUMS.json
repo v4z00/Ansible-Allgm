@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "34f1ca119d8153f89ddcc818d86c4c2b76b138de058e758a7812678cee40df0b",
+      "sha256": "6539238818f52576bf2fb54e3d370a71f371aee2d585deb77adbe3989e395b78",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1043,7 +1043,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo-backup.md": {
-      "sha256": "0c1590309b9596113f093656e25aca909771dcc56e45502b4f1b2ec06799d29f",
+      "sha256": "e4edc06671944a5fc7e1b6755e058911fc0350b44c80669788e14f7aa5b7b602",
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "ca2250909924a16a7e504ead6eded43ba26e802a1ff84b47a05a73452f30dc10",
+      "sha256": "c93b619146b73a2f3f552044c18d5029f489c0adc76fb578d66738ee00f2b6e4",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2179,7 +2179,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/files/Backup-NamedGpo.ps1": {
-      "sha256": "d0646e2bd1ac77ebc4f8cede0b0f0006b66a9fb5440b9e7e381b00ec3bafaa55",
+      "sha256": "82c32258c9072e4dc4e2169f105f94a1909c5b470ba383bc5f85fa72e2f17cd0",
       "mode": "0644"
     },
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": {
@@ -2615,7 +2615,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "83326911b764836abe75673a6e96c1cc48ea58956df780792ba1c2905304e02f",
+      "sha256": "994eb671be41741bcc3da4c4f939d8b30416adb272df2592a3ba6a76ee11a11c",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2651,7 +2651,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "dbee57e506c5f47202451bcd91ad68d5b29d5596092e03a2226e92768bd3b9c8",
+      "sha256": "5af1bd84a868e099b4ca15a3e5afbbb4aaefdb794ca43cdb63f70ae66752338a",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2663,7 +2663,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "e2058f6b6ab221ac66641a2712d1d0a1b13a3ceb7ebdb2c2e7430a813abb40a1",
+      "sha256": "7ba6ca0489a80d6665c8707bd5fb3fee879108bdec8da92a54b31d04af9943d6",
       "mode": "0644"
     },
     "update_check/rollout.py": {
