@@ -68,7 +68,7 @@ links or ownership.
     "lib/control/helpers.sh": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92",
     "playbooks/windows/gpo_backup.yml": "110688fe10340dfe18706891a5d483f12fe1fa406edae6f01378498a9cf4f01c",
     "roles/windows_gpo/tasks/backup.yml": "58210795549a3ca4062765b9030ee4a5e3c47387392b9c599d22fe1aa4adeb3f",
-    "roles/windows_gpo/files/Backup-NamedGpo.ps1": "2b1e097a9a6ddedb35c370e35f327b639372e2d05efe904dc348b502df22821e"
+    "roles/windows_gpo/files/Backup-NamedGpo.ps1": "d0646e2bd1ac77ebc4f8cede0b0f0006b66a9fb5440b9e7e381b00ec3bafaa55"
   },
   "i18n": {
     "en": {

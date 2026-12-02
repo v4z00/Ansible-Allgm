@@ -11,6 +11,11 @@ function Backup-GPO {
     $global:gpoBackupFixtureWrites++
     return [pscustomobject]@{Id=[guid]::NewGuid()}
 }
+# Windows PowerShell 5.1 emits a JSON array as a single object.
+function ConvertFrom-Json {
+    param([string]$InputObject)
+    Microsoft.PowerShell.Utility\ConvertFrom-Json -InputObject $InputObject -NoEnumerate
+}
 $Ansible=[pscustomobject]@{CheckMode=$true;Changed=$false;Result=@{}}
 & $Script -NamesJson '["Manual sample"]' -BackupRoot '/tmp'
 if ($global:gpoBackupFixtureWrites -or $Ansible.Changed -or $Ansible.Result.selected[0] -ne 'Manual sample') { throw 'Preview attempted to write' }

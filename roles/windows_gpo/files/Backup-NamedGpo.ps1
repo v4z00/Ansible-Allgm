@@ -6,6 +6,7 @@ param(
     [Parameter(Mandatory)][string]$BackupRoot
 )
 $ErrorActionPreference = 'Stop'
+$Ansible.Changed = $false
 Import-Module ActiveDirectory
 Import-Module GroupPolicy
 $adDomain = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
@@ -14,7 +15,9 @@ $context = @{
     Server = if ($Server) { $Server } else { $adDomain.PDCEmulator }
     ErrorAction = 'Stop'
 }
-$names = @($NamesJson | ConvertFrom-Json)
+# Windows PowerShell can emit the decoded array as one pipeline object.
+$decodedNames = ConvertFrom-Json -InputObject $NamesJson
+$names = @($decodedNames)
 if (-not $names.Count -or @($names | Sort-Object -Unique).Count -ne $names.Count -or
     @($names | Where-Object { $_ -isnot [string] -or -not $_.Trim() }).Count) {
     throw 'Select one or more distinct exact GPO display names.'
@@ -25,7 +28,6 @@ $selected = foreach ($name in $names) {
     if ($matches.Count -ne 1) { throw ('GPO name is missing or ambiguous: ' + $name) }
     $matches[0]
 }
-$Ansible.Changed = $false
 $Ansible.Result = @{ selected = @($selected | ForEach-Object DisplayName); backups = @() }
 if ($Ansible.CheckMode) { return }
 foreach ($gpo in $selected) {

@@ -1,5 +1,9 @@
 # Changelog
 
+## s0.9.39 – Accept named backups on Windows PowerShell
+
+Treat the decoded JSON names as a flat list in Windows PowerShell 5.1.
+
 ## s0.9.38 – Back up named GPOs independently
 
 Use `windows-gpo-backup` to preview a private list of existing objects or
