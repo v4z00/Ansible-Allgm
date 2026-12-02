@@ -41,6 +41,10 @@ class Gpo(unittest.TestCase):
         self.assertTrue(remote['adopt_existing'])
         self.assertTrue(remote['require_existing'])
 
+        verify = gpo.plan([{'id': 'wrapper', 'name': 'Deploy PS Wrapper', 'require_existing': True}])
+        self.assertEqual(verify['profiles'][0]['values'], [])
+        self.assertTrue(verify['profiles'][0]['require_existing'])
+
         for field, invalid in [('prefix', '\n'), ('adopt_existing', 'true'), ('require_existing', 'true')]:
             invalid_profile = {**profiles[1], field: invalid}
             with self.subTest(field=field), self.assertRaises(ValueError):

@@ -35,8 +35,13 @@ try {
         $found = @($existing | Where-Object DisplayName -eq $profile.name)
         if ($found.Count -gt 1) { throw 'GPO name is ambiguous; use a distinct topic name.' }
         $gpo = if ($found.Count) { $found[0] } else { $null }
-        if (-not $gpo -and $profile.PSObject.Properties['require_existing'] -and $profile.require_existing) {
-            throw ('The existing GPO was not found: ' + $profile.name)
+        $requiresExisting = $profile.PSObject.Properties['require_existing'] -and $profile.require_existing
+        if ($requiresExisting) {
+            if (-not $gpo) { throw ('The existing GPO was not found: ' + $profile.name) }
+            if (-not $profile.values.Count -and -not $profile.PSObject.Properties['initial_backup'] -and
+                -not $profile.PSObject.Properties['initial_source']) {
+                continue
+            }
         }
         $marker = '[Ansible-Allgm:' + $profile.id + ']'
         $seed = if ($profile.PSObject.Properties['initial_backup']) { $profile.initial_backup } else { $null }

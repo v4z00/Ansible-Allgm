@@ -14,7 +14,8 @@ Set `prefix: ''` on an individual profile to use its existing display name
 verbatim. A topic can also override `adopt_existing` explicitly. This allows
 narrow adoption of a specific existing object while all other profiles continue
 to require their ownership marker. Set `require_existing: true` for a profile
-that may update an existing object only. Seed imports still require the
+that may update an existing object only. Without settings or an import source,
+this profile simply checks that the GPO exists. Seed imports still require the
 matching source marker on existing targets.
 
 Names default to `Ansible: Security`, `Ansible: Windows` or `Ansible: Tasks` as
@@ -201,11 +202,11 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "4843cae8d63ee997dc07f123899ff5cd8b6c81d452194f7cd2fe280de65bbd7e",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "d0cef0a0732a63b23cd4d064e34fb64e776a2e2fcb2bfe24ef8f8ee3091fb07d",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "3975d074541b5badf4ccbe6f4c05043af3140f7cf3dfe3dac87b787b0b16948d"
+    "roles/windows_gpo/templates/manage.ps1.j2": "77ce77390a8e47b6053422c85477684aac17676120be8080fb84dad0148f59c4"
   },
   "i18n": {
     "en": {

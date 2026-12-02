@@ -299,7 +299,7 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
             if scope != 'domain':
                 raise ValueError('A GPO template requires a domain GPO')
             topic[field] = compile_seed(profile[field])
-        if values or seeds:
+        if values or seeds or topic.get('require_existing'):
             output.append(topic)
     return {'schema': 1, 'profiles': output}
 

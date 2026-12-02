@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.37 – Verify existing GPOs without taking ownership
+
+A topic with `require_existing: true` and no settings or seed verifies the
+presence of an existing object in the regular GPO run.
+
 ## s0.9.36 – Existing GPO names and ADMX Central Store
 
 One private GPO configuration can address both prefixed and literal display

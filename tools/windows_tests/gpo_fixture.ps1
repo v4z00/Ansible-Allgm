@@ -86,4 +86,8 @@ $Objects += $remote
 if ($Objects.Count -ne 4 -or $BackupCount -ne 3 -or $Values['hklm\software\example\allowbasic'] -ne 0) {
     throw 'A profile could not update a single opted-in literal GPO'
 }
+$verifyOnly = @{schema=1;profiles=@(@{id='inventory-only';name='WIN-RM';require_existing=$true;values=@()})} |
+    ConvertTo-Json -Depth 10
+& $Manager -Plan $verifyOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'Existence checks must not adopt or update a policy' }
 'GPO parser/check/update fixture OK'
