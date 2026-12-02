@@ -2,7 +2,7 @@
 
 > SYSTEM installation with SMB log delivery and background execution with an existing user wrapper have been verified in a domain pilot. Verify fresh wrapper installation in the target environment.
 
-Copy the JSON example to private configuration, set your AD DNS name and list the
+Copy a JSON or [YAML example](../../examples/windows/gpo-preferences.yml.example) to private configuration, set your AD DNS name and list the
 signed PowerShell entry points under `\\<domain>\SYSVOL\<domain>\scripts`.
 Use `tools/gpo_tasks.py` with Python 3.9 or newer. A task ID is stable within its
 profile. Each generated task gets a predictable Ansible name and preference UID.
@@ -32,12 +32,33 @@ The compiler preserves the source action, execution account and target filters.
 Use a separate profile per source GPO to retain its boundaries.
 Native task UIDs must be distinct within a generated policy.
 
+## PS Wrapper and local administrator tiers
+
+Use a computer startup task to run the approved signed wrapper installer from
+SYSVOL. A user task with `wrapper.executable` runs the preinstalled local
+wrapper in the interactive user's context. The compiler supplies
+`-ScriptPath` and the selected SYSVOL entry point. Set optional wrapper-specific
+`arguments` on the wrapper mapping. Manage the wrapper binary and its signed
+installer as reviewed site artifacts and publish the PowerShell installer via
+the existing SYSVOL script profile workflow.
+
+Use `local_admins` with an `admin_group` and `computer_group` per tier.
+Both values are domain-qualified AD security group names. The computer
+membership filter scopes an additive update to the built-in Administrators
+group selected by SID. Set `computer_group_sid` to pin the filter to an AD
+group identity. Use `action: remove` for a deliberate membership retirement.
+Link these policies only in the intended workstation or member-server scopes.
+Removing a tier from YAML alone does not remove a membership that was already
+applied. [Microsoft Local Users and Groups](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-gppref/4b6788a7-c106-4e55-9cfc-1a52bb786e86)
+
 ## Prepare an unlinked GPMC candidate
 
 In GPMC create a dedicated unlinked seed GPO with one disabled scheduled task for
 each selected scope. Name each placeholder `Ansible GPO Task Seed` and use the
 current Task Scheduler action type instead of a legacy or immediate task. Keep
-this GPO restricted to the placeholders. Back it up into an empty folder.
+this GPO restricted to the placeholders. Back it up into an empty folder. If you also use `local_admins`, put a
+single disabled computer Local Users and Groups item without members in that
+seed. A local-admin-only seed may omit the task placeholders.
 
 ```bash
 python3 tools/gpo_tasks.py /private/tasks.json \
@@ -61,7 +82,7 @@ GPMC import of the generated backup and client registration in your pilot.
 
 > SYSTEM-Installation mit SMB-Protokollablage und Hintergrundaufruf mit vorhandenem Benutzer-Wrapper wurden im Domänenpilot geprüft. Die Erstinstallation des Wrappers in der Zielumgebung prüfen.
 
-Das Framework nimmt eine private JSON-Datei mit Domäne, signierten SYSVOL-Skripten,
+Das Framework nimmt eine private YAML- oder JSON-Datei mit Domäne, signierten SYSVOL-Skripten,
 Trigger und Ausführungskontext an. Ohne `--output` läuft eine Vorschau. Ein frisches
 Zielverzeichnis erhält entweder XML-Dateien oder mit `--seed` die Kopie einer
 vorbereiteten GPMC-Sicherung. Importiere den Kandidaten über `initial_backup` in

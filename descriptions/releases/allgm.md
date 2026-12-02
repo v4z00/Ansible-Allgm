@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.42 – Build PS Wrapper and local administrator GPO preferences
+
+The existing preference compiler accepts YAML in addition to JSON. It can
+build hidden user tasks through a local wrapper and computer-group-scoped
+local administrator tiers. Import reviewed candidates with the existing
+`windows-gpo` workflow.
+
 ## s0.9.41 – Cover additional standard Windows GPO values
 
 Review and apply explicit Windows Update, power, RDP, Firefox and selected

@@ -93,6 +93,66 @@ class GpoTaskTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     gpo_tasks.build_tasks(variant, source)
 
+    def test_user_ps_wrapper_retains_the_interactive_identity(self):
+        spec = {
+            'id': 'example', 'scope': 'user', 'trigger': {'type': 'logon'},
+            'script': 'Tools/Sample.ps1',
+            'wrapper': {'executable': r'C:\Program Files\Wrapper\pswrapper.exe',
+                        'arguments': ['-NoEventLog']},
+        }
+        _, item = gpo_tasks.make_task('wrapper', 'example.test', spec)
+        action = item.find('./Properties/Task/Actions/Exec')
+        self.assertEqual(action.findtext('Command'), spec['wrapper']['executable'])
+        self.assertEqual(action.findtext('Arguments'),
+                         r'-ScriptPath \\example.test\SYSVOL\example.test\scripts\Tools\Sample.ps1 -NoEventLog')
+        self.assertEqual(item.findtext('./Properties/Task/Principals/Principal/LogonType'), 'InteractiveToken')
+        self.assertEqual(item.findtext('./Properties/Task/Principals/Principal/RunLevel'), 'LeastPrivilege')
+        for change in ({'background': False}, {'scope': 'computer'}, {'arguments': ['-Example']}):
+            with self.assertRaises(ValueError):
+                gpo_tasks.make_task('wrapper', 'example.test', {**spec, **change})
+
+    def test_local_admin_tiers_use_only_additive_computer_group_filters(self):
+        config = {
+            'schema': 1, 'profile': 'local-admins', 'domain': 'example.test',
+            'local_admins': [
+                {'id': 'workstations', 'admin_group': r'EXAMPLE\Workstation Admins',
+                 'computer_group': r'EXAMPLE\Managed Workstations'},
+                {'id': 'servers', 'admin_group': r'EXAMPLE\Server Admins',
+                 'computer_group': r'EXAMPLE\Managed Servers'},
+            ],
+        }
+        tasks, groups = gpo_tasks.build_preferences(config)
+        self.assertFalse(tasks)
+        self.assertEqual(len(groups), 2)
+        self.assertEqual(groups[0].find('Properties').get('groupSid'), 'S-1-5-32-544')
+        self.assertEqual(groups[0].find('Properties').get('deleteAllGroups'), '0')
+        self.assertEqual(groups[1].find('Properties/Members/Member').get('action'), 'ADD')
+        self.assertEqual(groups[1].find('Filters/FilterGroup').get('name'), r'EXAMPLE\Managed Servers')
+        self.assertEqual(groups[1].find('Filters/FilterGroup').get('userContext'), '0')
+        with self.assertRaises(ValueError):
+            gpo_tasks.build_local_admins('local-admins', [config['local_admins'][0]] * 2)
+
+    def test_local_admin_package_requires_a_disarmed_group_seed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            seed = Path(tmp)
+            folder = seed / '{20202020-2020-4020-8020-202020202020}'
+            path = folder / 'DomainSysvol/GPO' / gpo_tasks.LOCAL_ADMINS_PATH
+            path.parent.mkdir(parents=True)
+            for meta in (seed / 'manifest.xml', folder / 'Backup.xml', folder / 'bkupInfo.xml'):
+                meta.write_text('<BackupMetadata/>')
+            placeholder = (f'<Groups clsid="{gpo_tasks.GROUPS_CLSID}"><Group disabled="1">'
+                           '<Properties action="U"/></Group></Groups>')
+            path.write_text(placeholder)
+            config = {'id': 'tier-1', 'admin_group': r'EXAMPLE\Tier Admins',
+                      'computer_group': r'EXAMPLE\Tier PCs'}
+            groups = gpo_tasks.build_local_admins('local-admins', [config])
+            _, prefix, files = gpo_tasks.seed_files(seed, {}, groups)
+            self.assertNotIn(prefix / gpo_tasks.LOCAL_ADMINS_PATH, files)
+            self.assertEqual(path.read_text(), placeholder)
+            path.write_text(placeholder.replace('disabled="1"', 'disabled="0"'))
+            with self.assertRaises(ValueError):
+                gpo_tasks.seed_files(seed, {}, groups)
+
     def test_backup_copy_changes_only_selected_xml_and_refuses_existing_output(self):
         backup_id = '20202020-2020-4020-8020-202020202020'
         with tempfile.TemporaryDirectory() as tmp:

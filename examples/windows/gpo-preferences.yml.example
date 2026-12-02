@@ -1,0 +1,29 @@
+---
+# Copy to a private file ending in .yml before building the GPMC package.
+schema: 1
+profile: standard-preferences
+domain: example.test
+
+# Use a signed installer and verified wrapper that you provide in SYSVOL.
+tasks:
+  - id: install-ps-wrapper
+    scope: computer
+    script: Wrapper/Install-PsWrapper.ps1
+    trigger: {type: startup}
+  - id: user-logon
+    scope: user
+    script: Operations/UserLogon.ps1
+    trigger: {type: logon}
+    wrapper:
+      executable: 'C:\Program Files\PsWrapper\pswrapper.exe'
+      arguments: []
+
+# Each entry adds one AD security group to the built-in Administrators group
+# only on computers in the specified AD security group.
+local_admins:
+  - id: tier-1
+    admin_group: 'EXAMPLE\Tier 1 Local Admins'
+    computer_group: 'EXAMPLE\Tier 1 Computers'
+  - id: tier-2
+    admin_group: 'EXAMPLE\Tier 2 Local Admins'
+    computer_group: 'EXAMPLE\Tier 2 Computers'

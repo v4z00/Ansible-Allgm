@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build Windows scheduled-task preferences for an unlinked GPO candidate."""
+"""Build Windows task and local-admin preferences for an unlinked GPO candidate."""
 
 import argparse
 from datetime import datetime
@@ -17,6 +17,10 @@ from xml.etree import ElementTree as ET
 ROOT_CLSID = '{CC63F200-7309-4BA0-B154-A71CD118DBCC}'
 TASK_CLSID = '{D8896631-B747-47A7-84A6-C155337F3BC8}'
 IMMEDIATE_TASK_CLSID = '{9756B581-76EC-4169-9AFC-0CA8D43ADB5F}'
+GROUPS_CLSID = '{3125E937-EB16-4B4C-9934-544FC6D24D26}'
+GROUP_CLSID = '{6D4A79E4-529C-4481-ABD0-F5BD7EA93BA7}'
+LOCAL_ADMINS_SID = 'S-1-5-32-544'
+LOCAL_ADMINS_PATH = Path('Machine/Preferences/Groups/Groups.xml')
 SCOPE_DIR = {'computer': 'Machine', 'user': 'User'}
 DAYS = ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday')
 SEED_NAME = 'Ansible GPO Task Seed'
@@ -40,6 +44,13 @@ def clean_text(value, limit):
     if not isinstance(value, str) or len(value) > limit or re.search(r'[\x00-\x1f\x7f]', value):
         raise ValueError('Use printable text within the allowed length')
     return value
+
+
+def domain_name(value):
+    domain = clean_text(value, 253).lower()
+    if '.' not in domain or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in domain.split('.')):
+        raise ValueError('Use the DNS name of the Active Directory domain')
+    return domain
 
 
 def win_bool(value):
@@ -103,7 +114,7 @@ def add_trigger(parent, trigger, scope, principal):
 
 def make_task(profile, domain, spec):
     require_object(spec, ('id', 'scope', 'script', 'trigger'),
-                   ('description', 'arguments', 'enabled', 'background', 'timeout_minutes'))
+                   ('description', 'arguments', 'enabled', 'background', 'timeout_minutes', 'wrapper'))
     identity = slug(spec['id'])
     scope = spec['scope']
     if scope not in ('computer', 'user'):
@@ -149,11 +160,29 @@ def make_task(profile, domain, spec):
     ):
         task_element(settings, field, value)
     action = task_element(task_element(task, 'Actions', Context='TaskAccount'), 'Exec')
-    task_element(action, 'Command', POWERSHELL)
+    command = POWERSHELL
     argv = ['-NoLogo', '-NoProfile', '-NonInteractive']
     if hidden == 'true':
         argv += ['-WindowStyle', 'Hidden']
-    task_element(action, 'Arguments', subprocess.list2cmdline([*argv, '-File', str(script), *arguments]))
+    argv += ['-File', str(script), *arguments]
+    if 'wrapper' in spec:
+        wrapper = require_object(spec['wrapper'], ('executable',), ('arguments',))
+        command = clean_text(wrapper['executable'], 220)
+        executable = PureWindowsPath(command)
+        if (not user or hidden != 'true' or arguments or not re.fullmatch(r'[A-Za-z]:', executable.drive)
+                or not executable.is_absolute() or len(executable.parts) < 3 or executable.suffix.lower() != '.exe'
+                or any(not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_. -]*', part) or part.endswith(('.', ' '))
+                       for part in executable.parts[1:])):
+            raise ValueError('Use an absolute local wrapper executable only for a hidden user task')
+        extra = wrapper.get('arguments', [])
+        if not isinstance(extra, list) or len(extra) > 16:
+            raise ValueError('Wrapper arguments must be a list of at most 16 strings')
+        extra = [clean_text(arg, 256) for arg in extra]
+        if any(arg.casefold().startswith(('-scriptpath', '/scriptpath')) for arg in extra):
+            raise ValueError('The wrapper script path is defined by the task')
+        argv = ['-ScriptPath', str(script), *extra]
+    task_element(action, 'Command', command)
+    task_element(action, 'Arguments', subprocess.list2cmdline(argv))
     return scope, node
 
 
@@ -209,9 +238,7 @@ def build_tasks(config, native_root=None):
     if type(config['schema']) is not int or config['schema'] != 1:
         raise ValueError('Unsupported GPO task schema')
     profile = slug(config['profile'])
-    domain = clean_text(config['domain'], 253)
-    if '.' not in domain or not all(re.fullmatch(r'[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?', label) for label in domain.split('.')):
-        raise ValueError('Use the DNS name of the Active Directory domain')
+    domain = domain_name(config['domain'])
     tasks = config['tasks']
     if not isinstance(tasks, list) or not 1 <= len(tasks) <= 100:
         raise ValueError('Supply between one and one hundred tasks')
@@ -221,11 +248,13 @@ def build_tasks(config, native_root=None):
     task_names = set()
     for spec in tasks:
         require_object(spec, ('id', 'scope', 'script'), ('native', 'description', 'arguments', 'enabled',
-                                                       'background', 'timeout_minutes', 'trigger'))
+                                                       'background', 'timeout_minutes', 'trigger', 'wrapper'))
         if 'native' in spec:
-            scope, item = read_native_task(domain.lower(), spec, native_root)
+            if 'wrapper' in spec:
+                raise ValueError('A reviewed native task already defines its executable')
+            scope, item = read_native_task(domain, spec, native_root)
         else:
-            scope, item = make_task(profile, domain.lower(), spec)
+            scope, item = make_task(profile, domain, spec)
         if spec['id'] in identities:
             raise ValueError('Task IDs must be unique across scopes')
         identities.add(spec['id'])
@@ -239,6 +268,56 @@ def build_tasks(config, native_root=None):
     return sections
 
 
+def build_local_admins(profile, tiers):
+    if not isinstance(tiers, list) or not 1 <= len(tiers) <= 50:
+        raise ValueError('Supply between one and fifty local administrator tiers')
+    root = ET.Element('Groups', clsid=GROUPS_CLSID)
+    identities = set()
+    for tier in tiers:
+        require_object(tier, ('id', 'admin_group', 'computer_group'), ('computer_group_sid', 'action'))
+        identity = slug(tier['id'])
+        if identity in identities:
+            raise ValueError('Local administrator tier IDs must be unique')
+        identities.add(identity)
+        admin, computer = (clean_text(tier[key], 128) for key in ('admin_group', 'computer_group'))
+        for group in (admin, computer):
+            if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*\\[^\\/%:*?"<>|]+', group):
+                raise ValueError('Supply domain-qualified AD groups (DOMAIN\\Group)')
+        operation = tier.get('action', 'add')
+        if operation not in ('add', 'remove'):
+            raise ValueError('Local administrator tier action must be add or remove')
+        marker = f'ansible-gpo-local-admin:{profile}:{identity}'
+        uid = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, marker)).upper() + '}'
+        item = ET.SubElement(root, 'Group', clsid=GROUP_CLSID,
+                             name=f'Ansible - {profile} - {identity}', uid=uid, image='2',
+                             userContext='0', removePolicy='0')
+        properties = ET.SubElement(item, 'Properties', action='U', groupSid=LOCAL_ADMINS_SID,
+                                   groupName='Administrators (built-in)', deleteAllUsers='0', deleteAllGroups='0')
+        ET.SubElement(ET.SubElement(properties, 'Members'), 'Member', name=admin, action=operation.upper())
+        group_filter = ET.SubElement(ET.SubElement(item, 'Filters'), 'FilterGroup',
+                                     name=computer, userContext='0', primaryGroup='0',
+                                     localGroup='0', **{'bool': 'AND', 'not': '0'})
+        if 'computer_group_sid' in tier:
+            sid = clean_text(tier['computer_group_sid'], 70)
+            if not re.fullmatch(r'S-1-5-21(?:-[0-9]{1,10}){4}', sid):
+                raise ValueError('Use the AD security group SID for the computer filter')
+            group_filter.set('sid', sid)
+    return root
+
+
+def build_preferences(config, native_root=None):
+    require_object(config, ('schema', 'profile', 'domain'), ('tasks', 'local_admins'))
+    if type(config['schema']) is not int or config['schema'] != 1:
+        raise ValueError('Unsupported GPO preference schema')
+    domain_name(config['domain'])
+    if not {'tasks', 'local_admins'}.intersection(config):
+        raise ValueError('Supply at least one preference section')
+    sections = build_tasks({key: config[key] for key in ('schema', 'profile', 'domain', 'tasks')},
+                           native_root) if 'tasks' in config else {}
+    groups = build_local_admins(slug(config['profile']), config['local_admins']) if 'local_admins' in config else None
+    return sections, groups
+
+
 def read_bytes(path):
     if path.is_symlink() or not path.is_file() or path.stat().st_size > MAX_INPUT:
         raise ValueError('Input must be a regular file of at most 1 MiB')
@@ -249,7 +328,7 @@ def preference_path(scope):
     return Path(SCOPE_DIR[scope], 'Preferences', 'ScheduledTasks', 'ScheduledTasks.xml')
 
 
-def seed_files(seed, sections):
+def seed_files(seed, sections, groups=None):
     if seed.is_symlink() or not seed.is_dir() or any(item.is_symlink() for item in seed.rglob('*')):
         raise ValueError('Use a regular, dedicated GPMC backup directory')
     children = [item for item in seed.iterdir() if item.is_dir()]
@@ -258,19 +337,28 @@ def seed_files(seed, sections):
     folder = Path(children[0].name)
     backup_id = str(uuid.UUID(folder.name))
     prefix = folder / 'DomainSysvol' / 'GPO'
-    selected_files = {prefix / preference_path(scope) for scope in sections}
+    task_files = {prefix / preference_path(scope) for scope in sections}
+    group_file = prefix / LOCAL_ADMINS_PATH if groups is not None else None
+    selected_files = task_files | ({group_file} if group_file is not None else set())
     metadata = {Path('manifest.xml'), folder / 'Backup.xml', folder / 'bkupInfo.xml'}
     optional = {folder / 'gpreport.xml', folder / 'DomainSysvol' / 'GPO' / 'GPT.INI'}
     files = {item.relative_to(seed) for item in seed.rglob('*') if not item.is_dir()}
     if not (metadata | selected_files) <= files or files - metadata - selected_files - optional:
-        raise ValueError('Use a clean GPMC backup with a task placeholder for each selected scope only')
-    for relative in selected_files:
+        raise ValueError('Use a clean GPMC backup with placeholders for only the selected sections')
+    for relative in task_files:
         root = ET.fromstring(read_bytes(seed / relative))
         if (root.tag != 'ScheduledTasks' or root.get('clsid', '').upper() != ROOT_CLSID or len(root) != 1 or
                 root[0].tag != 'TaskV2' or root[0].get('name') != SEED_NAME or
                 any('cpassword' in element.attrib for element in root.iter()) or
                 root.findtext('TaskV2/Properties/Task/Settings/Enabled') != 'false'):
             raise ValueError('Each seed scope must contain only the disabled Ansible GPO Task Seed')
+    if group_file is not None:
+        root = ET.fromstring(read_bytes(seed / group_file))
+        if (root.tag != 'Groups' or root.get('clsid', '').upper() != GROUPS_CLSID or len(root) != 1
+                or root[0].tag != 'Group' or root[0].get('disabled') != '1'
+                or root.find('Group/Properties') is None or list(root.findall('.//Member'))
+                or any('cpassword' in element.attrib for element in root.iter())):
+            raise ValueError('The local administrator seed must contain a single disabled group without members')
     return backup_id, prefix, {relative: read_bytes(seed / relative) for relative in files - selected_files}
 
 
@@ -295,19 +383,32 @@ def write_package(output, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profile', type=Path)
-    parser.add_argument('--seed', type=Path, help='a clean GPMC backup with one disabled placeholder per scope')
+    parser.add_argument('--seed', type=Path, help='a clean GPMC backup with disabled placeholders for the selected sections')
     parser.add_argument('--native-root', type=Path, help='private root for reviewed native task definitions')
     parser.add_argument('--output', type=Path, help='write a candidate into a new directory; default is preview')
     args = parser.parse_args()
     try:
-        sections = build_tasks(json.loads(read_bytes(args.profile)), args.native_root)
-        backup_id, prefix, files = seed_files(args.seed, sections) if args.seed else (None, Path(), {})
+        raw_profile = read_bytes(args.profile)
+        if args.profile.name.lower().endswith(('.yml', '.yaml', '.yml.example', '.yaml.example')):
+            import yaml
+            try:
+                config = yaml.safe_load(raw_profile)
+            except yaml.YAMLError:
+                raise ValueError('Invalid YAML preference configuration') from None
+        else:
+            config = json.loads(raw_profile)
+        sections, groups = build_preferences(config, args.native_root)
+        backup_id, prefix, files = seed_files(args.seed, sections, groups) if args.seed else (None, Path(), {})
         for scope, root in sections.items():
             files[prefix / preference_path(scope)] = render_xml(root)
+        result = {'backup_id': backup_id, 'written': args.output is not None,
+                  'tasks': {scope: [item.get('name') for item in root] for scope, root in sections.items()}}
+        if groups is not None:
+            files[prefix / LOCAL_ADMINS_PATH] = render_xml(groups)
+            result['local_admins'] = [item.get('name') for item in groups]
         if args.output:
             write_package(args.output, files)
-        print(json.dumps({'backup_id': backup_id, 'written': args.output is not None,
-                          'tasks': {scope: [item.get('name') for item in root] for scope, root in sections.items()}}))
+        print(json.dumps(result))
     except (ValueError, ET.ParseError) as error:
         parser.exit(2, f'GPO task candidate could not be built. {error}\n')
     except OSError as error:
