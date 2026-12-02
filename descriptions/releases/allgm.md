@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.35 – Direct prompts for missing targets
+
+Start a command with `my-help COMMAND` or `bin/control COMMAND`.
+Commands that support guided target selection ask for a missing host or group
+at a terminal and show a reusable invocation before running. Calls with a
+supplied target and unattended calls keep their existing behavior.
+
 ## s0.9.34 – Guided controller commands
 
 `bin/control menu` asks for the action, target and execution mode, then prints

@@ -115,7 +115,7 @@ ansible-run() {
 
 # help: Kurzform fuer my-help
 myhelp() {
-    my-help
+    my-help "$@"
 }
 
 
@@ -163,6 +163,10 @@ alias bashrc-install='install -m 0644 "${ANSIBLE_PROJECT_ROOT}/config/bashrc" "$
 # control-modules-v1: generated aliases from the command registry.
 # help: Dynamische Hilfe aus der Befehlsregistry
 my-help() {
+    if (($#)); then
+        control "$@"
+        return
+    fi
     printf '\nAnsible Command Center\nProjekt: %s\n\nLokale Helfer\n' "$ANSIBLE_PROJECT_ROOT"
     control local-help || return
     printf '\nBefehle und Shortcuts\n'

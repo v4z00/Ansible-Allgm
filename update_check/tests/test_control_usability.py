@@ -1,8 +1,11 @@
 import os
 from pathlib import Path
+import shlex
 import subprocess
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -65,6 +68,33 @@ fi
         calls = self.trace.read_text().splitlines()
         self.assertEqual(len(calls), 1)
         self.assertIn('--list-hosts', calls[0])
+
+
+class DirectCommandGuidance(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(sys, 'path', [str(ROOT / 'scripts'), *sys.path]):
+            import control_runtime
+        cls.runtime = control_runtime
+
+    def test_missing_target_completes_command_and_keeps_supplied_preview(self):
+        spec = {'target': True, 'preview': '--check'}
+        with patch('builtins.input', side_effect=['box:!excluded', 'yes']) as ask, patch('builtins.print') as output:
+            result = self.runtime.guided_args('base', spec, ['--check', '--limit'])
+        self.assertEqual(result, ['--check', '--limit', 'box:!excluded'])
+        self.assertEqual(ask.call_count, 2)
+        executable = str(ROOT / 'bin/control')
+        self.assertEqual(shlex.split(output.call_args.args[0]), [
+            executable, '--lang', self.runtime.language(), 'base', *result,
+        ])
+
+    def test_base_all_selects_targets_but_docker_all_selects_phases(self):
+        for name, missing in [('base', False), ('docker-deploy', True)]:
+            with self.subTest(name=name):
+                commands, _ = self.runtime.registry()
+                spec = commands[name]['menu']
+                self.assertEqual(self.runtime.missing_target(spec, ['--all']), missing)
+                self.assertFalse(self.runtime.missing_target(spec, ['--limit=box']))
 
 
 if __name__ == '__main__':

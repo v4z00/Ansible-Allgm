@@ -9,9 +9,11 @@ hosts. [base-all](descriptions/commands/base-all.md) covers both platforms by
 inventory group. DC Group Policy hardening has a
 [separate command](descriptions/commands/windows-gpo.md).
 
-Run `bin/control menu` to choose an action, target and preview or apply mode.
-The menu prints the exact command before it runs, ready to reuse in a shell
-or a scheduled job. For a specific workflow, run `bin/control help COMMAND`.
+Run `my-help` to see the commands. Start a command directly with
+`my-help base` or `bin/control base`. When the target is missing, Control
+prompts for it at a terminal and prints the command for reuse in a shell
+or scheduled job before it runs. Supply a target to run directly.
+Use `bin/control menu` if you want to choose an action first.
 
 ## Who is it for?
 

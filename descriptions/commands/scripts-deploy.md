@@ -48,7 +48,7 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
     "playbooks/windows/deploy_profiles.yml"
   ],
   "source_hashes": {
-    "bin/control.d/scripts-deploy.json": "462eb85577883084aa616d9a01795906c04fabc4d7745a6874134bec2e74d8e6",
+    "bin/control.d/scripts-deploy.json": "36bd9a5ba2c2e6feeb18d08b1b7e24f74afe2258311edfdb296b655259737ce1",
     "bin/control.d/scripts-deploy.sh": "82b9a8923f18eefb6112f69ee67d70b33e39289bf33cf484c62f2cec91ed3b15",
     "lib/control/helpers.sh": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5",
     "playbooks/scripts/deploy_profiles.yml": "2c66b7960c83defc8b3653a22bee7c4430aa3924994e7dad2d199ee7c0fa0187",

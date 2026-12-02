@@ -137,32 +137,54 @@ def interactive_command(commands):
         print(tr('control.menu_invalid'), file=sys.stderr)
         return []
     name, command = choices[int(choice) - 1]
-    spec = command['menu']
-    args = [name]
-    if spec.get('target'):
-        target = input(tr('control.menu_target')).strip()
-        if target == '?':
-            subprocess.run(['ansible-inventory', '--graph'], cwd=ROOT, check=False)
+    args = guided_args(name, command['menu'], [], from_menu=True)
+    return [name, *args] if args is not None else []
+
+
+def missing_target(spec, args):
+    if not spec.get('target') or (spec.get('all_target') and '--all' in args):
+        return False
+    if args and args[-1] in {'-l', '--limit', '--limit='}:
+        return True
+    return not any(arg == '--limit' or arg.startswith(('-l', '--limit=')) for arg in args)
+
+
+def guided_args(name, spec, args, *, from_menu=False):
+    args = list(args)
+    if missing_target(spec, args):
+        if args and args[-1] in {'-l', '--limit', '--limit='}:
+            args.pop()
+        while True:
             target = input(tr('control.menu_target')).strip()
-        if not target or target.startswith('-'):
-            print(tr('control.menu_invalid'), file=sys.stderr)
-            return []
-        args += ['--limit', target]
-    if option := spec.get('option'):
+            if target == '?':
+                subprocess.run(['ansible-inventory', '--graph'], cwd=ROOT, check=False)
+            elif not target:
+                return None
+            elif target.startswith('-'):
+                print(tr('control.menu_invalid'), file=sys.stderr)
+            else:
+                args.extend(['--limit', target])
+                break
+    if from_menu and (option := spec.get('option')):
         if input(tr('control.menu_option', option=option)).strip().lower() in {'j', 'ja', 'y', 'yes'}:
-            args.insert(1, option)
-    if preview := spec.get('preview'):
-        mode = input(tr('control.menu_mode')).strip()
-        if mode not in {'', '1', '2'}:
+            args.insert(0, option)
+    preview, apply = spec.get('preview'), spec.get('apply')
+    if preview and not {'-C', preview, apply}.intersection(args):
+        while True:
+            mode = input(tr('control.menu_mode')).strip()
+            if mode in {'', '1', '2'}:
+                action = apply if mode == '2' else preview
+                if action:
+                    args.append(action)
+                break
             print(tr('control.menu_invalid'), file=sys.stderr)
-            return []
-        action = spec.get('apply') if mode == '2' else preview
-        if action:
-            args.append(action)
-    print(shlex.join([str(ROOT / 'bin/control'), '--lang', language(), *args]))
+    if any(arg.startswith(('-e', '--extra-vars')) for arg in args):
+        print(tr('control.command_extra_vars'))
+    else:
+        print(shlex.join([str(ROOT / 'bin/control'), '--lang', language(), name, *args]))
     if input(tr('control.menu_run')).strip().lower() in {'j', 'ja', 'y', 'yes'}:
         return args
-    return []
+    return None
 
 
 def local_help(commands):
@@ -200,7 +222,8 @@ def main():
     args = cli_args(sys.argv[1:], root=ROOT)
     commands, aliases = registry()
     name = args.pop(0) if args else 'help'
-    if name == 'menu':
+    from_menu = name == 'menu'
+    if from_menu:
         if args or not sys.stdin.isatty() or not sys.stdout.isatty():
             print(tr('control.menu_terminal'), file=sys.stderr)
             return 2
@@ -262,6 +285,16 @@ def main():
     if not enabled:
         print(name + ': ' + why, file=sys.stderr)
         return 2
+    diagnostic = {'-h', '--help', '--version', '--syntax-check', '--list-hosts', '--list-tasks', '--list-tags'}
+    spec = command.get('menu', {})
+    if (not from_menu and sys.stdin.isatty() and sys.stdout.isatty()
+            and not diagnostic.intersection(args) and missing_target(spec, args)):
+        try:
+            args = guided_args(name, spec, args)
+        except (EOFError, KeyboardInterrupt):
+            return 0
+        if args is None:
+            return 0
     # Handler sources shared helpers and preserves original command arguments.
     env = dict(os.environ, CONTROL_PROJECT_ROOT=str(ROOT))
     result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)

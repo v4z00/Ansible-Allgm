@@ -12,6 +12,6 @@
     ],
     "aliases": [{"name": "scripts-deploy", "args": []}],
     "usage": "--limit HOST [--check]",
-    "menu": {"target": true, "preview": "--check"}
+    "menu": {"target": true, "all_target": true, "preview": "--check"}
   }]
 }

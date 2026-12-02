@@ -101,7 +101,7 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
     "playbooks/windows/base.yml"
   ],
   "source_hashes": {
-    "bin/control.d/windows-base.json": "b94eb5b7fc3a1fa9c54eadb771464ef1495ed14953875936befed6ec8c7661ca",
+    "bin/control.d/windows-base.json": "4dd4eb06fbc48f63349203920b48792343ae362b4ede4677412525358fde4895",
     "bin/control.d/windows-base.sh": "2ff507b39535b1dad005713b7d67f0b9e5bbbda882ccbf55bc3d4443ce7b14c8",
     "lib/control/helpers.sh": "084ff9317ee9ee8252752208a69f7fb4f706bc2ed16b1718288e3973da5ab6f5",
     "playbooks/windows/base.yml": "57f0db0058aebad27372288f96512c4c42126123725ad8822d049ea2878c561f"

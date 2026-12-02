@@ -17,6 +17,7 @@
       "usage": "--limit HOST [--check]",
       "menu": {
         "target": true,
+        "all_target": true,
         "preview": "--check"
       }
     }
