@@ -2615,7 +2615,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_docker_build.py": {
-      "sha256": "7cff898fbd696fa63704ab059687889f16b07d61c37fef473fb59380ba430e60",
+      "sha256": "ead94f570fb1d398d3e80f56e68e0cacc0c859c3b4193c15f8cd85e5bdefd7cf",
       "mode": "0644"
     },
     "update_check/tests/test_docker_deploy.py": {

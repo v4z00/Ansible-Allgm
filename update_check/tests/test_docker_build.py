@@ -33,11 +33,17 @@ with (root/'trace.jsonl').open('a') as out:
  out.write(json.dumps({'args':args,'cwd':os.getcwd(),'parallel':os.environ.get('COMPOSE_PARALLEL_LIMIT')})+'\\n')
 if 'pull' in args:
  counter=root/'attempts';n=int(counter.read_text())+1 if counter.exists() else 1;counter.write_text(str(n))
- if os.environ.get('PULL_TEST_MODE')=='permanent' or (os.environ.get('PULL_TEST_MODE')=='retry' and n<3):
+ mode=os.environ.get('PULL_TEST_MODE')
+ if mode=='rate-limit-first' and Path(args[args.index('--file')+1]).name.startswith('compose $'):
+  print('429 Too Many Requests',file=sys.stderr);sys.exit(1)
+ if mode=='permanent' or (mode=='retry' and n<3):
   print('TLS handshake timeout',file=sys.stderr);sys.exit(1)
 if 'up' in args:print('Recreated',file=sys.stderr)
 ''')
         docker.chmod(0o700)
+        sleep = fakebin / 'sleep'
+        sleep.write_text('#!/bin/sh\nexit 0\n')
+        sleep.chmod(0o700)
         self.inventory = self.root / 'inventory.ini'
         self.inventory.write_text('[docker_deployment_hosts]\nfixture ansible_connection=local\n')
         (self.root / 'ansible.cfg').write_text('[defaults]\n')
@@ -65,13 +71,20 @@ if 'up' in args:print('Recreated',file=sys.stderr)
         calls = [json.loads(line) for line in self.trace.read_text().splitlines()] if self.trace.exists() else []
         return result, calls
 
-    def update_tasks(self):
-        tasks = yaml.safe_load((BASE / 'playbooks/docker/update_containers.yml').read_text())[0]['tasks']
-        selected = [task for task in tasks if task['name'].startswith(
-            ('Pull registry images', 'Build locally defined', 'Update containers and wait'))]
-        self.assertEqual(len(selected), 3)
-        selected[0]['delay'] = 0
-        return selected
+    def update_tasks(self, *additional):
+        update = BASE / 'playbooks/docker/update_containers.yml'
+        tasks = yaml.safe_load(update.read_text())[0]['tasks']
+        initialize = next(task for task in tasks if task['name'] == 'Initialize stack update results')
+        include = next(task for task in tasks if task['name'] == 'Update each stack independently')
+        result = next(task for task in tasks if task['name'] == 'Report stacks that could not be updated')
+        include['ansible.builtin.include_tasks'] = str(update.parent / include['ansible.builtin.include_tasks'])
+        include['vars'] = {
+            'docker_host_config_dir': str(self.root),
+            'summary_file': str(self.root / 'summary.txt'),
+            'compose_files': {'files': [{'path': str(path)} for path in (self.compose, *additional)]},
+        }
+        (self.root / 'summary.txt').touch()
+        return [initialize, include, result]
 
     def test_update_retries_pull_then_builds_before_starting_with_health_checks(self):
         result, calls = self.run_tasks(self.update_tasks(), env={'PULL_TEST_MODE': 'retry'})
@@ -91,18 +104,28 @@ if 'up' in args:print('Recreated',file=sys.stderr)
 
     def test_permanent_pull_failure_never_builds_or_changes_containers(self):
         tasks = self.update_tasks()
-        tasks[0]['retries'] = 2
         result, calls = self.run_tasks(tasks, env={'PULL_TEST_MODE': 'permanent'})
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(calls)
         self.assertTrue(all('pull' in c['args'] for c in calls))
-        self.assertLessEqual(len(calls), 4)
+        self.assertEqual(len(calls), 4)
 
     def test_update_can_keep_locally_managed_images_without_implicit_build(self):
         result, calls = self.run_tasks(self.update_tasks(), {'docker_compose_build': False})
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertFalse(any('build' in c['args'] for c in calls))
         self.assertIn('--no-build', calls[-1]['args'])
+
+    def test_registry_rate_limit_does_not_skip_the_next_stack(self):
+        second = self.root / 'z-next' / 'compose.yml'
+        second.parent.mkdir()
+        second.write_text('services: {}\n')
+        result, calls = self.run_tasks(self.update_tasks(second), env={'PULL_TEST_MODE': 'rate-limit-first'})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('registry rate limit after retries', result.stdout)
+        self.assertEqual(sum('pull' in call['args'] for call in calls), 5)
+        self.assertEqual(calls[-1]['cwd'], str(second.parent))
+        self.assertIn('up', calls[-1]['args'])
 
     def test_push_builds_critical_then_standard_stacks_and_honors_opt_out(self):
         deployment = yaml.safe_load((BASE / 'playbooks/docker/deploy_docker_stacks.yml').read_text())
