@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.9.32 – Windows and mixed-platform baseline
+## 0.9.32 – Windows and mixed-platform baseline
 
 `windows-base` configures Windows over existing WinRM HTTPS. Enable Fluent Bit,
 Checkmk, Telegraf and the PowerShell/SQLite library using the documented
@@ -13,7 +13,7 @@ Job collection can run independently of delivery, with backlog detection by
 host. Keep your existing delivery schedule or set a separate collection
 schedule in the controller settings.
 
-## s0.9.30 – Link pending pilot tasks from the README
+## 0.9.30 – Link pending pilot tasks from the README
 
 List the specific Windows pilot tasks at the start of the README. This
 documentation update requires no configuration changes.
