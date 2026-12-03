@@ -24,7 +24,7 @@
           "args": []
         }
       ],
-      "usage": "--limit HOST [--check] [--all|--users|--networks]",
+      "usage": "--limit HOST [--check] [--build|--no-build] [--all|--users|--networks]",
       "menu": {
         "target": true,
         "preview": "--check",

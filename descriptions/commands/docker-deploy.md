@@ -100,6 +100,10 @@ Docker-Push/Docker-Deploy baut Compose-Dienste mit einem build-Abschnitt auf dem
 <details>
 <summary>Catalog metadata (JSON)</summary>
 
+Use `bin/control docker-push --limit HOST --build` to explicitly enable builds or `--no-build` to override the inventory for this run.
+
+Mit `bin/control docker-push --limit HOST --build` den Build ausdrücklich einschalten. `--no-build` überschreibt die Inventory-Vorgabe für diesen Lauf.
+
 ```json
 {
   "schema_version": 1,

@@ -170,13 +170,15 @@ prepare_playbook_targets() {
 }
 
 docker_deploy() {
-  local deploy_users=false deploy_networks=false arg
+  local deploy_users=false deploy_networks=false build= arg
   local -a args=()
   for arg in "$@"; do
     case "$arg" in
       --all) deploy_users=true; deploy_networks=true ;;
       --users) deploy_users=true ;;
       --networks) deploy_networks=true ;;
+      --build) build=true ;;
+      --no-build) build=false ;;
       *) args+=("$arg") ;;
     esac
   done
@@ -185,6 +187,9 @@ docker_deploy() {
   run_playbook_logged docker-prepare playbooks/docker/prepare_deployment.yml "${playbook_target_args[@]}" || return
   [[ "$deploy_users" == false ]] || run_playbook_logged docker-users playbooks/docker/deploy_docker_users.yml "${playbook_target_args[@]}" || return
   [[ "$deploy_networks" == false ]] || run_playbook_logged docker-networks playbooks/docker/deploy_docker_networks.yaml "${playbook_target_args[@]}" || return
+  if [[ -n "$build" ]]; then
+    playbook_target_args+=(-e "{\"docker_compose_build\":$build}")
+  fi
   run_playbook_logged docker-stacks playbooks/docker/deploy_docker_stacks.yml "${playbook_target_args[@]}"
 }
 

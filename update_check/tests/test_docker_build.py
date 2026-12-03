@@ -38,7 +38,18 @@ if 'pull' in args:
   print('429 Too Many Requests',file=sys.stderr);sys.exit(1)
  if mode=='permanent' or (mode=='retry' and n<3):
   print('TLS handshake timeout',file=sys.stderr);sys.exit(1)
-if 'up' in args:print('Recreated',file=sys.stderr)
+if 'up' in args:
+ mode=os.environ.get('UP_TEST_MODE')
+ if mode == 'conflict':
+  print('port is already allocated',file=sys.stderr);sys.exit(1)
+ if mode in ('slow', 'unhealthy'):
+  marker=root/'health-retry'
+  if mode=='unhealthy' or not marker.exists():
+   marker.touch()
+   print('Recreated',file=sys.stderr)
+   print('dependency failed to start: container is unhealthy',file=sys.stderr);sys.exit(1)
+  sys.exit(0)
+ print('Recreated',file=sys.stderr)
 ''')
         docker.chmod(0o700)
         sleep = fakebin / 'sleep'
@@ -101,6 +112,22 @@ if 'up' in args:print('Recreated',file=sys.stderr)
             self.assertEqual(call['parallel'], '1')
         self.assertTrue(all(c['cwd'] == str(self.compose.parent) for c in calls))
         self.assertTrue(all(c['args'][c['args'].index('--file') + 1] == str(self.compose) for c in calls))
+
+    def test_health_retry_reuses_existing_images_and_preserves_change_status(self):
+        result, calls = self.run_tasks(self.update_tasks(), env={'UP_TEST_MODE': 'slow'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertEqual([call['args'][3] for call in calls], ['pull', 'build', 'up', 'up'])
+        self.assertEqual(calls[-2]['args'], calls[-1]['args'])
+        self.assertIn('UPDATE: team', (self.root / 'summary.txt').read_text())
+
+    def test_persistent_unhealthy_and_non_health_errors_stay_failed(self):
+        for mode, count in (('unhealthy', 2), ('conflict', 1)):
+            with self.subTest(mode=mode):
+                self.trace.unlink(missing_ok=True)
+                result, calls = self.run_tasks(self.update_tasks(), env={'UP_TEST_MODE': mode})
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(sum('up' in call['args'] for call in calls), count)
+                self.assertIn('FAILED:', (self.root / 'summary.txt').read_text())
 
     def test_permanent_pull_failure_never_builds_or_changes_containers(self):
         tasks = self.update_tasks()

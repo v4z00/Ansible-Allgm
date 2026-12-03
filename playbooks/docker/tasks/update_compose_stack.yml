@@ -4,6 +4,7 @@
     stack_directory: "{{ compose_stack.path | dirname }}"
     stack_label: "{{ stack_directory | relpath(docker_host_config_dir) }}"
     stack_wait_timeout: "{{ (docker_compose_stack_wait_timeouts | default({})).get(stack_label, docker_compose_wait_timeout | default(180)) }}"
+    stack_health_pending: '(?i)unhealthy|waiting for (?:container|service)|context deadline exceeded|timed? out|timeout waiting'
   block:
     - name: Validate the Compose wait timeout
       ansible.builtin.assert:
@@ -63,13 +64,29 @@
         expand_argument_vars: false
         chdir: "{{ stack_directory }}"
       register: stack_update
-      changed_when: "'Recreated' in stack_update.stderr or 'Created' in stack_update.stderr"
+      changed_when: (stack_update.stderr | default('')) is search('Recreated|Created|Started')
+      failed_when: stack_update.rc != 0 and not ((stack_update.stderr | default('')) is search(stack_health_pending))
+
+    - name: Recheck a stack after a transient health failure
+      when: not ansible_check_mode and (stack_update.rc | default(0)) != 0
+      block:
+        - name: Give the services time to recover before retrying
+          ansible.builtin.command: sleep 20
+          changed_when: false
+
+        - name: Wait again for running or healthy services
+          ansible.builtin.command:
+            argv: "{{ stack_update.cmd }}"
+            expand_argument_vars: false
+            chdir: "{{ stack_directory }}"
+          register: stack_health_retry
+          changed_when: (stack_health_retry.stderr | default('')) is search('Recreated|Created|Started')
 
     - name: Record the changed stack in the update report
       ansible.builtin.lineinfile:
         path: "{{ summary_file }}"
         line: "UPDATE: {{ stack_label }}"
-      when: stack_update.changed
+      when: stack_update.changed or (stack_health_retry.changed | default(false))
 
   rescue:
     - name: Keep the stack failure for the final host result

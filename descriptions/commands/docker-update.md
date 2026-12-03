@@ -66,6 +66,10 @@ Jeder Stack ruft seine Images ab, baut sie und wird anschließend aktualisiert. 
 <details>
 <summary>Catalog metadata (JSON)</summary>
 
+If Compose reports an unhealthy dependency or a health wait timeout, the updater pauses 20 seconds and retries the same stack once using the already prepared images. A second failure remains an error.
+
+Meldet Compose einen Dienst als unhealthy oder läuft die Wartezeit ab, wartet der Updater 20 Sekunden und prüft denselben Stack mit den bereits vorbereiteten Images erneut. Ein zweiter Fehlschlag bleibt ein Fehler.
+
 ```json
 {
   "schema_version": 1,

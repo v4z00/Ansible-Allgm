@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "35c69959afe79912be9096c2bc2ce4c9c8a7fb6bac3122f4468b3ce30b10e01c",
+      "sha256": "9d7b0351f6f30d2d1a53f7651d5e0521b71cf3bd3b07e520d1d0be4d86ad47b6",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -407,7 +407,7 @@
       "mode": "0755"
     },
     "bin/control.d/docker-deploy.json": {
-      "sha256": "e5d4a96817ffc45801e49a094cb1f426d4647e3def6807015d5b007b38134605",
+      "sha256": "449b99d8423c449a0d200611b3f417bbfb78a2d27cb8e3eecc838e10fb19dcd5",
       "mode": "0644"
     },
     "bin/control.d/docker-deploy.sh": {
@@ -875,7 +875,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy.md": {
-      "sha256": "35dc32dcc6e5b967146588f026cedad9e3671126cbbac0698f44f185698c7554",
+      "sha256": "06c50452ef29fb934b2f37762c08febff1d39228becf13c6680ceee246a1a528",
       "mode": "0644"
     },
     "descriptions/commands/docker-ips.md": {
@@ -891,7 +891,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-update.md": {
-      "sha256": "bcd9191bb7ef361e2df3bd0c567d100159166a4f4b5f6c800bded3ff13aded40",
+      "sha256": "8a4819acc85c94db1b53effe16116ef0f58478dbb4f8f3504c270695cef3a999",
       "mode": "0644"
     },
     "descriptions/commands/docker-users-export.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "d93bd7436c00a6aa838e6608890f128c64d988d4da1fc59377707df3f04a3242",
+      "sha256": "be1efbf595b8f8049fac7bb3721f60d1ab45bd1bfcb7b17f22093d30237b8ccd",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1419,7 +1419,7 @@
       "mode": "0755"
     },
     "lib/control/helpers.sh": {
-      "sha256": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92",
+      "sha256": "0def3730236d7127d5bb4ea8419d5b0544f69c01d8b64edd034b6fc895af4aba",
       "mode": "0644"
     },
     "lib/control/i18n.sh": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "playbooks/docker/tasks/update_compose_stack.yml": {
-      "sha256": "c1064d053f2be25564be0d8edb4d9d68f10fef94c6966e0e1ad3ce88c0a7f23d",
+      "sha256": "aae961337f5d7f8b0b62fd7a714c1dcd1ec97dd997792360a2e2689b7f1ed7a2",
       "mode": "0644"
     },
     "playbooks/docker/tasks/validate_networks.yml": {
@@ -2623,7 +2623,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "ef604f89e0d0a7530f23a715fb4c115ac6b6e6e4ecefe63fd6dcb31d12964ae1",
+      "sha256": "6a58611ed47db240940a3ff6e10e06fb497bd2848e829e0cc797f211f79984c5",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2639,7 +2639,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "0e9d0740e6fff03bcefc48ab5ce47ca557fe0a547ff6b36e19e02bdfa37b6d09",
+      "sha256": "348eda6fbf36064d2d29090a57993d0b7fcb391aeadd5ce910e9ab603d8f4435",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2671,7 +2671,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "619cd93165a47f91b37659fc57d2dee65bccc9b0a24c194630706dcdc98625f8",
+      "sha256": "dd009e6e4ca025830470236dbf2099528cd2bda091f1739615dc8bc0ebafafa4",
       "mode": "0644"
     },
     "update_check/rollout.py": {
@@ -2731,7 +2731,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_docker_build.py": {
-      "sha256": "ead94f570fb1d398d3e80f56e68e0cacc0c859c3b4193c15f8cd85e5bdefd7cf",
+      "sha256": "037cf47629b025bd36b53d7793911944232ca2943e98e91da9a38f3090237e43",
       "mode": "0644"
     },
     "update_check/tests/test_docker_deploy.py": {

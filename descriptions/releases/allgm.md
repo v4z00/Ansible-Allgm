@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.49 – Retry Docker health checks and expose build controls
+
+Docker Push accepts `--build` and `--no-build` for one run. Stack updates
+retry a health-related failure once using the already prepared images,
+report persistent failures and continue with the other stacks. No inventory
+changes are required.
+
 ## 0.9.48 – Keep Checkmk package previews read-only
 
 Checkmk previews validate the controller artifact without running the installer
