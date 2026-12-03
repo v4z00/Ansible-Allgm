@@ -1,18 +1,15 @@
 # Changelog
 
-## s0.9.50 – Select configured GPO profiles for backups
+## 0.9.50 – GPO backup defaults and Docker update recovery
 
 An enabled GPO configuration supplies eligible Ansible-managed policies if
-no explicit backup names are configured. Exact names still override the
+no explicit backup names are configured. Exact names still override this
 selection. Writing a backup still requires the configured writer and
-`--backup`. No additional inventory values are required.
-
-## s0.9.49 – Retry Docker health checks and expose build controls
+`--backup`.
 
 Docker Push accepts `--build` and `--no-build` for one run. Stack updates
-retry a health-related failure once using the already prepared images,
-report persistent failures and continue with the other stacks. No inventory
-changes are required.
+retry a health-related failure once using the already prepared images.
+Persistent failures remain visible. No inventory migration is required.
 
 ## 0.9.48 – Keep Checkmk package previews read-only
 
