@@ -168,7 +168,7 @@ function Get-GpoNativeState([string]$Root, [string]$Dn, [string]$Server, $Patch)
     $ad = Get-ADObject -Identity $Dn -Server $Server -Properties versionNumber,gPCMachineExtensionNames
     $current = [string]$ad.gPCMachineExtensionNames
     $pattern = '\[(?:\{[0-9a-fA-F-]{36}\}){2,}\]'
-    $groups = @([regex]::Matches($current, $pattern) | ForEach-Object Value)
+    $groups = @(foreach ($match in [regex]::Matches($current, $pattern)) { $match.Value })
     if (($groups -join '') -cne $current) { throw 'Unexpected GPO machine extension registration.' }
     foreach ($file in $Patch) {
         $pair = $gpoNativeExtensions[$file.Feature]

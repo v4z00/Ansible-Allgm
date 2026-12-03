@@ -106,7 +106,9 @@ private inventory. The same `windows-gpo` run previews and applies them.
 
 Windows LAPS accepts a resolvable fully qualified `encryption_principal` or
 `encryption_principal_sid`. AD schema, delegation and GPO linking remain
-separate. Native settings preserve unrelated file entries and update computer
+separate. For a reviewed existing Ansible-prefixed policy that predates ownership markers,
+set `require_existing: true` and its exact `expected_gpo_id` in private inventory.
+Native settings preserve unrelated file entries and update computer
 GPO revisions in AD and SYSVOL on the selected DC. Resolve revision
 mismatches before running again. Avoid editing the same GPO in GPMC during
 an apply.

@@ -53,10 +53,14 @@ try {
         $allowAdoption = if ($profile.PSObject.Properties['adopt_existing']) {
             [bool]$profile.adopt_existing
         } else { $AdoptExisting }
-        if ($gpo -and $native -and -not ([string]$gpo.Description).Contains($marker)) {
+        $bound = $profile.PSObject.Properties['expected_gpo_id']
+        if ($bound -and (-not $gpo -or $gpo.Id -ne [guid]$bound.Value)) {
+            throw 'The GPO does not match the explicitly configured ownership GUID.'
+        }
+        if ($gpo -and $native -and -not $bound -and -not ([string]$gpo.Description).Contains($marker)) {
             throw 'Native settings may only modify an Ansible-owned GPO.'
         }
-        if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $allowAdoption) {
+        if ($gpo -and -not $bound -and -not ([string]$gpo.Description).Contains($marker) -and -not $allowAdoption) {
             throw 'A GPO with this name already exists and has not been adopted explicitly.'
         }
         if ($seed -or $source) {
@@ -100,7 +104,7 @@ try {
             return $snapshot[$key] -ne $_.value
         })
         $patch = @(if ($native) { Get-GpoNativePatch $native $root $Domain $Server })
-        $nativeChanges = @($patch | Where-Object { $_.Before -cne $_.After } | ForEach-Object Feature)
+        $nativeChanges = @($patch | Where-Object { $_.Before -cne $_.After } | ForEach-Object { $_.Feature })
         if ($gpo -and $patch.Count) {
             $dn = 'CN={' + $gpo.Id.ToString().ToUpperInvariant() + '},CN=Policies,CN=System,' + $domainObject.DistinguishedName
             if ((Get-GpoNativeState $root $dn $Server $patch).ExtensionsChanged) {
@@ -108,7 +112,7 @@ try {
             }
         }
         if (-not $gpo -or $pending.Count -or $nativeChanges.Count) {
-            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object feature) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
+            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object { $_.feature }) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
             $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
         }
     }

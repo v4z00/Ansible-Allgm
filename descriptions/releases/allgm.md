@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.44 – Read native extension metadata on Windows PowerShell
+
+Native GPO management reads existing extension GUIDs explicitly. Older
+Ansible-prefixed policies can be bound by exact GUID in private inventory.
+
 ## s0.9.43 – Manage native Windows GPO settings
 
 The existing `windows-gpo` command now previews and applies advanced audit,

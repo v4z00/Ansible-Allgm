@@ -121,6 +121,13 @@ class Gpo(unittest.TestCase):
                 gpo.plan([{**profile, **changes}])
         with self.assertRaises(ValueError):
             gpo.plan([profile], scope='workgroup')
+        guid = '11111111-1111-4111-8111-111111111111'
+        self.assertEqual(gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True}])
+                         ['profiles'][0]['expected_gpo_id'], guid)
+        with self.assertRaises(ValueError):
+            gpo.plan([{**profile, 'expected_gpo_id': guid}])
+        with self.assertRaises(ValueError):
+            gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True, 'prefix': ''}])
 
         options = {'password_length': 20, 'password_complexity': 5, 'history_size': 3,
                    'post_authentication_actions': 3, 'post_authentication_reset_hours': 4,
