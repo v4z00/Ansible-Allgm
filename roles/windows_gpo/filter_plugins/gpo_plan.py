@@ -299,7 +299,7 @@ def native_settings(profile):
         native['user_rights'] = list(rights.values())
     if 'ps_wrapper' in profile:
         wrapper = profile['ps_wrapper']
-        if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {'source', 'destination', 'item_id', 'sha256'}:
+        if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {'source', 'destination', 'item_id', 'sha256', 'register_extension'}:
             raise ValueError('Supply the PS Wrapper source and destination')
         source, destination = wrapper['source'], wrapper['destination']
         if (not isinstance(source, str) or not re.fullmatch(r'(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe', source, re.I)
@@ -312,6 +312,11 @@ def native_settings(profile):
         if 'sha256' in wrapper and (not isinstance(wrapper['sha256'], str) or
                                     not re.fullmatch(r'[0-9a-f]{64}', wrapper['sha256'], re.I)):
             raise ValueError('Use the SHA-256 of the approved PS Wrapper executable')
+        if 'register_extension' in wrapper:
+            if type(wrapper['register_extension']) is not bool:
+                raise ValueError('Set register_extension to a boolean')
+            if not wrapper['register_extension'] and (not profile.get('require_existing') or 'item_id' not in wrapper):
+                raise ValueError('Preserving extension registration requires an existing GPO and Files item GUID')
         guid = wrapper.get('item_id', str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-wrapper:' + profile['id'])))
         if not isinstance(guid, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', guid):
             raise ValueError('Use a valid PS Wrapper preference item GUID')

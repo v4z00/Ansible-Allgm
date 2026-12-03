@@ -1,5 +1,10 @@
 # Changelog
 
+## s0.9.45 – Preserve existing wrapper deployment behavior
+
+The wrapper hash is read in GPO preview on Windows PowerShell. A reviewed
+existing Files item can retain its current client-extension registration.
+
 ## s0.9.44 – Read native extension metadata on Windows PowerShell
 
 Native GPO management reads existing extension GUIDs explicitly. Older

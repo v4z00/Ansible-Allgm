@@ -94,7 +94,13 @@ function Update-GpoWrapperFile([string]$Text, $Wrapper, [string]$Domain, [string
     $source = '\\' + $Domain + $relative
     $pinnedSource = '\\' + $Server + $relative
     if ($Wrapper.PSObject.Properties['sha256']) {
-        $hash = (Get-FileHash -LiteralPath $pinnedSource -Algorithm SHA256 -ErrorAction Stop).Hash
+        $algorithm = [Security.Cryptography.SHA256]::Create()
+        try {
+            $stream = [IO.File]::OpenRead($pinnedSource)
+            try { $hash = [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '') }
+            finally { $stream.Dispose() }
+        }
+        finally { $algorithm.Dispose() }
         if ($hash -ne $Wrapper.sha256) { throw 'The SYSVOL PS Wrapper does not match the approved SHA-256.' }
     }
     else {
@@ -160,6 +166,10 @@ function Get-GpoNativePatch($Native, [string]$Root, [string]$Domain, [string]$Se
         $file.Before = $before
         $file.After = $after
         $file.Feature = $name
+        $file.RegisterExtension = $true
+        if ($name -eq 'ps_wrapper' -and $Native.ps_wrapper.PSObject.Properties['register_extension']) {
+            $file.RegisterExtension = $Native.ps_wrapper.register_extension
+        }
         $file
     }
 }
@@ -170,15 +180,18 @@ function Get-GpoNativeState([string]$Root, [string]$Dn, [string]$Server, $Patch)
     $pattern = '\[(?:\{[0-9a-fA-F-]{36}\}){2,}\]'
     $groups = @(foreach ($match in [regex]::Matches($current, $pattern)) { $match.Value })
     if (($groups -join '') -cne $current) { throw 'Unexpected GPO machine extension registration.' }
+    $extensionsChanged = $false
     foreach ($file in $Patch) {
+        if (-not $file.RegisterExtension) { continue }
         $pair = $gpoNativeExtensions[$file.Feature]
         $cse = $pair.Substring(0,39)
         $same = @($groups | Where-Object { $_.StartsWith($cse, [StringComparison]::OrdinalIgnoreCase) })
         if ($same.Count -gt 1) { throw 'Duplicate GPO machine extension registration.' }
-        if (-not $same.Count) { $groups += $pair }
+        if (-not $same.Count) { $groups += $pair; $extensionsChanged = $true }
         elseif ($same[0].IndexOf($pair.Substring(39,38), [StringComparison]::OrdinalIgnoreCase) -lt 0) {
             $groups = @($groups | Where-Object { $_ -ne $same[0] })
             $groups += $same[0].TrimEnd(']') + $pair.Substring(39)
+            $extensionsChanged = $true
         }
     }
     $gptPath = Join-Path $Root 'GPT.INI'
@@ -193,7 +206,7 @@ function Get-GpoNativeState([string]$Root, [string]$Dn, [string]$Server, $Patch)
     }
     $version = [long]$versionLine[0].Groups[2].Value
     $next = ($version -band 4294901760L) -bor (($version + 1) -band 65535)
-    $extensions = ($groups | Sort-Object) -join ''
+    $extensions = if ($extensionsChanged) { ($groups | Sort-Object) -join '' } else { $current }
     return @{
         GptPath=$gptPath; GptBytes=$bytes
         GptNext=$encoding.GetBytes($versionPattern.Replace($text, ('${1}' + $next + '${3}'), 1))
@@ -228,9 +241,9 @@ function Set-GpoNativePatch($Patch, [string]$Root, [string]$Dn, [string]$Server)
         }
         $saved[$state.GptPath] = $state.GptBytes
         Write-GpoNativeFile $state.GptPath $state.GptNext
-        Set-ADObject -Identity $Dn -Server $Server -Replace @{
-            versionNumber=$state.Version; gPCMachineExtensionNames=$state.Extensions
-        } -ErrorAction Stop
+        $attributes = @{ versionNumber=$state.Version }
+        if ($state.ExtensionsChanged) { $attributes.gPCMachineExtensionNames = $state.Extensions }
+        Set-ADObject -Identity $Dn -Server $Server -Replace $attributes -ErrorAction Stop
     }
     catch {
         foreach ($path in $saved.Keys) {

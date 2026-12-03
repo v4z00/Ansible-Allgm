@@ -7,7 +7,7 @@ function Get-ADObject { $script:AD }
 function Set-ADObject {
     param($Identity, $Server, $Replace, $ErrorAction)
     if ($script:RejectWrite) { throw 'Mock AD write failed.' }
-    $script:AD = $Replace
+    foreach ($key in $Replace.Keys) { $script:AD[$key] = $Replace[$key] }
 }
 
 $script:Signature = 'Valid'
@@ -69,3 +69,12 @@ try {
     throw 'Unsigned wrapper accepted.'
 }
 catch { if ($_.Exception.Message -notlike '*trusted Authenticode signature*') { throw } }
+
+$script:Signature = 'Valid'
+$source.ps_wrapper | Add-Member -NotePropertyName register_extension -NotePropertyValue $false
+$patch = @(Get-GpoNativePatch $source $Directory 'example.org' 'dc.example.org')
+$script:AD.gPCMachineExtensionNames = $script:AD.gPCMachineExtensionNames -replace '\[\{7150F9BF[^\]]+\]', ''
+$state = Get-GpoNativeState $Directory 'Fixture' 'dc.example.org' $patch
+if ($state.ExtensionsChanged -or $state.Extensions -match '7150F9BF') {
+    throw 'Existing wrapper deployment must keep its extension registration.'
+}

@@ -102,7 +102,9 @@ private inventory. The same `windows-gpo` run previews and applies them.
   management DC checks either Authenticode trust or an explicitly configured
   `sha256` for an approved artifact. Publish the artifact through the
   site's normal process and protect SYSVOL writes. Existing user tasks
-  continue to call the locally deployed executable.
+  continue to call the locally deployed executable. On an existing item,
+  explicitly set `register_extension: false` to preserve a separate
+  deployment mechanism that already installs the wrapper.
 
 Windows LAPS accepts a resolvable fully qualified `encryption_principal` or
 `encryption_principal_sid`. AD schema, delegation and GPO linking remain
