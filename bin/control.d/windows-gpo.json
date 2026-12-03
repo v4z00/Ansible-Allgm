@@ -11,7 +11,7 @@
         "playbooks/windows/gpo.yml"
       ],
       "aliases": [],
-      "usage": "--limit HOST [--check]",
+      "usage": "--limit HOST [--check] [--diff]",
       "menu": {
         "target": true,
         "preview": "--check"

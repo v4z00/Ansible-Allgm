@@ -87,6 +87,16 @@ Only the specified client or server keys are changed. Use
 Test affected WinRM, RDP, LDAP and application clients on the target OS before
 linking. Windows applies the configured cipher order after a restart.
 
+Each run reports the matched GPO's GUID, the number of registry settings
+checked and the native sections inspected. A matching policy requires no
+write. Run `bin/control windows-gpo --limit HOST --check --diff` to see
+registry values before and after the planned update and audit modes per
+subcategory. The report includes principal counts for assigned user rights.
+Site-specific strings, full principal lists and wrapper paths remain private.
+Use `--diff` without `--check` to apply and verify the configured values
+after writing them. Older Ansible-prefixed objects can be bound to their
+existing GUID with `expected_gpo_id` and `require_existing: true`.
+
 On an Ansible-owned topic, add the following keys beside `settings` in
 private inventory. The same `windows-gpo` run previews and applies them.
 
@@ -201,6 +211,18 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
       "completion": {
         "source": "inventory.targets"
       }
+    },
+    {
+      "id": "diff",
+      "label": "Report settings",
+      "description": "Show the reviewed GPO values and differences.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--diff"
+      }
     }
   ],
   "constraints": [
@@ -216,6 +238,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1",
+    "roles/windows_gpo/files/Set-GpoNativeSettings.ps1",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1",
     "roles/windows_gpo/filter_plugins/gpo_plan.py",
     "roles/windows_gpo/tasks/local.yml",
@@ -224,7 +247,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/templates/manage.ps1.j2"
   ],
   "source_hashes": {
-    "bin/control.d/windows-gpo.json": "460daea45e2abf59bab299e1033388bba5633fe09293f247a2f6fdc5217bbeea",
+    "bin/control.d/windows-gpo.json": "cc86ecd7c202c714aed8f5d645fae211fdf0a0a7fc04c4d499dba218e82ab322",
     "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
     "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
     "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
@@ -232,12 +255,13 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
+    "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": "d051a041c5140779b493f8c7d5a3510ee31906d049bf462e726436b37a5d79a3",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "ecfb42548a7d8f983b0ae4cc4927b072903ee3e84fe5e7797bb06d1a0087aa8b",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "3deb2830b4802f3f06b28ba59ef2b34a2e061b168b60b57c41edc7b61bf5d08d",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
-    "roles/windows_gpo/tasks/main.yml": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
+    "roles/windows_gpo/tasks/main.yml": "4e31d5389d71e0de58d864b4f9655810f25a9ecfb6641ebb5c0772756feb2c37",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "7104e9dcc4222af4b6733f2f6352f61a0a14178425c2654db399302fa082faf3"
+    "roles/windows_gpo/templates/manage.ps1.j2": "fa2ac8efd8bacd72407dda01a9409bfdd9d052085c868ab82b41db349ef55312"
   },
   "i18n": {
     "en": {
@@ -247,6 +271,10 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
         "limit": {
           "label": "Management host",
           "description": "The configured inventory hostname."
+        },
+        "diff": {
+          "label": "Report settings",
+          "description": "Show the reviewed GPO values and differences."
         }
       }
     },
@@ -257,6 +285,10 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
         "limit": {
           "label": "Verwaltungshost",
           "description": "Der konfigurierte Inventory-Hostname."
+        },
+        "diff": {
+          "label": "Einstellungen anzeigen",
+          "description": "Zeigt die geprüften GPO-Werte und Abweichungen."
         }
       }
     }

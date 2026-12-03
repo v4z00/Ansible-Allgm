@@ -386,15 +386,13 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
                 raise ValueError('Native settings require an Ansible-owned domain GPO without an import')
             if topic.get('adopt_existing'):
                 raise ValueError('Use the ownership marker or bind the existing Ansible GPO by exact GUID')
-            if 'expected_gpo_id' in profile:
-                expected = profile['expected_gpo_id']
-                if (not topic.get('require_existing') or not full.startswith(prefix)
-                        or not isinstance(expected, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', expected)):
-                    raise ValueError('Only an existing Ansible-prefixed GPO can be bound by exact GUID')
-                topic['expected_gpo_id'] = str(uuid.UUID(expected))
             topic['native'] = native
-        elif 'expected_gpo_id' in profile:
-            raise ValueError('Exact existing GPO binding requires native settings')
+        if 'expected_gpo_id' in profile:
+            expected = profile['expected_gpo_id']
+            if (scope != 'domain' or seeds or not topic.get('require_existing') or not full.startswith(prefix)
+                    or not isinstance(expected, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', expected)):
+                raise ValueError('Only an existing Ansible-prefixed GPO can be bound by exact GUID')
+            topic['expected_gpo_id'] = str(uuid.UUID(expected))
         if values or native or seeds or topic.get('require_existing'):
             output.append(topic)
     return {'schema': 1, 'profiles': output}

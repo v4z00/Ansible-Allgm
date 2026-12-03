@@ -1,5 +1,5 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[bool]$AdoptExisting)
+param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[bool]$AdoptExisting,[bool]$ShowDiff=$false)
 $ErrorActionPreference = 'Stop'
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoPolicyString.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoRegistryPolicy.ps1', rstrip=False) }}
@@ -15,6 +15,7 @@ $spec = $Plan | ConvertFrom-Json
 if ($spec.schema -ne 1) { throw 'Unsupported GPO plan.' }
 $changed = New-Object 'System.Collections.Generic.List[object]'
 $backups = New-Object 'System.Collections.Generic.List[object]'
+$results = New-Object 'System.Collections.Generic.List[object]'
 $mutex = New-Object Threading.Mutex($false,'Global\AnsibleAllgmGpoProfiles')
 $held = $false
 
@@ -23,6 +24,64 @@ function Assert-GpoSourceVersion($Gpo, $Source) {
         $Gpo.Computer.SysvolVersion -ne $Source.computer_version -or
         $Gpo.User.DSVersion -ne $Source.user_version -or $Gpo.User.SysvolVersion -ne $Source.user_version) {
         throw 'The reviewed source GPO has changed, is missing, or is not replicated on the selected DC.'
+    }
+}
+
+function Get-PolicyKey($Value) {
+    return ($Value.key + '\' + $Value.name).ToLowerInvariant()
+}
+
+function Test-RegistryValue($Snapshot, $Value) {
+    $key = Get-PolicyKey $Value
+    if (-not $Snapshot.ContainsKey($key)) { return $false }
+    if ($Value.feature -eq 'tls_cipher_suite_order') {
+        return ([string]$Snapshot[$key]).TrimEnd(',') -ceq ([string]$Value.value).TrimEnd(',')
+    }
+    return $Snapshot[$key] -eq $Value.value
+}
+
+function Get-RegistryReport($Snapshot, $Value, [string]$Status) {
+    $key = Get-PolicyKey $Value
+    $hasCurrent = $Snapshot.ContainsKey($key)
+    # Free-form strings can hold site data or credentials. Only numeric
+    # values and strings produced by these typed catalog entries are shown.
+    $safe = ($Value.value -isnot [string]) -or
+        ($Value.feature -in @('tls_cipher_suite_order','powershell_execution_policy'))
+    $current = if ($hasCurrent -and $safe) { $Snapshot[$key] } elseif ($hasCurrent) { '<private>' }
+    # Even a numeric policy may currently be stored as an unexpected string.
+    if ($current -is [string] -and $current -ne '<private>' -and
+            -not ($current -match '^(RemoteSigned|AllSigned|TLS_[A-Z0-9_]+(?:,TLS_[A-Z0-9_]+)*,?)$')) {
+        $current = '<private>'
+    }
+    return @{
+        setting=$Value.name; registry_key=$Value.key; state=$Status; before=$current
+        desired=if ($safe) { $Value.value } else { '<private>' }
+    }
+}
+
+function Get-NativeReport($Native, $Changes) {
+    if ($Native.PSObject.Properties['advanced_audit']) {
+        $audit = @{}
+        $labels = @('unchanged','success','failure','success_and_failure','none')
+        foreach ($rule in $Native.advanced_audit.PSObject.Properties) {
+            $audit[$rule.Name] = $labels[[int]$rule.Value]
+        }
+        @{setting='advanced_audit'; desired=$audit; state=if ('advanced_audit' -in $Changes) {'different'} else {'matching'}}
+    }
+    if ($Native.PSObject.Properties['user_rights']) {
+        $rights = @{}
+        foreach ($right in $Native.user_rights) { $rights[$right.name] = @($right.sids).Count }
+        @{setting='user_rights'; desired_principal_counts=$rights; state=if ('user_rights' -in $Changes) {'different'} else {'matching'}}
+    }
+    if ($Native.PSObject.Properties['ps_wrapper']) {
+        @{
+            setting='ps_wrapper'
+            state=if ('ps_wrapper' -in $Changes) {'different'} else {'matching'}
+            validation=if ($Native.ps_wrapper.PSObject.Properties['sha256']) {'sha256'} else {'authenticode'}
+        }
+    }
+    if ('machine_extension_registration' -in $Changes) {
+        @{setting='machine_extension_registration'; state='different'}
     }
 }
 
@@ -38,10 +97,20 @@ try {
         $gpo = if ($found.Count) { $found[0] } else { $null }
         $native = if ($profile.PSObject.Properties['native']) { $profile.native }
         $requiresExisting = $profile.PSObject.Properties['require_existing'] -and $profile.require_existing
+        $bound = $profile.PSObject.Properties['expected_gpo_id']
+        if ($bound -and (-not $gpo -or $gpo.Id -ne [guid]$bound.Value)) {
+            throw 'The GPO does not match the explicitly configured ownership GUID.'
+        }
+        $row = @{
+            profile=$profile.id;name=$profile.name;gpo_id=if ($gpo) {$gpo.Id.ToString()}
+            status='matching';registry_checked=0;registry_drift=0;native_checked=@();native_drift=@()
+        }
+        $results.Add($row)
         if ($requiresExisting) {
             if (-not $gpo) { throw ('The existing GPO was not found: ' + $profile.name) }
             if (-not $native -and -not $profile.values.Count -and -not $profile.PSObject.Properties['initial_backup'] -and
                 -not $profile.PSObject.Properties['initial_source']) {
+                $row.status = 'exists'
                 continue
             }
         }
@@ -53,10 +122,6 @@ try {
         $allowAdoption = if ($profile.PSObject.Properties['adopt_existing']) {
             [bool]$profile.adopt_existing
         } else { $AdoptExisting }
-        $bound = $profile.PSObject.Properties['expected_gpo_id']
-        if ($bound -and (-not $gpo -or $gpo.Id -ne [guid]$bound.Value)) {
-            throw 'The GPO does not match the explicitly configured ownership GUID.'
-        }
         if ($gpo -and $native -and -not $bound -and -not ([string]$gpo.Description).Contains($marker)) {
             throw 'Native settings may only modify an Ansible-owned GPO.'
         }
@@ -89,20 +154,14 @@ try {
                 $null = [Security.Principal.NTAccount]::new($principal).Translate([Security.Principal.SecurityIdentifier])
             }
         }
+        $strings = @(foreach ($value in $profile.values) {
+            if ($value.type -eq 'String') { Get-PolicyKey $value }
+        })
         if ($gpo) {
             $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
-            $strings = @($profile.values | Where-Object type -eq 'String' |
-                ForEach-Object { ($_.key + '\' + $_.name).ToLowerInvariant() })
             $snapshot = Get-GpoRegistrySnapshot -Root $root -StringNames $strings
         }
-        $pending = @($profile.values | Where-Object {
-            $key = ($_.key + '\' + $_.name).ToLowerInvariant()
-            if (-not $snapshot.ContainsKey($key)) { return $true }
-            if ($_.feature -eq 'tls_cipher_suite_order') {
-                return ([string]$snapshot[$key]).TrimEnd(',') -cne ([string]$_.value).TrimEnd(',')
-            }
-            return $snapshot[$key] -ne $_.value
-        })
+        $pending = @($profile.values | Where-Object { -not (Test-RegistryValue $snapshot $_) })
         $patch = @(if ($native) { Get-GpoNativePatch $native $root $Domain $Server })
         $nativeChanges = @($patch | Where-Object { $_.Before -cne $_.After } | ForEach-Object { $_.Feature })
         if ($gpo -and $patch.Count) {
@@ -111,9 +170,21 @@ try {
                 $nativeChanges += 'machine_extension_registration'
             }
         }
+        $row.registry_checked = @($profile.values).Count
+        $row.registry_drift = $pending.Count
+        $row.native_checked = @($patch | ForEach-Object { $_.Feature })
+        $row.native_drift = $nativeChanges
+        if ($ShowDiff) {
+            $row.settings = @(foreach ($value in $profile.values) {
+                $status = if (Test-RegistryValue $snapshot $value) {'matching'} else {'different'}
+                Get-RegistryReport $snapshot $value $status
+            })
+            if ($native) { $row.settings += @(Get-NativeReport $native $nativeChanges) }
+        }
         if (-not $gpo -or $pending.Count -or $nativeChanges.Count) {
+            $row.status = if ($gpo) {'update_pending'} else {'create_pending'}
             $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object { $_.feature }) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
-            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
+            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;StringNames=$strings;Report=$row;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
         }
     }
     $Ansible.Changed = $changed.Count -gt 0
@@ -147,10 +218,10 @@ try {
                     }
                 }
             }
+            $guidText = '{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
+            $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\' + $guidText
             if ($item.NativePatch) {
-                $guidText = '{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
                 $dn = 'CN=' + $guidText + ',CN=Policies,CN=System,' + $domainObject.DistinguishedName
-                $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\' + $guidText
                 Set-GpoNativePatch $item.NativePatch $root $dn $Server
             }
             foreach ($value in $item.Pending) {
@@ -158,8 +229,41 @@ try {
                 $data = if ($kind -eq 'String') { [string]$value.value } else { [uint32]$value.value }
                 $null = Set-GPRegistryValue -Guid $gpo.Id -Key $value.key -ValueName $value.name -Type $kind -Value $data @context
             }
+            if ($item.Pending.Count) {
+                $actual = Get-GpoRegistrySnapshot -Root $root -StringNames $item.StringNames
+                if (@($item.Pending | Where-Object { -not (Test-RegistryValue $actual $_) }).Count) {
+                    throw 'GPO registry readback did not match the applied settings.'
+                }
+            }
+            if ($item.NativePatch) {
+                $actualPatch = @(Get-GpoNativePatch $item.Profile.native $root $Domain $Server)
+                if (@($actualPatch | Where-Object { $_.Before -cne $_.After }).Count -or
+                        (Get-GpoNativeState $root $dn $Server $actualPatch).ExtensionsChanged) {
+                    throw 'GPO native readback did not match the applied settings.'
+                }
+            }
+            $item.Report.gpo_id = $gpo.Id.ToString()
+            $item.Report.status = if ($item.Gpo) {'updated'} else {'created'}
+            if ($ShowDiff) {
+                foreach ($setting in $item.Report.settings) {
+                    if ($setting.state -eq 'different') { $setting.state = 'applied' }
+                }
+            }
         }
     }
-    $Ansible.Result = @{schema=1;changes=@($changed.ToArray());backups=@($backups.ToArray());links_managed=$false}
+    $summary = @(foreach ($row in $results) {
+        $guid = if ($row.gpo_id) { $row.gpo_id } else { 'pending GUID' }
+        $line = '{0} [{1}] | {2}' -f $row.name,$guid,$row.status
+        if ($row.status -ne 'exists') {
+            $line += ' | registry: {0} checked, {1} differed' -f $row.registry_checked,$row.registry_drift
+            if ($row.native_checked.Count) { $line += ' | native: ' + ($row.native_checked -join ', ') }
+            if ($row.native_drift.Count) { $line += ' | native differences: ' + ($row.native_drift -join ', ') }
+        }
+        $line
+    })
+    $Ansible.Result = @{
+        schema=1;changes=@($changed.ToArray());backups=@($backups.ToArray());summary=$summary
+        profiles=@($results.ToArray());links_managed=$false
+    }
 }
 finally { if ($held) { $mutex.ReleaseMutex() }; $mutex.Dispose() }

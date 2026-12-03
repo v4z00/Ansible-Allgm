@@ -39,12 +39,14 @@
 - name: Create unlinked topic GPOs and update only the selected settings
   ansible.windows.win_powershell:
     script: '{{ lookup(''ansible.builtin.template'', ''manage.ps1.j2'') }}'
+    depth: 8
     parameters:
       Plan: '{{ windows_gpo_effective_plan | to_json }}'
       Domain: '{{ windows_gpo_domain }}'
       Server: '{{ windows_gpo_server }}'
       BackupRoot: '{{ windows_gpo_backup_root }}'
       AdoptExisting: '{{ windows_gpo_adopt_existing }}'
+      ShowDiff: '{{ ansible_diff_mode }}'
   become: true
   become_method: runas
   become_user: '{{ ansible_user }}'
@@ -77,7 +79,14 @@
 - name: Show the bounded plan and recovery references without credentials
   ansible.builtin.debug:
     msg:
+      profiles: '{{ windows_gpo_result.result.summary | default([]) }}'
       changes: '{{ windows_gpo_result.result.changes | default([]) }}'
       backups: '{{ windows_gpo_result.result.backups | default([]) }}'
       links_managed: false
   when: windows_gpo_effective_plan.profiles | length > 0
+- name: Show reviewed GPO values and differences
+  ansible.builtin.debug:
+    msg: '{{ windows_gpo_result.result.profiles | selectattr("settings", "defined") | list }}'
+  when:
+  - ansible_diff_mode
+  - windows_gpo_effective_plan.profiles | length > 0

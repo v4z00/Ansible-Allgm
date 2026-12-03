@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.46 – Report and verify managed GPO settings
+
+The GPO command lists reviewed policy objects and their GUIDs. Pass
+`--diff` to see the reviewed before and desired values where display is safe.
+An existing profile can pin its GPO GUID, and updates are read back.
+
 ## s0.9.45 – Preserve existing wrapper deployment behavior
 
 The wrapper hash is read in GPO preview on Windows PowerShell. A reviewed

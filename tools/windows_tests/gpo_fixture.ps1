@@ -101,3 +101,38 @@ $Values['hklm\software\example\functions'] = 'TLS_A,TLS_B'
 & $Manager -Plan $cipher -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
 if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'TLS terminal comma caused a write' }
 'GPO parser/check/update fixture OK'
+
+$known = $Objects[0]
+$known.Description = 'Previously reviewed policy'
+$details = @{
+    schema=1
+    profiles=@(@{id='security';name=$known.DisplayName;require_existing=$true;expected_gpo_id=$known.Id.ToString();values=@(
+        @{feature='test';key='HKLM\Software\Example';name='Enabled';type='DWord';value=7},
+        @{feature='security_registry';key='HKLM\Software\Example';name='SiteValue';type='String';value='private test value'}
+    )})
+} | ConvertTo-Json -Depth 10
+$Ansible.CheckMode=$true
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false -ShowDiff $true
+$r = $Ansible.Result.profiles[0]
+if ($r.gpo_id -ne $known.Id -or $r.status -ne 'update_pending' -or
+        $r.registry_checked -ne 2 -or $r.registry_drift -ne 2 -or $r.settings[0].before -ne 0 -or
+        $r.settings[0].desired -ne 7 -or $r.settings[1].desired -ne '<private>') {
+    throw 'Preview lacked the verified GPO GUID, bounded values or status.'
+}
+$Ansible.CheckMode=$false
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false -ShowDiff $true
+$r = $Ansible.Result.profiles[0]
+if ($r.status -ne 'updated' -or $r.settings[0].state -ne 'applied') {
+    throw 'Apply failed to report the verified update.'
+}
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+$r = $Ansible.Result.profiles[0]
+if ($Ansible.Changed -or $r.status -ne 'matching' -or $r.registry_drift -or $r.ContainsKey('settings')) {
+    throw 'A matching GPO must be visible and idempotent without logging detailed values.'
+}
+$guarded = $details.Replace($known.Id.ToString(), '11111111-1111-4111-8111-111111111111')
+try {
+    & $Manager -Plan $guarded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $true
+    throw 'A name match bypassed the pinned GUID.'
+}
+catch { if ($_.Exception.Message -notlike '*ownership GUID*') { throw } }

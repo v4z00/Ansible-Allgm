@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "e36cd06be5bbf2cdc2402512986aa952814867d0fd1134c6b5b71b9556e17c8e",
+      "sha256": "0401fd14f87d6630f08aaaecd30d985368181818e14d4cae787bbf43d891f8e3",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -751,7 +751,7 @@
       "mode": "0755"
     },
     "bin/control.d/windows-gpo.json": {
-      "sha256": "460daea45e2abf59bab299e1033388bba5633fe09293f247a2f6fdc5217bbeea",
+      "sha256": "cc86ecd7c202c714aed8f5d645fae211fdf0a0a7fc04c4d499dba218e82ab322",
       "mode": "0644"
     },
     "bin/control.d/windows-gpo.sh": {
@@ -1047,7 +1047,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "da1fdbdc8ebf182c3f627d3c94b8070fdd0ede8b6d373b1f71dae75a923e97cc",
+      "sha256": "5c3e8ecc3066d6ce2512af4cbaea98266246974bbd898d8201fd2ed1692b166a",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "3e4569a1f525f232b4086b17f726088e73e6ad9abba0d2e8cde2ac00e921a6e9",
+      "sha256": "9ad861cff9cb8592f5d38fd4b0da940dd013ba82cd7ca91755349cc7f98d8b4a",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2203,7 +2203,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/filter_plugins/gpo_plan.py": {
-      "sha256": "833af05457851ed233a44e5bcb18490b18d254258cd1bae68547c47fb0271e8a",
+      "sha256": "3deb2830b4802f3f06b28ba59ef2b34a2e061b168b60b57c41edc7b61bf5d08d",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/backup.yml": {
@@ -2215,7 +2215,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/main.yml": {
-      "sha256": "15b010a87a442e6fea3d39c5e0e74b75059582c55cd00c08003e870b6b4376ca",
+      "sha256": "4e31d5389d71e0de58d864b4f9655810f25a9ecfb6641ebb5c0772756feb2c37",
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": {
@@ -2223,7 +2223,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage.ps1.j2": {
-      "sha256": "0a3748dd567aebabec2b7d511f4419af3cafe7b4d7cb3be7833982972b7c68bd",
+      "sha256": "fa2ac8efd8bacd72407dda01a9409bfdd9d052085c868ab82b41db349ef55312",
       "mode": "0644"
     },
     "roles/windows_laps_ad/defaults/main.yml": {
@@ -2555,7 +2555,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/gpo_fixture.ps1": {
-      "sha256": "78f7e51f579978c503a4bc64a3947f4a09148d36edb85172ef97cdfe114c0690",
+      "sha256": "f8d0660c29e3a7687ac4390edd255844caaf691282933ef3867da5c0954b4b13",
       "mode": "0644"
     },
     "tools/windows_tests/gpo_native_fixture.ps1": {
@@ -2623,7 +2623,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "a0989a7ade2bc0b98f6f398269de77c59cc58ab2be1eb4198293306294f2911c",
+      "sha256": "0945c0ce692f64d52cc78473e7e42e86397bb97cbf761a8ff2ec43674f8ca0d0",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2659,7 +2659,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "238f71fd1c2b01c70fd65c0a3d14b37f027ba558350b80b3b85f73d91226f467",
+      "sha256": "66e52b82e5f31e9ec741332688663ae846be012d0b03be9e77aea1e6ec2ea0b2",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2671,7 +2671,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "7a98076c01fa1c29f2969da2ef8be2a04260eff88ef1387a65a9d2459b962a91",
+      "sha256": "5e01eff95319fe7a7e3f79ef193a8ee10f9c11308ff4b58c6a8da6bc01674c98",
       "mode": "0644"
     },
     "update_check/rollout.py": {
