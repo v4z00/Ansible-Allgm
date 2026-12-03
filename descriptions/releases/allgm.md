@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.48 – Keep Checkmk package previews read-only
+
+Checkmk previews validate the controller artifact without running the installer
+or touching the installer-dependent services. Normal deployments still install
+and register the agent. No configuration changes are required.
+
 ## 0.9.47 – Manage and review Windows GPOs
 
 Manage declarative registry policy, audit settings, user rights and PowerShell

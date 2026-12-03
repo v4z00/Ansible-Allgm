@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "871608104164d7c8e2a15e14f600544193fa1300bee0ca8df269635f486e2a52",
+      "sha256": "35c69959afe79912be9096c2bc2ce4c9c8a7fb6bac3122f4468b3ce30b10e01c",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "ed5ff5e3546dee5047597838b28242a9c0c43e14d50f1c15763f7f3cd9ac4d10",
+      "sha256": "fb2829061f895c8d5fbb771b2167b28cb9c35467ed51dc05ba2c313726ae22cc",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1839,7 +1839,7 @@
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/linux.yml": {
-      "sha256": "8aa1d752862aa41512a2024dbe7ee15c90a6d0360708f5f97c839cc40353d4e8",
+      "sha256": "f3f41512da6a58ac6e05ec6339ac17fd8c73a2684e830ec6f146c4866b0ab6e5",
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/main.yml": {
@@ -1847,7 +1847,7 @@
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/windows.yml": {
-      "sha256": "4d33c487ae4938119ef191dc48d2d28e21a8b6fd871f65a37ad0f893857dc756",
+      "sha256": "68cb72d0554634d752717169db91b001ad4fd62552a525523c30c71b7e6fdbde",
       "mode": "0644"
     },
     "roles/fail2ban/defaults/main.yml": {
@@ -2623,7 +2623,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "19d35df4051b2b82d57d11fe119d5da308eae05c39cf7e8fe761c6462051586b",
+      "sha256": "ef604f89e0d0a7530f23a715fb4c115ac6b6e6e4ecefe63fd6dcb31d12964ae1",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2651,7 +2651,7 @@
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
-      "sha256": "e4ccfa64e6a7c11b14b1d72b8e76bbc12ef8910b160c24ab6954a591017ec02e",
+      "sha256": "41cc16c9ffd07dd0f5b6657abd8e1882a23bb0c1996c211e2dda311d6a272040",
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
@@ -2671,7 +2671,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "369aaf21c2a4cdb0e5f4dc507d33331ae151515c8efe958399ffaa2d819e9147",
+      "sha256": "619cd93165a47f91b37659fc57d2dee65bccc9b0a24c194630706dcdc98625f8",
       "mode": "0644"
     },
     "update_check/rollout.py": {

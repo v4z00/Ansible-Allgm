@@ -1,14 +1,22 @@
 ---
-- name: Copy the Checkmk agent package
-  ansible.builtin.copy:
-    src: "{{ checkmk_agent_package_src }}"
-    dest: "{{ checkmk_agent_package_tmp }}"
-    mode: '0644'
+- name: Report the Checkmk installation preview
+  ansible.builtin.debug:
+    msg: The controller package is available. The agent installer runs only when applying changes.
+  when: ansible_check_mode
 
-- name: Install the Checkmk agent
-  ansible.builtin.apt:
-    deb: "{{ checkmk_agent_package_tmp }}"
-    state: present
+- name: Stage and install the Checkmk agent package
+  when: not ansible_check_mode
+  block:
+    - name: Copy the Checkmk agent package
+      ansible.builtin.copy:
+        src: "{{ checkmk_agent_package_src }}"
+        dest: "{{ checkmk_agent_package_tmp }}"
+        mode: '0644'
+
+    - name: Install the Checkmk agent
+      ansible.builtin.apt:
+        deb: "{{ checkmk_agent_package_tmp }}"
+        state: present
 
 - name: Determine the Checkmk plugin list
   ansible.builtin.set_fact:
@@ -65,17 +73,21 @@
       - --password
       - "{{ checkmk_registration_password }}"
       - --trust-cert
-  when: cmk_hostname not in (cmk_agent_status.stdout | default(''))
+  when:
+    - not ansible_check_mode
+    - cmk_hostname not in (cmk_agent_status.stdout | default(''))
   changed_when: true
   no_log: true
 
 - name: Enable the Checkmk agent socket
+  when: not ansible_check_mode
   ansible.builtin.systemd:
     name: check-mk-agent.socket
     state: started
     enabled: true
 
 - name: Remove the temporary agent package
+  when: not ansible_check_mode
   ansible.builtin.file:
     path: "{{ checkmk_agent_package_tmp }}"
     state: absent

@@ -2,23 +2,31 @@
 - name: Verify the configured Windows authentication policy
   ansible.builtin.include_role:
     name: windows_connection_guard
-- name: Copy the Windows agent MSI from the controller
-  ansible.windows.win_copy:
-    src: "{{ checkmk_windows_agent_package_src }}"
-    dest: "{{ checkmk_windows_agent_package_tmp }}"
-
-- name: Install the Windows agent with the controller artifact checksum
-  ansible.windows.win_package:
-    path: "{{ checkmk_windows_agent_package_tmp }}"
-    checksum: "{{ checkmk_agent_artifact.stat.checksum }}"
-    checksum_algorithm: sha256
-    state: present
-  register: checkmk_windows_install
-
-- name: Report an installer reboot requirement without rebooting the host
+- name: Report the Checkmk installation preview
   ansible.builtin.debug:
-    msg: Checkmk installation requires a separately scheduled Windows reboot.
-  when: checkmk_windows_install.reboot_required | default(false)
+    msg: The controller package is available. The agent installer runs only when applying changes.
+  when: ansible_check_mode
+
+- name: Stage and install the Checkmk agent package
+  when: not ansible_check_mode
+  block:
+    - name: Copy the Windows agent MSI from the controller
+      ansible.windows.win_copy:
+        src: "{{ checkmk_windows_agent_package_src }}"
+        dest: "{{ checkmk_windows_agent_package_tmp }}"
+
+    - name: Install the Windows agent with the controller artifact checksum
+      ansible.windows.win_package:
+        path: "{{ checkmk_windows_agent_package_tmp }}"
+        checksum: "{{ checkmk_agent_artifact.stat.checksum }}"
+        checksum_algorithm: sha256
+        state: present
+      register: checkmk_windows_install
+
+    - name: Report an installer reboot requirement without rebooting the host
+      ansible.builtin.debug:
+        msg: Checkmk installation requires a separately scheduled Windows reboot.
+      when: checkmk_windows_install.reboot_required | default(false)
 
 - name: Create the Windows plugin directory
   ansible.windows.win_file:
@@ -37,6 +45,7 @@
   loop: "{{ checkmk_windows_plugins }}"
 
 - name: Keep the Windows agent service running
+  when: not ansible_check_mode
   ansible.windows.win_service:
     name: "{{ checkmk_windows_agent_service }}"
     start_mode: auto
@@ -136,6 +145,7 @@
     - checkmk_windows_discover_new_services | bool
 
 - name: Remove the temporary Windows agent MSI
+  when: not ansible_check_mode
   ansible.windows.win_file:
     path: "{{ checkmk_windows_agent_package_tmp }}"
     state: absent
