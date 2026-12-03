@@ -1,8 +1,16 @@
 # Changelog
 
-## s1.0.0 – Verify composed controller installs and report results accurately
+## 1.0.0 – Controller foundation for Linux and domain-joined Windows
 
-Verify the exact installed files for merged controller profiles. Skipped Ansible jobs are reported as skipped, and check mode does not write job results. Docker prune failures are returned to Ansible. No inventory migration is required.
+The Linux and domain-joined Windows baseline workflows share one controller
+and command interface. The offline integrity check verifies the exact files
+installed for combined controller profiles. Ansible previews do not write
+job results, skipped tasks are reported accurately, and Docker prune
+failures retain their exit status.
+
+Existing inventory and settings carry forward. Validate the release on a
+pilot before broader deployment. Workgroup enrollment remains a separate
+pilot scope.
 
 ## 0.9.50 – GPO backup defaults and Docker update recovery
 
