@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "0401fd14f87d6630f08aaaecd30d985368181818e14d4cae787bbf43d891f8e3",
+      "sha256": "871608104164d7c8e2a15e14f600544193fa1300bee0ca8df269635f486e2a52",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1047,7 +1047,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "5c3e8ecc3066d6ce2512af4cbaea98266246974bbd898d8201fd2ed1692b166a",
+      "sha256": "13755ea99d36aede7dd6ae912eee980bc51ca01cc59163460983b3f8205ca1d5",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "9ad861cff9cb8592f5d38fd4b0da940dd013ba82cd7ca91755349cc7f98d8b4a",
+      "sha256": "38d5174e12b20dec853da487c65e5747c08a3d282cda9d38f80623b15c0d0b7c",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2223,7 +2223,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage.ps1.j2": {
-      "sha256": "fa2ac8efd8bacd72407dda01a9409bfdd9d052085c868ab82b41db349ef55312",
+      "sha256": "73fffe0a3bcd71d8c340d5463684e4e4f074df4943f6094b5a5646a5d1df0152",
       "mode": "0644"
     },
     "roles/windows_laps_ad/defaults/main.yml": {
@@ -2623,7 +2623,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "0945c0ce692f64d52cc78473e7e42e86397bb97cbf761a8ff2ec43674f8ca0d0",
+      "sha256": "19d35df4051b2b82d57d11fe119d5da308eae05c39cf7e8fe761c6462051586b",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2659,7 +2659,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "66e52b82e5f31e9ec741332688663ae846be012d0b03be9e77aea1e6ec2ea0b2",
+      "sha256": "c7e191c8440a81e82cbd0047b103a8b19bda09c2cb640deabe8ab3572d8f5c4e",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2671,7 +2671,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "5e01eff95319fe7a7e3f79ef193a8ee10f9c11308ff4b58c6a8da6bc01674c98",
+      "sha256": "369aaf21c2a4cdb0e5f4dc507d33331ae151515c8efe958399ffaa2d819e9147",
       "mode": "0644"
     },
     "update_check/rollout.py": {

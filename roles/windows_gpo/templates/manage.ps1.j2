@@ -55,7 +55,7 @@ function Get-RegistryReport($Snapshot, $Value, [string]$Status) {
     }
     return @{
         setting=$Value.name; registry_key=$Value.key; state=$Status; before=$current
-        desired=if ($safe) { $Value.value } else { '<private>' }
+        desired=$(if ($safe) { $Value.value } else { '<private>' })
     }
 }
 
@@ -66,18 +66,18 @@ function Get-NativeReport($Native, $Changes) {
         foreach ($rule in $Native.advanced_audit.PSObject.Properties) {
             $audit[$rule.Name] = $labels[[int]$rule.Value]
         }
-        @{setting='advanced_audit'; desired=$audit; state=if ('advanced_audit' -in $Changes) {'different'} else {'matching'}}
+        @{setting='advanced_audit'; desired=$audit; state=$(if ('advanced_audit' -in $Changes) {'different'} else {'matching'})}
     }
     if ($Native.PSObject.Properties['user_rights']) {
         $rights = @{}
         foreach ($right in $Native.user_rights) { $rights[$right.name] = @($right.sids).Count }
-        @{setting='user_rights'; desired_principal_counts=$rights; state=if ('user_rights' -in $Changes) {'different'} else {'matching'}}
+        @{setting='user_rights'; desired_principal_counts=$rights; state=$(if ('user_rights' -in $Changes) {'different'} else {'matching'})}
     }
     if ($Native.PSObject.Properties['ps_wrapper']) {
         @{
             setting='ps_wrapper'
-            state=if ('ps_wrapper' -in $Changes) {'different'} else {'matching'}
-            validation=if ($Native.ps_wrapper.PSObject.Properties['sha256']) {'sha256'} else {'authenticode'}
+            state=$(if ('ps_wrapper' -in $Changes) {'different'} else {'matching'})
+            validation=$(if ($Native.ps_wrapper.PSObject.Properties['sha256']) {'sha256'} else {'authenticode'})
         }
     }
     if ('machine_extension_registration' -in $Changes) {
@@ -102,7 +102,7 @@ try {
             throw 'The GPO does not match the explicitly configured ownership GUID.'
         }
         $row = @{
-            profile=$profile.id;name=$profile.name;gpo_id=if ($gpo) {$gpo.Id.ToString()}
+            profile=$profile.id;name=$profile.name;gpo_id=$(if ($gpo) {$gpo.Id.ToString()})
             status='matching';registry_checked=0;registry_drift=0;native_checked=@();native_drift=@()
         }
         $results.Add($row)

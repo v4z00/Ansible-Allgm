@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "windows_foundation",
-  "version": "0.2.13",
+  "version": "0.2.14",
   "files": {
     "artifacts/script-library/windows/bin/job-status.ps1": "079b16b49a9465be181c91d9d7dccf104dbffc06435420815297e31fdcf78203",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
@@ -55,7 +55,7 @@
     "descriptions/commands/windows-base.md": "d6b0012dff797cc77117e1d8347c427fc82c9d460f36f5cae5c6c85606d71cdc",
     "descriptions/commands/windows-check.md": "ce666a30b9cc61659193ecebcfec7dc100122e93e3b08e0b3697175bb89498f5",
     "descriptions/commands/windows-gpo-backup.md": "e4edc06671944a5fc7e1b6755e058911fc0350b44c80669788e14f7aa5b7b602",
-    "descriptions/commands/windows-gpo.md": "5c3e8ecc3066d6ce2512af4cbaea98266246974bbd898d8201fd2ed1692b166a",
+    "descriptions/commands/windows-gpo.md": "13755ea99d36aede7dd6ae912eee980bc51ca01cc59163460983b3f8205ca1d5",
     "descriptions/commands/windows-setup.md": "e3de28ba3d1948d35f05e0ee5513fc848f3ea18b7881666ee8edf906c77d7de2",
     "descriptions/configurations/gpo-tasks.md": "a867ec430d426085ffb1eaae0ec3b9239024c014ed6206ca8868b63634033ee5",
     "descriptions/configurations/windows-code-signing.md": "6179c0b2fec6182c865ccda208fffc7f52cf9a87f61101c8a4076b5429db8021",
@@ -111,7 +111,7 @@
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "4e31d5389d71e0de58d864b4f9655810f25a9ecfb6641ebb5c0772756feb2c37",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "fa2ac8efd8bacd72407dda01a9409bfdd9d052085c868ab82b41db349ef55312",
+    "roles/windows_gpo/templates/manage.ps1.j2": "73fffe0a3bcd71d8c340d5463684e4e4f074df4943f6094b5a5646a5d1df0152",
     "roles/windows_laps_ad/defaults/main.yml": "f4e56032ac1a241fdcd892c90272e224717b4567d78ab7c6b42d6a59da1eaea4",
     "roles/windows_laps_ad/files/Configure-LapsAd.ps1": "1cf314527bec09040a7cc7c90511b57dcf09471ac2068f81c866ff4449713ac6",
     "roles/windows_laps_ad/tasks/main.yml": "49ba1d8708127987561a1c072cff0f59b778893707b1522582f57785aebcf427",

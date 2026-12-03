@@ -261,7 +261,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "4e31d5389d71e0de58d864b4f9655810f25a9ecfb6641ebb5c0772756feb2c37",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "fa2ac8efd8bacd72407dda01a9409bfdd9d052085c868ab82b41db349ef55312"
+    "roles/windows_gpo/templates/manage.ps1.j2": "73fffe0a3bcd71d8c340d5463684e4e4f074df4943f6094b5a5646a5d1df0152"
   },
   "i18n": {
     "en": {

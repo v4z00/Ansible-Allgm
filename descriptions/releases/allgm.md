@@ -1,5 +1,9 @@
 # Changelog
 
+## s0.9.47 – Render GPO reports on Windows PowerShell 5.1
+
+Use syntax accepted by Windows PowerShell for the GUID and value report.
+
 ## s0.9.46 – Report and verify managed GPO settings
 
 The GPO command lists reviewed policy objects and their GUIDs. Pass
