@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/docker-stop.json": "151c762bdecea09862446747db83217db1bde0323dcd76af089947cf4a48f8f0",
     "bin/control.d/docker-stop.sh": "6356c6a4980d4a2251d7a14184869b4a4616ffca01349ff81b2755f571741737",
-    "lib/control/helpers.sh": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92"
+    "lib/control/helpers.sh": "0def3730236d7127d5bb4ea8419d5b0544f69c01d8b64edd034b6fc895af4aba"
   },
   "i18n": {
     "de": {

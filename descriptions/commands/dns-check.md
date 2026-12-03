@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/dns-check.json": "73f9db4eef374587a65f6a88cb08158b61369a4e8800e804ceeb52cdfbe09a61",
     "bin/control.d/dns-check.sh": "d36228d37df36478b5ba58572dfe44e3a873186e3289768db78f361e2635b0bf",
-    "lib/control/helpers.sh": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92"
+    "lib/control/helpers.sh": "0def3730236d7127d5bb4ea8419d5b0544f69c01d8b64edd034b6fc895af4aba"
   },
   "i18n": {
     "de": {

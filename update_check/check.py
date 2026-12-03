@@ -260,7 +260,8 @@ def check_component(root, manifest, features=None):
     active = 0
     active_matched = 0
     for rel, wanted in sorted(files.items()):
-        if not public_library(rel) and any(
+        sample_inventory = re.fullmatch(r'examples/inventory/[A-Za-z0-9_.-]+\.example\.ya?ml', rel)
+        if not public_library(rel) and not sample_inventory and any(
             part
             in {
                 'group_vars',
@@ -755,7 +756,8 @@ def audit(root, here, only=None):
     receipt = load_json(installed) if installed.is_file() and not installed.is_symlink() else {}
     live_manifest = (
         receipt.get("files")
-        if receipt.get("schema") in (1, 2) and receipt.get("source") in ("main", "staging")
+        if receipt.get("schema") == 2
+        or (receipt.get("schema") == 1 and receipt.get("source") in ("main", "staging"))
         else None
     )
     addon_manifests = []
@@ -855,7 +857,10 @@ def audit(root, here, only=None):
     }
     if live_manifest is not None:
         report['controller_profile'] = receipt['profile']
-        report['expected_controller_release'] = receipt['source']
+        # Local checkout installs also seal the exact merged files, but do not
+        # claim a remote main/staging branch.
+        release_label = receipt.get('source') or release['controller_release']
+        report['expected_controller_release'] = release_label
         if only in (None, 'controller_basis'):
             report['components'].append(
                 check_component(
@@ -863,7 +868,7 @@ def audit(root, here, only=None):
                     {
                         'schema': 1,
                         'id': 'controller_basis',
-                        'version': receipt['source'],
+                        'version': release_label,
                         'files': live_manifest,
                     },
                 )

@@ -66,4 +66,25 @@ hm_job_item 101 success 'Synthetic item'
    result=subprocess.run(['ansible-playbook',str(d/'play.yml')],env=env,capture_output=True,text=True);self.assertEqual(result.returncode,0,result.stdout+result.stderr)
    sys.path.insert(0,str(ROOT/'artifacts/script-library/lib/python'));from job_store import Store
    state=Store(d/'jobs.db');rows=state.runs();self.assertEqual(rows[0]['category'],'ansible');self.assertEqual(rows[0]['status'],'success');self.assertNotIn('fixture-private-task-argument',json.dumps(state.export()));state.close()
+ def test_skipped_and_preview_are_not_recorded_as_success(self):
+  with tempfile.TemporaryDirectory(prefix='callback-states-') as tmp:
+   d = Path(tmp)
+   (d/'inventory').write_text('fixture ansible_connection=local\n')
+   (d/'ansible.cfg').write_text('[defaults]\ninventory='+str(d/'inventory')+'\nlocal_tmp='+str(d/'local-tmp')+'\nremote_tmp='+str(d/'remote-tmp')+'\n')
+   (d/'play.yml').write_text('- hosts: all\n  gather_facts: false\n  tasks:\n    - ansible.builtin.debug:\n        msg: skipped\n      when: false\n')
+   env = dict(os.environ, ANSIBLE_CONFIG=str(d/'ansible.cfg'), ANSIBLE_CALLBACK_PLUGINS=str(ROOT/'tools/callbacks'), ANSIBLE_CALLBACKS_ENABLED='script_job_results', SCRIPT_JOBS_CALLBACK='1', SCRIPT_JOBS_CONTROLLER_DB=str(d/'jobs.db'))
+   command = ['ansible-playbook', str(d/'play.yml')]
+   preview = subprocess.run(command+['--check'], env=env, capture_output=True, text=True)
+   self.assertEqual(preview.returncode, 0, preview.stdout+preview.stderr)
+   self.assertFalse((d/'jobs.db').exists())
+   run = subprocess.run(command, env=env, capture_output=True, text=True)
+   self.assertEqual(run.returncode, 0, run.stdout+run.stderr)
+   sys.path.insert(0,str(ROOT/'artifacts/script-library/lib/python'));from job_store import Store
+   state = Store(d/'jobs.db')
+   try:
+    result, = state.runs()
+    self.assertEqual(result['status'], 'skipped')
+    self.assertEqual(state.details(result['run_id'])[0]['items'][0]['status'], 'skipped')
+   finally:
+    state.close()
 if __name__=='__main__':unittest.main(verbosity=2)

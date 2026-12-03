@@ -723,7 +723,8 @@ def main():
     try:
         target = args.target.absolute()
         require(target.name and not target.is_symlink(), "Eigenen Zielordner ohne Symlink angeben")
-        require(not target.resolve().is_relative_to(BASE), "Ziel muss außerhalb der Quellablage liegen")
+        target = target.resolve()
+        require(target.name and not target.is_relative_to(BASE), "Ziel muss außerhalb der Quellablage liegen")
         require(name is None or VERSION_NAME.fullmatch(name) and name.casefold() != "allgm", "Ungültiger Installer-Aufruf")
         overlay = Path(os.environ["ANSIBLE_STAGING_SOURCE"]).resolve() if name else None
         if overlay:

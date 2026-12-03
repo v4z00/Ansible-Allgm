@@ -49,7 +49,7 @@
     - name: "Prune Images and Log"
       shell: |
         # The -a flag includes unused tagged images.
-        prune_output=$(docker image prune -a -f)
+        prune_output=$(docker image prune -a -f) || exit $?
         
         # Match the Docker "Deleted Images:" output to determine whether anything changed.
         if echo "$prune_output" | grep -q "Deleted Images:"; then

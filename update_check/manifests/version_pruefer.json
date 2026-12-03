@@ -20,7 +20,7 @@
     "scripts/controller_i18n.py": "d7029a1d9fab3263b9982f2ad48298c8724b735a5139c4f492c6e1a6da5c90c9",
     "tools/update_check/build_release.py": "dbddc143054ee044afcc0c774347545c3fd34d6a92975bc5cf2fd2d370c92e8f",
     "update_check/VERSION.txt": "dab64e06c0817d77b4f887261832cbb34ba023cac7c74d72d81068553652d0c5",
-    "update_check/check.py": "d656c9f1900c7132af23afc0a43669c5cd78482100f525a1d76f339edbe7fdad",
+    "update_check/check.py": "2f48044a620b77ecf647552541100f276c684884c87afc99e42d5904cd98ae6f",
     "update_check/check.sh": "7a70c071c39ed3ec710c0b37af0bc438f8a0296f1e0eb7fb966a42e63e4c9d85",
     "update_check/cleanup.py": "ef0fd75326697b291b075104c0d4408030aa89fad020193671758a4759121738",
     "update_check/configure.py": "2c7e913b78c703326eb4116bbb2f6a3ea7402903357eb12ba977bb988e2e22b7",

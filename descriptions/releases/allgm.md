@@ -1,5 +1,9 @@
 # Changelog
 
+## s1.0.0 – Verify composed controller installs and report results accurately
+
+Verify the exact installed files for merged controller profiles. Skipped Ansible jobs are reported as skipped, and check mode does not write job results. Docker prune failures are returned to Ansible. No inventory migration is required.
+
 ## 0.9.50 – GPO backup defaults and Docker update recovery
 
 An enabled GPO configuration supplies eligible Ansible-managed policies if

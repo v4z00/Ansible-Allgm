@@ -68,11 +68,11 @@ links or ownership.
     "roles/windows_gpo/files/Backup-NamedGpo.ps1"
   ],
   "source_hashes": {
-    "bin/control.d/windows-gpo-backup.json": "63d0440d084683df446547602a0474892824d6f1056af3c04b58c1c59c4a2ea1",
+    "bin/control.d/windows-gpo-backup.json": "36e323cd2c9261a8e35f0c95bc115885b69eaec7903cd64d8508763a84fc3180",
     "bin/control.d/windows-gpo-backup.sh": "970a9a3cec2f7c8f81b38f2c60813f2368d21f8001142993956c32e7f3c5eb54",
-    "lib/control/helpers.sh": "c2ed73fe1df234686be8e83592154f97cb74ffe5642379642f85f893f71a2f92",
+    "lib/control/helpers.sh": "0def3730236d7127d5bb4ea8419d5b0544f69c01d8b64edd034b6fc895af4aba",
     "playbooks/windows/gpo_backup.yml": "110688fe10340dfe18706891a5d483f12fe1fa406edae6f01378498a9cf4f01c",
-    "roles/windows_gpo/tasks/backup.yml": "58210795549a3ca4062765b9030ee4a5e3c47387392b9c599d22fe1aa4adeb3f",
+    "roles/windows_gpo/tasks/backup.yml": "7b831c3e74b23922d98486d527e1b13da77a6633354c57a6a95cd83d82c36ea0",
     "roles/windows_gpo/files/Backup-NamedGpo.ps1": "82c32258c9072e4dc4e2169f105f94a1909c5b470ba383bc5f85fa72e2f17cd0"
   },
   "i18n": {
