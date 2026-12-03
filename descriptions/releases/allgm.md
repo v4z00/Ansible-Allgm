@@ -1,6 +1,6 @@
 # Changelog
 
-## s0.9.48 – Keep Checkmk package previews read-only
+## 0.9.48 – Keep Checkmk package previews read-only
 
 Checkmk previews validate the controller artifact without running the installer
 or touching the installer-dependent services. Normal deployments still install
