@@ -398,6 +398,22 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     return {'schema': 1, 'profiles': output}
 
 
+def backup_names(names, profiles, prefix, transport, enabled):
+    if not isinstance(names, list):
+        raise ValueError('GPO backup names must be a list of exact display names')
+    if not names and enabled is True:
+        targets = plan(profiles, prefix, transport)['profiles']
+        names = [
+            target['name'] for target in targets
+            if target['name'].startswith(prefix)
+            and (target['values'] or target.get('native'))
+        ]
+    if (any(not isinstance(name, str) or not name.strip() for name in names)
+            or len({name.casefold() for name in names}) != len(names)):
+        raise ValueError('Select distinct, non-empty exact GPO display names')
+    return names
+
+
 def winrm_https_firewall(config):
     if not isinstance(config, dict):
         raise ValueError('WinRM HTTPS firewall configuration must be a mapping')
@@ -429,4 +445,4 @@ def winrm_https_firewall(config):
 
 class FilterModule:
     def filters(self):
-        return {'windows_gpo_plan': plan, 'windows_gpo_winrm_https_plan': winrm_https_firewall}
+        return {'windows_gpo_plan': plan, 'windows_gpo_backup_selection': backup_names, 'windows_gpo_winrm_https_plan': winrm_https_firewall}

@@ -1,5 +1,12 @@
 # Changelog
 
+## s0.9.50 – Select configured GPO profiles for backups
+
+An enabled GPO configuration supplies eligible Ansible-managed policies if
+no explicit backup names are configured. Exact names still override the
+selection. Writing a backup still requires the configured writer and
+`--backup`. No additional inventory values are required.
+
 ## s0.9.49 – Retry Docker health checks and expose build controls
 
 Docker Push accepts `--build` and `--no-build` for one run. Stack updates

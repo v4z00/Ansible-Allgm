@@ -10,8 +10,8 @@
     "usage": "--limit HOST [--backup]",
     "menu": {"target": true, "preview": "--check", "apply": "--backup"},
     "help": {
-      "en": "Configure exact GPO display names in private windows_gpo_backup_names and select the configured writer. Add --backup to write native backups.",
-      "de": "Exakte GPO-Anzeigenamen privat in windows_gpo_backup_names eintragen und den Writer wählen. Erst --backup schreibt native Sicherungen."
+      "en": "Select the configured writer. Use exact private names or the configured Ansible-managed profiles. Add --backup to write native backups.",
+      "de": "Writer wählen. Exakte private Namen oder konfigurierte Ansible-Profile verwenden. Erst --backup schreibt native Sicherungen."
     }
   }]
 }

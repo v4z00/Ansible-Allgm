@@ -1,10 +1,15 @@
 # Back up explicitly named domain GPOs
 
-Select the configured writer with `--limit HOST`. Set
-`windows_gpo_backup_names` to an explicit list of existing GPO display names
-in private host variables. The command previews by default. Supply
-`--backup` to write native backups to the protected `windows_gpo_backup_root`
-directory on the writer. It prints each backup ID for recovery.
+Select the configured writer with `--limit HOST`. The command previews by
+default. Supply `--backup` to write native backups to the protected
+`windows_gpo_backup_root` directory on the writer. It prints each backup ID
+for recovery.
+
+Set `windows_gpo_backup_names` in private host variables to select exact
+existing display names. If the list is empty, the enabled GPO workflow uses
+the configured profiles with the Ansible prefix and declared settings.
+Existence-only references and separately managed policies are outside this
+default selection.
 
 ```yaml
 windows_gpo_backup_names:

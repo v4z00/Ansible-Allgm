@@ -1,16 +1,25 @@
 ---
-- name: Require an exact writer limit and explicit GPO names
+- name: Require an exact writer limit and explicit authorization to write
   ansible.builtin.assert:
     that:
       - windows_gpo_management_host | length > 0
       - windows_gpo_management_host == inventory_hostname
       - ansible_play_hosts_all | length == 1
       - ansible_limit | default('') == windows_gpo_management_host
-      - windows_gpo_backup_names | type_debug == 'list'
-      - windows_gpo_backup_names | length > 0
       - ansible_check_mode or windows_gpo_backup_write is sameas true
-      - windows_gpo_backup_names | reject('string') | list | length == 0
-    fail_msg: Set windows_gpo_backup_names in private host variables and limit the run to the configured GPO writer.
+    fail_msg: Select the configured GPO writer and use --backup to enable writing.
+
+- name: Select exact backup names or the configured Ansible-managed GPOs
+  ansible.builtin.set_fact:
+    windows_gpo_backup_selection: >-
+      {{ windows_gpo_backup_names | windows_gpo_backup_selection(
+        windows_gpo_profiles, windows_gpo_prefix,
+        ansible_winrm_transport | default('ntlm'), windows_gpo_enabled) }}
+
+- name: Require at least one approved GPO for backup
+  ansible.builtin.assert:
+    that: windows_gpo_backup_selection | length > 0
+    fail_msg: Set exact windows_gpo_backup_names or configure enabled Ansible-managed GPO profiles.
 
 - name: Verify the configured Windows management transport
   ansible.builtin.include_role:
@@ -28,7 +37,7 @@
   ansible.windows.win_powershell:
     script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Backup-NamedGpo.ps1') }}"
     parameters:
-      NamesJson: "{{ windows_gpo_backup_names | to_json }}"
+      NamesJson: "{{ windows_gpo_backup_selection | to_json }}"
       Domain: "{{ windows_gpo_domain }}"
       Server: "{{ windows_gpo_server }}"
       BackupRoot: "{{ windows_gpo_backup_root }}"

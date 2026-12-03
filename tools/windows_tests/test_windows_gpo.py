@@ -14,6 +14,19 @@ gpo=importlib.util.module_from_spec(spec);spec.loader.exec_module(gpo)
 PWSH=os.environ.get('PWSH') or shutil.which('pwsh')
 
 class Gpo(unittest.TestCase):
+    def test_gpo_backup_selection_uses_only_configured_managed_settings(self):
+        profiles = [
+            {'id': 'security', 'name': 'Security', 'settings': {'winrm_basic': False}},
+            {'id': 'manual', 'name': 'Manual', 'prefix': '', 'settings': {'winrm_basic': False}},
+            {'id': 'existence_only', 'name': 'Reference', 'require_existing': True},
+        ]
+        self.assertEqual(gpo.backup_names([], profiles, 'Ansible: ', 'kerberos', True), ['Ansible: Security'])
+        self.assertEqual(gpo.backup_names([], profiles, 'Ansible: ', 'kerberos', False), [])
+        self.assertEqual(gpo.backup_names(['Manual'], profiles, 'Ansible: ', 'kerberos', True), ['Manual'])
+        for names in ('Manual', ['Manual', 'manual'], ['  ']):
+            with self.subTest(names=names), self.assertRaises(ValueError):
+                gpo.backup_names(names, profiles, 'Ansible: ', 'kerberos', True)
+
     def test_only_explicit_typed_values_and_topic_names(self):
         data=gpo.plan([{'id':'security','name':'Security','settings':{'winrm_basic':False,'smb_client_signing':True}}])
         self.assertEqual(data['profiles'][0]['name'],'Ansible: Security')
