@@ -23,7 +23,7 @@
     fail_msg: >-
       Set windows_gpo_profiles or windows_gpo_winrm_https_firewall in private
       inventory variables. See examples/windows/gpo.yml.example.
-- name: Compile the selected registry policies and WinRM HTTPS firewall rule
+- name: Compile the selected policies and WinRM HTTPS firewall rule
   ansible.builtin.set_fact:
     windows_gpo_effective_plan: '{{ windows_gpo_profiles | windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport
       | default(''ntlm'')) }}'
@@ -36,7 +36,7 @@
     windows_private_paths:
     - '{{ windows_gpo_backup_root }}'
   when: (windows_gpo_effective_plan.profiles | length > 0) or (windows_gpo_effective_firewall | length > 0)
-- name: Create unlinked topic GPOs and update only the selected registry values
+- name: Create unlinked topic GPOs and update only the selected settings
   ansible.windows.win_powershell:
     script: '{{ lookup(''ansible.builtin.template'', ''manage.ps1.j2'') }}'
     parameters:

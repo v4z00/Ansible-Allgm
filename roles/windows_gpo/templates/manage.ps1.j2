@@ -4,6 +4,7 @@ $ErrorActionPreference = 'Stop'
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoPolicyString.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoRegistryPolicy.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Get-GpoRegistrySnapshot.ps1', rstrip=False) }}
+{{ lookup('ansible.builtin.file', role_path ~ '/files/Set-GpoNativeSettings.ps1', rstrip=False) }}
 Import-Module GroupPolicy -ErrorAction Stop
 Import-Module ActiveDirectory -ErrorAction Stop
 $domainObject = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
@@ -35,10 +36,11 @@ try {
         $found = @($existing | Where-Object DisplayName -eq $profile.name)
         if ($found.Count -gt 1) { throw 'GPO name is ambiguous; use a distinct topic name.' }
         $gpo = if ($found.Count) { $found[0] } else { $null }
+        $native = if ($profile.PSObject.Properties['native']) { $profile.native }
         $requiresExisting = $profile.PSObject.Properties['require_existing'] -and $profile.require_existing
         if ($requiresExisting) {
             if (-not $gpo) { throw ('The existing GPO was not found: ' + $profile.name) }
-            if (-not $profile.values.Count -and -not $profile.PSObject.Properties['initial_backup'] -and
+            if (-not $native -and -not $profile.values.Count -and -not $profile.PSObject.Properties['initial_backup'] -and
                 -not $profile.PSObject.Properties['initial_source']) {
                 continue
             }
@@ -51,6 +53,9 @@ try {
         $allowAdoption = if ($profile.PSObject.Properties['adopt_existing']) {
             [bool]$profile.adopt_existing
         } else { $AdoptExisting }
+        if ($gpo -and $native -and -not ([string]$gpo.Description).Contains($marker)) {
+            throw 'Native settings may only modify an Ansible-owned GPO.'
+        }
         if ($gpo -and -not ([string]$gpo.Description).Contains($marker) -and -not $allowAdoption) {
             throw 'A GPO with this name already exists and has not been adopted explicitly.'
         }
@@ -68,6 +73,18 @@ try {
             }
         }
         $snapshot = @{}
+        $root = $null
+        $principal = ($profile.values | Where-Object {
+            $_.feature -eq 'laps_ad' -and $_.name -eq 'ADPasswordEncryptionPrincipal'
+        }).value
+        if ($principal) {
+            if ($principal -like 'S-1-*') {
+                $null = [Security.Principal.SecurityIdentifier]::new($principal).Translate([Security.Principal.NTAccount])
+            }
+            else {
+                $null = [Security.Principal.NTAccount]::new($principal).Translate([Security.Principal.SecurityIdentifier])
+            }
+        }
         if ($gpo) {
             $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
             $strings = @($profile.values | Where-Object type -eq 'String' |
@@ -82,9 +99,17 @@ try {
             }
             return $snapshot[$key] -ne $_.value
         })
-        if (-not $gpo -or $pending.Count) {
-            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending.feature);initial_import=[bool](($seed -or $source) -and -not $gpo)})
-            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;Seed=$seed;Source=$source}
+        $patch = @(if ($native) { Get-GpoNativePatch $native $root $Domain $Server })
+        $nativeChanges = @($patch | Where-Object { $_.Before -cne $_.After } | ForEach-Object Feature)
+        if ($gpo -and $patch.Count) {
+            $dn = 'CN={' + $gpo.Id.ToString().ToUpperInvariant() + '},CN=Policies,CN=System,' + $domainObject.DistinguishedName
+            if ((Get-GpoNativeState $root $dn $Server $patch).ExtensionsChanged) {
+                $nativeChanges += 'machine_extension_registration'
+            }
+        }
+        if (-not $gpo -or $pending.Count -or $nativeChanges.Count) {
+            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object feature) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
+            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
         }
     }
     $Ansible.Changed = $changed.Count -gt 0
@@ -107,7 +132,7 @@ try {
                     $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString();source=$true})
                 }
                 # New-GPO creates an unlinked object. No OU/domain/site action follows.
-                $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + ' Managed registry values; manual contents preserved.') @context
+                $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + ' Managed policy settings; unrelated entries preserved.') @context
                 if ($seed) {
                     try {
                         $null = Import-GPO -BackupId ([guid]$seed.id) -Path $seed.path -TargetGuid $gpo.Id @context
@@ -117,6 +142,12 @@ try {
                         throw
                     }
                 }
+            }
+            if ($item.NativePatch) {
+                $guidText = '{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
+                $dn = 'CN=' + $guidText + ',CN=Policies,CN=System,' + $domainObject.DistinguishedName
+                $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\' + $guidText
+                Set-GpoNativePatch $item.NativePatch $root $dn $Server
             }
             foreach ($value in $item.Pending) {
                 $kind = if ($value.PSObject.Properties['type']) { $value.type } else { 'DWord' }

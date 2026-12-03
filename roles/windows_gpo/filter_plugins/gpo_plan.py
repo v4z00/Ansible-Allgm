@@ -150,14 +150,14 @@ def compile_compound(feature, value):
             'password_length', 'password_complexity', 'history_size',
             'post_authentication_actions', 'post_authentication_reset_hours',
         }
-        optional = {'password_age_days', 'administrator_account', 'encryption_principal_sid', 'backup_dsrm'}
+        optional = {'password_age_days', 'administrator_account', 'encryption_principal_sid', 'encryption_principal', 'backup_dsrm', 'expiration_protection', 'passphrase_length'}
         if not isinstance(value, dict) or not required <= value.keys() <= required | optional:
             raise ValueError('Set the complete Windows LAPS AD profile using supported keys')
         data = {
             'BackupDirectory': 2,
             'ADPasswordEncryptionEnabled': 1,
             'PasswordLength': bounded_int(value['password_length'], 8, 64, 'LAPS password length'),
-            'PasswordComplexity': bounded_int(value['password_complexity'], 1, 5, 'LAPS password complexity'),
+            'PasswordComplexity': bounded_int(value['password_complexity'], 1, 8, 'LAPS password complexity'),
             'ADEncryptedPasswordHistorySize': bounded_int(value['history_size'], 0, 12, 'LAPS history size'),
             'PostAuthenticationResetDelay': bounded_int(value['post_authentication_reset_hours'], 0, 24, 'LAPS reset hours'),
         }
@@ -167,6 +167,8 @@ def compile_compound(feature, value):
         data['PostAuthenticationActions'] = int(action)
         if 'password_age_days' in value:
             data['PasswordAgeDays'] = bounded_int(value['password_age_days'], 1, 365, 'LAPS password age in days')
+        if 'passphrase_length' in value:
+            data['PassphraseLength'] = bounded_int(value['passphrase_length'], 3, 10, 'LAPS passphrase length')
         if 'administrator_account' in value:
             account = value['administrator_account']
             if not isinstance(account, str) or not re.fullmatch(r'(?=.*[^. ])[^\x00-\x1f"/\\\[\]:;|=,+*?<>@]{1,20}', account):
@@ -177,6 +179,17 @@ def compile_compound(feature, value):
             if not isinstance(sid, str) or not re.fullmatch(r'S-1-5-21(?:-[0-9]{1,10}){4}', sid, re.I):
                 raise ValueError('Set the AD security group SID returned by the LAPS AD playbook')
             data['ADPasswordEncryptionPrincipal'] = sid
+        if 'encryption_principal' in value:
+            principal = value['encryption_principal']
+            if 'encryption_principal_sid' in value or not isinstance(principal, str) or not re.fullmatch(
+                r'(?:[\w.-]+\\[^\\/@\x00-\x1f]{1,128}|[^\\/@\s]{1,128}@[\w.-]+)', principal
+            ):
+                raise ValueError('Specify one fully qualified LAPS encryption principal or its SID')
+            data['ADPasswordEncryptionPrincipal'] = principal
+        if 'expiration_protection' in value:
+            if not isinstance(value['expiration_protection'], bool):
+                raise ValueError('Set expiration_protection to a boolean')
+            data['PasswordExpirationProtectionEnabled'] = int(value['expiration_protection'])
         if 'backup_dsrm' in value:
             if not isinstance(value['backup_dsrm'], bool):
                 raise ValueError('Set backup_dsrm to a boolean')
@@ -252,6 +265,60 @@ def initial_source(value):
     }}
 
 
+AUDIT_MODES = {'none': 4, 'success': 1, 'failure': 2, 'success_and_failure': 3}
+SID = r'S-1-(?:0|[1-9][0-9]{0,14})(?:-(?:0|[1-9][0-9]{0,9})){1,15}'
+
+
+def native_settings(profile):
+    native = {}
+    if 'advanced_audit' in profile:
+        rules = profile['advanced_audit']
+        if not isinstance(rules, dict) or not 1 <= len(rules) <= 128:
+            raise ValueError('Supply audit subcategory GUIDs and audit modes')
+        audit = {}
+        for guid, mode in rules.items():
+            if (not isinstance(guid, str) or not re.fullmatch(
+                r'0cce[0-9a-f]{4}-69ae-11d9-bed3-505054503030', guid, re.I
+            ) or not isinstance(mode, str) or mode not in AUDIT_MODES or guid.lower() in audit):
+                raise ValueError('Use unique Windows audit subcategory GUIDs and supported audit modes')
+            audit[guid.lower()] = AUDIT_MODES[mode]
+        native['advanced_audit'] = audit
+    if 'user_rights' in profile:
+        rules = profile['user_rights']
+        if not isinstance(rules, dict) or not 1 <= len(rules) <= 64:
+            raise ValueError('Supply user-right names and the full SID list per right')
+        rights = {}
+        for name, principals in rules.items():
+            if (not isinstance(name, str) or not re.fullmatch(r'Se[A-Za-z]{2,56}(?:Right|Privilege)', name)
+                    or name.lower() in rights
+                    or not isinstance(principals, list) or len(principals) > 128
+                    or any(not isinstance(sid, str) or not re.fullmatch(SID, sid) for sid in principals)
+                    or len(set(principals)) != len(principals)):
+                raise ValueError('Use unique Windows user-right names and lists of unique SIDs')
+            rights[name.lower()] = {'name': name, 'sids': principals}
+        native['user_rights'] = list(rights.values())
+    if 'ps_wrapper' in profile:
+        wrapper = profile['ps_wrapper']
+        if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {'source', 'destination', 'item_id', 'sha256'}:
+            raise ValueError('Supply the PS Wrapper source and destination')
+        source, destination = wrapper['source'], wrapper['destination']
+        if (not isinstance(source, str) or not re.fullmatch(r'(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe', source, re.I)
+                or any(part.endswith(('.', ' ')) for part in source.split('\\'))
+                or not isinstance(destination, str) or not re.fullmatch(
+                    r'(?:[A-Za-z]:|%ProgramFiles%|%SystemRoot%)\\(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe',
+                    destination, re.I)
+                or any(part.endswith(('.', ' ')) for part in destination.split('\\'))):
+            raise ValueError('Use a relative SYSVOL executable and an absolute local executable destination')
+        if 'sha256' in wrapper and (not isinstance(wrapper['sha256'], str) or
+                                    not re.fullmatch(r'[0-9a-f]{64}', wrapper['sha256'], re.I)):
+            raise ValueError('Use the SHA-256 of the approved PS Wrapper executable')
+        guid = wrapper.get('item_id', str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-wrapper:' + profile['id'])))
+        if not isinstance(guid, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', guid):
+            raise ValueError('Use a valid PS Wrapper preference item GUID')
+        native['ps_wrapper'] = {**wrapper, 'item_id': '{' + str(uuid.UUID(guid)).upper() + '}'}
+    return native
+
+
 def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     if not isinstance(prefix, str) or not prefix.strip() or len(prefix) > 80 or re.search(r'[\x00-\x1f]', prefix):
         raise ValueError('A short, printable GPO prefix is required')
@@ -268,7 +335,8 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     names = set()
     local_keys = set()
     for profile in profiles:
-        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'prefix', 'adopt_existing', 'require_existing', 'settings', 'initial_backup', 'initial_source'}:
+        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'prefix', 'adopt_existing', 'require_existing', 'settings', 'initial_backup', 'initial_source',
+                                                           'advanced_audit', 'user_rights', 'ps_wrapper'}:
             raise ValueError('Unknown GPO profile fields')
         identity = profile.get('id', '')
         name = profile.get('name', '')
@@ -307,7 +375,14 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
             if scope != 'domain':
                 raise ValueError('A GPO template requires a domain GPO')
             topic[field] = compile_seed(profile[field])
-        if values or seeds or topic.get('require_existing'):
+        native = native_settings(profile)
+        if native:
+            if scope != 'domain' or seeds or not profile_prefix or not full.startswith(prefix):
+                raise ValueError('Native settings require an Ansible-owned domain GPO without an import')
+            if topic.get('adopt_existing'):
+                raise ValueError('Native settings require a GPO already marked as owned by Ansible')
+            topic['native'] = native
+        if values or native or seeds or topic.get('require_existing'):
             output.append(topic)
     return {'schema': 1, 'profiles': output}
 

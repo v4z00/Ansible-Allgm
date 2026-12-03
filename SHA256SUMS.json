@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "31bf520547a6805406d16633f21e5eec64b57fd877d9a6cae096fc5a2bad40f8",
+      "sha256": "883517ed45fe36e42b07c62752d021ee8d6849da5db103a36075038f4106b7d1",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1047,7 +1047,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "7880204a9b774462fb9d5a58b735e1a904b29ed36c7a7bc0b023d8076d7fc348",
+      "sha256": "19e55c56ba241fe0df18376db0aa6f3bba0100dad28cec9bf46ad2f6965375af",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1335,7 +1335,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "1bca03c99a458a927378a13cc28fab4e5cc9077d61737f4fbb8efbf162f83b1c",
+      "sha256": "f703ef3fc18b48a6dba8616c28018989d494e31fe52b95af7157279ff63b1c68",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2194,12 +2194,16 @@
       "sha256": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
       "mode": "0644"
     },
+    "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": {
+      "sha256": "7526f5dab80462c88d29b8d23447ebf33b5da1e879392dfb1a7d3159406503dc",
+      "mode": "0644"
+    },
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": {
       "sha256": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
       "mode": "0644"
     },
     "roles/windows_gpo/filter_plugins/gpo_plan.py": {
-      "sha256": "ecfb42548a7d8f983b0ae4cc4927b072903ee3e84fe5e7797bb06d1a0087aa8b",
+      "sha256": "bd81cd40ce1cece0e5d5390dd94d3bacdd93bff4d0c022e2582c4730f15a2857",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/backup.yml": {
@@ -2211,7 +2215,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/main.yml": {
-      "sha256": "de00cdfc8da314fba95c7f022e3e48b1ab49f05110c66c1ddeefd944d80dc49e",
+      "sha256": "15b010a87a442e6fea3d39c5e0e74b75059582c55cd00c08003e870b6b4376ca",
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": {
@@ -2219,7 +2223,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage.ps1.j2": {
-      "sha256": "7104e9dcc4222af4b6733f2f6352f61a0a14178425c2654db399302fa082faf3",
+      "sha256": "870acc062bde7d2edd75443bb6590591bc5b4d71523b14a3e4a5596ea90b4672",
       "mode": "0644"
     },
     "roles/windows_laps_ad/defaults/main.yml": {
@@ -2554,6 +2558,10 @@
       "sha256": "78f7e51f579978c503a4bc64a3947f4a09148d36edb85172ef97cdfe114c0690",
       "mode": "0644"
     },
+    "tools/windows_tests/gpo_native_fixture.ps1": {
+      "sha256": "ee8c1e302c4f2aea903a2c936e4a58975bd08da6f7038a3831ddfc6fb20f210e",
+      "mode": "0644"
+    },
     "tools/windows_tests/signing_fixture.ps1": {
       "sha256": "4c447aca789218d0cb27c1c8caa87bf330284a0e459971ca9512f60d4aa16a82",
       "mode": "0644"
@@ -2575,7 +2583,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_gpo.py": {
-      "sha256": "20b4bcdfba13185a89f61ec51fbfaddc195691865d4d065ed094d92226331a1f",
+      "sha256": "b2e2211d7f1fe81690d01a6297a6e9652602e87f6cb0bcc0063f348967918d9f",
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_signing.py": {
@@ -2615,7 +2623,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "07cead0e1aa07ac389c003532a31c6aafbf7d2ac58756291562870e82d23af81",
+      "sha256": "e46a1aa6da5315762a2e9c9d7b5f6d077594bb0db6726762907a4a741e333d12",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2651,7 +2659,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "6bf41e45229ea9ab5296766d026a65ebad2d2b8a86392df3288633c3270db7d1",
+      "sha256": "50f22dd11708a27a86dbf704395eaa4cc28542693c2b49ab433499eb12426509",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2663,7 +2671,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "00728f51045e63b432facfcfc1738850048df598db6b1e7e5cd43e413314a002",
+      "sha256": "303da6a7490cbbd528bac40ffcc919027d5aee842e25287cd6e36e18ec594315",
       "mode": "0644"
     },
     "update_check/rollout.py": {

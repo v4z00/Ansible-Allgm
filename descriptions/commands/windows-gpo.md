@@ -87,6 +87,30 @@ Only the specified client or server keys are changed. Use
 Test affected WinRM, RDP, LDAP and application clients on the target OS before
 linking. Windows applies the configured cipher order after a restart.
 
+On an Ansible-owned topic, add the following keys beside `settings` in
+private inventory. The same `windows-gpo` run previews and applies them.
+
+- `advanced_audit` maps Windows audit subcategory GUIDs to `success`,
+  `failure`, `success_and_failure` or `none`. Use `force_advanced_audit`
+  separately if the topic should override legacy category policy.
+- `user_rights` maps a Windows right name to its complete list of SIDs.
+  An empty list assigns no principal. Review service and remote logon
+  assignments before applying. Omitted rights are preserved.
+- `ps_wrapper` sets the executable source beneath the domain SYSVOL scripts
+  directory and a local executable destination. Supply `item_id` to update
+  the matching existing Files preference. During preview and apply, the
+  management DC checks either Authenticode trust or an explicitly configured
+  `sha256` for an approved artifact. Publish the artifact through the
+  site's normal process and protect SYSVOL writes. Existing user tasks
+  continue to call the locally deployed executable.
+
+Windows LAPS accepts a resolvable fully qualified `encryption_principal` or
+`encryption_principal_sid`. AD schema, delegation and GPO linking remain
+separate. Native settings preserve unrelated file entries and update computer
+GPO revisions in AD and SYSVOL on the selected DC. Resolve revision
+mismatches before running again. Avoid editing the same GPO in GPMC during
+an apply.
+
 Use `security_registry` for explicit DWORD or string values in the supported
 Defender, BitLocker, device authentication, certificate auto-enrollment,
 Windows Update, power, RDP, selected Windows components and browser policy families. For multiple values, list each key, name and value.

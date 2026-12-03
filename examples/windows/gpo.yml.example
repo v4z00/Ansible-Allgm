@@ -83,3 +83,23 @@ windows_gpo_winrm_https_firewall: {}
 #   id: '22222222-2222-4222-8222-222222222222'
 #   computer_version: 22
 #   user_version: 4
+
+# Native settings are siblings of settings on an Ansible-owned topic.
+# Omitted entries stay unmanaged. User rights replace the complete list per
+# named right. An explicit [] assigns it to no principal.
+# advanced_audit:
+#   '0cce9215-69ae-11d9-bed3-505054503030': success_and_failure
+# user_rights:
+#   SeDenyInteractiveLogonRight: ['S-1-5-32-546']
+#
+# A separate Ansible-owned topic can deploy a site-provided wrapper:
+# - id: ps-wrapper
+#   name: Deploy PS Wrapper
+#   ps_wrapper:
+#     source: 'Tools\Wrapper.exe'  # Relative to the domain SYSVOL scripts folder.
+#     destination: 'C:\Program Files\Wrapper\Wrapper.exe'
+#     # item_id: '11111111-1111-4111-8111-111111111111'  # Match an existing item.
+#     # sha256: '…'  # Optional pin for a reviewed artifact, otherwise require Authenticode.
+#
+# laps_ad also accepts a qualified encryption_principal in place of
+# encryption_principal_sid and an optional passphrase_length.

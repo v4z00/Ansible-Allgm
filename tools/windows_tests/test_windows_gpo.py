@@ -104,6 +104,43 @@ class Gpo(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 gpo.compile_compound('laps_ad', dict(options, **{key: value}))
 
+    def test_native_topics_and_named_laps_principal(self):
+        uid = '0cce9215-69ae-11d9-bed3-505054503030'
+        profile = {'id': 'security', 'name': 'Security', 'advanced_audit': {uid: 'none'},
+                   'user_rights': {'SeDenyInteractiveLogonRight': ['S-1-5-32-546'], 'SeBatchLogonRight': []},
+                   'ps_wrapper': {'source': r'Tools\Wrapper.exe',
+                                  'destination': r'C:\Program Files\Wrapper.exe'}}
+        native = gpo.plan([profile])['profiles'][0]['native']
+        self.assertEqual(native['advanced_audit'], {uid: 4})
+        self.assertEqual(native['user_rights'][1]['sids'], [])
+        self.assertEqual(native, gpo.plan([profile])['profiles'][0]['native'])
+        for changes in ({'prefix': ''}, {'adopt_existing': True},
+                        {'advanced_audit': {uid: 0}}, {'user_rights': {'SeNetworkLogonRight': ['Domain Users']}},
+                        {'ps_wrapper': {**profile['ps_wrapper'], 'source': r'..\Bad.exe'}}):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                gpo.plan([{**profile, **changes}])
+        with self.assertRaises(ValueError):
+            gpo.plan([profile], scope='workgroup')
+
+        options = {'password_length': 20, 'password_complexity': 5, 'history_size': 3,
+                   'post_authentication_actions': 3, 'post_authentication_reset_hours': 4,
+                   'passphrase_length': 6, 'encryption_principal': r'EXAMPLE\LapsReaders'}
+        values = {item['name']: item['value'] for item in gpo.compile_compound('laps_ad', options)}
+        self.assertEqual(values['PassphraseLength'], 6)
+        self.assertEqual(values['ADPasswordEncryptionPrincipal'], options['encryption_principal'])
+        with self.assertRaises(ValueError):
+            gpo.compile_compound('laps_ad', {**options, 'encryption_principal': 'LapsReaders'})
+
+    @unittest.skipUnless(PWSH, 'PowerShell runtime required')
+    def test_native_policy_files_with_mocked_ad(self):
+        fixture = Path(__file__).with_name('gpo_native_fixture.ps1')
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [PWSH, '-NoProfile', '-NonInteractive', '-File', str(fixture), '-Root', str(ROOT),
+                 '-Directory', directory], capture_output=True, text=True, timeout=30,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
     def test_initial_backup_is_scoped_and_typed(self):
         backup = {'path': r'C:\GpoTemplates', 'id': '11111111-1111-4111-8111-111111111111'}
         topic = {'id': 'audit', 'name': 'Security Audit', 'initial_backup': backup}

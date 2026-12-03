@@ -1,5 +1,11 @@
 # Changelog
 
+## s0.9.43 – Manage native Windows GPO settings
+
+The existing `windows-gpo` command now previews and applies advanced audit,
+user rights, PS Wrapper file delivery and qualified Windows LAPS encryption
+principals. All four settings use private inventory.
+
 ## s0.9.42 – Build PS Wrapper and local administrator GPO preferences
 
 The existing preference compiler accepts YAML in addition to JSON. It can
