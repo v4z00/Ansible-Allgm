@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.47 – Manage and review Windows GPOs
+
+Manage declarative registry policy, audit settings, user rights and PowerShell
+wrapper deployment. The release includes separate commands for scoped GPO
+backups and ADMX Central Store updates.
+
+The GPO command lists reviewed policy objects and their GUIDs. Pass
+`--check --diff` to review supported current and desired values before applying.
+Existing profiles can pin an expected GUID. Applied settings are read back
+for verification.
+
+Existing inventory requires no changes for the new reporting. Configure
+additional profiles explicitly to use the new policy operations.
+
 ## s0.9.47 – Render GPO reports on Windows PowerShell 5.1
 
 Use syntax accepted by Windows PowerShell for the GUID and value report.
