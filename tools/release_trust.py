@@ -29,6 +29,7 @@ FINGERPRINT = re.compile(rb" (SHA256:[A-Za-z0-9+/]+)\r?$", re.M)
 SIGNATURE = b"-----BEGIN SSH SIGNATURE-----\n"
 TAG_LIMIT = 16 * 1024
 API_LIMIT = 128 * 1024
+RECEIPT_LIMIT = 4 * 1024 * 1024
 NETWORK = {
     "http_proxy",
     "https_proxy",
@@ -97,8 +98,8 @@ def secure_directory(path):
         raise OSError("Unsafe release directory")
 
 
-def load_json(path):
-    return json.loads(read_protected(path, 256 * 1024), object_pairs_hook=unique)
+def load_json(path, limit=256 * 1024):
+    return json.loads(read_protected(path, limit), object_pairs_hook=unique)
 
 
 def write_json(path, value):
@@ -213,9 +214,12 @@ class History:
                 self.data = load_json(self.path)
             if type(self.data["generation"]) is not int or self.data["generation"] > policy.generation:
                 raise ValueError("Obsolete release policy")
-            self.recover_receipt(controller)
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise ReleaseError("release.policy") from error
+        try:
+            self.recover_receipt(controller)
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+            raise ReleaseError("release.receipt") from error
 
     def previous(self, channel, name):
         return self.data["installed"].get(channel, {}).get(name)
@@ -223,7 +227,7 @@ class History:
     def recover_receipt(self, controller):
         path = controller / ".controller-install.json"
         try:
-            receipt = load_json(path)
+            receipt = load_json(path, RECEIPT_LIMIT)
         except FileNotFoundError:
             return
         for name, metadata in receipt.get("modules", {}).items():
