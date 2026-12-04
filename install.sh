@@ -28,8 +28,8 @@ main() {
   [[ $ID == debian && $VERSION_ID =~ ^(12|13)$ ]] || die 'Debian 12 oder 13 erforderlich.'
 
   work=$(mktemp -d /tmp/ansible-bootstrap.XXXXXXXX)
-  # Use the generated path even after main's local variables have gone out of scope.
   printf -v cleanup 'rm -rf -- %q' "$work"
+  # Expand now so the trap retains the generated path after main returns.
   # shellcheck disable=SC2064
   trap "$cleanup" EXIT
   trap 'exit 129' HUP

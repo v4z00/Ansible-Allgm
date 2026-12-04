@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "install.sh": {
-      "sha256": "8eb9b6aa18c50a8b0b2a92b65052f0029d9ca021c34a0b255437afa6beaaa3ca",
+      "sha256": "1a9959e2f6abcc486a5663897fcc11169d30e7f34739e1096a5c7cc4fa10d839",
       "mode": "0755"
     },
     "lib/control/helpers.sh": {
