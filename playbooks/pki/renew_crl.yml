@@ -28,6 +28,7 @@
       environment:
         CA_PASSWORD: "{{ ca_password }}"
       register: gencrl_result
+      changed_when: true
       no_log: true
 
     - name: Convert CRL to DER format (Required for Windows!)
@@ -35,6 +36,7 @@
         openssl crl -in crl/root.crl.pem \
         -outform DER \
         -out crl/root.crl
+      changed_when: true
       args:
         chdir: "{{ ca_dir }}"
 

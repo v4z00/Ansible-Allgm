@@ -16,6 +16,7 @@
       copy:
         content: ""
         dest: "{{ summary_file }}"
+        mode: "0600"
         force: yes
 
     - name: "Find Docker Compose Files"
@@ -48,6 +49,7 @@
     # ==============================================================================
     - name: "Prune Images and Log"
       shell: |
+        set -o pipefail
         # The -a flag includes unused tagged images.
         prune_output=$(docker image prune -a -f) || exit $?
         

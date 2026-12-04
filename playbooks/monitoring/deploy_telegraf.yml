@@ -82,7 +82,7 @@
 
     - name: Deploy Telegraf Configuration
       ansible.builtin.template:
-        src: "{{ playbook_dir }}/../../templates/monitoring/telegraf.conf.j2"
+        src: "{{ playbook_dir | dirname | dirname }}/templates/monitoring/telegraf.conf.j2"
         dest: /etc/telegraf/telegraf.conf
         owner: root
         group: telegraf

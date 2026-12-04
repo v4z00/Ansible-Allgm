@@ -1,4 +1,5 @@
 """Human summaries; identifiers and full histories stay in the local query API."""
+
 import collections
 import re
 
@@ -47,7 +48,7 @@ def label(source, job, category, labels):
         else:
             chosen = re.sub(r'\.sh$', '', job)
             if chosen.lower().startswith(short.lower() + '_'):
-                chosen = chosen[len(short) + 1:]
+                chosen = chosen[len(short) + 1 :]
             chosen = chosen.replace('_', ' ').replace('-', ' ')
             chosen = chosen[:1].upper() + chosen[1:]
     return clean(host + ' ' + chosen)
@@ -58,13 +59,18 @@ def detail(message, exit_code=None):
     match = re.fullmatch(r'Shell operation failed at line \d+ \(exit (\d+)\)', text)
     if match:
         code = int(match[1])
-        return 'Zeitlimit erreicht (Exitcode 124).' if code == 124 else 'Skriptbefehl fehlgeschlagen (Exitcode %d).' % code
+        return (
+            'Zeitlimit erreicht (Exitcode 124).' if code == 124 else 'Skriptbefehl fehlgeschlagen (Exitcode %d).' % code
+        )
     if text.startswith('Missing configuration: '):
         return 'Konfiguration fehlt: ' + text.split(': ', 1)[1]
-    translations = {'Job failed; inspect private local log': 'Job fehlgeschlagen; Details im lokalen Laufprotokoll.',
-                    'Runner interrupted or failed': 'Job abgebrochen oder Ausfuehrung fehlgeschlagen.',
-                    'Previous process ended without completion': 'Vorheriger Lauf ohne Abschluss beendet.',
-                    'Unreachable': 'Host nicht erreichbar.', 'Ansible host result': 'Ansible-Tasks fehlgeschlagen.'}
+    translations = {
+        'Job failed; inspect private local log': 'Job fehlgeschlagen; Details im lokalen Laufprotokoll.',
+        'Runner interrupted or failed': 'Job abgebrochen oder Ausfuehrung fehlgeschlagen.',
+        'Previous process ended without completion': 'Vorheriger Lauf ohne Abschluss beendet.',
+        'Unreachable': 'Host nicht erreichbar.',
+        'Ansible host result': 'Ansible-Tasks fehlgeschlagen.',
+    }
     if text in translations:
         text = translations[text]
     if not text or text in ('Completed', 'Ansible playbook completed'):
@@ -85,7 +91,11 @@ def format_report(rows, items, health, category='general', labels=None):
         problems = [obj for obj in objects if obj['status'] in ('failed', 'warning')]
         for obj in problems:
             group['states'].append(obj['status'])
-            prefix = '' if obj['item_id'] == 'shell' else ('ID ' if obj['item_id'].isdigit() else '') + clean(obj['item_id']) + ': '
+            prefix = (
+                ''
+                if obj['item_id'] == 'shell'
+                else ('ID ' if obj['item_id'].isdigit() else '') + clean(obj['item_id']) + ': '
+            )
             group['details'].append(prefix + detail(obj['message'], row.get('exit_code')))
         if row['status'] in ('failed', 'warning') and not problems:
             group['details'].append(detail(row.get('summary', ''), row.get('exit_code')))

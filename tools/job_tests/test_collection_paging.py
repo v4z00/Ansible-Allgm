@@ -1,4 +1,5 @@
 """Regression coverage for exact page boundaries and host-specific catch-up."""
+
 from pathlib import Path
 import sys
 import tempfile
@@ -7,8 +8,8 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
-import job_console
-from job_store import Store
+import job_console  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+from job_store import Store  # noqa: E402
 
 
 class CollectionPagingTests(unittest.TestCase):
@@ -36,8 +37,11 @@ class CollectionPagingTests(unittest.TestCase):
             hosts = list(self.sources) if page_hosts is None else page_hosts
             visited.append(list(hosts))
             return [
-                {'host': host, 'ok': True,
-                 'data': self.sources[host].export(cursors.get(host, {}).get('last_id', 0), limit=101)}
+                {
+                    'host': host,
+                    'ok': True,
+                    'data': self.sources[host].export(cursors.get(host, {}).get('last_id', 0), limit=101),
+                }
                 for host in hosts
             ]
 

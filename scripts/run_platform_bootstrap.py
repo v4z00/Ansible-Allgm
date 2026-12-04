@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Keep the established SSH bootstrap and select Windows only when requested."""
+
 import argparse
 import os
 from pathlib import Path
@@ -30,7 +31,7 @@ def command(arguments):
 def main():
     os.chdir(ROOT)
     args = command(sys.argv[1:])
-    os.execvp(args[0], args)
+    os.execvp(args[0], args)  # noqa: S606 - The platform selects the executable and fixed playbook.
 
 
 if __name__ == '__main__':

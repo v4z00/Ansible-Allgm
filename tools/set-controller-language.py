@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Set just the local controller language. Run with the controller's Python."""
+
 import argparse
 import fcntl
 import os
@@ -42,8 +43,10 @@ def main():
                 print(f"controller_lang: {args.lang} (already set)")
                 return
             updated = configure.set_field(text, "controller_lang", args.lang, check.UniqueLoader)
-            if (configure._parse(updated, check.UniqueLoader) != {**before, "controller_lang": args.lang}
-                    or not re.search(rf"^controller_lang[ \t]*:[ \t]+{args.lang}(?:[ \t]+\#[^\n]*|[ \t]*)$", updated, re.M)):
+            if configure._parse(updated, check.UniqueLoader) != {
+                **before,
+                "controller_lang": args.lang,
+            } or not re.search(rf"^controller_lang[ \t]*:[ \t]+{args.lang}(?:[ \t]+\#[^\n]*|[ \t]*)$", updated, re.M):
                 parser.exit(1, "Settings need manual review.\n")
             if args.check:
                 print(f"Would set controller_lang: {args.lang}")

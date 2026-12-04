@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Local job runner, SQLite queries, resumable NDJSON and per-channel reports."""
+
+from contextlib import suppress
 import argparse
 import fcntl
-import importlib.util
 import json
 import os
 from pathlib import Path
@@ -11,32 +12,39 @@ import subprocess
 import sys
 import time
 
-ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'lib/python'))
-from job_store import Store, safe_text
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'lib/python'))
+from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 
 
 def config(paths):
-    data={}
+    data = {}
     for path in paths:
-        p=Path(path)
-        if p.is_symlink() or p.stat().st_mode&0o077:raise ValueError('Private configuration required')
-        with p.open(encoding='utf-8') as f:values=json.load(f)
-        if not isinstance(values,dict):raise ValueError('Configuration object required')
+        p = Path(path)
+        if p.is_symlink() or p.stat().st_mode & 0o077:
+            raise ValueError('Private configuration required')
+        with p.open(encoding='utf-8') as f:
+            values = json.load(f)
+        if not isinstance(values, dict):
+            raise ValueError('Configuration object required')
         data.update(values)
     return data
 
 
-def notify(store,category,paths,run=None,preview=False,prune_queue=False):
+def notify(store, category, paths, run=None, preview=False, prune_queue=False):
     from job_notify import deliver
-    cfg=config(paths)
-    mail=cfg.get('EMAIL') or cfg.get('MAIL_TO')
-    token=cfg.get('BOT_TOKEN') or cfg.get('TELEGRAM_BOT_TOKEN')
-    chat=cfg.get('CHAT_ID') or cfg.get('TELEGRAM_CHAT_ID')
-    channels=[]
-    if mail:channels.append('mail')
-    if token and chat:channels.append('telegram')
-    if (bool(token)!=bool(chat)) or (not channels and not preview):raise ValueError('Notification configuration incomplete')
+
+    cfg = config(paths)
+    mail = cfg.get('EMAIL') or cfg.get('MAIL_TO')
+    token = cfg.get('BOT_TOKEN') or cfg.get('TELEGRAM_BOT_TOKEN')
+    chat = cfg.get('CHAT_ID') or cfg.get('TELEGRAM_CHAT_ID')
+    channels = []
+    if mail:
+        channels.append('mail')
+    if token and chat:
+        channels.append('telegram')
+    if (bool(token) != bool(chat)) or (not channels and not preview):
+        raise ValueError('Notification configuration incomplete')
     options = {'reserve': not preview, 'labels': cfg.get('REPORT_LABELS', {}), 'channels': channels}
     jobs = cfg.get('SEPARATE_FAILURE_JOBS', [])
     if category == 'job-failure':
@@ -52,95 +60,136 @@ def notify(store,category,paths,run=None,preview=False,prune_queue=False):
         for report in reports:
             print(json.dumps(report, ensure_ascii=False))
         return 0
-    failed=False;progress=False
+    failed = False
+    progress = False
     for report in reports:
         for channel in channels:
-            if not store.claim(report['id'],channel):continue
-            progress=True
-            try:deliver(channel,report,cfg,ROOT)
-            except Exception:store.delivered(report['id'],channel,False);failed=True
-            else:store.delivered(report['id'],channel,True)
+            if not store.claim(report['id'], channel):
+                continue
+            progress = True
+            try:
+                deliver(channel, report, cfg, ROOT)
+            except Exception:
+                store.delivered(report['id'], channel, False)
+                failed = True
+            else:
+                store.delivered(report['id'], channel, True)
     if prune_queue:
         store.prune_report_queue()
     return 1 if failed else 0 if progress else 75
 
 
-def run_job(args,store):
-    cfg=config(args.config)
-    args.max_runtime=int(cfg.get('JOB_MAX_RUNTIME_SECONDS',args.max_runtime))
-    if args.max_runtime<1:raise ValueError('Maximum runtime must be positive')
-    program=Path(args.program).absolute()
-    if not program.is_file() or program.is_symlink():raise ValueError('Job program missing or symlink')
-    lockdir=store.path.parent/'locks';lockdir.mkdir(exist_ok=True,mode=0o700)
+def run_job(args, store):
+    cfg = config(args.config)
+    args.max_runtime = int(cfg.get('JOB_MAX_RUNTIME_SECONDS', args.max_runtime))
+    if args.max_runtime < 1:
+        raise ValueError('Maximum runtime must be positive')
+    program = Path(args.program).absolute()
+    if not program.is_file() or program.is_symlink():
+        raise ValueError('Job program missing or symlink')
+    lockdir = store.path.parent / 'locks'
+    lockdir.mkdir(exist_ok=True, mode=0o700)
     import hashlib
-    with (lockdir/(hashlib.sha256(args.job.encode()).hexdigest()+'.lock')).open('a') as lock:
-        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        except BlockingIOError:return 75
+
+    with (lockdir / (hashlib.sha256(args.job.encode()).hexdigest() + '.lock')).open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return 75
         store.recover(args.job)
-        run=store.begin(args.job,args.category)
-        env=os.environ.copy()
-        env.update(HM_JOB_RUN_ID=run,HM_JOB_DB=str(store.path),HM_JOB_CONFIGFILES=json.dumps(args.config),
-                   HM_JOB_HELPER=str(Path(__file__).resolve()),HM_JOB_MANAGED='1')
+        run = store.begin(args.job, args.category)
+        env = os.environ.copy()
+        env.update(
+            HM_JOB_RUN_ID=run,
+            HM_JOB_DB=str(store.path),
+            HM_JOB_CONFIGFILES=json.dumps(args.config),
+            HM_JOB_HELPER=str(Path(__file__).resolve()),
+            HM_JOB_MANAGED='1',
+        )
         # Isolated logs are never ingested as raw database events.
-        logs=store.path.parent/'logs';logs.mkdir(exist_ok=True,mode=0o700)
-        log=logs/(run+'.log')
-        started=time.monotonic();proc=None;interrupted=[None];interrupted_at=[None];old={};foreground=None;tty_signal=None
-        def stop(signum,frame):
-            interrupted[0]=signum
-            interrupted_at[0]=interrupted_at[0] or time.monotonic()
+        logs = store.path.parent / 'logs'
+        logs.mkdir(exist_ok=True, mode=0o700)
+        log = logs / (run + '.log')
+        started = time.monotonic()
+        proc = None
+        interrupted = [None]
+        interrupted_at = [None]
+        old = {}
+        foreground = None
+        tty_signal = None
+
+        def stop(signum, frame):
+            interrupted[0] = signum
+            interrupted_at[0] = interrupted_at[0] or time.monotonic()
             if proc and proc.poll() is None:
-                try:os.killpg(proc.pid,signum)
-                except ProcessLookupError:pass
-        for sig in (signal.SIGTERM,signal.SIGINT):old[sig]=signal.signal(sig,stop)
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signum)
+
+        for sig in (signal.SIGTERM, signal.SIGINT):
+            old[sig] = signal.signal(sig, stop)
         try:
             with log.open('x') as output:
-                os.chmod(log,0o600)
+                os.chmod(log, 0o600)
                 # A real interactive terminal is inherited for manual/interactive jobs.
-                target=None if sys.stdout.isatty() else output
-                interactive=sys.stdin.isatty() and sys.stdout.isatty()
-                options={'preexec_fn':os.setpgrp} if interactive else {'start_new_session':True}
+                target = None if sys.stdout.isatty() else output
+                interactive = sys.stdin.isatty() and sys.stdout.isatty()
+                options = {'preexec_fn': os.setpgrp} if interactive else {'start_new_session': True}
                 if interactive:
-                    foreground=os.tcgetpgrp(sys.stdin.fileno())
-                    tty_signal=signal.signal(signal.SIGTTOU,signal.SIG_IGN)
-                proc=subprocess.Popen(['bash',str(program),*args.arguments],env=env,stdout=target,
-                                      stderr=None if target is None else subprocess.STDOUT,pass_fds=(lock.fileno(),),**options)
+                    foreground = os.tcgetpgrp(sys.stdin.fileno())
+                    tty_signal = signal.signal(signal.SIGTTOU, signal.SIG_IGN)
+                proc = subprocess.Popen(  # noqa: S603 - Run the selected local job through Bash with an argument list.
+                    ['bash', str(program), *args.arguments],  # noqa: S607
+                    env=env,
+                    stdout=target,
+                    stderr=None if target is None else subprocess.STDOUT,
+                    pass_fds=(lock.fileno(),),
+                    **options,
+                )
                 if interactive:
-                    os.tcsetpgrp(sys.stdin.fileno(),proc.pid)
-                    os.killpg(proc.pid,signal.SIGCONT)
+                    os.tcsetpgrp(sys.stdin.fileno(), proc.pid)
+                    os.killpg(proc.pid, signal.SIGCONT)
                 while proc.poll() is None:
                     time.sleep(0.2)
-                    if time.monotonic()-started>args.max_runtime and not interrupted[0]:
-                        stop(signal.SIGTERM,None)
-                    if interrupted[0] and time.monotonic()-interrupted_at[0]>30:
-                        try:os.killpg(proc.pid,signal.SIGKILL)
-                        except ProcessLookupError:pass
-                code=proc.returncode
-            code=128+abs(code) if code<0 else code
-            if interrupted[0]:code=128+interrupted[0]
+                    if time.monotonic() - started > args.max_runtime and not interrupted[0]:
+                        stop(signal.SIGTERM, None)
+                    if interrupted[0] and time.monotonic() - interrupted_at[0] > 30:
+                        with suppress(ProcessLookupError):
+                            os.killpg(proc.pid, signal.SIGKILL)
+                code = proc.returncode
+            code = 128 + abs(code) if code < 0 else code
+            if interrupted[0]:
+                code = 128 + interrupted[0]
             # Item failures cannot be hidden by a script that accidentally exits zero.
-            items=store.details(run)[0]['items']
-            if code==0 and any(x['status']=='failed' for x in items):code=1
-            status='success' if code==0 else 'failed'
-            if code==0 and items and all(x['status']=='skipped' for x in items):status='skipped'
-            if code==0 and any(x['status']=='warning' for x in items):status='warning'
-            summary='Completed' if code==0 else 'Job failed; inspect private local log'
-            if code==78:
+            items = store.details(run)[0]['items']
+            if code == 0 and any(x['status'] == 'failed' for x in items):
+                code = 1
+            status = 'success' if code == 0 else 'failed'
+            if code == 0 and items and all(x['status'] == 'skipped' for x in items):
+                status = 'skipped'
+            if code == 0 and any(x['status'] == 'warning' for x in items):
+                status = 'warning'
+            summary = 'Completed' if code == 0 else 'Job failed; inspect private local log'
+            if code == 78:
                 import re
-                with log.open(errors='replace') as stream:head=stream.read(65536)
-                keys=re.findall(r'^Missing configuration: ([A-Z][A-Z0-9_]*)$',head,re.M)
-                if keys:summary='Missing configuration: '+', '.join(sorted(set(keys)))
-            store.update(run,status,summary,exit_code=code,duration_seconds=time.monotonic()-started)
+
+                with log.open(errors='replace') as stream:
+                    head = stream.read(65536)
+                keys = re.findall(r'^Missing configuration: ([A-Z][A-Z0-9_]*)$', head, re.M)
+                if keys:
+                    summary = 'Missing configuration: ' + ', '.join(sorted(set(keys)))
+            store.update(run, status, summary, exit_code=code, duration_seconds=time.monotonic() - started)
         except BaseException:
             if proc and proc.poll() is None:
-                try:os.killpg(proc.pid,signal.SIGTERM)
-                except ProcessLookupError:pass
-            store.update(run,'failed','Runner interrupted or failed',exit_code=255)
+                with suppress(ProcessLookupError):
+                    os.killpg(proc.pid, signal.SIGTERM)
+            store.update(run, 'failed', 'Runner interrupted or failed', exit_code=255)
             raise
         finally:
             if foreground is not None:
-                os.tcsetpgrp(sys.stdin.fileno(),foreground)
-                signal.signal(signal.SIGTTOU,tty_signal)
-            for sig,handler in old.items():signal.signal(sig,handler)
+                os.tcsetpgrp(sys.stdin.fileno(), foreground)
+                signal.signal(signal.SIGTTOU, tty_signal)
+            for sig, handler in old.items():
+                signal.signal(sig, handler)
         # Every category runs locally without a controller or notification channel.
         # The controller collects and sends general and Vzdump reports separately.
         store.prune(90)
@@ -149,122 +198,251 @@ def run_job(args,store):
 
 def main():
     os.umask(0o077)
-    p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--db',default=os.environ.get('HM_JOB_DB','/var/lib/script-jobs/jobs.sqlite3'))
-    sub=p.add_subparsers(dest='command',required=True)
-    s=sub.add_parser('init');s.add_argument('--expectations')
-    s=sub.add_parser('run');s.add_argument('--job',required=True);s.add_argument('--program',required=True)
-    s.add_argument('--config',action='append',default=[]);s.add_argument('--category',choices=['general','vzdump'],default='general')
-    s.add_argument('--max-runtime',type=int,default=86400);s.add_argument('arguments',nargs=argparse.REMAINDER)
-    s=sub.add_parser('begin');s.add_argument('--job',required=True);s.add_argument('--category',default='general')
-    for command in ('event','item','finish'):
-        s=sub.add_parser(command);s.add_argument('--run',default=os.environ.get('HM_JOB_RUN_ID'),required='HM_JOB_RUN_ID' not in os.environ)
-        s.add_argument('--status',default='running' if command!='finish' else None,required=command=='finish',choices=['running'] if command=='event' else (['success','failed','warning','skipped'] if command=='finish' else ['running','success','failed','warning','skipped']));s.add_argument('--message',default='')
-        if command=='item':s.add_argument('--item',required=True)
-        if command=='finish':s.add_argument('--exit-code',type=int,required=True)
-    s=sub.add_parser('runs');s.add_argument('--job');s.add_argument('--status');s.add_argument('--category');s.add_argument('--limit',type=int,default=100)
-    s=sub.add_parser('latest');s.add_argument('--job');s.add_argument('--category');s.add_argument('--source');s.add_argument('--json',action='store_true');s.add_argument('--config',action='append',default=[]);s.add_argument('--db',dest='latest_db')
-    s=sub.add_parser('details');s.add_argument('--run',required=True)
-    for command in ('systemd-status','systemd-record'):
-        s=sub.add_parser(command);s.add_argument('--config',required=True)
-        if command=='systemd-record':s.add_argument('--sample',required=True);s.add_argument('--expect-profiles')
-    for command in ('export','watch'):
-        s=sub.add_parser(command);s.add_argument('--after',type=int,default=0);s.add_argument('--epoch');s.add_argument('--limit',type=int,default=200)
-        if command=='watch':s.add_argument('--seconds',type=float,default=30);s.add_argument('--poll',type=float,default=1)
-    s=sub.add_parser('ingest');s.add_argument('--source',required=True);s.add_argument('--accept-gap',action='store_true')
-    s=sub.add_parser('cursor');s.add_argument('--source',required=True)
-    s=sub.add_parser('reset-cursor');s.add_argument('--source',required=True)
-    s=sub.add_parser('health');s.add_argument('--source',required=True);s.add_argument('--status',required=True)
-    s=sub.add_parser('prune');s.add_argument('--days',type=int,default=90)
-    s=sub.add_parser('report');s.add_argument('--category',choices=['general','vzdump','job-failure'],default='general');s.add_argument('--run');s.add_argument('--preview',action='store_true');s.add_argument('--prune-queue',action='store_true');s.add_argument('--config',action='append',default=[])
-    for command in ('security-alert','security-retry'):
-        s=sub.add_parser(command);s.add_argument('--config',action='append',required=True)
-        if command=='security-alert':s.add_argument('--event-id',required=True)
-    a=p.parse_args()
-    if a.command=='systemd-status':
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--db', default=os.environ.get('HM_JOB_DB', '/var/lib/script-jobs/jobs.sqlite3'))
+    sub = p.add_subparsers(dest='command', required=True)
+    s = sub.add_parser('init')
+    s.add_argument('--expectations')
+    s = sub.add_parser('run')
+    s.add_argument('--job', required=True)
+    s.add_argument('--program', required=True)
+    s.add_argument('--config', action='append', default=[])
+    s.add_argument('--category', choices=['general', 'vzdump'], default='general')
+    s.add_argument('--max-runtime', type=int, default=86400)
+    s.add_argument('arguments', nargs=argparse.REMAINDER)
+    s = sub.add_parser('begin')
+    s.add_argument('--job', required=True)
+    s.add_argument('--category', default='general')
+    for command in ('event', 'item', 'finish'):
+        s = sub.add_parser(command)
+        s.add_argument('--run', default=os.environ.get('HM_JOB_RUN_ID'), required='HM_JOB_RUN_ID' not in os.environ)
+        s.add_argument(
+            '--status',
+            default='running' if command != 'finish' else None,
+            required=command == 'finish',
+            choices=['running']
+            if command == 'event'
+            else (
+                ['success', 'failed', 'warning', 'skipped']
+                if command == 'finish'
+                else ['running', 'success', 'failed', 'warning', 'skipped']
+            ),
+        )
+        s.add_argument('--message', default='')
+        if command == 'item':
+            s.add_argument('--item', required=True)
+        if command == 'finish':
+            s.add_argument('--exit-code', type=int, required=True)
+    s = sub.add_parser('runs')
+    s.add_argument('--job')
+    s.add_argument('--status')
+    s.add_argument('--category')
+    s.add_argument('--limit', type=int, default=100)
+    s = sub.add_parser('latest')
+    s.add_argument('--job')
+    s.add_argument('--category')
+    s.add_argument('--source')
+    s.add_argument('--json', action='store_true')
+    s.add_argument('--config', action='append', default=[])
+    s.add_argument('--db', dest='latest_db')
+    s = sub.add_parser('details')
+    s.add_argument('--run', required=True)
+    for command in ('systemd-status', 'systemd-record'):
+        s = sub.add_parser(command)
+        s.add_argument('--config', required=True)
+        if command == 'systemd-record':
+            s.add_argument('--sample', required=True)
+            s.add_argument('--expect-profiles')
+    for command in ('export', 'watch'):
+        s = sub.add_parser(command)
+        s.add_argument('--after', type=int, default=0)
+        s.add_argument('--epoch')
+        s.add_argument('--limit', type=int, default=200)
+        if command == 'watch':
+            s.add_argument('--seconds', type=float, default=30)
+            s.add_argument('--poll', type=float, default=1)
+    s = sub.add_parser('ingest')
+    s.add_argument('--source', required=True)
+    s.add_argument('--accept-gap', action='store_true')
+    s = sub.add_parser('cursor')
+    s.add_argument('--source', required=True)
+    s = sub.add_parser('reset-cursor')
+    s.add_argument('--source', required=True)
+    s = sub.add_parser('health')
+    s.add_argument('--source', required=True)
+    s.add_argument('--status', required=True)
+    s = sub.add_parser('prune')
+    s.add_argument('--days', type=int, default=90)
+    s = sub.add_parser('report')
+    s.add_argument('--category', choices=['general', 'vzdump', 'job-failure'], default='general')
+    s.add_argument('--run')
+    s.add_argument('--preview', action='store_true')
+    s.add_argument('--prune-queue', action='store_true')
+    s.add_argument('--config', action='append', default=[])
+    for command in ('security-alert', 'security-retry'):
+        s = sub.add_parser(command)
+        s.add_argument('--config', action='append', required=True)
+        if command == 'security-alert':
+            s.add_argument('--event-id', required=True)
+    a = p.parse_args()
+    if a.command == 'systemd-status':
         from job_store import Systemd
-        print(json.dumps(Systemd.observe(Systemd.load(a.config)),ensure_ascii=False));return 0
-    if a.command=='run' and a.arguments[:1]==['--']:a.arguments=a.arguments[1:]
-    if a.command=='run' and a.arguments==['--check-config']:
+
+        print(json.dumps(Systemd.observe(Systemd.load(a.config)), ensure_ascii=False))
+        return 0
+    if a.command == 'run' and a.arguments[:1] == ['--']:
+        a.arguments = a.arguments[1:]
+    if a.command == 'run' and a.arguments == ['--check-config']:
         # A validation request is never recorded as an actual backup run.
-        return subprocess.call(['bash',a.program,'--check-config'])
-    if a.command=='run':
-        try:a.db=config(a.config).get('JOB_DATABASE_PATH',a.db)
-        except (ValueError,OSError):pass
-    elif a.command=='latest':
-        if a.latest_db:a.db=a.latest_db
-        elif a.config:a.db=config(a.config).get('JOB_DATABASE_PATH',a.db)
-    if a.command in ('runs','latest','details','export','watch','cursor','systemd-record') and not Path(a.db).exists():
-        print(json.dumps({'status':'not_attached','schema':1}));return 3
-    store=Store(a.db)
+        # Run the selected local job through Bash with an argument list.
+        return subprocess.call(['bash', a.program, '--check-config'])  # noqa: S603, S607
+    if a.command == 'run':
+        with suppress(ValueError, OSError):
+            a.db = config(a.config).get('JOB_DATABASE_PATH', a.db)
+    elif a.command == 'latest':
+        if a.latest_db:
+            a.db = a.latest_db
+        elif a.config:
+            a.db = config(a.config).get('JOB_DATABASE_PATH', a.db)
+    if (
+        a.command in ('runs', 'latest', 'details', 'export', 'watch', 'cursor', 'systemd-record')
+        and not Path(a.db).exists()
+    ):
+        print(json.dumps({'status': 'not_attached', 'schema': 1}))
+        return 3
+    store = Store(a.db)
     try:
-        if a.command in ('security-alert','security-retry'):
+        if a.command in ('security-alert', 'security-retry'):
             from job_security import record, retry, channels
-            cfg=config(a.config)
-            os.environ['HM_JOB_CONFIGFILES']=json.dumps(a.config)
-            identifier=None
-            if a.command=='security-alert':
+
+            cfg = config(a.config)
+            os.environ['HM_JOB_CONFIGFILES'] = json.dumps(a.config)
+            identifier = None
+            if a.command == 'security-alert':
                 # Structured stdin keeps notification text out of command arguments.
-                value=json.loads(sys.stdin.read(65537))
-                identifier=record(store,a.event_id,value['job'],value['summary'],value.get('details',''),channels(cfg))
-            result=retry(store,cfg,ROOT,report=identifier)
+                value = json.loads(sys.stdin.read(65537))
+                identifier = record(
+                    store, a.event_id, value['job'], value['summary'], value.get('details', ''), channels(cfg)
+                )
+            result = retry(store, cfg, ROOT, report=identifier)
             print(json.dumps(result))
             return 1 if result['pending'] else 0
-        if a.command=='init':
+        if a.command == 'init':
             if a.expectations:
                 from job_expectations import normalize
-                with open(a.expectations,encoding='utf8') as f:entries=json.load(f)
-                row=store.db.execute("SELECT value FROM meta WHERE key='expectations'").fetchone()
-                expected=normalize(entries,json.loads(row[0]) if row else [])
-                with store.transaction():store.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)',('expectations',json.dumps(expected)))
-            result={'schema':1,'epoch':store.epoch}
-        elif a.command=='run':return run_job(a,store)
-        elif a.command=='begin':result={'run_id':store.begin(a.job,a.category)}
-        elif a.command in ('event','item','finish'):
-            store.update(a.run,a.status,a.message,item=getattr(a,'item',None),exit_code=getattr(a,'exit_code',None));result={'ok':True}
-        elif a.command=='runs':result=store.runs(a.job,a.status,a.category,a.limit)
-        elif a.command=='systemd-record':
-            from job_store import Systemd
-            bindings=Systemd.load(a.config)
-            if a.expect_profiles is not None:
-                expected=json.loads(a.expect_profiles)
-                if bindings!=Systemd.resolve_profiles(expected['profiles'],expected['selected']):
-                    raise ValueError('Deployed systemd profile selection differs from inventory')
-            result=Systemd.record(store,bindings,a.sample)
-        elif a.command=='latest':
-            result=store.latest(a.job,a.category,a.source)
-            if not a.json:
-                from job_report import label,SYMBOLS
-                for row in result:
-                    stamp=time.strftime('%d.%m %H:%M',time.localtime(row['started']))
-                    print('%s  %s %s  Exit: %s'%(stamp,label(row['source'],row['job'],row['category'],{}),SYMBOLS.get(row['status'],'⚠️'),row['exit_code'] if row['exit_code'] is not None else '-'))
-                if not result:print('Noch keine Job-Ergebnisse gespeichert.')
-                return 0
-        elif a.command=='details':result=store.details(a.run)
-        elif a.command=='export':result=store.export(a.after,a.epoch,a.limit)
-        elif a.command=='watch':
-            until=time.monotonic()+max(0,min(a.seconds,3600));cursor=a.after;epoch=a.epoch
-            while True:
-                result=store.export(cursor,epoch,a.limit)
-                if result['gap'] or result['reset_required']:
-                    print(json.dumps({'schema':1,'type':'gap','epoch':result['epoch'],'floor':result['floor'],'cursor':cursor}),flush=True);return 2
-                for event in result['events']:print(json.dumps({'schema':1,'type':'event','epoch':result['epoch'],**event},ensure_ascii=False),flush=True)
-                print(json.dumps({'schema':1,'type':'heartbeat','epoch':result['epoch'],'cursor':result['next']},ensure_ascii=False),flush=True)
-                cursor=result['next'];epoch=result['epoch']
-                if time.monotonic()>=until:return 0
-                time.sleep(max(0.1,min(a.poll,10)))
-        elif a.command=='ingest':result={'imported':store.ingest(a.source,json.load(sys.stdin),a.accept_gap)}
-        elif a.command=='cursor':result=store.cursor(a.source)
-        elif a.command=='reset-cursor':store.reset_cursor(a.source);result={'ok':True}
-        elif a.command=='health':store.health(a.source,a.status);result={'ok':True}
-        elif a.command=='prune':result={'removed':store.prune(a.days)}
-        elif a.command=='report':return notify(store,a.category,a.config,a.run,a.preview,a.prune_queue)
-        print(json.dumps(result,ensure_ascii=False))
-        return 0
-    finally:store.close()
 
-if __name__=='__main__':
-    try:sys.exit(main())
-    except (Exception,KeyboardInterrupt):
-        print('Job operation failed; check private configuration, database and arguments.',file=sys.stderr)
+                with open(a.expectations, encoding='utf8') as f:
+                    entries = json.load(f)
+                row = store.db.execute("SELECT value FROM meta WHERE key='expectations'").fetchone()
+                expected = normalize(entries, json.loads(row[0]) if row else [])
+                with store.transaction():
+                    store.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('expectations', json.dumps(expected)))
+            result = {'schema': 1, 'epoch': store.epoch}
+        elif a.command == 'run':
+            return run_job(a, store)
+        elif a.command == 'begin':
+            result = {'run_id': store.begin(a.job, a.category)}
+        elif a.command in ('event', 'item', 'finish'):
+            store.update(
+                a.run, a.status, a.message, item=getattr(a, 'item', None), exit_code=getattr(a, 'exit_code', None)
+            )
+            result = {'ok': True}
+        elif a.command == 'runs':
+            result = store.runs(a.job, a.status, a.category, a.limit)
+        elif a.command == 'systemd-record':
+            from job_store import Systemd
+
+            bindings = Systemd.load(a.config)
+            if a.expect_profiles is not None:
+                expected = json.loads(a.expect_profiles)
+                if bindings != Systemd.resolve_profiles(expected['profiles'], expected['selected']):
+                    raise ValueError('Deployed systemd profile selection differs from inventory')
+            result = Systemd.record(store, bindings, a.sample)
+        elif a.command == 'latest':
+            result = store.latest(a.job, a.category, a.source)
+            if not a.json:
+                from job_report import label, SYMBOLS
+
+                for row in result:
+                    stamp = time.strftime('%d.%m %H:%M', time.localtime(row['started']))
+                    print(
+                        '%s  %s %s  Exit: %s'
+                        % (
+                            stamp,
+                            label(row['source'], row['job'], row['category'], {}),
+                            SYMBOLS.get(row['status'], '⚠️'),
+                            row['exit_code'] if row['exit_code'] is not None else '-',
+                        )
+                    )
+                if not result:
+                    print('Noch keine Job-Ergebnisse gespeichert.')
+                return 0
+        elif a.command == 'details':
+            result = store.details(a.run)
+        elif a.command == 'export':
+            result = store.export(a.after, a.epoch, a.limit)
+        elif a.command == 'watch':
+            until = time.monotonic() + max(0, min(a.seconds, 3600))
+            cursor = a.after
+            epoch = a.epoch
+            while True:
+                result = store.export(cursor, epoch, a.limit)
+                if result['gap'] or result['reset_required']:
+                    print(
+                        json.dumps(
+                            {
+                                'schema': 1,
+                                'type': 'gap',
+                                'epoch': result['epoch'],
+                                'floor': result['floor'],
+                                'cursor': cursor,
+                            }
+                        ),
+                        flush=True,
+                    )
+                    return 2
+                for event in result['events']:
+                    print(
+                        json.dumps(
+                            {'schema': 1, 'type': 'event', 'epoch': result['epoch'], **event}, ensure_ascii=False
+                        ),
+                        flush=True,
+                    )
+                print(
+                    json.dumps(
+                        {'schema': 1, 'type': 'heartbeat', 'epoch': result['epoch'], 'cursor': result['next']},
+                        ensure_ascii=False,
+                    ),
+                    flush=True,
+                )
+                cursor = result['next']
+                epoch = result['epoch']
+                if time.monotonic() >= until:
+                    return 0
+                time.sleep(max(0.1, min(a.poll, 10)))
+        elif a.command == 'ingest':
+            result = {'imported': store.ingest(a.source, json.load(sys.stdin), a.accept_gap)}
+        elif a.command == 'cursor':
+            result = store.cursor(a.source)
+        elif a.command == 'reset-cursor':
+            store.reset_cursor(a.source)
+            result = {'ok': True}
+        elif a.command == 'health':
+            store.health(a.source, a.status)
+            result = {'ok': True}
+        elif a.command == 'prune':
+            result = {'removed': store.prune(a.days)}
+        elif a.command == 'report':
+            return notify(store, a.category, a.config, a.run, a.preview, a.prune_queue)
+        print(json.dumps(result, ensure_ascii=False))
+        return 0
+    finally:
+        store.close()
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (Exception, KeyboardInterrupt):
+        print('Job operation failed; check private configuration, database and arguments.', file=sys.stderr)
         sys.exit(1)

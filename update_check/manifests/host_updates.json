@@ -5,7 +5,7 @@
   "files": {
     "bin/control.d/windows-updates.json": "37a5864dfff12774a3fe6e1eac67c764ba2294399f7019997fd9778f62d0e0e9",
     "bin/control.d/windows-updates.sh": "937d99fd6fced53606f02b08db66808ac0bceacff3d8262d87e8f9773b9bf43b",
-    "descriptions/commands/windows-updates.md": "50204b006c361a7fbe2f67828411c3923cc7ffad5188a64c9818b26b0cb5bbb6",
+    "descriptions/commands/windows-updates.md": "79712415f63fc040e3ead9f3cf25a11c74b88314006c551651631b90c815e716",
     "playbooks/maintenance/update_hosts.yaml": "16c0376541ddf0882f68ed062119c7f89b22827d7154b94b6c17f8f6d213ea0d",
     "scripts/run_host_updates.sh": "907ec1084b094638150eba988a79c8c5dc0e6f5b0e1a901a95e4451ad3f21086"
   },

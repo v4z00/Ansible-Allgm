@@ -83,7 +83,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "roles/motd/tasks/main.yml"
   ],
   "source_hashes": {
-    "roles/motd/tasks/main.yml": "b801a3e8ae9175c29d6b7ff806f20a870b682a8d6bf01ba4d223ea1f80b6058e"
+    "roles/motd/tasks/main.yml": "d0a3b3729caa652db89dd5486b4ec4fe154c67dbc0df932f85d59ab5b1259cda"
   },
   "i18n": {
     "de": {

@@ -15,7 +15,7 @@
       - -Sqlite
       - "{{ windows_sqlite_exe }}"
   become: true
-  become_method: runas
+  become_method: ansible.builtin.runas
   become_user: SYSTEM
   when: script_security_windows_logoff_enabled and not ansible_check_mode
   changed_when: false

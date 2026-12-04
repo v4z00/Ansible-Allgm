@@ -1,4 +1,5 @@
 """Regression tests for the handoff from the piped script to the local installer."""
+
 from io import StringIO
 import os
 from pathlib import Path
@@ -35,9 +36,11 @@ class PipeInstallTest(unittest.TestCase):
                 self.assertEqual(choose(None, interactive=False), "de")
 
     def test_language_reaches_both_fresh_installers(self):
-        with patch.object(pipe_install, "verify_checkout"), patch.object(
-            pipe_install.github_https, "clone_main"
-        ), patch.object(subprocess, "run") as runner:
+        with (
+            patch.object(pipe_install, "verify_checkout"),
+            patch.object(pipe_install.github_https, "clone_main"),
+            patch.object(subprocess, "run") as runner,
+        ):
             pipe_install.install("Homelab", "", None, lang="en")
         self.assertEqual(len(runner.call_args_list), 2)
         for call in runner.call_args_list:
@@ -45,23 +48,40 @@ class PipeInstallTest(unittest.TestCase):
 
     def test_overlay_checked_before_base_install(self):
         calls = []
+
         def verify(repo, profile):
             calls.append(("verify", profile))
+
         def clone(url, repo, token_file, controller):
             calls.append(("clone", repo.name))
+
         def run(argv, check):
             calls.append(("install", Path(argv[0]).parent.name))
-        with patch.object(pipe_install, "verify_checkout", verify), \
-                patch.object(pipe_install.github_https, "clone_main", clone), \
-                patch.object(subprocess, "run", run):
+
+        with (
+            patch.object(pipe_install, "verify_checkout", verify),
+            patch.object(pipe_install.github_https, "clone_main", clone),
+            patch.object(subprocess, "run", run),
+        ):
             pipe_install.install("Homelab", "", None)
-        self.assertEqual(calls, [("verify", "Allgm"), ("clone", "Ansible-Homelab"), ("verify", "Homelab"),
-                                 ("install", "bin"), ("install", "Ansible-Homelab")])
+        self.assertEqual(
+            calls,
+            [
+                ("verify", "Allgm"),
+                ("clone", "Ansible-Homelab"),
+                ("verify", "Homelab"),
+                ("install", "bin"),
+                ("install", "Ansible-Homelab"),
+            ],
+        )
 
     def test_invalid_overlay_never_starts_installer_or_persists_token(self):
-        with patch.object(pipe_install, "verify_checkout", side_effect=[None, ValueError("SHA-256")]), \
-                patch.object(pipe_install.github_https, "clone_main"), \
-                patch.object(pipe_install, "save_token") as save, patch.object(subprocess, "run") as run:
+        with (
+            patch.object(pipe_install, "verify_checkout", side_effect=[None, ValueError("SHA-256")]),
+            patch.object(pipe_install.github_https, "clone_main"),
+            patch.object(pipe_install, "save_token") as save,
+            patch.object(subprocess, "run") as run,
+        ):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
                 pipe_install.install("ExampleOverlay", "/fixture/input", "/fixture/output")
             save.assert_not_called()

@@ -1,5 +1,9 @@
 # Changelog
 
+## s1.1.2 – Controller CI and delivered job reports
+
+Run the CI matrix across Ubuntu and Debian. Keep the latest healthy result per job and retain pending deliveries and recent failures. Existing controllers need no new settings.
+
 ## 1.1.1 – Accept larger controller installation receipts
 
 The signed installer, updater and login notice read protected installation receipts from controllers with several Git add-ons. Reprovision the trusted bootstrap from this release before migrating a controller that rejected its existing receipt in 1.1.0.

@@ -1,4 +1,5 @@
 """Exercise interrupted multi-file writes using only temporary controllers."""
+
 from pathlib import Path
 import subprocess
 import sys
@@ -7,8 +8,9 @@ import unittest
 
 BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "tools"))
-import controller_transaction as transaction
-import install_controller as install
+# Resolve checkout-local imports after setting up the module search path.
+import controller_transaction as transaction  # noqa: E402
+import install_controller as install  # noqa: E402
 
 
 class TransactionTests(unittest.TestCase):
@@ -33,14 +35,19 @@ class TransactionTests(unittest.TestCase):
         self.marker.chmod(0o600)
 
     def apply(self, validate=None):
-        transaction.apply(self.controller, self.backups,
-                          {"scripts/task.sh": self.proposed, "versions.txt": self.proposed},
-                          {"scripts/task.sh": self.target, "versions.txt": self.marker},
-                          install.transaction_path, validate)
+        transaction.apply(
+            self.controller,
+            self.backups,
+            {"scripts/task.sh": self.proposed, "versions.txt": self.proposed},
+            {"scripts/task.sh": self.target, "versions.txt": self.marker},
+            install.transaction_path,
+            validate,
+        )
 
     def test_failed_validation_restores_original_files_and_modes(self):
         def reject():
             raise ValueError("validation failed")
+
         with self.assertRaisesRegex(ValueError, "validation failed"):
             self.apply(reject)
         self.assertEqual(self.target.read_text(), "old")
@@ -66,8 +73,10 @@ tx.apply(root, install.backup_home(root),
          {"scripts/task.sh": root / "scripts/task.sh", "versions.txt": root / "versions.txt"},
          install.transaction_path)
 """
-        result = subprocess.run([sys.executable, "-B", "-c", child, str(BASE / "tools"),
-                                 str(self.controller), str(self.proposed)], capture_output=True)
+        result = subprocess.run(
+            [sys.executable, "-B", "-c", child, str(BASE / "tools"), str(self.controller), str(self.proposed)],
+            capture_output=True,
+        )
         self.assertEqual(result.returncode, 77, result.stderr)
         self.assertEqual(self.target.read_text(), "new")
         self.assertEqual(self.marker.read_text(), "original registration")

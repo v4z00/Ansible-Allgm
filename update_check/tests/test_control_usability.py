@@ -48,7 +48,10 @@ fi
     def deploy(self, *args):
         return subprocess.run(
             ['bash', str(ROOT / 'bin/control.d/docker-deploy.sh'), *args],
-            env=self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True,
+            env=self.env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
         )
 
     def test_noninteractive_default_and_full_deploy(self):
@@ -84,9 +87,16 @@ class DirectCommandGuidance(unittest.TestCase):
         self.assertEqual(result, ['--check', '--limit', 'box:!excluded'])
         self.assertEqual(ask.call_count, 2)
         executable = str(ROOT / 'bin/control')
-        self.assertEqual(shlex.split(output.call_args.args[0]), [
-            executable, '--lang', self.runtime.language(), 'base', *result,
-        ])
+        self.assertEqual(
+            shlex.split(output.call_args.args[0]),
+            [
+                executable,
+                '--lang',
+                self.runtime.language(),
+                'base',
+                *result,
+            ],
+        )
 
     def test_base_all_selects_targets_but_docker_all_selects_phases(self):
         for name, missing in [('base', False), ('docker-deploy', True)]:

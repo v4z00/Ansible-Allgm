@@ -174,7 +174,7 @@ Docker-Push/Docker-Deploy baut Compose-Dienste mit einem build-Abschnitt auf dem
     "playbooks/docker/vars/paths.yml"
   ],
   "source_hashes": {
-    "playbooks/docker/deploy_docker_stacks.yml": "144a79d60d9d3859df9c456489c4e4c686b1f244b6e5275e1936c19eace0dded",
+    "playbooks/docker/deploy_docker_stacks.yml": "ff175c31613d8c73522feec57db0bcc111ee7e471433a155dc7f4aab33b98ed0",
     "playbooks/docker/vars/paths.yml": "c671e6daceabe0325db7a1434ef7630d91ae2e1e30bc9aba1893db2d7c5f9249"
   },
   "i18n": {

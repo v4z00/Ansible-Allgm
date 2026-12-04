@@ -21,21 +21,29 @@ def require(condition, message):
 
 
 def regular_file(path):
-    require(not any(p.is_symlink() for p in (path, *path.parents)) and path.is_file(),
-            "Profile sources must be regular files without symlink ancestors.")
+    require(
+        not any(p.is_symlink() for p in (path, *path.parents)) and path.is_file(),
+        "Profile sources must be regular files without symlink ancestors.",
+    )
     return path
 
 
 def code_path(value):
     require(isinstance(value, str), "Relative PowerShell path required.")
     path = PurePosixPath(value)
-    require(not path.is_absolute() and path.as_posix() == value and len(path.parts) <= 8,
-            "Relative PowerShell path required.")
+    require(
+        not path.is_absolute() and path.as_posix() == value and len(path.parts) <= 8,
+        "Relative PowerShell path required.",
+    )
     require(path.suffix.lower() in CODE_SUFFIXES, "Only PowerShell code can be deployed.")
     for part in path.parts:
-        require(COMPONENT.fullmatch(part) and not part.endswith((".", " "))
-                and not WINDOWS_DEVICE.match(part) and part.split(".")[0].lower() not in PRIVATE_NAMES,
-                "Unsafe or private PowerShell path.")
+        require(
+            COMPONENT.fullmatch(part)
+            and not part.endswith((".", " "))
+            and not WINDOWS_DEVICE.match(part)
+            and part.split(".")[0].lower() not in PRIVATE_NAMES,
+            "Unsafe or private PowerShell path.",
+        )
     return path
 
 
@@ -46,17 +54,25 @@ def read_files(source):
         document = json.loads(manifest.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         raise AnsibleFilterError("Invalid profile manifest.") from None
-    require(isinstance(document, dict) and set(document) == {"schema", "files"}
-            and type(document["schema"]) is int and document["schema"] == 1,
-            "Expected a schema 1 manifest.")
-    require(isinstance(document["files"], list) and 1 <= len(document["files"]) <= 200,
-            "Manifest requires an explicit list of 1 to 200 files.")
+    require(
+        isinstance(document, dict)
+        and set(document) == {"schema", "files"}
+        and type(document["schema"]) is int
+        and document["schema"] == 1,
+        "Expected a schema 1 manifest.",
+    )
+    require(
+        isinstance(document["files"], list) and 1 <= len(document["files"]) <= 200,
+        "Manifest requires an explicit list of 1 to 200 files.",
+    )
     files = []
     paths = set()
     total_size = 0
     for entry in document["files"]:
-        require(isinstance(entry, dict) and set(entry) == {"path", "sha256"},
-                "Each manifest entry requires path and sha256.")
+        require(
+            isinstance(entry, dict) and set(entry) == {"path", "sha256"},
+            "Each manifest entry requires path and sha256.",
+        )
         path = code_path(entry["path"])
         key = str(path).lower()
         require(key not in paths, "Case-insensitive file collision in profile.")
@@ -68,20 +84,33 @@ def read_files(source):
         digest = hashlib.sha256(file.read_bytes()).hexdigest()
         require(digest == entry["sha256"], f"Approved source hash changed for {path}.")
         files.append({"path": str(path), "source": str(file), "sha256": digest})
-    directory_paths = {str(parent).lower() for row in files
-                       for parent in PurePosixPath(row["path"]).parents if parent != PurePosixPath(".")}
+    directory_paths = {
+        str(parent).lower()
+        for row in files
+        for parent in PurePosixPath(row["path"]).parents
+        if parent != PurePosixPath(".")
+    }
     require(not paths & directory_paths, "A profile directory collides with a file.")
     return sorted(files, key=lambda row: row["path"])
 
 
 def scheduled_task(spec, files):
-    fields = {"script", "triggers", "enabled", "multiple_instances", "record_job", "principal",
-              "on_demand", "additional_profiles"}
-    require(isinstance(spec, dict) and set(spec) <= fields,
-            "Unsupported scheduled task field.")
+    fields = {
+        "script",
+        "triggers",
+        "enabled",
+        "multiple_instances",
+        "record_job",
+        "principal",
+        "on_demand",
+        "additional_profiles",
+    }
+    require(isinstance(spec, dict) and set(spec) <= fields, "Unsupported scheduled task field.")
     script = code_path(spec.get("script"))
-    require(script.suffix.lower() == ".ps1" and str(script) in {row["path"] for row in files},
-            "Scheduled entrypoint must be a PS1 from the approved manifest.")
+    require(
+        script.suffix.lower() == ".ps1" and str(script) in {row["path"] for row in files},
+        "Scheduled entrypoint must be a PS1 from the approved manifest.",
+    )
     triggers = spec.get("triggers", [])
     enabled = spec.get("enabled", True)
     instances = spec.get("multiple_instances", 2)
@@ -89,38 +118,65 @@ def scheduled_task(spec, files):
     principal = spec.get("principal", "")
     on_demand = spec.get("on_demand", False)
     additional = spec.get("additional_profiles", [])
-    require(type(enabled) is bool and type(record) is bool and type(instances) is int and instances in range(4),
-            "Invalid scheduler settings.")
-    require(isinstance(principal, str) and (not principal or PROFILE_NAME.fullmatch(principal)),
-            "Invalid private principal reference.")
-    require(type(on_demand) is bool and isinstance(triggers, list)
-            and all(isinstance(t, dict) for t in triggers) and bool(triggers) != on_demand,
-            "Only scheduled tasks require triggers. On-demand profiles must omit them.")
-    require(isinstance(additional, list) and len(additional) <= 31
-            and all(isinstance(name, str) and PROFILE_NAME.fullmatch(name) for name in additional)
-            and len(additional) == len(set(additional)), "Invalid additional task profiles.")
-    require(not on_demand or (record and not additional and not principal),
-            "On-demand tasks use the calling task's principal and require job recording.")
+    require(
+        type(enabled) is bool and type(record) is bool and type(instances) is int and instances in range(4),
+        "Invalid scheduler settings.",
+    )
+    require(
+        isinstance(principal, str) and (not principal or PROFILE_NAME.fullmatch(principal)),
+        "Invalid private principal reference.",
+    )
+    require(
+        type(on_demand) is bool
+        and isinstance(triggers, list)
+        and all(isinstance(t, dict) for t in triggers)
+        and bool(triggers) != on_demand,
+        "Only scheduled tasks require triggers. On-demand profiles must omit them.",
+    )
+    require(
+        isinstance(additional, list)
+        and len(additional) <= 31
+        and all(isinstance(name, str) and PROFILE_NAME.fullmatch(name) for name in additional)
+        and len(additional) == len(set(additional)),
+        "Invalid additional task profiles.",
+    )
+    require(
+        not on_demand or (record and not additional and not principal),
+        "On-demand tasks use the calling task's principal and require job recording.",
+    )
     require(not additional or record, "Additional task profiles require job recording.")
-    return {"script": str(script), "triggers": triggers, "enabled": enabled,
-            "multiple_instances": instances, "record_job": record, "principal": principal,
-            "on_demand": on_demand, "additional_profiles": additional}
+    return {
+        "script": str(script),
+        "triggers": triggers,
+        "enabled": enabled,
+        "multiple_instances": instances,
+        "record_job": record,
+        "principal": principal,
+        "on_demand": on_demand,
+        "additional_profiles": additional,
+    }
 
 
 def plan(profiles, selected, source_root, mode):
-    require(isinstance(profiles, dict) and isinstance(selected, list)
-            and all(isinstance(n, str) and PROFILE_NAME.fullmatch(n) for n in selected),
-            "Use a mapping of profiles and an explicit list of valid profile names.")
-    require(len(selected) == len(set(selected)) and mode in ("local", "sysvol"),
-            "Duplicate profiles or invalid deployment mode.")
+    require(
+        isinstance(profiles, dict)
+        and isinstance(selected, list)
+        and all(isinstance(n, str) and PROFILE_NAME.fullmatch(n) for n in selected),
+        "Use a mapping of profiles and an explicit list of valid profile names.",
+    )
+    require(
+        len(selected) == len(set(selected)) and mode in ("local", "sysvol"),
+        "Duplicate profiles or invalid deployment mode.",
+    )
     root = Path(source_root)
     require(root.is_absolute() and ".." not in root.parts, "An absolute controller source root is required.")
     result = []
     on_demand_profiles = set()
     for name in selected:
         spec = profiles.get(name)
-        require(isinstance(spec, dict) and set(spec) <= {"scope", "task"},
-                f"Invalid or unknown Windows profile {name}.")
+        require(
+            isinstance(spec, dict) and set(spec) <= {"scope", "task"}, f"Invalid or unknown Windows profile {name}."
+        )
         scope = spec.get("scope", "local")
         require(scope in ("local", "sysvol"), f"Invalid scope for profile {name}.")
         require(scope != "sysvol" or "task" not in spec, "SYSVOL profiles only contain files.")
@@ -128,16 +184,29 @@ def plan(profiles, selected, source_root, mode):
             continue
         files = read_files(root / name)
         task = scheduled_task(spec["task"], files) if "task" in spec else {}
-        require(set(task.get("additional_profiles", [])) <= on_demand_profiles,
-                f"Additional jobs for {name} must follow their on-demand profiles in the selection.")
+        require(
+            set(task.get("additional_profiles", [])) <= on_demand_profiles,
+            f"Additional jobs for {name} must follow their on-demand profiles in the selection.",
+        )
         if task.get("on_demand"):
             on_demand_profiles.add(name)
         identity = json.dumps([(row["path"], row["sha256"]) for row in files])
         release = hashlib.sha256(identity.encode()).hexdigest()
-        dirs = {str(parent) for row in files for parent in PurePosixPath(row["path"]).parents
-                if parent != PurePosixPath(".")}
-        result.append({"name": name, "files": files, "task": task, "release": release,
-                       "directories": sorted(dirs, key=lambda p: (p.count("/"), p))})
+        dirs = {
+            str(parent)
+            for row in files
+            for parent in PurePosixPath(row["path"]).parents
+            if parent != PurePosixPath(".")
+        }
+        result.append(
+            {
+                "name": name,
+                "files": files,
+                "task": task,
+                "release": release,
+                "directories": sorted(dirs, key=lambda p: (p.count("/"), p)),
+            }
+        )
     return result
 
 

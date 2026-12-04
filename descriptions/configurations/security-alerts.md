@@ -132,8 +132,8 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
   ],
   "source_hashes": {
     "artifacts/script-library/lib/common/hm_security_alert.sh": "c49632199db5fd4fda2acd123108aa926d024fc525683c538b982bdc33dd8579",
-    "artifacts/script-library/lib/python/job_notify.py": "193b7dd2684f9f4bba059032328be8c6dfd2020a72b62807c481b30268558f96",
-    "artifacts/script-library/lib/python/job_security.py": "c46d4a7fe0fa1c3c3452472b829a6d1df5c6a142cc5a450d2e3c400bbd1fdc40",
+    "artifacts/script-library/lib/python/job_notify.py": "e732fdd31058273c99658c0417315034c8911cd81d99e12b8d3ae4a49fcbdf71",
+    "artifacts/script-library/lib/python/job_security.py": "b5176e83566b46b7b35fcd9ad8c0a2f4080eebf148f262dfbc57365e69ef0919",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1": "1bc32ebb7c2a55123c561d757099ac1243f2cd870926dc39de05d59d9900959d",
     "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
@@ -143,11 +143,11 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
     "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "861b68eccb2e2341238af11bfc7083a4581123169f97e4291a4d29390e9c1615",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
     "roles/script_security_alerts/defaults/main.yml": "377a4fd5781e16f159968fe78b0b49552f80be2824ca44e92a0d5f9ac5648478",
-    "roles/script_security_alerts/filter_plugins/security_config.py": "8ca1c43825f483356a4bbd868c11efe824de2332c772a4a1bc4586e4bce2aad5",
+    "roles/script_security_alerts/filter_plugins/security_config.py": "a47c85ec09b62d36f08bca04a2c7e7d82b5c05c33670848ea4d32f989a38f501",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
     "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
-    "roles/script_security_alerts/tasks/windows-logoff.yml": "dbc840c74c2d8ea10c8dd9912d90f766f438f9675160fae1b35c800abd2de309",
-    "roles/script_security_alerts/tasks/windows.yml": "19007ed9c9498b02b59914c5ad541329146a2f9ae4931d42685c58e7da915853"
+    "roles/script_security_alerts/tasks/windows-logoff.yml": "0514009b36f43ba8e680509ae38b50b6c0e6603687d26347fb8cf65ff653f171",
+    "roles/script_security_alerts/tasks/windows.yml": "0195ef8cfb765c3f30cc1fa3e1838fcdde01162157e730ab17ce05395c159b66"
   },
   "i18n": {
     "en": {

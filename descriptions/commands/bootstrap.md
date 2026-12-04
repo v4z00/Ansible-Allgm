@@ -148,14 +148,14 @@ Windows verwendet `bin/control bootstrap --platform windows --limit example-host
   "source_hashes": {
     "bin/control.d/bootstrap.json": "1282ad2c0e9e4618a7c81f2113b0d680eb43061ef18c9c24a149f29d20436d1f",
     "bin/control.d/bootstrap.sh": "cdd6bdc25caa2802e4c1ad5f360c98329ca18fbfae16375e2f67c76000cb2067",
-    "scripts/run_bootstrap.py": "f3d018a7e0487ded4bd39135cae7d315102befb6721bca68f72c59b95454a85f",
-    "playbooks/bootstrap/root_access.yml": "2849bfd465ea29572683a29bc70404d43f28ece511b70498de3cea98fdbe435a",
+    "scripts/run_bootstrap.py": "0c007a11ba744952047abd2586eca69c866b01e777dd3a7dabe5939c965ef2c6",
+    "playbooks/bootstrap/root_access.yml": "0faf4c088e0f676e2974cb50734b70f6f60bfc37ca464a5be89925997ab41e32",
     "playbooks/bootstrap/tasks/prepare_target.yml": "2aa203c91abf438d5db671e64b39c6f9b2b8887e2c927c4d2a22bcad7ccb420e",
     "playbooks/bootstrap.yml": "871d520b4dd81e93c450714e99afaaa48b1a7d1d4f53f3b418820d807372cbf7",
     "roles/bootstrap_ssh/defaults/main.yml": "ea2e0ef76b455a623e9609948662247fb3dc0e7bda7c8dbe34bfb888a2ec4915",
     "roles/bootstrap_ssh/handlers/main.yml": "873766115e1175bc4a93a7a6af88803d4998e945417b008921b5f4af57bca85a",
     "roles/bootstrap_ssh/tasks/main.yml": "d168265533ba97af5f81e007f50a154e4a788f74ba9543ade1cf100e19df228d",
-    "scripts/run_platform_bootstrap.py": "207b53757399c2e60ebb6135a10bc1d34889f410675708c9c65bdaa22f90b420",
+    "scripts/run_platform_bootstrap.py": "5c2fe066a79feffc4f7ee99b71db087249ad3846a352a699afc8fd7d04296f83",
     "playbooks/windows/bootstrap.yml": "b4a87046013c89827d98bcc07cda098b81fe1767c83b64dd9efd8afce885b3a4",
     "roles/windows_bootstrap/tasks/main.yml": "fea094022dbcfd894b29adcd041afb05b3d799d4c2ba6d3480cf6d864b5cc772",
     "roles/windows_private_paths/tasks/main.yml": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a"

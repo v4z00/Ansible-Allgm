@@ -100,8 +100,8 @@ Jeder Stack ruft seine Images ab, baut sie und wird anschließend aktualisiert. 
     "playbooks/docker/tasks/update_compose_stack.yml"
   ],
   "source_hashes": {
-    "playbooks/docker/update_containers.yml": "98a8d6f57eb7facf3bd217d7abeb4e64756036e3454040ceebeb9eb1bc488642",
-    "playbooks/docker/tasks/update_compose_stack.yml": "aae961337f5d7f8b0b62fd7a714c1dcd1ec97dd997792360a2e2689b7f1ed7a2"
+    "playbooks/docker/update_containers.yml": "c61781be7642cd517118dc6ad2646b5ba6625ddb2b0034215da313bdd99fcddc",
+    "playbooks/docker/tasks/update_compose_stack.yml": "7bebb8da24042c3bd479fce699df5b0835a07cda9849b7b988d78eca7316deab"
   },
   "i18n": {
     "de": {

@@ -82,7 +82,7 @@ Fachreferenz: [systemd.service](https://www.freedesktop.org/software/systemd/man
     "scripts/get_systemd_scripts.py"
   ],
   "source_hashes": {
-    "scripts/get_systemd_scripts.py": "65d48b1c8525f1bf341668a5ebe415e11783142d6008c6d405aa1e2de860fb24"
+    "scripts/get_systemd_scripts.py": "d8d46de76051c874b1bf63c3e0653c42f2a45e6461a31dfd291062bf15818e72"
   },
   "i18n": {
     "de": {

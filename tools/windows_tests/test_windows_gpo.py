@@ -1,4 +1,5 @@
 """Offline GPO contract tests. Real AD/GPMC execution remains a separate pilot."""
+
 import importlib.util
 import os
 from pathlib import Path
@@ -8,10 +9,12 @@ import tempfile
 import unittest
 from jinja2 import Environment, StrictUndefined
 
-ROOT=Path(__file__).resolve().parents[2]
-spec=importlib.util.spec_from_file_location('gpo_plan',ROOT/'roles/windows_gpo/filter_plugins/gpo_plan.py')
-gpo=importlib.util.module_from_spec(spec);spec.loader.exec_module(gpo)
-PWSH=os.environ.get('PWSH') or shutil.which('pwsh')
+ROOT = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('gpo_plan', ROOT / 'roles/windows_gpo/filter_plugins/gpo_plan.py')
+gpo = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(gpo)
+PWSH = os.environ.get('PWSH') or shutil.which('pwsh')
+
 
 class Gpo(unittest.TestCase):
     def test_gpo_backup_selection_uses_only_configured_managed_settings(self):
@@ -28,24 +31,42 @@ class Gpo(unittest.TestCase):
                 gpo.backup_names(names, profiles, 'Ansible: ', 'kerberos', True)
 
     def test_only_explicit_typed_values_and_topic_names(self):
-        data=gpo.plan([{'id':'security','name':'Security','settings':{'winrm_basic':False,'smb_client_signing':True}}])
-        self.assertEqual(data['profiles'][0]['name'],'Ansible: Security')
-        self.assertEqual([v['value'] for v in data['profiles'][0]['values']],[0,1])
-        self.assertEqual(gpo.plan([{'id':'windows','name':'Windows','settings':{}}])['profiles'],[])
-        for value in ('false',0,1,[],{}):
-            with self.subTest(value=value),self.assertRaises(ValueError):gpo.plan([{'id':'security','name':'Security','settings':{'winrm_basic':value}}])
+        data = gpo.plan(
+            [{'id': 'security', 'name': 'Security', 'settings': {'winrm_basic': False, 'smb_client_signing': True}}]
+        )
+        self.assertEqual(data['profiles'][0]['name'], 'Ansible: Security')
+        self.assertEqual([v['value'] for v in data['profiles'][0]['values']], [0, 1])
+        self.assertEqual(gpo.plan([{'id': 'windows', 'name': 'Windows', 'settings': {}}])['profiles'], [])
+        for value in ('false', 0, 1, [], {}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                gpo.plan([{'id': 'security', 'name': 'Security', 'settings': {'winrm_basic': value}}])
+
     def test_unknown_settings_duplicate_names_and_ntlm_lockout_are_rejected(self):
-        for profiles in ([{'id':'security','name':'Security','settings':{'typo':True}}],
-                         [{'id':'a','name':'Security'},{'id':'b','name':'security'}],
-                         [{'id':'security','name':'Security','settings':{'ntlm_outgoing':'deny'}}]):
-            with self.assertRaises(ValueError):gpo.plan(profiles)
-        self.assertEqual(gpo.plan([{'id':'security','name':'Security','settings':{'ntlm_outgoing':'deny'}}],transport='kerberos')['profiles'][0]['values'][0]['value'],2)
+        for profiles in (
+            [{'id': 'security', 'name': 'Security', 'settings': {'typo': True}}],
+            [{'id': 'a', 'name': 'Security'}, {'id': 'b', 'name': 'security'}],
+            [{'id': 'security', 'name': 'Security', 'settings': {'ntlm_outgoing': 'deny'}}],
+        ):
+            with self.assertRaises(ValueError):
+                gpo.plan(profiles)
+        self.assertEqual(
+            gpo.plan(
+                [{'id': 'security', 'name': 'Security', 'settings': {'ntlm_outgoing': 'deny'}}], transport='kerberos'
+            )['profiles'][0]['values'][0]['value'],
+            2,
+        )
 
     def test_profiles_can_address_existing_names_without_changing_the_global_prefix(self):
         profiles = [
             {'id': 'security', 'name': 'Security', 'settings': {'smb_server_signing': True}},
-            {'id': 'remote', 'name': 'WIN-RM', 'prefix': '', 'adopt_existing': True, 'require_existing': True,
-             'settings': {'winrm_basic': False}},
+            {
+                'id': 'remote',
+                'name': 'WIN-RM',
+                'prefix': '',
+                'adopt_existing': True,
+                'require_existing': True,
+                'settings': {'winrm_basic': False},
+            },
         ]
         standard, remote = gpo.plan(profiles)['profiles']
         self.assertEqual(standard['name'], 'Ansible: Security')
@@ -64,11 +85,17 @@ class Gpo(unittest.TestCase):
                 gpo.plan([invalid_profile])
 
     def test_domain_catalog_and_workgroup_guards(self):
-        profile = {'id': 'security', 'name': 'Security', 'settings': {
-            'firewall_baseline': True, 'bitlocker_ad_escrow': True,
-            'defender_behavior_monitoring': True, 'powershell_execution_policy': 'all_signed',
-            'ldap_server_signing': True,
-        }}
+        profile = {
+            'id': 'security',
+            'name': 'Security',
+            'settings': {
+                'firewall_baseline': True,
+                'bitlocker_ad_escrow': True,
+                'defender_behavior_monitoring': True,
+                'powershell_execution_policy': 'all_signed',
+                'ldap_server_signing': True,
+            },
+        }
         values = gpo.plan([profile])['profiles'][0]['values']
         resolved = {v['name']: (v['type'], v['value']) for v in values}
         self.assertEqual(resolved['DisableBehaviorMonitoring'], ('DWord', 0))
@@ -81,7 +108,9 @@ class Gpo(unittest.TestCase):
         profile['settings'] = {'winrm_basic': False}
         with self.assertRaisesRegex(ValueError, 'disabling Basic'):
             gpo.plan([profile], transport='basic', scope='workgroup')
-        self.assertEqual(gpo.plan([profile], transport='certificate', scope='workgroup')['profiles'][0]['values'][0]['value'], 0)
+        self.assertEqual(
+            gpo.plan([profile], transport='certificate', scope='workgroup')['profiles'][0]['values'][0]['value'], 0
+        )
         with self.assertRaisesRegex(ValueError, 'one Workgroup profile'):
             gpo.plan([profile, dict(profile, id='other', name='Other')], scope='workgroup')
 
@@ -89,9 +118,13 @@ class Gpo(unittest.TestCase):
         class TaggedInt(int):
             pass
 
-        options = {'password_length': TaggedInt(20), 'password_complexity': TaggedInt(5),
-                   'history_size': TaggedInt(3), 'post_authentication_actions': TaggedInt(11),
-                   'post_authentication_reset_hours': TaggedInt(4)}
+        options = {
+            'password_length': TaggedInt(20),
+            'password_complexity': TaggedInt(5),
+            'history_size': TaggedInt(3),
+            'post_authentication_actions': TaggedInt(11),
+            'post_authentication_reset_hours': TaggedInt(4),
+        }
         topic = {'id': 'security_ad', 'name': 'Security AD', 'settings': {'laps_ad': options}}
         output = gpo.plan([topic])['profiles'][0]['values']
         self.assertTrue(all(type(setting['value']) is int for setting in output))
@@ -101,9 +134,13 @@ class Gpo(unittest.TestCase):
 
     def test_laps_accepts_scoped_reader_and_existing_account(self):
         options = {
-            'password_length': 20, 'password_complexity': 4, 'history_size': 3,
-            'post_authentication_actions': 3, 'post_authentication_reset_hours': 4,
-            'password_age_days': 30, 'administrator_account': 'LapsAdmin',
+            'password_length': 20,
+            'password_complexity': 4,
+            'history_size': 3,
+            'post_authentication_actions': 3,
+            'post_authentication_reset_hours': 4,
+            'password_age_days': 30,
+            'administrator_account': 'LapsAdmin',
             'encryption_principal_sid': 'S-1-5-21-100000001-100000002-100000003-1234',
             'backup_dsrm': False,
         }
@@ -112,39 +149,60 @@ class Gpo(unittest.TestCase):
         self.assertEqual(result['ADPasswordEncryptionPrincipal'], options['encryption_principal_sid'])
         self.assertEqual(result['AdministratorAccountName'], 'LapsAdmin')
         self.assertEqual(result['ADBackupDSRMPassword'], 0)
-        for key, value in [('backup_dsrm', 'false'), ('administrator_account', 'bad/name'),
-                           ('password_age_days', 0), ('encryption_principal_sid', 'Everyone')]:
+        for key, value in [
+            ('backup_dsrm', 'false'),
+            ('administrator_account', 'bad/name'),
+            ('password_age_days', 0),
+            ('encryption_principal_sid', 'Everyone'),
+        ]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 gpo.compile_compound('laps_ad', dict(options, **{key: value}))
 
     def test_native_topics_and_named_laps_principal(self):
         uid = '0cce9215-69ae-11d9-bed3-505054503030'
-        profile = {'id': 'security', 'name': 'Security', 'advanced_audit': {uid: 'none'},
-                   'user_rights': {'SeDenyInteractiveLogonRight': ['S-1-5-32-546'], 'SeBatchLogonRight': []},
-                   'ps_wrapper': {'source': r'Tools\Wrapper.exe',
-                                  'destination': r'C:\Program Files\Wrapper.exe'}}
+        profile = {
+            'id': 'security',
+            'name': 'Security',
+            'advanced_audit': {uid: 'none'},
+            'user_rights': {'SeDenyInteractiveLogonRight': ['S-1-5-32-546'], 'SeBatchLogonRight': []},
+            'ps_wrapper': {'source': r'Tools\Wrapper.exe', 'destination': r'C:\Program Files\Wrapper.exe'},
+        }
         native = gpo.plan([profile])['profiles'][0]['native']
         self.assertEqual(native['advanced_audit'], {uid: 4})
         self.assertEqual(native['user_rights'][1]['sids'], [])
         self.assertEqual(native, gpo.plan([profile])['profiles'][0]['native'])
-        for changes in ({'prefix': ''}, {'adopt_existing': True},
-                        {'advanced_audit': {uid: 0}}, {'user_rights': {'SeNetworkLogonRight': ['Domain Users']}},
-                        {'ps_wrapper': {**profile['ps_wrapper'], 'source': r'..\Bad.exe'}}):
+        for changes in (
+            {'prefix': ''},
+            {'adopt_existing': True},
+            {'advanced_audit': {uid: 0}},
+            {'user_rights': {'SeNetworkLogonRight': ['Domain Users']}},
+            {'ps_wrapper': {**profile['ps_wrapper'], 'source': r'..\Bad.exe'}},
+        ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 gpo.plan([{**profile, **changes}])
         with self.assertRaises(ValueError):
             gpo.plan([profile], scope='workgroup')
         guid = '11111111-1111-4111-8111-111111111111'
-        self.assertEqual(gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True}])
-                         ['profiles'][0]['expected_gpo_id'], guid)
+        self.assertEqual(
+            gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True}])['profiles'][0][
+                'expected_gpo_id'
+            ],
+            guid,
+        )
         with self.assertRaises(ValueError):
             gpo.plan([{**profile, 'expected_gpo_id': guid}])
         with self.assertRaises(ValueError):
             gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True, 'prefix': ''}])
 
-        options = {'password_length': 20, 'password_complexity': 5, 'history_size': 3,
-                   'post_authentication_actions': 3, 'post_authentication_reset_hours': 4,
-                   'passphrase_length': 6, 'encryption_principal': r'EXAMPLE\LapsReaders'}
+        options = {
+            'password_length': 20,
+            'password_complexity': 5,
+            'history_size': 3,
+            'post_authentication_actions': 3,
+            'post_authentication_reset_hours': 4,
+            'passphrase_length': 6,
+            'encryption_principal': r'EXAMPLE\LapsReaders',
+        }
         values = {item['name']: item['value'] for item in gpo.compile_compound('laps_ad', options)}
         self.assertEqual(values['PassphraseLength'], 6)
         self.assertEqual(values['ADPasswordEncryptionPrincipal'], options['encryption_principal'])
@@ -156,8 +214,20 @@ class Gpo(unittest.TestCase):
         fixture = Path(__file__).with_name('gpo_native_fixture.ps1')
         with tempfile.TemporaryDirectory() as directory:
             result = subprocess.run(
-                [PWSH, '-NoProfile', '-NonInteractive', '-File', str(fixture), '-Root', str(ROOT),
-                 '-Directory', directory], capture_output=True, text=True, timeout=30,
+                [
+                    PWSH,
+                    '-NoProfile',
+                    '-NonInteractive',
+                    '-File',
+                    str(fixture),
+                    '-Root',
+                    str(ROOT),
+                    '-Directory',
+                    directory,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
@@ -172,10 +242,17 @@ class Gpo(unittest.TestCase):
             gpo.plan([topic], scope='workgroup')
 
     def test_tls_and_explicit_security_values(self):
-        option = {'tls_protocols': {'tls_1_0': {'server': False}, 'tls_1_1': {'server': False}},
-                  'tls_cipher_suite_order': ['TLS_AES_256_GCM_SHA384', 'TLS_AES_128_GCM_SHA256'],
-                  'security_registry': [{'key': r'HKLM\Software\Policies\Microsoft\Windows Defender\Scan',
-                                         'name': 'DisableArchiveScanning', 'value': 0}]}
+        option = {
+            'tls_protocols': {'tls_1_0': {'server': False}, 'tls_1_1': {'server': False}},
+            'tls_cipher_suite_order': ['TLS_AES_256_GCM_SHA384', 'TLS_AES_128_GCM_SHA256'],
+            'security_registry': [
+                {
+                    'key': r'HKLM\Software\Policies\Microsoft\Windows Defender\Scan',
+                    'name': 'DisableArchiveScanning',
+                    'value': 0,
+                }
+            ],
+        }
         topic = {'id': 'security', 'name': 'Security', 'settings': option}
         values = gpo.plan([topic])['profiles'][0]['values']
         self.assertEqual([v['value'] for v in values], [0, 0, 'TLS_AES_256_GCM_SHA384,TLS_AES_128_GCM_SHA256,', 0])
@@ -185,8 +262,16 @@ class Gpo(unittest.TestCase):
             ('tls_protocols', {'tls_1_0': {'server': 'false'}}),
             ('tls_cipher_suite_order', ['TLS_AES_256_GCM_SHA384'] * 2),
             ('tls_cipher_suite_order', ['TLS_A' + 'A' * 1024]),
-            ('security_registry', [{'key': r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service',
-                                    'name': 'AllowUnencryptedTraffic', 'value': 1}]),
+            (
+                'security_registry',
+                [
+                    {
+                        'key': r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service',
+                        'name': 'AllowUnencryptedTraffic',
+                        'value': 1,
+                    }
+                ],
+            ),
         ):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 gpo.plan([dict(topic, settings={**option, key: value})])
@@ -214,7 +299,16 @@ class Gpo(unittest.TestCase):
         self.assertEqual(gpo.winrm_https_firewall({}), {})
         config = {'gpo_name': 'Existing policy', 'remote_addresses': ['192.0.2.10/32', '2001:0db8::10', '192.0.2.10']}
         self.assertEqual(gpo.winrm_https_firewall(config)['remote_addresses'], ['192.0.2.10', '2001:db8::10'])
-        for sources in ([], '192.0.2.10', ['Any'], ['LocalSubnet'], ['::/0'], ['0.0.0.0/0'], ['192.0.2.1/24'], ['fe80::1%6']):
+        for sources in (
+            [],
+            '192.0.2.10',
+            ['Any'],
+            ['LocalSubnet'],
+            ['::/0'],
+            ['0.0.0.0/0'],
+            ['192.0.2.1/24'],
+            ['fe80::1%6'],
+        ):
             with self.subTest(sources=sources), self.assertRaises(ValueError):
                 gpo.winrm_https_firewall(dict(config, remote_addresses=sources))
         with self.assertRaises(ValueError):
@@ -229,22 +323,48 @@ class Gpo(unittest.TestCase):
             manager.write_text(Environment(undefined=StrictUndefined).from_string(template.read_text()).render())
             result = subprocess.run(
                 [PWSH, '-NoProfile', '-NonInteractive', '-File', str(fixture), '-Manager', str(manager)],
-                capture_output=True, text=True, timeout=30,
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
 
-    @unittest.skipUnless(PWSH,'PowerShell runtime required')
+    @unittest.skipUnless(PWSH, 'PowerShell runtime required')
     def test_native_parser_and_mocked_gpo_lifecycle(self):
         with tempfile.TemporaryDirectory() as tmp:
-            directory=Path(tmp)
-            role=ROOT/'roles/windows_gpo'
-            text=(role/'templates/manage.ps1.j2').read_text()
-            # Keep the fixture's snapshot mock; production uses its actual read-only function.
-            def lookup(kind,path,rstrip=False):
-                return '' if path.endswith('/Get-GpoRegistrySnapshot.ps1') else Path(path).read_text()
-            rendered=Environment(undefined=StrictUndefined).from_string(text).render(role_path=str(role),lookup=lookup)
-            manager=directory/'manage.ps1';manager.write_text(rendered)
-            result=subprocess.run([PWSH,'-NoProfile','-NonInteractive','-File',str(Path(__file__).with_name('gpo_fixture.ps1')),'-Root',str(ROOT),'-Directory',str(directory),'-Manager',str(manager)],capture_output=True,text=True,timeout=30)
-            self.assertEqual(result.returncode,0,result.stderr+result.stdout)
+            directory = Path(tmp)
+            role = ROOT / 'roles/windows_gpo'
+            text = (role / 'templates/manage.ps1.j2').read_text()
 
-if __name__=='__main__':unittest.main()
+            # Keep the fixture's snapshot mock; production uses its actual read-only function.
+            def lookup(kind, path, rstrip=False):
+                return '' if path.endswith('/Get-GpoRegistrySnapshot.ps1') else Path(path).read_text()
+
+            rendered = (
+                Environment(undefined=StrictUndefined).from_string(text).render(role_path=str(role), lookup=lookup)
+            )
+            manager = directory / 'manage.ps1'
+            manager.write_text(rendered)
+            result = subprocess.run(
+                [
+                    PWSH,
+                    '-NoProfile',
+                    '-NonInteractive',
+                    '-File',
+                    str(Path(__file__).with_name('gpo_fixture.ps1')),
+                    '-Root',
+                    str(ROOT),
+                    '-Directory',
+                    str(directory),
+                    '-Manager',
+                    str(manager),
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+
+if __name__ == '__main__':
+    unittest.main()

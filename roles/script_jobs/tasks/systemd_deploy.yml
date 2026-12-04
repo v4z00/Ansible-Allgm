@@ -81,6 +81,7 @@
   ansible.builtin.file:
     path: "{{ script_jobs_systemd_unit_dir }}"
     state: directory
+    mode: "0755"
   when: script_jobs_profile_plan.services | length > 0
 - name: Render units from the selected profiles
   ansible.builtin.template:

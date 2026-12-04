@@ -75,7 +75,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/reporting/lynis_summary.yml"
   ],
   "source_hashes": {
-    "playbooks/reporting/lynis_summary.yml": "7a7011c25897687e6a72d9f568065d524180c612050bd9a595629430fba4cff0"
+    "playbooks/reporting/lynis_summary.yml": "66389484ba73408bdf61a485fe3a7b07bde40989a05ac1c52a38427a38586ec9"
   },
   "i18n": {
     "de": {

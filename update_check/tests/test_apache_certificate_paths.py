@@ -1,4 +1,5 @@
 """Exercise real OpenSSL and local Ansible against temporary, unrelated Apache paths."""
+
 import json
 import os
 from pathlib import Path
@@ -34,26 +35,63 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         binaries.mkdir()
         for exe in ("apache2ctl", "service"):
             fake = binaries / exe
-            fake.write_text('#!/bin/sh\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$APACHE_TEST_CALLS"\n'
-                            'if test -f "$APACHE_TEST_FAIL/${0##*/}"; then rm "$APACHE_TEST_FAIL/${0##*/}"; exit 1; fi\n')
+            fake.write_text(
+                '#!/bin/sh\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$APACHE_TEST_CALLS"\n'
+                'if test -f "$APACHE_TEST_FAIL/${0##*/}"; then rm "$APACHE_TEST_FAIL/${0##*/}"; exit 1; fi\n'
+            )
             fake.chmod(0o755)
         self.fail = self.tmp / "fail"
         self.fail.mkdir()
         self.config = self.tmp / "ansible.cfg"
         self.config.write_text("[defaults]\nretry_files_enabled=False\n")
         clean_env = {key: value for key, value in os.environ.items() if not key.startswith(("ANSIBLE_", "APACHE_"))}
-        self.env = dict(clean_env, HOME=str(self.tmp), TMPDIR=str(self.tmp), PATH=str(binaries) + os.pathsep + os.environ["PATH"],
-                        ANSIBLE_CONFIG=str(self.config), ANSIBLE_LOCAL_TEMP=str(self.tmp / "ansible-temp"),
-                        ANSIBLE_REMOTE_TEMP=str(self.tmp / "ansible-remote-tmp"), ANSIBLE_NOCOLOR="1", APACHE_TEST_CALLS=str(self.traces), APACHE_TEST_FAIL=str(self.fail))
+        self.env = dict(
+            clean_env,
+            HOME=str(self.tmp),
+            TMPDIR=str(self.tmp),
+            PATH=str(binaries) + os.pathsep + os.environ["PATH"],
+            ANSIBLE_CONFIG=str(self.config),
+            ANSIBLE_LOCAL_TEMP=str(self.tmp / "ansible-temp"),
+            ANSIBLE_REMOTE_TEMP=str(self.tmp / "ansible-remote-tmp"),
+            ANSIBLE_NOCOLOR="1",
+            APACHE_TEST_CALLS=str(self.traces),
+            APACHE_TEST_FAIL=str(self.fail),
+        )
 
     def source_pair(self, cert, key):
-        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-                        "-keyout", str(key), "-out", str(cert), "-days", "1",
-                        "-subj", "/CN=apache-cert-test.invalid"], check=True, capture_output=True, timeout=30)
+        subprocess.run(
+            [
+                "openssl",
+                "req",
+                "-x509",
+                "-newkey",
+                "rsa:2048",
+                "-nodes",
+                "-keyout",
+                str(key),
+                "-out",
+                str(cert),
+                "-days",
+                "1",
+                "-subj",
+                "/CN=apache-cert-test.invalid",
+            ],
+            check=True,
+            capture_output=True,
+            timeout=30,
+        )
 
     def invoke(self, argv, *, ok=True, env=None, stdin=None):
-        result = subprocess.run([str(word) for word in argv], env=env or self.env, cwd=self.tmp,
-                                input=stdin, capture_output=True, text=True, timeout=90, start_new_session=True)
+        result = subprocess.run(
+            [str(word) for word in argv],
+            env=env or self.env,
+            cwd=self.tmp,
+            input=stdin,
+            capture_output=True,
+            text=True,
+            timeout=90,
+            start_new_session=True,
+        )
         report = result.stdout + result.stderr
         for line in self.key.read_text().splitlines():
             self.assertNotIn(line, report)
@@ -61,8 +99,20 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         return report
 
     def run_pair(self, cert_dest, key_dest, *, check=False, ok=True):
-        return self.invoke([sys.executable, HELPER, "install", "check" if check else "apply", self.cert,
-                            self.chain, self.key, cert_dest, key_dest], ok=ok)
+        return self.invoke(
+            [
+                sys.executable,
+                HELPER,
+                "install",
+                "check" if check else "apply",
+                self.cert,
+                self.chain,
+                self.key,
+                cert_dest,
+                key_dest,
+            ],
+            ok=ok,
+        )
 
     def test_failed_restart_restores_old_pair_and_file_modes_then_restarts_previous_pair(self):
         dst = self.tmp / "custom" / "leaf.pem"
@@ -76,7 +126,7 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         self.assertEqual(key_dst.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.traces.read_text().splitlines(), ["apache2ctl configtest", "service apache2 restart"] * 3)
         self.run_pair(dst, key_dst)
-        prior_key, = key_dst.parent.glob(".key.pem.previous-*")
+        (prior_key,) = key_dst.parent.glob(".key.pem.previous-*")
         self.assertEqual(prior_key.read_bytes(), old[1])
         self.assertEqual(prior_key.stat().st_mode & 0o777, 0o600)
 
@@ -116,10 +166,17 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         fake.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > "$APACHE_TEST_ARGS"\n')
         fake.chmod(0o755)
         args = self.tmp / "args"
-        env = dict(self.env, ANSIBLE_PROJECT_ROOT=str(ROOT), APACHE_CERTIFICATE_ROOT=str(self.source.parent),
-                   APACHE_CERTIFICATE_FILENAME=self.cert.name, APACHE_INTERMEDIATE_FILENAME=self.chain.name,
-                   APACHE_ENCRYPTED_KEY_FILENAME=encrypted.name, APACHE_PRIVATE_KEY_FILENAME=self.key.name,
-                   APACHE_CERTIFICATE_TARGET=str(self.tmp / "custom.pem"), APACHE_TEST_ARGS=str(args))
+        env = dict(
+            self.env,
+            ANSIBLE_PROJECT_ROOT=str(ROOT),
+            APACHE_CERTIFICATE_ROOT=str(self.source.parent),
+            APACHE_CERTIFICATE_FILENAME=self.cert.name,
+            APACHE_INTERMEDIATE_FILENAME=self.chain.name,
+            APACHE_ENCRYPTED_KEY_FILENAME=encrypted.name,
+            APACHE_PRIVATE_KEY_FILENAME=self.key.name,
+            APACHE_CERTIFICATE_TARGET=str(self.tmp / "custom.pem"),
+            APACHE_TEST_ARGS=str(args),
+        )
         # On Debian as root this also runs the actual public shell entry point.
         entry = ["/bin/bash", SHELL] if os.geteuid() == 0 else [sys.executable, HELPER, "select", PLAY]
         self.invoke([*entry, "--limit", "web"], env=env, stdin="1\n")
@@ -132,8 +189,13 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         self.assertEqual(self.key.stat().st_mode & 0o777, 0o600)
 
         test_password = "temporary-fixture-passphrase"
-        subprocess.run(["openssl", "pkcs8", "-topk8", "-passout", "stdin", "-in", str(self.key), "-out", str(encrypted)],
-                       input=test_password + "\n", text=True, check=True, capture_output=True)
+        subprocess.run(
+            ["openssl", "pkcs8", "-topk8", "-passout", "stdin", "-in", str(self.key), "-out", str(encrypted)],
+            input=test_password + "\n",
+            text=True,
+            check=True,
+            capture_output=True,
+        )
         self.key.unlink()
         env["APACHE_CERTIFICATE_SOURCE_DIRECTORY"] = str(self.source)
         env["APACHE_ENCRYPTED_KEY_SOURCE"] = str(encrypted)
@@ -145,14 +207,22 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         local = self.tmp / "remote-tmp"
         local.mkdir()
         inventory = self.tmp / "inventory.json"
-        variables = {"ansible_connection": "local", "ansible_become": False,
-                     "ansible_python_interpreter": sys.executable, "ansible_remote_tmp": str(local),
-                     "apache_certificate_source_directory": str(self.source),
-                     "apache_certificate_filename": self.cert.name, "apache_intermediate_filename": self.chain.name,
-                     "apache_private_key_filename": self.key.name, "apache_certificate_directory": str(self.target),
-                     "apache_certificate_target_filename": "bundle.pem", "apache_private_key_target_filename": "priv.pem"}
-        inventory.write_text(json.dumps({"all": {"children": {"checkmk_webserver_hosts": {
-            "hosts": {"localweb": variables}}}}}))
+        variables = {
+            "ansible_connection": "local",
+            "ansible_become": False,
+            "ansible_python_interpreter": sys.executable,
+            "ansible_remote_tmp": str(local),
+            "apache_certificate_source_directory": str(self.source),
+            "apache_certificate_filename": self.cert.name,
+            "apache_intermediate_filename": self.chain.name,
+            "apache_private_key_filename": self.key.name,
+            "apache_certificate_directory": str(self.target),
+            "apache_certificate_target_filename": "bundle.pem",
+            "apache_private_key_target_filename": "priv.pem",
+        }
+        inventory.write_text(
+            json.dumps({"all": {"children": {"checkmk_webserver_hosts": {"hosts": {"localweb": variables}}}}})
+        )
         play = ["ansible-playbook", "-i", inventory, PLAY]
         self.invoke([*play, "--check", "--diff"])
         self.assertFalse(self.target.exists())
@@ -177,9 +247,25 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         shutil.copy2(self.key, self.source / "wildcard_example_org_unencrypted.key")
         target_cert = self.target / "public" / "certificate"
         target_key = self.target / "private" / "key"
-        self.invoke(["ansible-playbook", "-i", "checkmk_webserver_hosts,", PLAY, "-e", json.dumps({
-            "ansible_connection": "local", "ansible_become": False, "ansible_python_interpreter": sys.executable,
-            "apache_certificate_root": str(self.source.parent), "apache_certificate_year": self.source.name,
-            "apache_certificate_target": str(target_cert), "apache_private_key_target": str(target_key)})])
+        self.invoke(
+            [
+                "ansible-playbook",
+                "-i",
+                "checkmk_webserver_hosts,",
+                PLAY,
+                "-e",
+                json.dumps(
+                    {
+                        "ansible_connection": "local",
+                        "ansible_become": False,
+                        "ansible_python_interpreter": sys.executable,
+                        "apache_certificate_root": str(self.source.parent),
+                        "apache_certificate_year": self.source.name,
+                        "apache_certificate_target": str(target_cert),
+                        "apache_private_key_target": str(target_key),
+                    }
+                ),
+            ]
+        )
         self.assertEqual(target_cert.read_bytes(), self.cert.read_bytes() + self.chain.read_bytes())
         self.assertEqual(target_key.read_bytes(), self.key.read_bytes())

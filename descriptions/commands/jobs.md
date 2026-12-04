@@ -130,7 +130,7 @@ Beide Ansichten starten keine Jobs und senden keine Nachrichten.
   "source_hashes": {
     "bin/control.d/jobs.json": "24dcd5c94d8d2bb818f3b3100d74f2b294d8ff07479395dc4273307a61384c68",
     "bin/control.d/jobs.sh": "7247b8df4c0662e5a92338d005fac347d9632ce52f3f2bfc84217b363702293e",
-    "scripts/job_console.py": "e4fdb5f27af78b8c8c731c36df59079336c5e16fec20360103d949022ef12776"
+    "scripts/job_console.py": "9e213b2e4912b38b774ef849d8a36d5a5ca774ff7292f20cb923f6848536e50d"
   },
   "i18n": {
     "de": {

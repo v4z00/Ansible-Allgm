@@ -1,4 +1,5 @@
 """Prepare a local PEM set or replace Apache's two files as one checked operation."""
+
 from contextlib import ExitStack
 import fcntl
 import json
@@ -17,8 +18,13 @@ DEFAULTS = {
     "apache_encrypted_key_filename": "wildcard_example_org.key",
     "apache_private_key_filename": "wildcard_example_org_unencrypted.key",
 }
-TARGET_OPTIONS = ("apache_certificate_directory", "apache_certificate_target", "apache_private_key_target",
-                  "apache_certificate_target_filename", "apache_private_key_target_filename")
+TARGET_OPTIONS = (
+    "apache_certificate_directory",
+    "apache_certificate_target",
+    "apache_private_key_target",
+    "apache_certificate_target_filename",
+    "apache_private_key_target_filename",
+)
 MAX_PEM = 2 * 1024 * 1024
 
 
@@ -29,15 +35,24 @@ def require(condition, message):
 
 def checked_path(value):
     path = Path(value)
-    require(path.is_absolute() and path.name and str(path) == value and path.resolve() == path
-            and all(ord(char) >= 32 and ord(char) != 127 for char in value),
-            "Expected an absolute path without symlinks, traversal or control characters.")
+    require(
+        path.is_absolute()
+        and path.name
+        and str(path) == value
+        and path.resolve() == path
+        and all(ord(char) >= 32 and ord(char) != 127 for char in value),
+        "Expected an absolute path without symlinks, traversal or control characters.",
+    )
     return path
 
 
 def leaf(value):
-    require(value not in ("", ".", "..") and Path(value).name == value
-            and all(ord(char) >= 32 and ord(char) != 127 for char in value), "Invalid certificate file name.")
+    require(
+        value not in ("", ".", "..")
+        and Path(value).name == value
+        and all(ord(char) >= 32 and ord(char) != 127 for char in value),
+        "Invalid certificate file name.",
+    )
     return value
 
 
@@ -48,23 +63,29 @@ def trusted_directory(path):
             continue
         info = parent.lstat()
         sticky_ancestor = parent != path and info.st_uid == 0 and info.st_mode & stat.S_ISVTX
-        require(stat.S_ISDIR(info.st_mode) and info.st_uid in (0, os.geteuid())
-                and (sticky_ancestor or not info.st_mode & 0o022),
-                "Use a private or administrator-owned path for the certificate pair.")
+        require(
+            stat.S_ISDIR(info.st_mode)
+            and info.st_uid in (0, os.geteuid())
+            and (sticky_ancestor or not info.st_mode & 0o022),
+            "Use a private or administrator-owned path for the certificate pair.",
+        )
 
 
 def read_file(path):
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
         info = os.fstat(stream.fileno())
-        require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and 0 < info.st_size <= MAX_PEM,
-                "Expected a nonempty, regular, unlinked PEM file (maximum 2 MiB).")
+        require(
+            stat.S_ISREG(info.st_mode) and info.st_nlink == 1 and 0 < info.st_size <= MAX_PEM,
+            "Expected a nonempty, regular, unlinked PEM file (maximum 2 MiB).",
+        )
         data = stream.read(MAX_PEM + 1)
         require(len(data) == info.st_size, "PEM file changed while being read.")
         return data, info
 
 
 def openssl(args, data):
-    result = subprocess.run(["openssl", *args], input=data, capture_output=True)
+    # Run the controller tool with separate arguments.
+    result = subprocess.run(["openssl", *args], input=data, capture_output=True)  # noqa: S603, S607
     require(result.returncode == 0, "OpenSSL rejected the certificate, chain or private key.")
     return result.stdout
 
@@ -73,8 +94,10 @@ def validate(sources):
     require(len(set(sources)) == 3, "Certificate, chain and key must have different paths.")
     certificate, chain, key = (read_file(path)[0] for path in sources)
     blocks = re.compile(rb"-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----")
-    require(blocks.fullmatch(certificate.strip()) and blocks.search(chain) and not blocks.sub(b"", chain).strip(),
-            "Expected a PEM leaf certificate and a PEM certificate chain.")
+    require(
+        blocks.fullmatch(certificate.strip()) and blocks.search(chain) and not blocks.sub(b"", chain).strip(),
+        "Expected a PEM leaf certificate and a PEM certificate chain.",
+    )
     for part in blocks.findall(chain):
         openssl(["x509", "-noout"], part)
     public_cert = openssl(["x509", "-pubkey", "-noout"], certificate)
@@ -103,8 +126,10 @@ def write_copy(path, data, mode, owner=None, *, prefix=None):
 
 def install(sources, targets, check):
     chain, key = validate(sources)
-    require(len(set(targets)) == 2 and not any(path in sibling.parents for path in targets for sibling in targets),
-            "Certificate and private key targets must be distinct files.")
+    require(
+        len(set(targets)) == 2 and not any(path in sibling.parents for path in targets for sibling in targets),
+        "Certificate and private key targets must be distinct files.",
+    )
     require(not set(sources).intersection(targets), "Source and target paths must be distinct.")
     originals = {}
     desired = {}
@@ -121,13 +146,17 @@ def install(sources, targets, check):
                 fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
                 stack.callback(os.close, fd)
                 fcntl.flock(fd, fcntl.LOCK_SH if check else fcntl.LOCK_EX)
-        for path, content, mode in zip(targets, (chain, key), (0o644, 0o600)):
+        for path, content, mode in zip(targets, (chain, key), (0o644, 0o600), strict=False):
             try:
                 old, info = read_file(path)
             except FileNotFoundError:
                 old, info = None, None
-            if (info and old == content and stat.S_IMODE(info.st_mode) == mode
-                    and (info.st_uid, info.st_gid) == (os.geteuid(), os.getegid())):
+            if (
+                info
+                and old == content
+                and stat.S_IMODE(info.st_mode) == mode
+                and (info.st_uid, info.st_gid) == (os.geteuid(), os.getegid())
+            ):
                 continue
             originals[path] = (old, info)
             desired[path] = (content, mode)
@@ -167,7 +196,8 @@ def install(sources, targets, check):
 
 
 def system(argv):
-    result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # Run the controller tool with separate arguments.
+    result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # noqa: S603
     require(result.returncode == 0, "Apache command failed: " + " ".join(argv))
 
 
@@ -175,11 +205,18 @@ def select(playbook, args):
     config = {key: leaf(os.environ.get(key.upper(), value)) for key, value in DEFAULTS.items()}
     require(len(set(config.values())) == len(config), "Certificate source names must be distinct.")
     names = list(config.values())
-    source_options = ("APACHE_CERTIFICATE_SOURCE", "APACHE_INTERMEDIATE_SOURCE",
-                      "APACHE_ENCRYPTED_KEY_SOURCE", "APACHE_PRIVATE_KEY_SOURCE")
+    source_options = (
+        "APACHE_CERTIFICATE_SOURCE",
+        "APACHE_INTERMEDIATE_SOURCE",
+        "APACHE_ENCRYPTED_KEY_SOURCE",
+        "APACHE_PRIVATE_KEY_SOURCE",
+    )
 
     def sources(folder):
-        paths = [checked_path(os.environ.get(option, str(folder / name))) for option, name in zip(source_options, names)]
+        paths = [
+            checked_path(os.environ.get(option, str(folder / name)))
+            for option, name in zip(source_options, names, strict=False)
+        ]
         require(len(set(paths)) == 4, "Certificate source paths must be distinct.")
         return paths
 
@@ -209,8 +246,10 @@ def select(playbook, args):
             temporary = Path(stream.name)
         try:
             # OpenSSL reads an encrypted key's passphrase from its own terminal.
-            result = subprocess.run(["openssl", "pkey", "-in", str(encrypted), "-out", str(temporary)],
-                                    stdout=subprocess.DEVNULL)
+            result = subprocess.run(  # noqa: S603 - Run the controller tool with separate arguments.
+                ["openssl", "pkey", "-in", str(encrypted), "-out", str(temporary)],  # noqa: S607
+                stdout=subprocess.DEVNULL,
+            )
             require(result.returncode == 0, "Private key decryption failed.")
             validate([cert, intermediate, temporary])
             os.replace(temporary, decrypted)
@@ -221,15 +260,19 @@ def select(playbook, args):
         decrypted.chmod(0o600)
         if os.geteuid() == 0:
             os.chown(decrypted, 0, 0)
-    config.update(apache_certificate_root=str(selected.parent), apache_certificate_year=selected.name,
-                  apache_certificate_source_directory=str(selected))
+    config.update(
+        apache_certificate_root=str(selected.parent),
+        apache_certificate_year=selected.name,
+        apache_certificate_source_directory=str(selected),
+    )
     for name in source_options:
         if name != "APACHE_ENCRYPTED_KEY_SOURCE" and name in os.environ:
             config[name.lower()] = os.environ[name]
     for option in TARGET_OPTIONS:
         if option.upper() in os.environ:
             config[option] = os.environ[option.upper()]
-    os.execvp("ansible-playbook", ["ansible-playbook", playbook, "--extra-vars", json.dumps(config), *args])
+    # Run the controller tool with separate arguments.
+    os.execvp("ansible-playbook", ["ansible-playbook", playbook, "--extra-vars", json.dumps(config), *args])  # noqa: S606, S607
 
 
 def main(args):

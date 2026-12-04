@@ -34,7 +34,7 @@
       }
   when: script_security_windows_logoff_enabled
   become: true
-  become_method: runas
+  become_method: ansible.builtin.runas
   become_user: SYSTEM
 
 - name: Deploy the Windows SQL and alarm runtime

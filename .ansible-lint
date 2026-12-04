@@ -1,0 +1,21 @@
+---
+profile: production
+warn_list:
+  - fqcn[action-core]
+  - jinja[spacing]
+  - key-order[task]
+  - name[casing]
+  - name[play]
+  - name[template]
+  - var-naming[no-role-prefix]
+  - yaml[empty-lines]
+  - yaml[indentation]
+  - yaml[line-length]
+  - yaml[trailing-spaces]
+  - yaml[truthy]
+  # mount -a applies the complete fstab and has no per-entry module equivalent.
+  - command-instead-of-module
+  # The follow-up tasks deliberately run in sequence before later checks.
+  - no-handler
+  # These tasks inherit the caller's become decision and only select the user.
+  - partial-become[task]

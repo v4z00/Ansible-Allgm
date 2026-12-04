@@ -1,4 +1,5 @@
 """Opt-in aggregate Ansible results. Never persist task arguments or hostvars."""
+
 import os
 import sys
 import time
@@ -31,6 +32,7 @@ class CallbackModule(CallbackBase):
             return
 
         from job_store import Store
+
         self.store = Store(os.environ.get('SCRIPT_JOBS_CONTROLLER_DB', '/var/lib/script-jobs/controller.sqlite3'))
         self.started = time.monotonic()
         self.run = self.store.begin('ansible:' + path.name, 'ansible')
@@ -63,7 +65,10 @@ class CallbackModule(CallbackBase):
             else:
                 status, message = 'skipped', 'No Ansible tasks executed'
             self.store.update(
-                self.run, status, message, exit_code=int(status == 'failed'),
+                self.run,
+                status,
+                message,
+                exit_code=int(status == 'failed'),
                 duration_seconds=time.monotonic() - self.started,
             )
         finally:

@@ -4,6 +4,7 @@
 Copy this one file outside the controller checkout if desired. Secrets and script
 contents are never exported. Exec command arguments are filtered on the host.
 """
+
 import argparse
 import datetime
 import json
@@ -133,7 +134,7 @@ def main():
  return 0 if not errors else 1
 
 if __name__=='__main__':sys.exit(main())
-'''
+'''  # noqa: E501 - Preserve the embedded source exactly.
 
 PLAY = '''---
 - name: Read custom systemd script bindings without changing units
@@ -174,7 +175,7 @@ PLAY = '''---
         ansible_python_interpreter: "{{ ansible_playbook_python }}"
         ansible_become: false
       no_log: true
-'''
+'''  # noqa: E501 - Preserve the embedded source exactly.
 
 
 def main():
@@ -189,11 +190,21 @@ def main():
     project = args.project.resolve()
     if not (project / 'ansible.cfg').is_file():
         parser.error('Existing controller ansible.cfg required')
-    binary = next((str(p) for p in (project / '.venv/bin/ansible-playbook', project / 'venv/bin/ansible-playbook') if p.is_file()), None) or shutil.which('ansible-playbook')
+    binary = next(
+        (
+            str(p)
+            for p in (project / '.venv/bin/ansible-playbook', project / 'venv/bin/ansible-playbook')
+            if p.is_file()
+        ),
+        None,
+    ) or shutil.which('ansible-playbook')
     if not binary:
         parser.error('Existing Ansible environment required')
     os.umask(0o077)
-    output = (args.output or Path.cwd() / ('systemd-script-export-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))).resolve()
+    output = (
+        args.output
+        or Path.cwd() / ('systemd-script-export-' + datetime.datetime.now(datetime.UTC).strftime('%Y%m%dT%H%M%S%fZ'))
+    ).resolve()
     if not args.list_hosts:
         output.mkdir(mode=0o700, parents=True, exist_ok=False)
     with tempfile.TemporaryDirectory(prefix='get-systemd-scripts-') as temporary:
@@ -203,17 +214,23 @@ def main():
                 (stage / name).symlink_to(project / name, target_is_directory=True)
         (stage / 'reader.py').write_text(REMOTE)
         (stage / 'playbook.yml').write_text(PLAY)
-        (stage / 'vars.json').write_text(json.dumps({'systemd_reader': str(stage / 'reader.py'), 'systemd_output': str(output)}))
+        (stage / 'vars.json').write_text(
+            json.dumps({'systemd_reader': str(stage / 'reader.py'), 'systemd_output': str(output)})
+        )
         command = [binary, str(stage / 'playbook.yml'), '--limit', args.limit, '-e', '@' + str(stage / 'vars.json')]
         if args.inventory:
             command += ['-i', args.inventory]
         if args.list_hosts:
             command += ['--list-hosts']
-        env = dict(os.environ, ANSIBLE_CONFIG=str(project / 'ansible.cfg'), SCRIPT_JOBS_CALLBACK='0', ANSIBLE_NOCOLOR='1')
-        result = subprocess.run(command, cwd=project, env=env, capture_output=True, text=True)
+        env = dict(
+            os.environ, ANSIBLE_CONFIG=str(project / 'ansible.cfg'), SCRIPT_JOBS_CALLBACK='0', ANSIBLE_NOCOLOR='1'
+        )
+        # Run the local Ansible CLI against the generated playbook.
+        result = subprocess.run(command, cwd=project, env=env, capture_output=True, text=True)  # noqa: S603
         if args.list_hosts:
             # Only inventory host names, never raw Ansible diagnostics.
             import re
+
             for line in result.stdout.splitlines():
                 if re.fullmatch(r'\s{6}[A-Za-z0-9][A-Za-z0-9_.-]*', line):
                     print(line.strip())
@@ -223,15 +240,33 @@ def main():
     for path in sorted(output.glob('*/systemd.json')):
         data = json.loads(path.read_text())
         complete = complete and data.get('complete', False) and not data.get('user_unit_files_require_review')
-        print('%s: %d script/custom services, %d timers, %s' %
-              (path.parent.name, len(data.get('services', [])), len(data.get('timers', [])),
-               'complete' if data.get('complete') and not data.get('user_unit_files_require_review') else 'review needed'))
+        print(
+            '%s: %d script/custom services, %d timers, %s'
+            % (
+                path.parent.name,
+                len(data.get('services', [])),
+                len(data.get('timers', [])),
+                'complete'
+                if data.get('complete') and not data.get('user_unit_files_require_review')
+                else 'review needed',
+            )
+        )
         for service in data.get('services', []):
             properties = service['properties']
-            scripts = ', '.join(dict.fromkeys(row['path'] for row in service['scripts'])) or '(no exported script reference)'
-            print('  %s [%s, %s/%s, %s] -> %s' %
-                  (service['unit'], properties.get('Type', '?'), properties.get('ActiveState', '?'),
-                   properties.get('UnitFileState', '?'), service['start_kind'], scripts))
+            scripts = (
+                ', '.join(dict.fromkeys(row['path'] for row in service['scripts'])) or '(no exported script reference)'
+            )
+            print(
+                '  %s [%s, %s/%s, %s] -> %s'
+                % (
+                    service['unit'],
+                    properties.get('Type', '?'),
+                    properties.get('ActiveState', '?'),
+                    properties.get('UnitFileState', '?'),
+                    service['start_kind'],
+                    scripts,
+                )
+            )
         for timer in data.get('timers', []):
             print('  %s -> %s' % (timer['unit'], timer['properties'].get('Triggers', '?')))
         if data.get('user_unit_files_require_review'):
