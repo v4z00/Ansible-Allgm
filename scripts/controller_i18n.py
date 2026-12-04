@@ -192,6 +192,10 @@ def error_text(error):
     return text
 
 
+def release_error_text(error):
+    return tr(error.code, module=error.module, tag=error.tag)
+
+
 def machine_report(data):
     """Add stable English codes without replacing legacy values or mutating audit data."""
     if isinstance(data, list):

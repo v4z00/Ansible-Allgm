@@ -1,5 +1,13 @@
 # Changelog
 
+## s1.1.0 – SSH-signed releases and login notice
+
+The release bootstrap and controller updater verify SSH-signed module tags
+before using release code. An interactive login shows available updates in red
+with the manual preview and apply commands. Provision the trusted bootstrap,
+release policy and publisher keys before migrating an existing controller.
+[Signed-release setup](../configurations/signed-releases.md)
+
 ## s1.0.1 – Python and shell maintenance
 
 Controller Python code follows a shared Ruff configuration for Python 3.11.

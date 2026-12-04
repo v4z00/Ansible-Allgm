@@ -16,17 +16,17 @@ import subprocess
 import sys
 import tempfile
 
-import github_https
-
 BASE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE / "update_check"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path[:0] = [str(BASE / name) for name in ("tools", "update_check", "scripts")]
 # Resolve checkout-local imports after setting up the module search path.
-from controller_i18n import preload_for_update, tr  # noqa: E402
+from controller_i18n import configure, preload_for_update, release_error_text, tr  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 import controller_addons as addon  # noqa: E402
+import controller_login  # noqa: E402
 import controller_transaction as transaction  # noqa: E402
+import github_https  # noqa: E402
 import local_extensions  # noqa: E402
+import release_trust  # noqa: E402
 
 CODE_ROOTS = {
     "bin",
@@ -421,6 +421,28 @@ def local_sources(overlay, name, addons):
     files, owners = addon.combine(files, owners, addons)
     sources.update({n: entry[0] for n, entry in addons.items()})
     return files, sources, {"owners": owners, "modules": addon.module_info(sources, addons, version_for)}
+
+
+def verified_releases(target, layout, sources):
+    provenance = os.environ.get("ANSIBLE_VERIFIED_RELEASES")
+    if not provenance:
+        return None, ()
+    policy = release_trust.Policy()
+    history = release_trust.History(policy, target)
+    data = release_trust.load_json(Path(provenance))
+    require(
+        data["generation"] == policy.generation and data["modules"].keys() == layout["modules"].keys(),
+        tr("release.install"),
+    )
+    releases = tuple(release_trust.Release.from_record(name, value) for name, value in data["modules"].items())
+    with tempfile.TemporaryDirectory(prefix="controller-verify-") as temporary:
+        git = release_trust.Git(Path(temporary))
+        for item in releases:
+            head = git.run("rev-parse", "--verify", "HEAD", cwd=sources[item.module])
+            if head.returncode or head.stdout.strip() != item.commit.encode("ascii"):
+                raise release_trust.ReleaseError("release.binding", item.module, item.tag)
+            layout["modules"][item.module]["release"] = item.record()
+    return history, releases
 
 
 def inspect_addon_install(dest, base, files, layout, previous, baseline):
@@ -845,6 +867,7 @@ def main():
     if name and name.casefold() not in {"allgm", "homelab"}:
         parser.add_argument("--token-file", metavar="PFAD", help="Lokale Fine-Grained-Token-Datei (0600)")
     args = parser.parse_args()
+    configure(args.target, args.lang)
     if args.apply and not args.update:
         parser.error("--apply setzt --update voraus")
     os.umask(0o077)
@@ -890,6 +913,7 @@ def main():
                 "URL or token supplied for undeclared add-on",
             )
             files, sources, layout = local_sources(overlay, name, addons)
+            history, releases = verified_releases(target, layout, sources)
             if not args.export_code:
                 descriptor = files.get("controller-base.json")
                 local_extensions.require_compatible(local, read_json(descriptor) if descriptor else {})
@@ -923,6 +947,9 @@ def main():
                     require(not (variables or registry or overlaps), "Prospective module validation failed")
                 if args.update:
                     update_controller(target, files, profile, args.apply, retired=retired, layout=layout)
+                    if args.apply and history:
+                        history.store(releases)
+                        controller_login.install(target)
                     return 0
                 existing_install(target, files, layout, profile, previous, baseline, retired)
             else:
@@ -952,10 +979,16 @@ def main():
                 else:
                     os.rename(prepared, target)
                 transaction.sync_directory(target.parent)
+            if history:
+                history.store(releases)
+                controller_login.install(target)
             if not (args.skip_runtime or args.export_code):
                 # Execute the controller tool with separate arguments.
                 subprocess.run(["bash", str(target / "bin/setup-runtime")], check=True)  # noqa: S603, S607
         print(f"Controller {profile}: {target}")
+    except release_trust.ReleaseError as error:
+        print(release_error_text(error), file=sys.stderr)
+        return 2
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"Controllerinstallation: {error}", file=sys.stderr)
         return 2

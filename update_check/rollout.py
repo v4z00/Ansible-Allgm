@@ -17,7 +17,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from controller_i18n import cli_args, error_text, machine_report, status_text, tr
+from controller_i18n import cli_args, error_text, machine_report, release_error_text, status_text, tr
 
 import check
 import local_extensions
@@ -26,6 +26,7 @@ import staging_manifest as manifest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import github_https
 import install_controller as install
+import release_trust
 
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 
@@ -79,13 +80,7 @@ def private_file(path):
     )
 
 
-def checkout(scratch, name, row, controller, branch, *, addon=False):
-    _, url, token_file = row
-    install.require(not github_https.legacy_https(url), tr("update.https_row", module=name))
-    if name.casefold() in {"allgm", "homelab"}:
-        install.require(not token_file, tr("update.public_token", module=name))
-    root = scratch / name
-    github_https.clone_branch(url, root, branch, token_file, controller)
+def checkout(root, name, *, addon=False):
     if addon:
         meta, mapping = install.addon.descriptor(root, name)
         return root, meta, mapping
@@ -102,6 +97,30 @@ def checkout(scratch, name, row, controller, branch, *, addon=False):
         for rel, path in files.items()
         if rel not in {"VERSION.txt", "controller-overlay.json", "install-controller", "install.sh"}
     }
+
+
+def release_sources(folder, names, rows, root, channel, *, history=None):
+    for name in names:
+        _, url, token = rows[name]
+        install.require(not github_https.legacy_https(url), tr("update.https_row", module=name))
+        if name.casefold() in {"allgm", "homelab"}:
+            install.require(not token, tr("update.public_token", module=name))
+    if history is None:
+        history = release_trust.History(release_trust.Policy(), root)
+    releases = {}
+    for name in names:
+        _, url, token = rows[name]
+        releases[name] = release_trust.fetch_release(
+            history.policy,
+            name,
+            url,
+            channel,
+            folder / name,
+            controller=root,
+            token_file=token,
+            previous=history.previous(channel, name),
+        )
+    return history, releases
 
 
 def managed_baseline(root):
@@ -202,17 +221,25 @@ def rollout(root, args, local_report):
             install.addon.installed(previous).keys() <= registrations.keys(), tr("update.restore_registration")
         )
         install.require(all(name in rows and rows[name][1] for name in names), tr("update.module_url"))
-        allgm, combined = checkout(folder, "Allgm", rows["Allgm"], root, branch)
+        channel = "staging" if args.staging else "stable"
+        history, releases = release_sources(folder, ["Allgm"], rows, root, channel)
+        allgm, combined = checkout(folder / "Allgm", "Allgm")
         descriptor = combined.get("controller-base.json")
         metadata = manifest.load(descriptor) if descriptor else {}
         local_extensions.require_compatible(local_report, metadata)
         capability = metadata.get("addon_contract", 0)
         install.require(type(capability) is int and capability in (0, 1), tr("update.unsupported_contract"))
         install.require(capability == 1 or not registrations, tr("update.target_addons"))
+        remaining = [*names[1:], *(by_key[key] for key in registrations)]
+        _, additional = release_sources(folder, remaining, rows, root, channel, history=history)
+        releases.update(additional)
+        if args.auto and history.blocks_auto(releases.values()):
+            raise release_trust.ReleaseError("release.rollback_hold")
+        provenance = {name: release.record() for name, release in releases.items()}
         sources = {"Allgm": allgm}
         owners = dict.fromkeys(combined, "Allgm")
         if profile != "Allgm":
-            overlay, extension = checkout(folder, profile, rows[profile], root, branch)
+            overlay, extension = checkout(folder / profile, profile)
             sources[profile] = overlay
             combined = install.merge_overlay(
                 combined, extension, manifest.load(overlay / "controller-overlay.json"), profile
@@ -221,10 +248,12 @@ def rollout(root, args, local_report):
         addons = {}
         for key in registrations:
             name = by_key[key]
-            addons[name] = checkout(folder, name, rows[name], root, branch, addon=True)
+            addons[name] = checkout(folder / name, name, addon=True)
             sources[name] = addons[name][0]
         combined, owners = install.addon.combine(combined, owners, addons)
         layout = {"owners": owners, "modules": install.addon.module_info(sources, addons, install.version_for, branch)}
+        for name, release in provenance.items():
+            layout["modules"][name]["release"] = release
         migration_issues, retired = install.inspect_addon_install(root, allgm, combined, layout, previous, baseline)
         variable_issues, registry_issues, local_conflicts = guards(root, combined, folder, local_report["files"])
         combined[install.VERSIONS] = install.version_source(root, sources, folder, branch=branch, addons=addons)
@@ -261,8 +290,14 @@ def rollout(root, args, local_report):
             "registry": registry_issues,
             "local_conflicts": local_conflicts,
             "applied": False,
+            "releases": provenance,
         }
         if variable_issues or registry_issues or conflicts or local_conflicts:
+            return 1, result
+        preview = {"plan": token, "releases": provenance, "generation": history.policy.generation}
+        if args.apply and history.preview_matches(channel, preview) is False:
+            history.remember_preview(channel, preview)
+            result["result"] = [tr("release.preview_changed")]
             return 1, result
         if args.apply or args.auto:
             if changes or saved_profile is None or previous_branch != branch or metadata_changed:
@@ -279,8 +314,14 @@ def rollout(root, args, local_report):
                     )
                 result["applied"] = True
                 result["result"] = details.getvalue().splitlines()
+            history.store(releases.values())
+            if args.apply:
+                history.clear_rollback_hold(releases.values())
+                history.clear_preview(channel)
             if args.auto:
                 prune(root, args.retention_days)
+        else:
+            history.remember_preview(channel, preview)
         return 0, result
 
 
@@ -325,7 +366,20 @@ def main(argv=None):
                     print(tr("update.local_block", branch=branch))
                 return 1
             if args.rollback:
+                receipt = install.addon.receipt(root / install.RECEIPT)
+                verified = {
+                    name: row["release"] for name, row in receipt.get("modules", {}).items() if "release" in row
+                }
+                history = release_trust.History(release_trust.Policy(), root) if verified else None
                 install.rollback_controller(root, args.rollback, local)
+                if history:
+                    restored = install.addon.receipt(root / install.RECEIPT).get("modules", {})
+                    retired = [
+                        release_trust.Release.from_record(name, value)
+                        for name, value in verified.items()
+                        if restored.get(name, {}).get("release") != value
+                    ]
+                    history.hold_rollback(retired)
                 return 0
             status, result = rollout(root, args, local)
             result["local_extensions"] = local
@@ -335,6 +389,10 @@ def main(argv=None):
             print(tr("update.change_count", profile=result["profile"], branch=branch, count=len(result["changes"])))
             for module, version in result["versions"].items():
                 print(f"  {module} {version}")
+                release = result["releases"][module]
+                print(
+                    "  " + tr("release.verified", module=module, tag=release["tag"], fingerprint=release["fingerprint"])
+                )
             for label, field in (
                 (tr("update.code_path"), "changes"),
                 (tr("update.conflict"), "conflicts"),
@@ -356,6 +414,30 @@ def main(argv=None):
     except BlockingIOError:
         print(tr("update.locked"), file=sys.stderr)
         return 1
+    except release_trust.ReleaseError as error:
+        message = release_error_text(error)
+        warning = (
+            not (args.apply or args.auto or args.rollback)
+            and error.code == "release.signature_missing"
+            and release_trust.Policy().warns_about_unsigned()
+        )
+        if warning:
+            message = tr("release.preview_warning", detail=message)
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "branch": branch,
+                        "applied": False,
+                        "status": error.code,
+                        "message": message,
+                        "severity": "warning" if warning else "error",
+                    }
+                )
+            )
+        else:
+            print(message, file=sys.stderr)
+        return 1 if warning else 2
     except (
         OSError,
         ValueError,

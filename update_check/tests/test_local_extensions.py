@@ -448,6 +448,7 @@ class RegisterMigrationTests(unittest.TestCase):
         local_before = self.tree(self.root)
         arguments = ["--root", str(self.controller), "--json", "--lang", "en"]
         with (
+            patch.object(rollout, "release_sources", return_value=(None, {})),
             patch.object(
                 rollout, "checkout", return_value=(legacy_source.parent, {active.name: legacy_source})
             ) as checkout,

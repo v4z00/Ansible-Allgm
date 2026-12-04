@@ -49,7 +49,7 @@ prepare_fresh_debian() {
 (prepare_fresh_debian "$@")
 for python in "${CONTROLLER_PYTHON:-python3.12}" python3.13 python3.11 python3; do
   if command -v "$python" >/dev/null && "$python" -c 'import sys; sys.exit(sys.version_info < (3,10))'; then
-    exec "$python" "$ROOT_DIR/tools/install_controller.py" "$@"
+    exec "$python" -I -B "$ROOT_DIR/tools/install_controller.py" "$@"
   fi
 done
 echo 'Python ab 3.10 zum Kopieren erforderlich. Für Ansible Python 3.11–3.13 nutzen.' >&2

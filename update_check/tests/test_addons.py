@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from release_fixture import substitute_release_transport
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[2]
@@ -166,6 +167,7 @@ class AddonTests(unittest.TestCase):
         for rel in files:
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(BASE / rel, repo / rel)
+        substitute_release_transport(repo, self.work / "release-state")
         write(repo, "VERSION.txt", "1.0.0\n")
         write(repo, "update_check/settings_contract.json", {"fields": []})
         write(repo, "update_check/release.json", {"feature_defaults": {}, "manifests": []})

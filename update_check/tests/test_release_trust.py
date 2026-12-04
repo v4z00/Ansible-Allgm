@@ -1,0 +1,265 @@
+"""Exercise the OpenSSH verification path with temporary signing keys and Git bundles."""
+
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "update_check"))
+import release_trust as release  # noqa: E402 - Use the verifier from this checkout.
+import release_bootstrap  # noqa: E402 - Exercise the bootstrap from this checkout.
+import login_update  # noqa: E402 - Use the login renderer from this checkout.
+
+ORIGIN = "https://github.com/v4z00/ansible-allgm.git"
+
+
+def command(*args, cwd=None):
+    return subprocess.run(args, cwd=cwd, capture_output=True, check=True)  # noqa: S603 - Local test tools and fixtures.
+
+
+class ReleaseTrustTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.repo = self.root / "source"
+        self.trust = self.root / "trust"
+        self.trust.mkdir(mode=0o700)
+        self.key = self.root / "key"
+        self.other = self.root / "other"
+        for key in (self.key, self.other):
+            command("/usr/bin/ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key))
+        self.git("init", "--quiet", "--template=", str(self.repo), cwd=self.root)
+        (self.repo / "VERSION.txt").write_text("1.2.3\n")
+        (self.repo / "install.sh").write_text("#!/bin/sh\nexit 99\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "Fixture")
+        (self.trust / "allowed").write_text("release namespaces=\"git\" " + self.key.with_suffix(".pub").read_text())
+        (self.trust / "allowed-test").write_text(
+            "staging namespaces=\"git\" " + self.other.with_suffix(".pub").read_text()
+        )
+        (self.trust / "revoked").touch()
+        policy = {
+            "schema": 1,
+            "generation": 1,
+            "modules": {
+                "Allgm": {
+                    "url": ORIGIN,
+                    "stable": {"minimum": "v1.0.0", "allowed_signers": "allowed", "revoked": "revoked"},
+                    "staging": {
+                        "minimum": "staging/v1.0.0-test.1",
+                        "allowed_signers": "allowed-test",
+                        "revoked": "revoked",
+                    },
+                }
+            },
+        }
+        (self.trust / "policy.json").write_text(json.dumps(policy))
+
+    def git(self, *args, cwd=None):
+        return command(
+            "/usr/bin/git",
+            "-c",
+            "user.name=Release Test",
+            "-c",
+            "user.email=test@example.invalid",
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "commit.gpgSign=false",
+            *args,
+            cwd=cwd or self.repo,
+        )
+
+    def sign(self, tag="v1.2.3", key=None, **changes):
+        metadata = {
+            "schema": "ansible-controller-release-v1",
+            "module": "Allgm",
+            "origin": ORIGIN,
+            "channel": "stable",
+            "tag": tag,
+        } | changes
+        self.git(
+            "-c",
+            "gpg.format=ssh",
+            "-c",
+            f"user.signingKey={key or self.key}",
+            "tag",
+            "-s",
+            "-m",
+            json.dumps(metadata),
+            tag,
+        )
+
+    def fetch(self, tag="v1.2.3", *, previous=None, checkout=True, channel="stable"):
+        bundle = self.root / "release.bundle"
+        bundle.unlink(missing_ok=True)
+        self.git("bundle", "create", str(bundle), f"refs/tags/{tag}")
+        return release.fetch_release(
+            release.Policy(self.trust),
+            "Allgm",
+            ORIGIN,
+            channel,
+            self.root / "target",
+            controller=self.root / "controller",
+            bundle=bundle,
+            previous=previous,
+            checkout=checkout,
+        )
+
+    def test_signed_tag_materializes_exact_commit(self):
+        self.sign()
+        verified = self.fetch()
+        self.assertEqual(self.git("rev-parse", "HEAD").stdout.decode().strip(), verified.commit)
+        self.assertEqual("v1.2.3", verified.tag)
+        self.assertTrue(verified.fingerprint.startswith("SHA256:"))
+        self.assertEqual((self.repo / "install.sh").read_bytes(), (self.root / "target/install.sh").read_bytes())
+
+    def test_login_mode_leaves_worktree_empty(self):
+        self.sign()
+        self.fetch(checkout=False)
+        self.assertFalse((self.root / "target/install.sh").exists())
+
+    def test_tampered_tag_message_is_rejected(self):
+        self.sign()
+        raw = self.git("cat-file", "tag", "refs/tags/v1.2.3").stdout
+        changed = raw.replace(b"\n-----BEGIN SSH SIGNATURE-----", b" \n-----BEGIN SSH SIGNATURE-----")
+        result = subprocess.run(
+            ["/usr/bin/git", "hash-object", "-t", "tag", "-w", "--stdin"],
+            cwd=self.repo,
+            input=changed,
+            capture_output=True,
+            check=True,
+        )
+        self.git("update-ref", "refs/tags/v1.2.3", result.stdout.decode().strip())
+        with self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):
+            self.fetch()
+        self.assertFalse((self.root / "target/install.sh").exists())
+
+    def test_ref_alias_and_wrong_module_stop_before_checkout(self):
+        self.sign(module="Homelab")
+        with self.assertRaisesRegex(release.ReleaseError, "release.binding"):
+            self.fetch()
+        self.git("update-ref", "refs/tags/v1.2.4", "refs/tags/v1.2.3")
+        with self.assertRaisesRegex(release.ReleaseError, "release.binding"):
+            self.fetch("v1.2.4")
+        self.assertFalse((self.root / "target/install.sh").exists())
+
+    def test_unsigned_tag_is_rejected(self):
+        self.git("tag", "v1.2.3")
+        with self.assertRaisesRegex(release.ReleaseError, "release.signature_missing"):
+            self.fetch()
+
+    def test_untrusted_and_revoked_signers_are_rejected(self):
+        self.sign(key=self.other)
+        with self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):
+            self.fetch()
+        self.git("tag", "-d", "v1.2.3")
+        self.sign()
+        (self.trust / "revoked").write_bytes(self.key.with_suffix(".pub").read_bytes())
+        (self.root / "target").rename(self.root / "rejected-target")
+        with self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):
+            self.fetch()
+
+    def test_older_version_and_retag_are_rejected(self):
+        self.sign()
+        for tag in ("v1.2.3", "v1.2.4"):
+            with self.assertRaisesRegex(release.ReleaseError, "release.regression"):
+                self.fetch(previous={"tag": tag, "tag_oid": "0" * 40})
+
+    def test_staging_uses_its_own_key_and_version_floor(self):
+        tag = "staging/v1.2.3-test.1"
+        self.sign(tag, key=self.other, channel="staging")
+        with self.assertRaisesRegex(release.ReleaseError, "release.signature_missing"):
+            self.fetch(tag)
+        self.assertEqual(self.fetch(tag, channel="staging").tag, tag)
+
+    def test_rollback_holds_cron_and_keeps_version_floor(self):
+        self.sign()
+        installed = self.fetch()
+        policy = release.Policy(self.trust)
+        controller = self.root / "controller"
+        state = self.root / "state"
+        history = release.History(policy, controller, state)
+        history.store([installed])
+        history.hold_rollback([installed])
+        history = release.History(policy, controller, state)
+        self.assertEqual(installed.record(), history.previous("stable", "Allgm"))
+        self.assertTrue(history.blocks_auto([installed]))
+        history.clear_rollback_hold([installed])
+        self.assertFalse(release.History(policy, controller, state).blocks_auto([installed]))
+
+    def test_login_notice_is_red_and_manually_actionable(self):
+        for lang, headline in (("de", "Controller-Updates verfügbar"), ("en", "Controller updates available")):
+            login_update.configure(lang=lang)
+            lines = login_update.notice(Path("/root/ansible"), {"Allgm": "1.2.3", "Homelab": "2.0.0"}).splitlines()
+            self.assertTrue(lines[0].startswith("\033[31m" + headline))
+            self.assertIn("Allgm 1.2.3, Homelab 2.0.0", lines[0])
+            self.assertTrue(lines[1].endswith("update-check --remote"))
+            self.assertTrue(lines[2].endswith("update-check --apply\033[0m"))
+        login_update.configure(lang="de")
+
+    def test_login_checks_only_installed_modules_and_ignores_noninteractive(self):
+        controller = self.root / "controller"
+        controller.mkdir()
+        receipt = controller / ".controller-install.json"
+        receipt.write_text(json.dumps({"modules": {"Allgm": {"version": "1.0.0"}}}))
+        versions = controller / "versions.txt"
+        versions.write_text(f"Allgm|1.0.0|{ORIGIN}|\n# addon=SSS\nSSS|0.0.0|https://github.com/v4z00/sss.git|\n")
+        receipt.chmod(0o600)
+        versions.chmod(0o600)
+        state = self.root / "state"
+        state.mkdir(mode=0o700)
+        policy = release.Policy(self.trust)
+        history = release.History(policy, controller, state)
+        self.sign()
+        verified = self.fetch()
+        with patch.object(release, "fetch_release", return_value=verified) as fetch:
+            self.assertEqual({"Allgm": "1.2.3"}, login_update.known_releases(controller, policy, history))
+            self.assertEqual({"Allgm": "1.2.3"}, login_update.known_releases(controller, policy, history))
+            fetch.assert_called_once()
+            self.assertFalse(fetch.call_args.kwargs["checkout"])
+        with patch.object(sys.stdin, "isatty", return_value=False), patch.object(release, "Policy") as trust_policy:
+            login_update.main()
+            trust_policy.assert_not_called()
+
+    def test_bad_addon_stops_bootstrap_before_any_payload_program(self):
+        self.sign()
+        bundle = self.root / "base.bundle"
+        self.git("bundle", "create", str(bundle), "refs/tags/v1.2.3")
+        addon_url = "https://github.com/v4z00/test-addon.git"
+        policy_path = self.trust / "policy.json"
+        policy_data = json.loads(policy_path.read_bytes())
+        policy_data["modules"]["Extra"] = policy_data["modules"]["Allgm"] | {"url": addon_url}
+        policy_path.write_text(json.dumps(policy_data))
+        self.git("tag", "-d", "v1.2.3")
+        self.sign(key=self.other, module="Extra", origin=addon_url)
+        addon_bundle = self.root / "extra.bundle"
+        self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.2.3")
+        args = SimpleNamespace(
+            profile="Allgm",
+            addon_url=[f"Extra={addon_url}"],
+            addon_token_file=[],
+            token_file="",
+            bundle=[f"Allgm={bundle}", f"Extra={addon_bundle}"],
+        )
+        controller = self.root / "controller"
+        scratch = self.root / "bootstrap"
+        scratch.mkdir()
+        policy = release.Policy(self.trust)
+        history = release.History(policy, controller, self.root / "state")
+        with patch.object(release_bootstrap, "subprocess") as execution:
+            with self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):
+                release_bootstrap.invoke_installer(args, policy, history, controller, scratch)
+            execution.run.assert_not_called()
+        self.assertFalse(controller.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

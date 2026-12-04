@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from release_fixture import substitute_release_transport
 
 BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "update_check"))
@@ -42,7 +43,9 @@ class BranchTests(unittest.TestCase):
             "tools/github_https.py",
             "tools/install_controller.py",
             "tools/controller_addons.py",
+            "tools/controller_login.py",
             "tools/controller_transaction.py",
+            "tools/release_trust.py",
             "update_check/check.sh",
             "update_check/check.py",
             "update_check/rollout.py",
@@ -52,6 +55,7 @@ class BranchTests(unittest.TestCase):
             dest = self.remote / rel
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copy2(BASE / rel, dest)
+        substitute_release_transport(self.remote, self.work / "release-state")
         self.file("VERSION.txt", "1.2.3\n")
         self.file("update_check/settings_contract.json", '{"fields": []}')
         self.file("update_check/release.json", '{"feature_defaults": {}}')
