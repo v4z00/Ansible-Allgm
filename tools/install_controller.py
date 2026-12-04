@@ -426,7 +426,7 @@ def local_sources(overlay, name, addons):
 def verified_releases(target, layout, sources):
     provenance = os.environ.get("ANSIBLE_VERIFIED_RELEASES")
     if not provenance:
-        return None, ()
+        return None, (), None
     policy = release_trust.Policy()
     history = release_trust.History(policy, target)
     data = release_trust.load_json(Path(provenance))
@@ -435,6 +435,9 @@ def verified_releases(target, layout, sources):
         tr("release.install"),
     )
     releases = tuple(release_trust.Release.from_record(name, value) for name, value in data["modules"].items())
+    channel = {item.channel for item in releases}
+    require(len(channel) == 1, tr("release.install"))
+    branch = "staging" if "staging" in channel else "main"
     with tempfile.TemporaryDirectory(prefix="controller-verify-") as temporary:
         git = release_trust.Git(Path(temporary))
         for item in releases:
@@ -442,7 +445,8 @@ def verified_releases(target, layout, sources):
             if head.returncode or head.stdout.strip() != item.commit.encode("ascii"):
                 raise release_trust.ReleaseError("release.binding", item.module, item.tag)
             layout["modules"][item.module]["release"] = item.record()
-    return history, releases
+            layout["modules"][item.module]["version"] = version_for(sources[item.module], branch)
+    return history, releases, branch
 
 
 def inspect_addon_install(dest, base, files, layout, previous, baseline):
@@ -462,7 +466,7 @@ def inspect_addon_install(dest, base, files, layout, previous, baseline):
     )
 
 
-def existing_install(dest, files, layout, profile, previous, baseline, retired):
+def existing_install(dest, files, layout, profile, previous, baseline, retired, receipt_source=None):
     require(
         previous and previous.get("profile") in {"allgm", profile},
         "Migrate an existing controller through the reviewed --update plan",
@@ -508,7 +512,9 @@ def existing_install(dest, files, layout, profile, previous, baseline, retired):
         or previous.get("modules") != layout["modules"]
         or previous_owners != updated_layout["owners"]
     ):
-        update_controller(dest, files, profile, token, previous.get("source"), retired, updated_layout)
+        update_controller(
+            dest, files, profile, token, receipt_source or previous.get("source"), retired, updated_layout
+        )
 
 
 BACKUP_ID = re.compile(r"[0-9]{8}T[0-9]{12}Z-[0-9a-f]{12}")
@@ -913,7 +919,7 @@ def main():
                 "URL or token supplied for undeclared add-on",
             )
             files, sources, layout = local_sources(overlay, name, addons)
-            history, releases = verified_releases(target, layout, sources)
+            history, releases, receipt_source = verified_releases(target, layout, sources)
             if not args.export_code:
                 descriptor = files.get("controller-base.json")
                 local_extensions.require_compatible(local, read_json(descriptor) if descriptor else {})
@@ -926,6 +932,7 @@ def main():
                     target,
                     sources,
                     scratch,
+                    branch=receipt_source,
                     addons=addons,
                     urls=urls,
                     tokens=tokens,
@@ -946,12 +953,12 @@ def main():
                     variables, registry, overlaps = rollout.guards(target, files, scratch, local["files"])
                     require(not (variables or registry or overlaps), "Prospective module validation failed")
                 if args.update:
-                    update_controller(target, files, profile, args.apply, retired=retired, layout=layout)
+                    update_controller(target, files, profile, args.apply, receipt_source, retired, layout)
                     if args.apply and history:
                         history.store(releases)
                         controller_login.install(target)
                     return 0
-                existing_install(target, files, layout, profile, previous, baseline, retired)
+                existing_install(target, files, layout, profile, previous, baseline, retired, receipt_source)
             else:
                 require(not args.update, "--update requires an existing controller")
                 require(not args.export_code or not target.exists(), "Exportziel existiert bereits")
@@ -967,7 +974,7 @@ def main():
                         issues = check.check_registry(prepared)
                         require(not issues["issues"], "Add-on registry conflicts")
                     hashes = {rel: sha(src) for rel, src in files.items()}
-                    write_receipt(prepared, profile, hashes, layout=layout)
+                    write_receipt(prepared, profile, hashes, source=receipt_source, layout=layout)
                 transaction.sync_files(prepared)
                 if args.export_code:
                     target.mkdir(mode=0o700)

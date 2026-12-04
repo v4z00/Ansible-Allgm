@@ -43,6 +43,8 @@ Register per-module URLs and keys locally before adding Homelab or an add-on wit
 sudo /usr/bin/python3 -I -B /usr/local/lib/ansible-controller/tools/release_bootstrap.py --profile Allgm --lang en
 ```
 
+For an isolated pilot, add `--staging --target /path/to/test-controller`. The bootstrap uses signed staging tags and records the installed versions with their `s` prefix.
+
 For an existing controller, pause configured update cron jobs, take a backup, then run the provisioned bootstrap with `--update`. Use its reviewed hash with `--update --apply PLAN_SHA256`. To supply signed releases offline, pass one `--bundle NAME=/path/release.bundle` per module. The bootstrap verifies those exact objects and runs the installer from a fresh checkout. After migration, use `bin/control update-check --remote` and `bin/control update-check --apply`. The interactive login notice shows these two commands when a signed update is available. Cron remains a separate operator choice.
 
 ## Deutsch
