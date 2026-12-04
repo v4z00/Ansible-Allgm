@@ -106,7 +106,7 @@ keine Fachaufgabe. SYSVOL, GPOs und ADMX bleiben getrennt.
     "artifacts/script-library/windows/lib/functions/Get-JobState.ps1": "3571b2af49e1189d5635e835da9ab286ae70274c63abeb95990f47dd52ca4e52",
     "artifacts/script-library/windows/lib/functions/Get-JobTimestamp.ps1": "91eb07d1ef9a5158235856a499cf7b8aca9cba8200101e3d1728104aa8493aea",
     "artifacts/script-library/windows/lib/functions/Get-SecurityAlertChannels.ps1": "9b63a6691d57e4666ef5613e67e54d5bdf498940c63a5dc7a2bc6d8c496a8577",
-    "artifacts/script-library/windows/lib/functions/Invoke-JobSql.ps1": "31592788d6a16af970a6a4d529bece8a81cf9a84408745f09553654fa68645a6",
+    "artifacts/script-library/windows/lib/functions/Invoke-JobSql.ps1": "2c363399a3822e81336d4a80e959368ea215ece63b01b41c2805b492ffbb2ab5",
     "artifacts/script-library/windows/lib/functions/Invoke-ScriptJob.ps1": "8d617feff1e61e82201d3b4cb17073057372b1bf4c814ef527fde622042cc3e3",
     "artifacts/script-library/windows/lib/functions/New-JobStore.ps1": "b1e503dca715fb152767174442d9fbce0393715df62b3d5b206ff27a9a758fb3",
     "artifacts/script-library/windows/lib/functions/Open-JobStore.ps1": "59169a5aeffe8b1191e0f92b28744c6f6577153af0700962a38ae206bbe74afe",

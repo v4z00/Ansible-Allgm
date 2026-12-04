@@ -203,7 +203,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Invoke-JobSql.ps1": {
-      "sha256": "31592788d6a16af970a6a4d529bece8a81cf9a84408745f09553654fa68645a6",
+      "sha256": "2c363399a3822e81336d4a80e959368ea215ece63b01b41c2805b492ffbb2ab5",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Invoke-ScriptJob.ps1": {
@@ -1327,7 +1327,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "ecc48966b15fefdd8c2f79e4295f87b86b9c007d38c6a9afd607fd42cecdf416",
+      "sha256": "310d80f707728a011f434a0ea410db9e69f31a72477e59ecd198d5a7b0da9bec",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "924a4efde0c97ac519a2bd97c3cd25f106e371d825da8f42c38c17e163b478e0",
+      "sha256": "412facef782e4eb1731fffb6930bcfbbfd5249ba8551a989d14c63cf75b18655",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2675,7 +2675,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "d21097d5631a0de374d7f4f3325cf97ac873c6b327ea48137dc79af672860402",
+      "sha256": "fbfc24d3ffc3cd84625deb57862e63f91118f6fe371aa1a2ec68e10f3fe09084",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2687,7 +2687,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "0d1df56a330f6d691c967b0e4017d2f2bc39e459425e99af64b8c4ad2e89f5cf",
+      "sha256": "6b1f4d6cec03ed80de40e66f6567fce39535758d8260e92ed9a8f94c77b965c4",
       "mode": "0644"
     },
     "update_check/probes.py": {
