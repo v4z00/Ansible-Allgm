@@ -339,6 +339,62 @@ class Store:
     def delivered(self,report,channel,ok):
         with self.transaction():self.db.execute('UPDATE deliveries SET status=?,lease_until=0,updated=? WHERE report_id=? AND channel=?',('sent' if ok else 'pending',utc(),report,channel))
 
+    def prune_report_queue(self):
+        """Retire delivered controller results while keeping the latest healthy state per job."""
+        cutoff = utc() - 21 * 86400
+        with self.transaction():
+            rows = self.db.execute(
+                """
+                SELECT r.source,r.epoch,r.run_id,
+                    (r.status IN ('success','skipped') AND NOT EXISTS (
+                        SELECT 1 FROM items i WHERE (i.source,i.epoch,i.run_id)=(r.source,r.epoch,r.run_id)
+                        AND i.status IN ('failed','warning')
+                    )) AS healthy,
+                    EXISTS (
+                        SELECT 1 FROM runs newer WHERE newer.source=r.source AND newer.job=r.job
+                        AND newer.category=r.category AND newer.finished IS NOT NULL
+                        AND (newer.started,newer.run_id)>(r.started,r.run_id)
+                    ) AS superseded,
+                    r.finished
+                FROM runs r JOIN report_runs p USING (source,epoch,run_id)
+                WHERE r.finished IS NOT NULL
+                    AND (
+                        EXISTS (SELECT 1 FROM cursors c WHERE c.source=r.source AND c.epoch=r.epoch)
+                        OR (r.source=? AND r.epoch=? AND r.category='ansible')
+                    )
+                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id)
+                    AND NOT EXISTS (
+                        SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id AND d.status!='sent'
+                    )
+                """,
+                (self.host, self.epoch),
+            ).fetchall()
+            for row in rows:
+                key = tuple(row[:3])
+                if (row['healthy'] and row['superseded']) or (not row['healthy'] and row['finished'] < cutoff):
+                    self.db.execute('DELETE FROM events WHERE (source,epoch,run_id)=(?,?,?)', key)
+                    self.db.execute('DELETE FROM report_runs WHERE (source,epoch,run_id)=(?,?,?)', key)
+                    self.db.execute('DELETE FROM runs WHERE (source,epoch,run_id)=(?,?,?)', key)
+                elif row['healthy']:
+                    self.db.execute('DELETE FROM events WHERE (source,epoch,run_id)=(?,?,?)', key)
+                    self.db.execute('DELETE FROM items WHERE (source,epoch,run_id)=(?,?,?)', key)
+                    self.db.execute("UPDATE runs SET summary='' WHERE (source,epoch,run_id)=(?,?,?)", key)
+            self.db.execute(
+                """
+                DELETE FROM reports WHERE category IN ('general','vzdump','job-failure')
+                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
+                    AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
+                    AND NOT EXISTS (SELECT 1 FROM report_runs p WHERE p.report_id=reports.id)
+                """
+            )
+            self.db.execute(
+                """
+                UPDATE reports SET body='' WHERE category IN ('general','vzdump','job-failure') AND body!=''
+                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
+                    AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
+                """
+            )
+
 
 class Systemd:
     """Explicit profile-based service observations; no unit/script-file discovery."""

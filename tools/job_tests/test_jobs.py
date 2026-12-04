@@ -1,3 +1,4 @@
+from contextlib import closing
 import concurrent.futures,datetime,importlib.util,json,os,subprocess,sys,tempfile,time,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2];LIB=ROOT/'artifacts/script-library';sys.path.insert(0,str(LIB/'lib/python'))
@@ -30,6 +31,37 @@ class Jobs(unittest.TestCase):
   self.assertTrue(self.store.claim(report['id'],'telegram'));self.assertFalse(self.store.claim(report['id'],'telegram'))
   self.store.delivered(report['id'],'telegram',False);self.assertTrue(self.store.claim(report['id'],'telegram'));self.store.delivered(report['id'],'telegram',True)
   self.assertIsNone(self.store.report());self.assertIn('101',self.store.report('vzdump')['body'])
+ def test_report_queue_retains_pending_channels_and_recent_failures(self):
+     def finish(job, status):
+         run = self.store.begin(job)
+         self.store.update(run, status, 'detail', item='step')
+         self.store.update(run, status, 'detail', exit_code=0 if status == 'success' else 1)
+         return run
+
+     old_success = finish('backup', 'success')
+     latest_success = finish('backup', 'success')
+     expired = finish('expired', 'failed')
+     recent = finish('recent', 'failed')
+     with closing(Store(self.root / 'controller.db', 'controller')) as controller:
+         controller.ingest('host', self.store.export())
+         controller.db.execute('UPDATE runs SET finished=? WHERE run_id=?', (time.time() - 22 * 86400, expired))
+         report = controller.report(channels=['mail', 'telegram'])
+         controller.delivered(report['id'], 'telegram', True)
+         controller.prune_report_queue()
+         self.assertEqual(len(controller.runs()), 4)
+         self.assertIn('detail', controller.report()['body'])
+
+         controller.delivered(report['id'], 'mail', True)
+         controller.prune_report_queue()
+         controller.prune_report_queue()
+         rows = {row['run_id']: row for row in controller.runs()}
+         self.assertEqual(set(rows), {latest_success, recent})
+         self.assertEqual(rows[latest_success]['summary'], '')
+         self.assertEqual(controller.details(latest_success)[0]['items'], [])
+         self.assertEqual(controller.details(recent)[0]['items'][0]['message'], 'detail')
+         self.assertIsNone(controller.report(channels=['mail', 'telegram']))
+         self.assertTrue(self.store.details(old_success))
+
  def test_concurrent_writes(self):
   def writer(i):
    s=Store(self.root/'jobs.db')
