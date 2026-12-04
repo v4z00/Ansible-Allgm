@@ -1,4 +1,5 @@
 """Exercise the normal Docker update launcher without a Docker daemon."""
+
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ class DockerUpdateTest(unittest.TestCase):
         shutil.copyfile(source, self.runner)
         helper = root / "lib/control/helpers.sh"
         helper.parent.mkdir(parents=True)
-        shutil.copyfile(source.parents[1]/"lib/control/helpers.sh",helper)
+        shutil.copyfile(source.parents[1] / "lib/control/helpers.sh", helper)
         self.trace = root / "calls"
         driver = root / "ansible-playbook"
         driver.write_text("""#!/bin/sh
@@ -34,8 +35,13 @@ case " $* " in
 esac
 """)
         driver.chmod(0o700)
-        self.env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"],
-                        HOST_COUNT="1", UPDATE_RC="0", TRACE=str(self.trace))
+        self.env = dict(
+            os.environ,
+            PATH=str(root) + os.pathsep + os.environ["PATH"],
+            HOST_COUNT="1",
+            UPDATE_RC="0",
+            TRACE=str(self.trace),
+        )
 
     def invoke(self, *args):
         return subprocess.run(["bash", str(self.runner), *args], env=self.env, capture_output=True)
@@ -78,15 +84,24 @@ class DockerStopTest(unittest.TestCase):
             )
             docker.chmod(0o755)
             inventory = root / "hosts"
-            inventory.write_text("[docker_deployment_hosts]\nfixture ansible_connection=local "
-                                 f"ansible_become=false ansible_python_interpreter='{sys.executable}'\n")
+            inventory.write_text(
+                "[docker_deployment_hosts]\nfixture ansible_connection=local "
+                f"ansible_become=false ansible_python_interpreter='{sys.executable}'\n"
+            )
             config = root / "ansible.cfg"
             config.write_text("[defaults]\n")
-            env = dict(os.environ, PATH=str(root) + os.pathsep + os.environ["PATH"], FIXTURE=str(root),
-                       ANSIBLE_CONFIG=str(config), ANSIBLE_LOCAL_TEMP=str(root / "local"),
-                       ANSIBLE_REMOTE_TEMP=str(root / "remote"))
-            result = subprocess.run(["ansible-playbook", "-i", str(inventory), str(play)], cwd=root,
-                                    env=env, capture_output=True, text=True)
+            env = dict(
+                os.environ,
+                PATH=str(root) + os.pathsep + os.environ["PATH"],
+                FIXTURE=str(root),
+                ANSIBLE_CONFIG=str(config),
+                ANSIBLE_LOCAL_TEMP=str(root / "local"),
+                ANSIBLE_REMOTE_TEMP=str(root / "remote"),
+            )
+            result = subprocess.run(
+                ["ansible-playbook", "-i", str(inventory), str(play)], cwd=root, env=env, capture_output=True, text=True
+            )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-            self.assertEqual((root / "calls").read_text().splitlines(),
-                             [str(compose.parent), "compose", "-f", str(compose), "stop"])
+            self.assertEqual(
+                (root / "calls").read_text().splitlines(), [str(compose.parent), "compose", "-f", str(compose), "stop"]
+            )

@@ -1,4 +1,5 @@
 """Controller transport and local state tests. No network or live credentials."""
+
 from pathlib import Path
 import os
 import subprocess
@@ -31,9 +32,16 @@ class ControllerHttpsTest(unittest.TestCase):
 
     def test_only_https_repo_urls(self):
         self.assertEqual(github.https_url(self.url), self.url)
-        for url in ("http://github.com/a/b", "git@github.com:a/b", "ssh://git@github.com/a/b",
-                    "https://user:secret@github.com/a/b", self.url + "?auth=x",
-                    self.url + "#ref", "https://github.com/a/..", "https://github.com.evil/a/b"):
+        for url in (
+            "http://github.com/a/b",
+            "git@github.com:a/b",
+            "ssh://git@github.com/a/b",
+            "https://user:secret@github.com/a/b",
+            self.url + "?auth=x",
+            self.url + "#ref",
+            "https://github.com/a/..",
+            "https://github.com.evil/a/b",
+        ):
             with self.subTest(url=url), self.assertRaises(ValueError):
                 github.https_url(url)
 
@@ -56,25 +64,45 @@ class ControllerHttpsTest(unittest.TestCase):
                 github.read_token(str(self.token))
 
     def test_credential_is_scoped_and_never_stored(self):
-        env = dict(os.environ, CONTROLLER_GIT_URL=self.url, CONTROLLER_TOKEN_FILE=str(self.token),
-                   CONTROLLER_ROOT=str(self.target))
+        env = dict(
+            os.environ,
+            CONTROLLER_GIT_URL=self.url,
+            CONTROLLER_TOKEN_FILE=str(self.token),
+            CONTROLLER_ROOT=str(self.target),
+        )
         query = b"protocol=https\nhost=github.com\npath=example/fixture.git\n\n"
         for action, message, authorized in (
-                ("get", query, True), ("get", query.replace(b"https", b"http"), False),
-                ("get", query.replace(b"github.com", b"other.test"), False),
-                ("get", query.replace(b"fixture.git", b"other.git"), False),
-                ("store", query, False), ("erase", query, False)):
+            ("get", query, True),
+            ("get", query.replace(b"https", b"http"), False),
+            ("get", query.replace(b"github.com", b"other.test"), False),
+            ("get", query.replace(b"fixture.git", b"other.git"), False),
+            ("store", query, False),
+            ("erase", query, False),
+        ):
             with self.subTest(action=action, message=message):
-                p = subprocess.run([sys.executable, github.__file__, "credential", action],
-                                   env=env, input=message, capture_output=True, check=True)
-                self.assertEqual(p.stdout, b"username=x-access-token\npassword=" + self.value + b"\n\n"
-                                 if authorized else b"")
+                p = subprocess.run(
+                    [sys.executable, github.__file__, "credential", action],
+                    env=env,
+                    input=message,
+                    capture_output=True,
+                    check=True,
+                )
+                self.assertEqual(
+                    p.stdout, b"username=x-access-token\npassword=" + self.value + b"\n\n" if authorized else b""
+                )
                 self.assertFalse(p.stderr)
 
     def test_clone_is_isolated_from_credentials_traces_and_rewrites(self):
-        with patch.dict(os.environ, GIT_TRACE_CURL="1", GIT_CONFIG_PARAMETERS="poison",
-                        GIT_SSL_NO_VERIFY="1", GIT_ASKPASS="/example/askpass"), \
-                patch.object(github.subprocess, "run") as run:
+        with (
+            patch.dict(
+                os.environ,
+                GIT_TRACE_CURL="1",
+                GIT_CONFIG_PARAMETERS="poison",
+                GIT_SSL_NO_VERIFY="1",
+                GIT_ASKPASS="/example/askpass",
+            ),
+            patch.object(github.subprocess, "run") as run,
+        ):
             run.return_value.returncode = 1
             for token in ("", str(self.token)):
                 with self.assertRaisesRegex(ValueError, "HTTPS"):
@@ -90,8 +118,11 @@ class ControllerHttpsTest(unittest.TestCase):
 
     def test_preserves_local_rows_and_migrates_ssh(self):
         custom = "# Wartungsfenster\n\nFuture|3.0|https://github.com/example/future.git|\n"
-        self.marker.write_text("Allgm|1.0|git@github.com:example/base.git|/old/key\n" + custom
-                               + "ExampleOverlay|1.0|git@github.com:example/private.git|/old/key\n")
+        self.marker.write_text(
+            "Allgm|1.0|git@github.com:example/base.git|/old/key\n"
+            + custom
+            + "ExampleOverlay|1.0|git@github.com:example/private.git|/old/key\n"
+        )
         (self.source / "controller-overlay.json").write_text('{"schema":1,"profile":"ExampleOverlay"}')
         sources = {"Allgm": self.source, "ExampleOverlay": self.source}
         with self.assertRaisesRegex(ValueError, "--token-file"):

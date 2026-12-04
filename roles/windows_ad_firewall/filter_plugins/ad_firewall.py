@@ -1,4 +1,5 @@
 """Compile a scoped, stable Active Directory firewall plan."""
+
 from collections.abc import Mapping
 from ipaddress import ip_network
 import re
@@ -41,8 +42,12 @@ def ad_firewall_plan(stages, networks, rpc_ports):
 
     result = []
     for stage, names in stages.items():
-        if (stage not in CATALOG or not isinstance(names, list) or not names or
-                any(not isinstance(name, str) or name not in networks for name in names)):
+        if (
+            stage not in CATALOG
+            or not isinstance(names, list)
+            or not names
+            or any(not isinstance(name, str) or name not in networks for name in names)
+        ):
             raise AnsibleFilterError("Each selected stage needs known named network scopes.")
         addresses = set()
         for name in names:
@@ -60,14 +65,16 @@ def ad_firewall_plan(stages, networks, rpc_ports):
                     raise AnsibleFilterError("AD firewall scope must be a specific IP network or address.") from exc
                 addresses.add(str(address))
         for identifier, caption, protocol, port in CATALOG[stage]:
-            result.append({
-                "name": f"Ansible-AD-{identifier}",
-                "display_name": f"Ansible: AD {caption} ({protocol})",
-                "stage": stage,
-                "protocol": protocol,
-                "port": str(port if port is not None else rpc_ports),
-                "addresses": sorted(addresses),
-            })
+            result.append(
+                {
+                    "name": f"Ansible-AD-{identifier}",
+                    "display_name": f"Ansible: AD {caption} ({protocol})",
+                    "stage": stage,
+                    "protocol": protocol,
+                    "port": str(port if port is not None else rpc_ports),
+                    "addresses": sorted(addresses),
+                }
+            )
     return result
 
 

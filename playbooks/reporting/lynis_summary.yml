@@ -8,14 +8,22 @@
 
   tasks:
     - name: Parse Lynis Hardening Index
-      shell: "grep 'hardening_index' {{ local_base_dir }}/{{ item }}/report.dat | cut -d= -f2"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep 'hardening_index' {{ (local_base_dir ~ '/' ~ item ~ '/report.dat') | quote }} | cut -d= -f2
+      args:
+        executable: /bin/bash
       register: hardening_scores
       loop: "{{ target_hosts }}"
       changed_when: false
       failed_when: false
 
     - name: Parse Critical Warnings
-      shell: "grep 'warning\\[\\]' {{ local_base_dir }}/{{ item }}/report.dat | cut -d= -f2"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep 'warning\[\]' {{ (local_base_dir ~ '/' ~ item ~ '/report.dat') | quote }} | cut -d= -f2
+      args:
+        executable: /bin/bash
       register: critical_warnings
       loop: "{{ target_hosts }}"
       changed_when: false

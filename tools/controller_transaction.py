@@ -1,4 +1,5 @@
 """Durable, single-writer code updates. Callers hold the controller lock."""
+
 import hashlib
 import json
 import os
@@ -119,8 +120,9 @@ def apply(dest, backups, pending, originals, safe_target, validate=None):
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(original, copy)
             entries[rel] = {"before": before, "after": state(source)}
-        (preparing / "journal.json").write_text(json.dumps(
-            {"schema": 1, "target": str(dest.resolve()), "files": entries}))
+        (preparing / "journal.json").write_text(
+            json.dumps({"schema": 1, "target": str(dest.resolve()), "files": entries})
+        )
         sync_files(preparing)
         os.rename(preparing, folder)
         sync_directory(backups)

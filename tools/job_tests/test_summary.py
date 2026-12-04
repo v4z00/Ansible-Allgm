@@ -1,9 +1,8 @@
 """Summary presentation, autonomous execution and latest-state regressions."""
+
 import importlib.util
-import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -14,9 +13,8 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / 'artifacts/script-library'
 sys.path.insert(0, str(LIB / 'lib/python'))
-from job_store import Store
-from job_report import format_report
-import job_notify
+from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+import job_notify  # noqa: E402
 
 
 class Summary(unittest.TestCase):
@@ -52,8 +50,10 @@ class Summary(unittest.TestCase):
 
     def test_selected_failures_are_independent_of_daily_success_and_each_other(self):
         names = ['ptr-dns-sync']
-        runs = [self.finish('ptr-dns-sync', 'failed', summary=detail)
-                for detail in ('Anfrage fehlgeschlagen', 'Zone nicht lesbar')]
+        runs = [
+            self.finish('ptr-dns-sync', 'failed', summary=detail)
+            for detail in ('Anfrage fehlgeschlagen', 'Zone nicht lesbar')
+        ]
         self.finish('ptr-dns-sync')
         self.finish('other-backup', 'failed', summary='Unchanged report policy')
         preview = self.store.failure_reports(names, reserve=False)
@@ -79,12 +79,30 @@ class Summary(unittest.TestCase):
         self.assertEqual(self.store.failure_reports(names, channels=['mail', 'telegram']), [])
 
     def test_healthy_service_snapshots_do_not_create_reports_or_fill_the_backlog(self):
-        rows = [(self.store.host, self.store.epoch, 'observation-' + str(i), 'custom-daemon',
-                 'general', 'skipped' if i % 2 else 'success', i, i, i, 0, 'Observed')
-                for i in range(2001)]
-        self.store.db.executemany('INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity,finished,exit_code,summary) VALUES(?,?,?,?,?,?,?,?,?,?,?)', rows)
-        self.store.db.executemany('INSERT INTO run_observations VALUES(?,?,?,?)',
-                                 [(r[0], r[1], r[2], 'systemd') for r in rows])
+        rows = [
+            (
+                self.store.host,
+                self.store.epoch,
+                'observation-' + str(i),
+                'custom-daemon',
+                'general',
+                'skipped' if i % 2 else 'success',
+                i,
+                i,
+                i,
+                0,
+                'Observed',
+            )
+            for i in range(2001)
+        ]
+        self.store.db.executemany(
+            'INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity,finished,exit_code,'
+            'summary) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+            rows,
+        )
+        self.store.db.executemany(
+            'INSERT INTO run_observations VALUES(?,?,?,?)', [(r[0], r[1], r[2], 'systemd') for r in rows]
+        )
         self.assertIsNone(self.store.report())
         self.assertEqual(self.store.db.execute('SELECT count(*) FROM runs').fetchone()[0], 2001)
         self.finish()
@@ -95,7 +113,9 @@ class Summary(unittest.TestCase):
         for status in ('failed', 'warning', 'success'):
             run = self.finish('custom-daemon', status, summary='Dienst pruefen')
             with self.store.transaction():
-                self.store.db.execute('INSERT INTO run_observations VALUES(?,?,?,?)', (*self.store._key(run), 'systemd'))
+                self.store.db.execute(
+                    'INSERT INTO run_observations VALUES(?,?,?,?)', (*self.store._key(run), 'systemd')
+                )
         body = self.store.report(reserve=False)['body']
         self.assertIn('Docker01 Custom daemon ❌', body)
         self.assertIn('Dienst pruefen', body)
@@ -132,7 +152,11 @@ class Summary(unittest.TestCase):
         self.store.delivered(report['id'], 'mail', True)
         self.assertTrue(self.store.claim(report['id'], 'telegram'))
         self.store.delivered(report['id'], 'telegram', False)
-        legacy = '📋 Job-Zusammenfassung\nBericht: ' + report['id'] + '\n✅ 1 | ❌ 0 | ⚠️ 0 | ⏭️ 0\n✅ docker01.example.invalid / dockerbackup: success'
+        legacy = (
+            '📋 Job-Zusammenfassung\nBericht: '
+            + report['id']
+            + '\n✅ 1 | ❌ 0 | ⚠️ 0 | ⏭️ 0\n✅ docker01.example.invalid / dockerbackup: success'
+        )
         self.store.db.execute('UPDATE reports SET body=? WHERE id=?', (legacy, report['id']))
         retry = self.store.report()
         self.assertEqual(retry['id'], report['id'])
@@ -144,7 +168,13 @@ class Summary(unittest.TestCase):
         run = self.store.begin('ansible:maintenance.yml', 'ansible')
         self.store.update(run, 'failed', 'Unreachable', item='example-node')
         self.store.update(run, 'failed', exit_code=1)
-        body = self.store.report(reserve=False, labels={'hosts': {'docker01.example.invalid': 'Controller'}, 'jobs': {'ansible:maintenance.yml': 'Wartung'}})['body']
+        body = self.store.report(
+            reserve=False,
+            labels={
+                'hosts': {'docker01.example.invalid': 'Controller'},
+                'jobs': {'ansible:maintenance.yml': 'Wartung'},
+            },
+        )['body']
         self.assertIn('Controller Wartung ❌\n  example-node: Host nicht erreichbar.', body)
 
     def test_channels_keep_the_same_clean_body_mail_ascii_telegram_utf8(self):
@@ -152,7 +182,10 @@ class Summary(unittest.TestCase):
         self.store.update(run, 'warning', 'Prüfung: Größe geändert', item='object')
         self.store.update(run, 'warning', exit_code=0)
         report = self.store.report(reserve=False)
-        with patch.object(job_notify.shutil, 'which', return_value='/fixture/mail'), patch.object(job_notify.subprocess, 'run') as send:
+        with (
+            patch.object(job_notify.shutil, 'which', return_value='/fixture/mail'),
+            patch.object(job_notify.subprocess, 'run') as send,
+        ):
             job_notify.deliver('mail', report, {'EMAIL': 'admin@example.invalid'}, LIB)
             arguments = send.call_args.args[0]
             self.assertNotIn(report['id'], ' '.join(arguments))
@@ -182,7 +215,9 @@ class Summary(unittest.TestCase):
 
     def test_jobs_run_with_no_controller_and_no_notification_channel(self):
         program = self.root / 'offline.sh'
-        program.write_text('. "$FIXTURE_LIBRARY/lib/load.sh"\nhm_send_mail fixture fixture nobody\nhm_send_telegram fixture\nexit 0\n')
+        program.write_text(
+            '. "$FIXTURE_LIBRARY/lib/load.sh"\nhm_send_mail fixture fixture nobody\nhm_send_telegram fixture\nexit 0\n'
+        )
         fake = self.root / 'bin'
         fake.mkdir()
         marker = self.root / 'network-called'
@@ -193,10 +228,33 @@ class Summary(unittest.TestCase):
         cfg = self.root / 'config.json'
         cfg.write_text('{"BOT_TOKEN":"deliberately invalid","CHAT_ID":""}')
         cfg.chmod(0o600)
-        env = dict(os.environ, PATH=str(fake) + os.pathsep + os.environ['PATH'], FIXTURE_LIBRARY=str(LIB), FIXTURE_MARKER=str(marker))
+        env = dict(
+            os.environ,
+            PATH=str(fake) + os.pathsep + os.environ['PATH'],
+            FIXTURE_LIBRARY=str(LIB),
+            FIXTURE_MARKER=str(marker),
+        )
         for category in ('general', 'vzdump'):
-            result = subprocess.run([sys.executable, str(LIB / 'bin/script-jobs'), '--db', str(self.store.path), 'run', '--job', 'offline-' + category,
-                                     '--category', category, '--program', str(program), '--config', str(cfg)], env=env, capture_output=True, text=True)
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(LIB / 'bin/script-jobs'),
+                    '--db',
+                    str(self.store.path),
+                    'run',
+                    '--job',
+                    'offline-' + category,
+                    '--category',
+                    category,
+                    '--program',
+                    str(program),
+                    '--config',
+                    str(cfg),
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+            )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(self.store.runs(job='offline-' + category)[0]['status'], 'success')
         self.assertFalse(marker.exists())
@@ -205,26 +263,38 @@ class Summary(unittest.TestCase):
     def test_latest_shows_running_instead_of_old_success_and_executes_nothing(self):
         self.finish()
         current = self.store.begin('dockerbackup')
-        other = self.finish('second-backup')
+        self.finish('second-backup')
         rows = self.store.latest()
         self.assertEqual(len(rows), 2)
         self.assertEqual(next(row for row in rows if row['job'] == 'dockerbackup')['run_id'], current)
         self.assertEqual(self.store.latest('dockerbackup')[0]['status'], 'running')
-        result = subprocess.run(['bash', str(LIB / 'bin/job-status'), '--db', str(self.store.path)], capture_output=True, text=True)
+        result = subprocess.run(
+            ['bash', str(LIB / 'bin/job-status'), '--db', str(self.store.path)], capture_output=True, text=True
+        )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('Docker01 Backup ⏳', result.stdout)
         self.assertNotIn(current, result.stdout)
         self.assertEqual(len(self.store.runs()), 3)
         missing = self.root / 'not-attached.db'
-        result = subprocess.run(['bash', str(LIB / 'bin/job-status'), '--db', str(missing), '--json'], capture_output=True, text=True)
+        result = subprocess.run(
+            ['bash', str(LIB / 'bin/job-status'), '--db', str(missing), '--json'], capture_output=True, text=True
+        )
         self.assertEqual(result.returncode, 3)
         self.assertFalse(missing.exists())
 
     def test_host_filter_removes_only_notification_values(self):
-        spec = importlib.util.spec_from_file_location('local_config', ROOT / 'roles/script_jobs/filter_plugins/local_config.py')
+        spec = importlib.util.spec_from_file_location(
+            'local_config', ROOT / 'roles/script_jobs/filter_plugins/local_config.py'
+        )
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
-        data = {'BOT_TOKEN': 'fixture', 'CHAT_ID': '-1', 'MAIL_TO': 'admin@example.invalid', 'PBS_SECRET': 'backup-secret', 'PATHS_TO_BACKUP': ['/fixture']}
+        data = {
+            'BOT_TOKEN': 'fixture',
+            'CHAT_ID': '-1',
+            'MAIL_TO': 'admin@example.invalid',
+            'PBS_SECRET': 'backup-secret',
+            'PATHS_TO_BACKUP': ['/fixture'],
+        }
         filtered = module.local_job_config(data)
         self.assertEqual(filtered['BOT_TOKEN'], '')
         self.assertEqual(filtered['MAIL_TO'], '')
@@ -234,14 +304,36 @@ class Summary(unittest.TestCase):
 
     def test_outage_backlog_sends_only_one_summary_per_cycle(self):
         import runpy
-        rows = [('docker01.example.invalid', self.store.epoch, 'queued-' + str(index), 'backup', 'general', 'success', index, index, index, 0, 'Completed') for index in range(2001)]
-        self.store.db.executemany('INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity,finished,exit_code,summary) VALUES(?,?,?,?,?,?,?,?,?,?,?)', rows)
+
+        rows = [
+            (
+                'docker01.example.invalid',
+                self.store.epoch,
+                'queued-' + str(index),
+                'backup',
+                'general',
+                'success',
+                index,
+                index,
+                index,
+                0,
+                'Completed',
+            )
+            for index in range(2001)
+        ]
+        self.store.db.executemany(
+            'INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity,finished,exit_code,'
+            'summary) VALUES(?,?,?,?,?,?,?,?,?,?,?)',
+            rows,
+        )
         cfg = self.root / 'notify.json'
         cfg.write_text('{"EMAIL":"admin@example.invalid"}')
         cfg.chmod(0o600)
         notify = runpy.run_path(str(LIB / 'bin/script-jobs'))['notify']
         sent = []
-        with patch.object(job_notify, 'deliver', side_effect=lambda channel, report, config, root: sent.append(report['body'])):
+        with patch.object(
+            job_notify, 'deliver', side_effect=lambda channel, report, config, root: sent.append(report['body'])
+        ):
             self.assertEqual(notify(self.store, 'general', [str(cfg)]), 0)
             self.assertEqual(len(sent), 1)
             self.assertEqual(self.store.db.execute('SELECT count(*) FROM report_runs').fetchone()[0], 2000)

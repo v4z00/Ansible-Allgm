@@ -1,4 +1,5 @@
 """Schema migration uses only synthetic, pinned local-extension directories."""
+
 import fcntl
 import hashlib
 import json
@@ -13,7 +14,8 @@ from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "tools"))
-import migrate_local_extensions as migration
+# Resolve checkout-local imports after setting up the module search path.
+import migrate_local_extensions as migration  # noqa: E402
 
 
 def snapshot(root):
@@ -43,8 +45,12 @@ class MigrationTests(unittest.TestCase):
         digest = hashlib.sha256(self.code.read_bytes()).hexdigest()
         self.entry = {"sha256": digest, "cleanup": "behalten", "custom": "preserve this"}
         self.record = self.local / "register.json"
-        self.document = {"id": self.identifier, "files": {"scripts/job.sh": self.entry},
-                         "schema": 1, "vendor": {"site_count": 3}}
+        self.document = {
+            "id": self.identifier,
+            "files": {"scripts/job.sh": self.entry},
+            "schema": 1,
+            "vendor": {"site_count": 3},
+        }
         self.original = (" \n" + json.dumps(self.document, indent=4) + "\n\n").encode()
         self.record.write_bytes(self.original)
         self.record.chmod(0o600)
@@ -52,9 +58,14 @@ class MigrationTests(unittest.TestCase):
 
     def cli(self, *args, success=True):
         env = dict(os.environ, CONTROLLER_LANG="en", PYTHONDONTWRITEBYTECODE="1")
-        result = subprocess.run([sys.executable, "-B", BASE / "tools/migrate_local_extensions.py",
-                                 "--controller", self.controller, *args], env=env,
-                                capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=10)
+        result = subprocess.run(
+            [sys.executable, "-B", BASE / "tools/migrate_local_extensions.py", "--controller", self.controller, *args],
+            env=env,
+            capture_output=True,
+            text=True,
+            stdin=subprocess.DEVNULL,
+            timeout=10,
+        )
         self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
         return result.stdout if success else result.stderr
 
@@ -70,7 +81,7 @@ class MigrationTests(unittest.TestCase):
         self.cli("--check")
         self.assertEqual(before, snapshot(self.site))
         self.cli("--apply")
-        backup, = self.backups()
+        (backup,) = self.backups()
         self.assertEqual(backup.read_bytes(), self.original)
         self.cli("--check")
         self.cli("--rollback", str(backup))
@@ -95,14 +106,16 @@ class MigrationTests(unittest.TestCase):
 
     def test_private_backup_idempotent_migration_and_byte_exact_restore(self):
         output = self.cli("--apply")
-        backup, = self.backups()
+        (backup,) = self.backups()
         self.assertIn(str(backup), output)
         self.assertEqual(backup.read_bytes(), self.original)
         self.assertEqual(stat.S_IMODE(backup.stat().st_mode), 0o600)
         self.assertEqual(stat.S_IMODE(self.record.stat().st_mode), 0o600)
         self.assertEqual(stat.S_IMODE(self.lock.stat().st_mode), 0o600)
-        self.assertEqual(json.loads(self.record.read_bytes()),
-                         {**self.document, "schema": 2, "files": {"scripts/job.sh": {**self.entry, "cleanup": "keep"}}})
+        self.assertEqual(
+            json.loads(self.record.read_bytes()),
+            {**self.document, "schema": 2, "files": {"scripts/job.sh": {**self.entry, "cleanup": "keep"}}},
+        )
         after = snapshot(self.site)
         self.cli("--apply")
         self.cli("--check")
@@ -112,11 +125,13 @@ class MigrationTests(unittest.TestCase):
         restored = snapshot(self.site)
         self.cli("--rollback", str(backup))
         self.assertEqual(snapshot(self.site), restored)
-        self.assertEqual(after[Path("controller-local/code/scripts/job.sh")], restored[Path("controller-local/code/scripts/job.sh")])
+        self.assertEqual(
+            after[Path("controller-local/code/scripts/job.sh")], restored[Path("controller-local/code/scripts/job.sh")]
+        )
 
     def test_rollback_refuses_changed_register_or_tampered_backup(self):
         self.cli("--apply")
-        backup, = self.backups()
+        (backup,) = self.backups()
         migrated = self.record.read_bytes()
         self.record.write_bytes(migrated + b"\n")
         self.assertIn("changed after migration", self.cli("--rollback", backup.name, success=False))
@@ -137,7 +152,7 @@ class MigrationTests(unittest.TestCase):
 
     def test_rejects_linked_nonprivate_or_external_backup(self):
         self.cli("--apply")
-        backup, = self.backups()
+        (backup,) = self.backups()
         other = self.site / backup.name
         for wrong in (str(other), "../controller-local/" + backup.name):
             self.cli("--rollback", wrong, success=False)
@@ -192,9 +207,11 @@ class MigrationTests(unittest.TestCase):
         self.pin.write_text("b" * 32)
         self.cli("--apply", success=False)
         self.pin.write_text(self.identifier)
-        for raw in (self.original.replace(b'"schema": 1', b'"schema": 1, "schema": 1'),
-                    self.original.replace(self.entry["sha256"].encode(), b"invalid"),
-                    self.original.replace(b'"behalten"', b'"keep"')):
+        for raw in (
+            self.original.replace(b'"schema": 1', b'"schema": 1, "schema": 1'),
+            self.original.replace(self.entry["sha256"].encode(), b"invalid"),
+            self.original.replace(b'"behalten"', b'"keep"'),
+        ):
             with self.subTest(raw_size=len(raw)):
                 self.record.write_bytes(raw)
                 self.cli("--apply", success=False)
@@ -208,10 +225,12 @@ class MigrationTests(unittest.TestCase):
         self.assertFalse(self.backups())
 
     def test_backup_is_durable_before_failed_replace_and_retry(self):
-        with patch.object(migration.os, "replace", side_effect=OSError("injected write failure")):
-            with self.assertRaises(OSError):
-                migration.run(self.controller, apply=True)
-        backup, = self.backups()
+        with (
+            patch.object(migration.os, "replace", side_effect=OSError("injected write failure")),
+            self.assertRaises(OSError),
+        ):
+            migration.run(self.controller, apply=True)
+        (backup,) = self.backups()
         self.assertEqual(self.record.read_bytes(), self.original)
         self.assertEqual(backup.read_bytes(), self.original)
         self.assertFalse(list(self.local.glob(".register-migration-*")))

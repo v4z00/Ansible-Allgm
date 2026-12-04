@@ -26,15 +26,18 @@ class GpoTaskTests(unittest.TestCase):
         result = gpo_tasks.build_tasks(self.profile)
         computer, user = result['computer'][0], result['user'][0]
         self.assertEqual(computer.findtext('Properties/Task/Principals/Principal/UserId'), 'S-1-5-18')
-        self.assertEqual(computer.find('Properties/Task/Triggers/CalendarTrigger/ScheduleByWeek/DaysOfWeek/Friday').tag,
-                         'Friday')
+        self.assertEqual(
+            computer.find('Properties/Task/Triggers/CalendarTrigger/ScheduleByWeek/DaysOfWeek/Friday').tag, 'Friday'
+        )
         self.assertEqual(user.find('Properties').get('logonType'), 'InteractiveToken')
         self.assertTrue(user.get('name').endswith('%LogonDomain%-%LogonUser%'))
         self.assertEqual(user.findtext('Properties/Task/Principals/Principal/RunLevel'), 'LeastPrivilege')
-        self.assertIn(r'\\example.invalid\SYSVOL\example.invalid\scripts',
-                      user.findtext('Properties/Task/Actions/Exec/Arguments'))
-        self.assertEqual(gpo_tasks.render_xml(result['user']),
-                         gpo_tasks.render_xml(gpo_tasks.build_tasks(self.profile)['user']))
+        self.assertIn(
+            r'\\example.invalid\SYSVOL\example.invalid\scripts', user.findtext('Properties/Task/Actions/Exec/Arguments')
+        )
+        self.assertEqual(
+            gpo_tasks.render_xml(result['user']), gpo_tasks.render_xml(gpo_tasks.build_tasks(self.profile)['user'])
+        )
         self.profile['tasks'][1]['enabled'] = False
         disabled = gpo_tasks.build_tasks(self.profile)['user'][0]
         self.assertEqual(disabled.get('uid'), user.get('uid'))
@@ -42,10 +45,15 @@ class GpoTaskTests(unittest.TestCase):
 
     def test_rejects_unmanaged_trigger_path_and_field(self):
         for changed in (
-                {'script': '../payload.ps1'}, {'script': r'C:\payload.ps1'},
-                {'trigger': {'type': 'immediate', 'start': '2026-01-01T00:00:00'}},
-                {'trigger': {'type': 'daily', 'start': '2026-02-30T07:00:00'}}, {'cpassword': 'test-placeholder'},
-                {'enabled': 'false'}, {'timeout_minutes': True}, {'id': self.profile['tasks'][1]['id']}):
+            {'script': '../payload.ps1'},
+            {'script': r'C:\payload.ps1'},
+            {'trigger': {'type': 'immediate', 'start': '2026-01-01T00:00:00'}},
+            {'trigger': {'type': 'daily', 'start': '2026-02-30T07:00:00'}},
+            {'cpassword': 'test-placeholder'},
+            {'enabled': 'false'},
+            {'timeout_minutes': True},
+            {'id': self.profile['tasks'][1]['id']},
+        ):
             with self.subTest(changed=changed):
                 profile = copy.deepcopy(self.profile)
                 profile['tasks'][0].update(changed)
@@ -77,10 +85,14 @@ class GpoTaskTests(unittest.TestCase):
             content = gpo_tasks.render_xml(root)
             path.write_bytes(content)
             self.profile['tasks'][1] = {
-                'id': 'existing-task', 'scope': 'user',
+                'id': 'existing-task',
+                'scope': 'user',
                 'script': self.profile['tasks'][1]['script'],
-                'native': {'file': relative.as_posix(), 'uid': item.get('uid'),
-                           'sha256': hashlib.sha256(content).hexdigest()},
+                'native': {
+                    'file': relative.as_posix(),
+                    'uid': item.get('uid'),
+                    'sha256': hashlib.sha256(content).hexdigest(),
+                },
             }
             self.assertEqual(gpo_tasks.render_xml(gpo_tasks.build_tasks(self.profile, source)['user']), content)
             path.write_bytes(content + b'\n')
@@ -95,16 +107,19 @@ class GpoTaskTests(unittest.TestCase):
 
     def test_user_ps_wrapper_retains_the_interactive_identity(self):
         spec = {
-            'id': 'example', 'scope': 'user', 'trigger': {'type': 'logon'},
+            'id': 'example',
+            'scope': 'user',
+            'trigger': {'type': 'logon'},
             'script': 'Tools/Sample.ps1',
-            'wrapper': {'executable': r'C:\Program Files\Wrapper\pswrapper.exe',
-                        'arguments': ['-NoEventLog']},
+            'wrapper': {'executable': r'C:\Program Files\Wrapper\pswrapper.exe', 'arguments': ['-NoEventLog']},
         }
         _, item = gpo_tasks.make_task('wrapper', 'example.test', spec)
         action = item.find('./Properties/Task/Actions/Exec')
         self.assertEqual(action.findtext('Command'), spec['wrapper']['executable'])
-        self.assertEqual(action.findtext('Arguments'),
-                         r'-ScriptPath \\example.test\SYSVOL\example.test\scripts\Tools\Sample.ps1 -NoEventLog')
+        self.assertEqual(
+            action.findtext('Arguments'),
+            r'-ScriptPath \\example.test\SYSVOL\example.test\scripts\Tools\Sample.ps1 -NoEventLog',
+        )
         self.assertEqual(item.findtext('./Properties/Task/Principals/Principal/LogonType'), 'InteractiveToken')
         self.assertEqual(item.findtext('./Properties/Task/Principals/Principal/RunLevel'), 'LeastPrivilege')
         for change in ({'background': False}, {'scope': 'computer'}, {'arguments': ['-Example']}):
@@ -113,12 +128,20 @@ class GpoTaskTests(unittest.TestCase):
 
     def test_local_admin_tiers_use_only_additive_computer_group_filters(self):
         config = {
-            'schema': 1, 'profile': 'local-admins', 'domain': 'example.test',
+            'schema': 1,
+            'profile': 'local-admins',
+            'domain': 'example.test',
             'local_admins': [
-                {'id': 'workstations', 'admin_group': r'EXAMPLE\Workstation Admins',
-                 'computer_group': r'EXAMPLE\Managed Workstations'},
-                {'id': 'servers', 'admin_group': r'EXAMPLE\Server Admins',
-                 'computer_group': r'EXAMPLE\Managed Servers'},
+                {
+                    'id': 'workstations',
+                    'admin_group': r'EXAMPLE\Workstation Admins',
+                    'computer_group': r'EXAMPLE\Managed Workstations',
+                },
+                {
+                    'id': 'servers',
+                    'admin_group': r'EXAMPLE\Server Admins',
+                    'computer_group': r'EXAMPLE\Managed Servers',
+                },
             ],
         }
         tasks, groups = gpo_tasks.build_preferences(config)
@@ -140,11 +163,12 @@ class GpoTaskTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             for meta in (seed / 'manifest.xml', folder / 'Backup.xml', folder / 'bkupInfo.xml'):
                 meta.write_text('<BackupMetadata/>')
-            placeholder = (f'<Groups clsid="{gpo_tasks.GROUPS_CLSID}"><Group disabled="1">'
-                           '<Properties action="U"/></Group></Groups>')
+            placeholder = (
+                f'<Groups clsid="{gpo_tasks.GROUPS_CLSID}"><Group disabled="1">'
+                '<Properties action="U"/></Group></Groups>'
+            )
             path.write_text(placeholder)
-            config = {'id': 'tier-1', 'admin_group': r'EXAMPLE\Tier Admins',
-                      'computer_group': r'EXAMPLE\Tier PCs'}
+            config = {'id': 'tier-1', 'admin_group': r'EXAMPLE\Tier Admins', 'computer_group': r'EXAMPLE\Tier PCs'}
             groups = gpo_tasks.build_local_admins('local-admins', [config])
             _, prefix, files = gpo_tasks.seed_files(seed, {}, groups)
             self.assertNotIn(prefix / gpo_tasks.LOCAL_ADMINS_PATH, files)
@@ -165,9 +189,11 @@ class GpoTaskTests(unittest.TestCase):
             for scope in ('computer', 'user'):
                 path = folder / 'DomainSysvol/GPO' / gpo_tasks.preference_path(scope)
                 path.parent.mkdir(parents=True)
-                path.write_text(f'<ScheduledTasks clsid="{gpo_tasks.ROOT_CLSID}">'
-                                f'<TaskV2 name="{gpo_tasks.SEED_NAME}"><Properties><Task><Settings>'
-                                '<Enabled>false</Enabled></Settings></Task></Properties></TaskV2></ScheduledTasks>')
+                path.write_text(
+                    f'<ScheduledTasks clsid="{gpo_tasks.ROOT_CLSID}">'
+                    f'<TaskV2 name="{gpo_tasks.SEED_NAME}"><Properties><Task><Settings>'
+                    '<Enabled>false</Enabled></Settings></Task></Properties></TaskV2></ScheduledTasks>'
+                )
             original = {path.relative_to(seed): path.read_bytes() for path in seed.rglob('*') if path.is_file()}
             profile = root / 'tasks.json'
             profile.write_text(json.dumps(self.profile))
@@ -175,8 +201,10 @@ class GpoTaskTests(unittest.TestCase):
             report = json.loads(subprocess.check_output(command, text=True))
             self.assertFalse(report['written'])
             output = root / 'candidate'
-            self.assertEqual(json.loads(subprocess.check_output(command + ['--output', str(output)], text=True))['backup_id'],
-                             backup_id)
+            self.assertEqual(
+                json.loads(subprocess.check_output(command + ['--output', str(output)], text=True))['backup_id'],
+                backup_id,
+            )
             self.assertEqual({path.relative_to(output) for path in output.rglob('*') if path.is_file()}, set(original))
             for path, content in original.items():
                 self.assertEqual((seed / path).read_bytes(), content)

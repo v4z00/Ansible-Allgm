@@ -42,5 +42,6 @@
           - "{{ item.item.name }}"
       loop: "{{ macvlan_existing.results | default([]) }}"
       when: item.rc != 0
+      changed_when: true
       loop_control:
         label: "{{ item.item.name }}"

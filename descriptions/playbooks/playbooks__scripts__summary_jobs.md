@@ -27,7 +27,7 @@ Aufruf: `ansible-playbook playbooks/scripts/summary_jobs.yml`. Voraussetzungen u
     "playbooks/scripts/summary_jobs.yml"
   ],
   "source_hashes": {
-    "playbooks/scripts/summary_jobs.yml": "a700b3272841a77211b66abdd7923d83067a5be6267c552bf222574490eae436"
+    "playbooks/scripts/summary_jobs.yml": "e0c4983ec0ce64a32e8bc5a7a4acec12bf2009e28f1ab1732265db69ea3598a5"
   },
   "i18n": {
     "de": {

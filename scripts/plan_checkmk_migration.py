@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Interactively match existing Checkmk hosts to the generated Ansible inventory."""
+
 import argparse
 import json
 import os
@@ -13,6 +14,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+
 class MigrationError(Exception):
     pass
 
@@ -21,9 +23,11 @@ def inventory(root):
     executable = shutil.which('ansible-inventory')
     if not executable:
         raise MigrationError('ansible-inventory fehlt im PATH')
-    proc = subprocess.run(
+    proc = subprocess.run(  # noqa: S603 - The inventory tool is resolved with shutil.which and receives separate arguments.
         [executable, '-i', str(root / 'inventory'), '--playbook-dir', str(root), '--list'],
-        cwd=root, capture_output=True, text=True,
+        cwd=root,
+        capture_output=True,
+        text=True,
         env=dict(os.environ, ANSIBLE_NOCOLOR='1'),
     )
     if proc.returncode:
@@ -42,13 +46,15 @@ def inventory(root):
         folder = str(values.get('checkmk_target_folder', '')).strip()
         if not target or not address or not folder:
             raise MigrationError('%s: Checkmk-Name, IP oder Zielordner fehlt' % name)
-        desired.append({
-            'inventory_host': name,
-            'checkmk_hostname': target,
-            'ipaddress': address,
-            'folder': folder,
-            'alias': str(values.get('checkmk_alias', name)),
-        })
+        desired.append(
+            {
+                'inventory_host': name,
+                'checkmk_hostname': target,
+                'ipaddress': address,
+                'folder': folder,
+                'alias': str(values.get('checkmk_alias', name)),
+            }
+        )
     target_names = [item['checkmk_hostname'] for item in desired]
     if len(target_names) != len(set(target_names)):
         raise MigrationError('Doppelte Checkmk-Zielnamen im Inventory')
@@ -71,9 +77,11 @@ class CheckmkAPI:
         }
 
     def get(self, path):
-        request = urllib.request.Request(self.base + path, headers=self.headers)
+        # The API base URL comes from the trusted local Checkmk inventory.
+        request = urllib.request.Request(self.base + path, headers=self.headers)  # noqa: S310
         try:
-            with urllib.request.urlopen(request, timeout=30, context=self.ssl_context) as response:
+            # The API base URL comes from the trusted local Checkmk inventory.
+            with urllib.request.urlopen(request, timeout=30, context=self.ssl_context) as response:  # noqa: S310
                 return json.load(response)
         except urllib.error.HTTPError as exc:
             code = exc.code
@@ -90,11 +98,13 @@ class CheckmkAPI:
             extensions = item.get('extensions', {}) or {}
             attributes = extensions.get('attributes') or extensions.get('effective_attributes') or {}
             if name:
-                result.append({
-                    'name': name,
-                    'ipaddress': str(attributes.get('ipaddress', '')).strip(),
-                    'folder': str(extensions.get('folder', attributes.get('folder', ''))).strip(),
-                })
+                result.append(
+                    {
+                        'name': name,
+                        'ipaddress': str(attributes.get('ipaddress', '')).strip(),
+                        'folder': str(extensions.get('folder', attributes.get('folder', ''))).strip(),
+                    }
+                )
         return sorted(result, key=lambda item: item['name'].lower())
 
 
@@ -120,8 +130,9 @@ def choose_target(current, remaining):
     print('  Ordner: %s' % (current['folder'] or '-'))
     print('\nNoch nicht zugeordnete Inventory-Ziele:')
     for number, item in enumerate(remaining, 1):
-        print('  %2d) %-24s -> %-36s %s' % (
-            number, item['inventory_host'], item['checkmk_hostname'], item['ipaddress']))
+        print(
+            '  %2d) %-24s -> %-36s %s' % (number, item['inventory_host'], item['checkmk_hostname'], item['ipaddress'])
+        )
     while True:
         answer = input('Zuordnung [1-%d], s=ueberspringen, q=abbrechen: ' % len(remaining)).strip().lower()
         if answer == 's':
@@ -135,14 +146,18 @@ def choose_target(current, remaining):
 
 def confirm_automatic(current, target, matched_by):
     print('\nCheckmk-Altbestand passt nicht zum Zielschema:')
-    print('  %s (%s) -> %s (%s)' % (
-        current['name'], current['ipaddress'] or '-',
-        target['checkmk_hostname'], target['ipaddress']))
+    print(
+        '  %s (%s) -> %s (%s)'
+        % (current['name'], current['ipaddress'] or '-', target['checkmk_hostname'], target['ipaddress'])
+    )
     while True:
-        answer = input(
-            'Vorschlag ueber %s: ENTER=uebernehmen, a=andere Auswahl, '
-            's=ueberspringen, q=abbrechen: ' % matched_by
-        ).strip().lower()
+        answer = (
+            input(
+                'Vorschlag ueber %s: ENTER=uebernehmen, a=andere Auswahl, s=ueberspringen, q=abbrechen: ' % matched_by
+            )
+            .strip()
+            .lower()
+        )
         if not answer:
             return target
         if answer == 'a':
@@ -186,8 +201,10 @@ def plan_destination(root, settings, explicit=None):
         raise MigrationError('checkmk_migration_plan must be a path.')
     if configured and ('{{' not in configured and '{%' not in configured):
         return root / configured
-    if configured in ("{{ inventory_dir }}/../x/reports/checkmk_migration_plan.yml",
-                      "{{ playbook_dir }}/../../x/reports/checkmk_migration_plan.yml"):
+    if configured in (
+        "{{ inventory_dir }}/../x/reports/checkmk_migration_plan.yml",
+        "{{ playbook_dir }}/../../x/reports/checkmk_migration_plan.yml",
+    ):
         return root / 'x/reports/checkmk_migration_plan.yml'
     if configured:
         raise MigrationError('Use a literal checkmk_migration_plan path or pass --output.')
@@ -210,8 +227,11 @@ def run(args):
     if not isinstance(tls, dict):
         raise MigrationError('tls_validate_certs muss eine YAML-Zuordnung sein')
     current = CheckmkAPI(
-        common['checkmk_server_url'], common['checkmk_site'], user, secret,
-        validate_certs=tls.get('checkmk_migration_plan_read', common.get('tls_validate_certs_default', True))
+        common['checkmk_server_url'],
+        common['checkmk_site'],
+        user,
+        secret,
+        validate_certs=tls.get('checkmk_migration_plan_read', common.get('tls_validate_certs_default', True)),
     ).hosts()
     desired_names = {item['checkmk_hostname'] for item in desired}
     existing_names = {item['name'] for item in current}
@@ -235,15 +255,17 @@ def run(args):
         if not target:
             skipped.append(old['name'])
             continue
-        mappings.append({
-            'source': old['name'],
-            'target_inventory_host': target['inventory_host'],
-            'target_checkmk_hostname': target['checkmk_hostname'],
-            'target_ipaddress': target['ipaddress'],
-            'target_folder': target['folder'],
-            'target_alias': target['alias'],
-            'matched_by': matched_by,
-        })
+        mappings.append(
+            {
+                'source': old['name'],
+                'target_inventory_host': target['inventory_host'],
+                'target_checkmk_hostname': target['checkmk_hostname'],
+                'target_ipaddress': target['ipaddress'],
+                'target_folder': target['folder'],
+                'target_alias': target['alias'],
+                'matched_by': matched_by,
+            }
+        )
         remaining.remove(target)
     output = plan_destination(root, common, args.output)
     plan = {
@@ -256,14 +278,18 @@ def run(args):
     }
     publish(output, plan)
     print('\nPlan gespeichert: %s' % output)
-    print('Umbenennungen: %d | bereits korrekt: %d | uebersprungen: %d | ohne Quelle: %d' % (
-        len(mappings), len(plan['already_correct']), len(skipped), len(remaining)))
+    print(
+        'Umbenennungen: %d | bereits korrekt: %d | uebersprungen: %d | ohne Quelle: %d'
+        % (len(mappings), len(plan['already_correct']), len(skipped), len(remaining))
+    )
     print('Es wurden keine Checkmk-Aenderungen ausgefuehrt.')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or str(Path(__file__).resolve().parent.parent))
+    parser.add_argument(
+        '--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or str(Path(__file__).resolve().parent.parent)
+    )
     parser.add_argument('--output')
     args = parser.parse_args()
     try:

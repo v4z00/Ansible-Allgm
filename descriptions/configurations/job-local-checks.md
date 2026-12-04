@@ -90,15 +90,15 @@ aktivieren. Die Agentrolle trennt Windows-MSI/Service von Linux-apt/systemd.
     "roles/checkmk_agent/tasks/main.yml": "de2fe6270bda944bea360070650949668ace1dc1aa4e5b67b58909d165ea1319",
     "roles/checkmk_agent/tasks/windows.yml": "68cb72d0554634d752717169db91b001ad4fd62552a525523c30c71b7e6fdbde",
     "roles/script_jobs_checkmk/defaults/main.yml": "6bf0bf89ded8a3b5c2445e28750d698a751d8eb09d7f4ecc3248b62d8fff003b",
-    "roles/script_jobs_checkmk/filter_plugins/checks.py": "cf7777c13774bbbe3a3213c7eeeb895916095003f47f933b6597d7312b98cde8",
+    "roles/script_jobs_checkmk/filter_plugins/checks.py": "5d10fde35816dec7b53f5941923846e279b771cfea98e675712770672a287593",
     "roles/script_jobs_checkmk/tasks/linux.yml": "1da9580d2d105a26bc8eacf7724794084f0a16dddf843f0fe9dcc7317aeb9d8d",
     "roles/script_jobs_checkmk/tasks/main.yml": "261b4e9fb6a40586b75d6e19cef3a26a7a2773b945cde5bff946b611a214b29a",
     "roles/script_jobs_checkmk/tasks/windows.yml": "30df2641066c90c8519941226d45faac92a76fdff40778f54bcae745af987f9d",
     "roles/script_jobs_checkmk/templates/script_jobs.ps1.j2": "607417cde68fc33d578bb5fbd929d5c95efb20b78cae4b918a669c75464adaad",
     "roles/windows_script_library/tasks/checkmk_readiness.yml": "5e0ae47ad69aef04711a6cb4949a6f767856a4bf7fea5c0525533cee65223343",
     "scripts/download_checkmk_artifacts.sh": "d8e84ccf2ca1f4a235e9081de370884d8e4bb624aa18914ac88014a3585da1c7",
-    "scripts/generate_inventory.py": "966e481c19552984f83752320197e77a76d6f6e22401a7ebc8f7d586edfb568e",
-    "scripts/job_local_check.py": "1e9f40f91816d17442ec2f1e6f261ddb820e46b9deeea65472dd69f2ab38fede"
+    "scripts/generate_inventory.py": "887b78200852c68b13b410cbcbbc5645b0c84d8e027631d304e8cddb69ad6b55",
+    "scripts/job_local_check.py": "e3e74a651455ecf9affd462db3214b1b2cb9aff076537d50ec0b31828dc3c710"
   },
   "i18n": {
     "en": {

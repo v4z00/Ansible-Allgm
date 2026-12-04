@@ -2,7 +2,7 @@
 set -uo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "${ROOT_DIR}"
+cd "${ROOT_DIR}" || exit
 source "${ROOT_DIR}/lib/controller_environment.sh"
 source "${ROOT_DIR}/lib/control/i18n.sh"
 case "${1-}" in

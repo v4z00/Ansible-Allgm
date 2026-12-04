@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Discover numeric Docker service users and merge them into host_vars YAML."""
+
 import argparse
 import copy
 import os
@@ -69,14 +70,12 @@ def numeric(value, variables):
 def discover(source):
     found = {}
     errors = []
-    host_directories = sorted(
-        path for path in source.iterdir()
-        if path.is_dir() and not path.name.startswith('.')
-    )
+    host_directories = sorted(path for path in source.iterdir() if path.is_dir() and not path.name.startswith('.'))
     for host_dir in host_directories:
         host_users = {}
         compose_files = sorted(
-            path for path in host_dir.rglob('*')
+            path
+            for path in host_dir.rglob('*')
             if path.is_file()
             and COMPOSE_RE.match(path.name)
             and not any(part.startswith('.') for part in path.relative_to(host_dir).parts)
@@ -170,7 +169,9 @@ def write_atomic(path, content):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or Path(__file__).resolve().parent.parent)
+    parser.add_argument(
+        '--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or Path(__file__).resolve().parent.parent
+    )
     parser.add_argument('--source', default=os.environ.get('ANSIBLE_DOCKER_CONFIG_ROOT') or None)
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()

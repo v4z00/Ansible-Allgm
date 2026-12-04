@@ -1,4 +1,5 @@
 """Run the migration playbook with local inventory, a fake OMD and offline Checkmk actions."""
+
 import json
 import os
 from pathlib import Path
@@ -77,11 +78,15 @@ class CheckmkBackupModes(unittest.TestCase):
         hosts = {}
         for alias in ("localhost", "backup", "bystander"):
             interpreter = self.bin / (alias + "-python")
-            interpreter.write_text("#!/bin/sh\nexport FIXTURE_HOST=" + alias +
-                                   "\nexec " + shlex.quote(sys.executable) + ' "$@"\n')
+            interpreter.write_text(
+                "#!/bin/sh\nexport FIXTURE_HOST=" + alias + "\nexec " + shlex.quote(sys.executable) + ' "$@"\n'
+            )
             interpreter.chmod(0o700)
-            hosts[alias] = {"ansible_connection": "local", "ansible_become": False,
-                            "ansible_python_interpreter": str(interpreter)}
+            hosts[alias] = {
+                "ansible_connection": "local",
+                "ansible_become": False,
+                "ansible_python_interpreter": str(interpreter),
+            }
         (self.inventory / "hosts.yml").write_text(json.dumps({"all": {"hosts": hosts}}))
         variables = self.inventory / "group_vars" / "all"
         variables.mkdir(parents=True)
@@ -90,12 +95,18 @@ class CheckmkBackupModes(unittest.TestCase):
             "checkmk_backup_target_host": "backup",
             "checkmk_backup_dir": str(self.archive_dir),
             "checkmk_server_url": "http://127.0.0.1:1",
-            "checkmk_site": "fixture", "checkmk_api_user": "fixture", "checkmk_api_password": CANARY,
+            "checkmk_site": "fixture",
+            "checkmk_api_user": "fixture",
+            "checkmk_api_password": CANARY,
             "checkmk_folders": [{"name": "fixture", "path": "/fixture"}],
         }
-        self.plan = {"checkmk_site": "fixture", "mappings": [],
-                     "targets": [{"folder": "/fixture", "checkmk_hostname": "target",
-                                  "ipaddress": "192.0.2.1", "alias": "target"}]}
+        self.plan = {
+            "checkmk_site": "fixture",
+            "mappings": [],
+            "targets": [
+                {"folder": "/fixture", "checkmk_hostname": "target", "ipaddress": "192.0.2.1", "alias": "target"}
+            ],
+        }
         self.set_plan("x/reports/checkmk_migration_plan.yml")
         actions = self.root / "collections/ansible_collections/checkmk/general/plugins/action"
         actions.mkdir(parents=True)
@@ -103,11 +114,17 @@ class CheckmkBackupModes(unittest.TestCase):
             (actions / (name + ".py")).write_text(ACTION)
         config = self.root / "ansible.cfg"
         config.write_text("[defaults]\nretry_files_enabled = False\n")
-        self.env = dict(os.environ, ANSIBLE_CONFIG=str(config), ANSIBLE_PROJECT_ROOT=str(self.root),
-                        ANSIBLE_COLLECTIONS_PATH=str(self.root / "collections"),
-                        ANSIBLE_HOME=str(self.root / "home"), ANSIBLE_REMOTE_TEMP=str(self.root / "remote"),
-                        FIXTURE_TRACE=str(self.trace), FIXTURE_ARCHIVE_DIR=str(self.archive_dir),
-                        PATH=str(self.bin) + os.pathsep + os.environ["PATH"])
+        self.env = dict(
+            os.environ,
+            ANSIBLE_CONFIG=str(config),
+            ANSIBLE_PROJECT_ROOT=str(self.root),
+            ANSIBLE_COLLECTIONS_PATH=str(self.root / "collections"),
+            ANSIBLE_HOME=str(self.root / "home"),
+            ANSIBLE_REMOTE_TEMP=str(self.root / "remote"),
+            FIXTURE_TRACE=str(self.trace),
+            FIXTURE_ARCHIVE_DIR=str(self.archive_dir),
+            PATH=str(self.bin) + os.pathsep + os.environ["PATH"],
+        )
         for tool in self.system_commands:
             self.env["FIXTURE_REAL_" + tool] = shutil.which(tool, path=os.defpath)
         for key in ("FIXTURE_FAILURE", "ANSIBLE_REPORTS_DIR"):
@@ -122,9 +139,14 @@ class CheckmkBackupModes(unittest.TestCase):
     def run_play(self, *options, success=True):
         self.settings_file.write_text(json.dumps(self.settings))
         self.trace.write_text("")
-        result = subprocess.run(["ansible-playbook", "-vv", "-i", str(self.inventory / "hosts.yml"),
-                                 str(PLAYBOOK), *options], cwd=self.root, env=self.env,
-                                capture_output=True, text=True, timeout=100)
+        result = subprocess.run(
+            ["ansible-playbook", "-vv", "-i", str(self.inventory / "hosts.yml"), str(PLAYBOOK), *options],
+            cwd=self.root,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=100,
+        )
         output = result.stdout + result.stderr
         self.assertNotIn(CANARY, output)
         if success:
@@ -149,8 +171,10 @@ class CheckmkBackupModes(unittest.TestCase):
         with tarfile.open(archive, "r:gz") as verified:
             self.assertEqual(verified.getnames(), [CANARY])
         actions = [(host, name) for kind, host, name in trace if kind == "api"]
-        self.assertEqual(actions, [("localhost", "checkmk.general." + name)
-                                   for name in ("folder", "activation", "host", "activation")])
+        self.assertEqual(
+            actions,
+            [("localhost", "checkmk.general." + name) for name in ("folder", "activation", "host", "activation")],
+        )
         return temporary, archive
 
     def test_default_docker_backup_and_api_on_separate_hosts(self):
@@ -159,15 +183,15 @@ class CheckmkBackupModes(unittest.TestCase):
         temp, final = self.check_archive(trace)
         docker = [argv for tool, host, argv in trace if tool == "docker" and host == "backup"]
         self.assertTrue(all(argv[:2] == ["exec", "fixture-container"] for argv in docker))
-        self.assertEqual([argv[2] for argv in docker],
-                         ["mkdir", "mktemp", "omd", "chmod", "tar", "mv", "rm", "rmdir"])
+        self.assertEqual([argv[2] for argv in docker], ["mkdir", "mktemp", "omd", "chmod", "tar", "mv", "rm", "rmdir"])
         self.assertIn(["exec", "fixture-container", "omd", "backup", "fixture", str(temp)], docker)
         self.assertIn(["exec", "fixture-container", "tar", "-tzf", str(temp)], docker)
         self.assertIn(["exec", "fixture-container", "mv", "--", str(temp), str(final)], docker)
 
     def test_native_backup_without_docker_or_container_and_relative_plan_override(self):
-        self.settings.update(checkmk_backup_mode="native", checkmk_migration_plan="operator/plan.yml",
-                             controller_reports_dir="ignored")
+        self.settings.update(
+            checkmk_backup_mode="native", checkmk_migration_plan="operator/plan.yml", controller_reports_dir="ignored"
+        )
         self.env["ANSIBLE_REPORTS_DIR"] = "also-ignored"
         (self.root / "x/reports/checkmk_migration_plan.yml").unlink()
         self.set_plan("operator/plan.yml")

@@ -9,7 +9,9 @@ function Invoke-JobSql {
     $process = New-Object Diagnostics.Process
     $process.StartInfo.FileName = $Store.Sqlite
     $readOnly = if ($Store['ReadOnly']) { '-readonly ' } else { '' }
-    $process.StartInfo.Arguments = $readOnly + '-noinit -batch -bail -json -cmd ".timeout 10000" "' + $Store.Database + '"'
+    $nullInput = if ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT) { 'NUL' } else { '/dev/null' }
+    # An explicit empty init source works on older SQLite CLIs as well.
+    $process.StartInfo.Arguments = $readOnly + "-init $nullInput " + '-batch -bail -json -cmd ".timeout 10000" "' + $Store.Database + '"'
     $process.StartInfo.UseShellExecute = $false
     $process.StartInfo.CreateNoWindow = $true
     $process.StartInfo.RedirectStandardInput = $true

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """One registry for controller execution, help and shell shortcuts."""
+
 import json
 import os
 from pathlib import Path
@@ -71,7 +72,11 @@ def state(command):
         for key in command.get('setting_path', ['features', feature]):
             value = value[key]
     except KeyError:
-        return (True, tr('control.default_ready')) if command.get('feature_default') is True else (False, tr('control.unset', name=feature))
+        return (
+            (True, tr('control.default_ready'))
+            if command.get('feature_default') is True
+            else (False, tr('control.unset', name=feature))
+        )
     except (OSError, TypeError, yaml.YAMLError):
         return False, tr('control.unreadable', name=feature)
     return (True, tr('control.ready')) if truth(value) else (False, tr('control.disabled', name=feature))
@@ -83,8 +88,7 @@ def available(commands):
 
 def command_title(name, command):
     path = ROOT / "descriptions" / "commands" / (name + ".md")
-    if (path.resolve() != path or not path.is_file()
-            or path.stat().st_size > 2 * 1024 * 1024):
+    if path.resolve() != path or not path.is_file() or path.stat().st_size > 2 * 1024 * 1024:
         return command["description"]
     block = re.search(r"^```json\s*\n(.*?)\n```", path.read_text(), re.M | re.S)
     if block:
@@ -157,7 +161,8 @@ def guided_args(name, spec, args, *, from_menu=False):
         while True:
             target = input(tr('control.menu_target')).strip()
             if target == '?':
-                subprocess.run(['ansible-inventory', '--graph'], cwd=ROOT, check=False)
+                # Resolve the controller executable via its configured PATH.
+                subprocess.run(['ansible-inventory', '--graph'], cwd=ROOT, check=False)  # noqa: S607
             elif not target:
                 return None
             elif target.startswith('-'):
@@ -165,9 +170,12 @@ def guided_args(name, spec, args, *, from_menu=False):
             else:
                 args.extend(['--limit', target])
                 break
-    if from_menu and (option := spec.get('option')):
-        if input(tr('control.menu_option', option=option)).strip().lower() in {'j', 'ja', 'y', 'yes'}:
-            args.insert(0, option)
+    if (
+        from_menu
+        and (option := spec.get('option'))
+        and input(tr('control.menu_option', option=option)).strip().lower() in {'j', 'ja', 'y', 'yes'}
+    ):
+        args.insert(0, option)
     preview, apply = spec.get('preview'), spec.get('apply')
     if preview and not {'-C', preview, apply}.intersection(args):
         while True:
@@ -287,8 +295,13 @@ def main():
         return 2
     diagnostic = {'-h', '--help', '--version', '--syntax-check', '--list-hosts', '--list-tasks', '--list-tags'}
     spec = command.get('menu', {})
-    if (not from_menu and sys.stdin.isatty() and sys.stdout.isatty()
-            and not diagnostic.intersection(args) and missing_target(spec, args)):
+    if (
+        not from_menu
+        and sys.stdin.isatty()
+        and sys.stdout.isatty()
+        and not diagnostic.intersection(args)
+        and missing_target(spec, args)
+    ):
         try:
             args = guided_args(name, spec, args)
         except (EOFError, KeyboardInterrupt):
@@ -297,7 +310,8 @@ def main():
             return 0
     # Handler sources shared helpers and preserves original command arguments.
     env = dict(os.environ, CONTROL_PROJECT_ROOT=str(ROOT))
-    result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)
+    # Use the controller PATH and resolve registered handlers inside the checkout.
+    result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)  # noqa: S603, S607
     return result.returncode
 
 
@@ -306,4 +320,4 @@ if __name__ == '__main__':
         raise SystemExit(main())
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print(tr('control.error', detail=exc), file=sys.stderr)
-        raise SystemExit(2)
+        raise SystemExit(2) from exc

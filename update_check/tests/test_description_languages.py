@@ -1,4 +1,5 @@
 """Check localized controller contracts against the composed source tree."""
+
 import hashlib
 import json
 import os
@@ -27,7 +28,7 @@ class DescriptionTests(unittest.TestCase):
             self.assertEqual(set(translated.get("fields", {})), field_ids, path.name)
             self.assertNotIn("source_hashes", translated)
         # The schema also accepts custom Markdown layouts from existing add-ons.
-        public_text = text[:match.start()]
+        public_text = text[: match.start()]
         english, marker, german = public_text.partition("<summary>Deutsch</summary>")
         if marker:
             self.assertIn(data["i18n"]["en"]["description"].strip(), english, path.name)

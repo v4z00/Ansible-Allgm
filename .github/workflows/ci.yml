@@ -1,0 +1,113 @@
+name: CI
+
+on:
+  push:
+    branches: [staging, main]
+  pull_request:
+    branches: [staging, main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container: ${{ matrix.container }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Ubuntu
+            container: ''
+          - name: Debian 12
+            container: debian:12
+          - name: Debian 13
+            container: debian:13
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Install system dependencies
+        run: |
+          apt_command=(apt-get)
+          if (( EUID != 0 )); then apt_command=(sudo apt-get); fi
+          "${apt_command[@]}" update
+          "${apt_command[@]}" install -y --no-install-recommends ca-certificates git python3-venv curl openssh-client openssl sqlite3 zstd
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Configure the checked-out workspace
+        run: |
+          git config --global --add safe.directory "$PWD"
+          printf "ANSIBLE_ROLES_PATH=%s\n" "$PWD/roles" >> "$GITHUB_ENV"
+
+      - name: Install Python tools
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ci-venv"
+          echo "$RUNNER_TEMP/ci-venv/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/ci-venv/bin/python" -m pip install \
+            ansible-core==2.19.15 ansible-lint==25.9.2 ruff==0.17.6 \
+            shellcheck-py==0.11.0.1 pytest==9.2.0 jmespath==1.1.0 netaddr==1.3.0 passlib==1.7.4 pywinrm==0.5.0
+
+      - name: Cache Ansible Galaxy collections
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.ansible/collections
+          key: galaxy-${{ matrix.name }}-${{ hashFiles('requirements.yml') }}
+
+      - name: Install Ansible Galaxy collections
+        run: ansible-galaxy collection install -r requirements.yml
+
+      - name: Verify SHA-256 manifest
+        run: python3 update_check/staging_manifest.py verify Allgm HEAD
+
+      - name: ShellCheck
+        run: |
+          python3 - <<'PYTHON'
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          from jinja2 import Environment, StrictUndefined
+
+          scripts, fragments = [], []
+          tracked = subprocess.check_output(["git", "ls-files", "-z"]).split(b"\0")
+          for entry in filter(None, tracked):
+              path = Path(os.fsdecode(entry))
+              with path.open("rb") as handle:
+                  first_line = handle.readline(1024)
+              if re.match(rb"^#![^\r\n]*[ /](?:sh|bash|dash|ksh)(?:\s|$)", first_line):
+                  if path.suffix == ".j2":
+                      template_env = Environment(undefined=StrictUndefined)
+                      template_env.filters["bool"] = bool
+                      data = template_env.from_string(path.read_text()).render(
+                          site_name="Example", ansible_hostname="ci",
+                          site_managed_by="Example", motd_show_hap=True, motd_hap="Example",
+                      )
+                      subprocess.run(
+                          ["shellcheck", "-S", "warning", "-"], input=data, text=True, check=True,
+                      )
+                      continue
+                  scripts.append(str(path))
+              elif path.suffix in {".sh", ".bash", ".command", ".dash", ".ksh"}:
+                  fragments.append(str(path))
+          if scripts:
+              subprocess.run(["shellcheck", "-S", "warning", "--", *scripts], check=True)
+          if fragments:
+              subprocess.run(["shellcheck", "-S", "warning", "--shell=bash", "--", *fragments], check=True)
+          PYTHON
+
+      - name: Ruff
+        run: ruff check --isolated --select F,E9 .
+
+      - name: pytest
+        run: python3 -m pytest -ra
+
+      - name: ansible-lint production profile
+        run: ansible-lint --offline --profile production playbooks roles requirements.yml requirements-extra.yml

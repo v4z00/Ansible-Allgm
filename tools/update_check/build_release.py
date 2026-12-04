@@ -87,9 +87,7 @@ def main():
     root = args.release_root.resolve()
     here = args.check_dir.resolve()
     if args.write and not args.release_source_reviewed:
-        parser.error(
-            '--write verlangt --release-source-reviewed; nie Live-Drift automatisch freigeben.'
-        )
+        parser.error('--write verlangt --release-source-reviewed; nie Live-Drift automatisch freigeben.')
     if root == Path('/root/ansible') or root.is_relative_to(Path('/root/ansible')):
         parser.error('Produktiver Standardpfad ist keine Offline-Releasequelle.')
     release = json.loads((here / 'release.json').read_text())
@@ -113,18 +111,14 @@ def main():
         outputs[ext] = json.dumps(manifest, indent=2, ensure_ascii=False) + '\n'
         seal = json.loads((ext.parent / 'integrity.json').read_text())
         seal['manifest_sha256'] = hashlib.sha256(outputs[ext].encode()).hexdigest()
-        outputs[ext.parent / 'integrity.json'] = (
-            json.dumps(seal, indent=2, ensure_ascii=False) + '\n'
-        )
+        outputs[ext.parent / 'integrity.json'] = json.dumps(seal, indent=2, ensure_ascii=False) + '\n'
     if args.write:
         # Verify every source before writing any seal.
         for path, text in outputs.items():
             path.write_text(text)
         seal = json.loads((here / 'integrity.json').read_text())
         seal['files'] = {rel: sha(safe(here, rel)) for rel in seal['files']}
-        (here / 'integrity.json').write_text(
-            json.dumps(seal, indent=2, ensure_ascii=False) + '\n'
-        )
+        (here / 'integrity.json').write_text(json.dumps(seal, indent=2, ensure_ascii=False) + '\n')
     else:
         seal = json.loads((here / 'integrity.json').read_text())
         for rel, wanted in seal['files'].items():
@@ -149,9 +143,7 @@ def main():
         )
         # A single Python zip application also works away from the controller checkout.
         languages = here.parent / "lib/i18n"
-        with zipfile.ZipFile(
-            args.cleanup_script, "x", compression=zipfile.ZIP_DEFLATED
-        ) as bundle:
+        with zipfile.ZipFile(args.cleanup_script, "x", compression=zipfile.ZIP_DEFLATED) as bundle:
             bundle.writestr("__main__.py", text)
             bundle.write(here.parent / "scripts/controller_i18n.py", "controller_i18n.py")
             for catalog in sorted(languages.rglob("*.json")):
@@ -168,7 +160,5 @@ def main():
 if __name__ == '__main__':
     try:
         raise SystemExit(main())
-    except (ValueError, OSError, KeyError):
-        raise SystemExit(
-            'Release-/Pruefdaten ungueltig; keine automatische Freigabe. Eingaben pruefen.'
-        )
+    except (ValueError, OSError, KeyError) as exc:
+        raise SystemExit('Release-/Pruefdaten ungueltig; keine automatische Freigabe. Eingaben pruefen.') from exc

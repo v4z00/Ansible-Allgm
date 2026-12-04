@@ -44,7 +44,11 @@
         daemon_reload: true
 
     - name: Check whether the Checkmk agent is still installed
-      ansible.builtin.shell: "dpkg -l | grep -Ei 'check-mk-agent|checkmk-agent' || true"
+      ansible.builtin.shell: |
+        set -o pipefail
+        dpkg -l | { grep -Ei 'check-mk-agent|checkmk-agent' || [ "$?" -eq 1 ]; }
+      args:
+        executable: /bin/bash
       register: checkmk_agent_packages
       changed_when: false
 

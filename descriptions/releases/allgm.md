@@ -1,5 +1,11 @@
 # Changelog
 
+## s1.1.2 – Controller CI and delivered job reports
+
+Run the CI matrix across Ubuntu and Debian. Keep the latest healthy result per job and retain pending deliveries and recent failures. The PowerShell job store supports the SQLite CLI shipped with those distributions. Existing controllers need no new settings.
+
+For a controller that still uses the former branch-based updater, use the signed bootstrap for migration.
+
 ## 1.1.1 – Accept larger controller installation receipts
 
 The signed installer, updater and login notice read protected installation receipts from controllers with several Git add-ons. Reprovision the trusted bootstrap from this release before migrating a controller that rejected its existing receipt in 1.1.0.

@@ -110,8 +110,8 @@ als Vorgabe, sofern nicht ausdrücklich Kerberos gewählt wird.
   "source_hashes": {
     "bin/control.d/windows-setup.json": "cb3df6fe981ebf693ecbe77a6e47d1f3b778bdbc4b49dae1f854e9736a56235d",
     "bin/control.d/windows-setup.sh": "e836be47701c88a7ec783ac09c1886fc50234a89022cdfbfbb2102722fca3949",
-    "bin/setup-runtime": "24f88f27c7103dc52203585a16f5223540a8ceddb270c7f27914f14e43ca902c",
-    "scripts/setup_windows.py": "78480395f32b0ef7d2c445f50b6d192fd292138e8a8d21f4e2c81e2c88e205a2",
+    "bin/setup-runtime": "5c487e9c67b12773b4681a0e1d1a301ce546b579c837e1a0422d572d172e0d93",
+    "scripts/setup_windows.py": "34df9f6158574158a5be0dacd9b2326ba11b1b36e9af83d53fc72bddc5148ab8",
     "templates/windows/access.yml.example": "0e9db5160d2796c76ce605d70b87e3296b72f51f66c6f99d14d60cb9591fb823",
     "templates/windows/requirements-kerberos.txt": "c4dd61709f3d0676371b1d9e09b688fe993e598a522d07acacf2a3681bd68171",
     "templates/windows/secrets.yml.example": "db8877b6d3ae05c1960d336cc4de380f1811f400a4d58453fa1d6f257f3b3478",
