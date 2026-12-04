@@ -8,8 +8,8 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-import yaml
-from controller_i18n import cli_args, machine_report, status_text, tr
+import yaml  # noqa: E402 - Import after disabling bytecode writes.
+from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 
 
 class UniqueLoader(yaml.SafeLoader):
@@ -18,7 +18,7 @@ class UniqueLoader(yaml.SafeLoader):
 
 def unique_mapping(loader, node, deep=False):
     seen = set()
-    for key, value in node.value:
+    for key, _value in node.value:
         if key.tag == 'tag:yaml.org,2002:merge':
             continue
         field_key = loader.construct_object(key, deep=deep)
@@ -36,7 +36,7 @@ def read_yaml(path):
     try:
         if not path.is_file():
             return None, 'FEHLENDE_DATEI'
-        value = yaml.load(path.read_text(), Loader=UniqueLoader)
+        value = yaml.load(path.read_text(), Loader=UniqueLoader)  # noqa: S506 - UniqueLoader subclasses yaml.SafeLoader.
         return ({} if value is None else value), None
     except (OSError, UnicodeError, ValueError, TypeError, yaml.YAMLError):
         # No exception snippets: they could contain private settings.
@@ -89,19 +89,18 @@ def _inventory_hints(value, source, hints):
 def environment_hints(root):
     hints = []
     cfg, error = read_yaml(root / 'inventory_config.yml')
-    if not error and isinstance(cfg, dict):
-        if (
-            cfg.get('inventory_mode') == 'proxmox'
-            or cfg.get('proxmox_sources')
-            or cfg.get('proxmox_url')
-        ):
-            hints.append(
-                {
-                    'feature': 'proxmox',
-                    'source': 'inventory_config.yml',
-                    'reason': tr('feature_audit.proxmox_config'),
-                }
-            )
+    if (
+        not error
+        and isinstance(cfg, dict)
+        and (cfg.get('inventory_mode') == 'proxmox' or cfg.get('proxmox_sources') or cfg.get('proxmox_url'))
+    ):
+        hints.append(
+            {
+                'feature': 'proxmox',
+                'source': 'inventory_config.yml',
+                'reason': tr('feature_audit.proxmox_config'),
+            }
+        )
     for inventory_path in sorted((root / 'inventory').glob('*')):
         if (
             inventory_path.is_symlink()
@@ -168,9 +167,7 @@ def collect(root, commands, catalog_path=None):
             continue
         path = command.get('settings', 'group_vars/all/settings.yml')
         keys = tuple(command.get('setting_path', ['features', feature]))
-        slot = expected.setdefault(
-            (path, keys), {'feature': feature, 'sources': [], 'commands': []}
-        )
+        slot = expected.setdefault((path, keys), {'feature': feature, 'sources': [], 'commands': []})
         slot['commands'].append(name)
         if command.get('feature_default') is True:
             slot['legacy_default'] = True
@@ -196,8 +193,7 @@ def collect(root, commands, catalog_path=None):
             (
                 entry
                 for entry in rows
-                if entry['feature'] == hint['feature']
-                and entry['key'] == 'features.' + hint['feature']
+                if entry['feature'] == hint['feature'] and entry['key'] == 'features.' + hint['feature']
             ),
             None,
         )
@@ -248,9 +244,7 @@ def display(report):
 def main():
     argv = cli_args(sys.argv[1:], root=Path(__file__).resolve().parents[1])
     parser = argparse.ArgumentParser(description=tr('feature_audit.help'))
-    parser.add_argument(
-        '--project-root', type=Path, default=Path(__file__).resolve().parents[1]
-    )
+    parser.add_argument('--project-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--json', action='store_true')
     parser.add_argument('--strict', action='store_true', help=tr('feature_audit.strict'))
     args = parser.parse_args(argv)
@@ -270,5 +264,5 @@ def main():
 if __name__ == '__main__':
     try:
         raise SystemExit(main())
-    except (OSError, ValueError, KeyError, TypeError):
-        raise SystemExit(tr('feature_audit.failed'))
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(tr('feature_audit.failed')) from exc

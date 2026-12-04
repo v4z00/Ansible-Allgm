@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Proxmox GET API -> validated static YAML inventories. No SSH connections."""
+
 import argparse
 import copy
 import fcntl
@@ -16,7 +17,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import yaml
 
@@ -46,7 +47,7 @@ UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, uni
 def read_yaml(path):
     try:
         with open(path, encoding='utf-8') as handle:
-            result = yaml.load(handle, Loader=UniqueLoader)
+            result = yaml.load(handle, Loader=UniqueLoader)  # noqa: S506 - UniqueLoader subclasses yaml.SafeLoader.
     except yaml.YAMLError as exc:
         # Do not print source snippets: these may contain credentials.
         raise InventoryError('%s: ungueltiges YAML; genau ein Dokument erforderlich' % path) from exc
@@ -69,6 +70,7 @@ def merge(base, override):
 
 def static_hosts(inventory):
     hosts = {}
+
     def walk(group):
         if group is None:
             return
@@ -83,6 +85,7 @@ def static_hosts(inventory):
             hosts[name] = merge(hosts.get(name, {}), values or {})
         for child in group.get('children', {}).values():
             walk(child)
+
     if set(inventory) != {'all'}:
         raise InventoryError('Statisches Inventory muss unter all: beginnen')
     walk(inventory['all'])
@@ -100,19 +103,25 @@ def group_slug(value):
 
 
 TAG_GROUPS = {
-    'adguard_hosts': ['adguard'], 'certbot_host': ['certbot'],
+    'adguard_hosts': ['adguard'],
+    'certbot_host': ['certbot'],
     'opnsense_firewall': ['firewall', 'opnsense'],
-    'dmz_hosts': ['dmz'], 'external_ntp_hosts': ['external-ntp'],
+    'dmz_hosts': ['dmz'],
+    'external_ntp_hosts': ['external-ntp'],
     'rsyslog_clients': ['rsyslog', 'syslog'],
-    'fail2ban_hosts': ['fail2ban'], 'snmpd_hosts': ['snmp', 'snmpd'],
-    'chrony_hosts': ['ntp', 'chrony'], 'ssh_tcp_forwarding': ['ssh-forward'],
-    'checkmk_docker_hosts': ['docker'], 'docker_deployment_hosts': ['docker'],
+    'fail2ban_hosts': ['fail2ban'],
+    'snmpd_hosts': ['snmp', 'snmpd'],
+    'chrony_hosts': ['ntp', 'chrony'],
+    'ssh_tcp_forwarding': ['ssh-forward'],
+    'checkmk_docker_hosts': ['docker'],
+    'docker_deployment_hosts': ['docker'],
     'docker_monitoring_hosts': ['docker-monitoring'],
     'docker_dmz_hosts': ['docker-dmz'],
     'checkmk_cups_hosts': ['cups', 'print'],
     'checkmk_webserver_hosts': ['web', 'ox', 'nginx', 'apache'],
     'checkmk_database_hosts': ['db', 'mysql', 'postgres', 'redis'],
-    'checkmk_smart_hosts': ['smart'], 'checkmk_proxmox_hosts': ['proxmox'],
+    'checkmk_smart_hosts': ['smart'],
+    'checkmk_proxmox_hosts': ['proxmox'],
     'proxmox_gui_hosts': ['proxmox-gui'],
     'proxmox_backup_hosts': ['proxmox-backup'],
     'crl_distribution_hosts': ['crl-distribution'],
@@ -126,9 +135,7 @@ def folder_from_rules(values, guest_tags, cfg):
         raise InventoryError('checkmk_folder_tag_overrides muss ein Mapping sein')
     matching_overrides = sorted(guest_tags.intersection(overrides))
     if len(matching_overrides) > 1:
-        raise InventoryError(
-            'Mehrere Checkmk-Ordner-Override-Tags gesetzt: ' + ', '.join(matching_overrides)
-        )
+        raise InventoryError('Mehrere Checkmk-Ordner-Override-Tags gesetzt: ' + ', '.join(matching_overrides))
     if matching_overrides:
         return str(overrides[matching_overrides[0]])
 
@@ -228,30 +235,40 @@ def decorate(name, values, cfg, notes):
         raise InventoryError('%s: ungueltiger checkmk_hostname %s' % (name, values['checkmk_hostname']))
     if folder == default_folder:
         notes.append({'host': name, 'reason': 'Firma/Ort nicht eindeutig; ' + default_folder})
-    for flag, group in [('docker', 'checkmk_docker_hosts'), ('cups', 'checkmk_cups_hosts'),
-                        ('webserver', 'checkmk_webserver_hosts'), ('database', 'checkmk_database_hosts'),
-                        ('smart', 'checkmk_smart_hosts')]:
+    for flag, group in [
+        ('docker', 'checkmk_docker_hosts'),
+        ('cups', 'checkmk_cups_hosts'),
+        ('webserver', 'checkmk_webserver_hosts'),
+        ('database', 'checkmk_database_hosts'),
+        ('smart', 'checkmk_smart_hosts'),
+    ]:
         values.setdefault('checkmk_enable_' + flag, bool(t.intersection(TAG_GROUPS[group])))
     return t
 
 
 def make_inventory(hosts, cfg, notes):
-    if not isinstance(cfg.get('checkmk_manage_windows_agents',False),bool):
+    if not isinstance(cfg.get('checkmk_manage_windows_agents', False), bool):
         raise InventoryError('checkmk_manage_windows_agents must be true or false')
-    windows_groups=cfg.get('default_windows_groups',[])
-    if not isinstance(windows_groups,list) or any(not isinstance(group,str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*',group) for group in windows_groups):
+    windows_groups = cfg.get('default_windows_groups', [])
+    if not isinstance(windows_groups, list) or any(
+        not isinstance(group, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', group) for group in windows_groups
+    ):
         raise InventoryError('default_windows_groups requires valid inventory group names')
     children = {
         'checkmk_inventory_hosts': {'hosts': {}},
         'checkmk_managed_hosts': {'hosts': {}},
     }
+
     def member(group, name):
         children.setdefault(group, {'hosts': {}})['hosts'][name] = {}
+
     for name, values in sorted(hosts.items()):
         t = decorate(name, values, cfg, notes)
         if not values['checkmk_exclude']:
             member('checkmk_inventory_hosts', name)
-            if values.get('inventory_os_family') == 'linux' or (values.get('inventory_os_family') == 'windows' and cfg.get('checkmk_manage_windows_agents',False)):
+            if values.get('inventory_os_family') == 'linux' or (
+                values.get('inventory_os_family') == 'windows' and cfg.get('checkmk_manage_windows_agents', False)
+            ):
                 member('checkmk_managed_hosts', name)
         for tag in sorted(t):
             member('tag_' + group_slug(tag), name)
@@ -288,8 +305,11 @@ def make_inventory(hosts, cfg, notes):
             member('unknown_os', name)
         for group, accepted in TAG_GROUPS.items():
             deployment_excluded = group == 'docker_deployment_hosts' and 'deployment-exclude' in t
-            if t.intersection(accepted) and not deployment_excluded and not (
-                    values['checkmk_exclude'] and group.startswith('checkmk_')):
+            if (
+                t.intersection(accepted)
+                and not deployment_excluded
+                and not (values['checkmk_exclude'] and group.startswith('checkmk_'))
+            ):
                 member(group, name)
         if values.get('proxmox_type'):
             member('proxmox_' + values['proxmox_type'], name)
@@ -326,8 +346,9 @@ class API:
         self.timeout = cfg.get('timeout', 20)
 
     def get(self, path, optional=False):
-        req = urllib.request.Request(self.url + '/api2/json' + path,
-                                     headers={'Authorization': self.auth, 'Accept': 'application/json'})
+        req = urllib.request.Request(  # noqa: S310 - The Proxmox base URL must use HTTPS and redirects are disabled.
+            self.url + '/api2/json' + path, headers={'Authorization': self.auth, 'Accept': 'application/json'}
+        )
         try:
             with self.opener.open(req, timeout=self.timeout) as response:
                 payload = json.load(response)
@@ -338,13 +359,11 @@ class API:
             if optional and exc.code in (400, 404, 500, 501):
                 return None
             raise InventoryError(
-                'Proxmox-Quelle %s: API %s: HTTP %s; Inventory unveraendert'
-                % (self.name, path, exc.code)
+                'Proxmox-Quelle %s: API %s: HTTP %s; Inventory unveraendert' % (self.name, path, exc.code)
             ) from None
         except (OSError, ValueError, KeyError) as exc:
             raise InventoryError(
-                'Proxmox-Quelle %s: API %s: Verbindung/Antwort ungueltig (%s)'
-                % (self.name, path, type(exc).__name__)
+                'Proxmox-Quelle %s: API %s: Verbindung/Antwort ungueltig (%s)' % (self.name, path, type(exc).__name__)
             ) from None
 
 
@@ -418,29 +437,44 @@ def collect(api, cfg, static, source_name, interactive=False):
         if name in seen:
             raise InventoryError('Doppelter VM/LXC-Name: %s' % name)
         seen.add(name)
-        def skip(reason):
-            skipped.append({'source': source_name, 'host': name, 'vmid': vm['vmid'], 'reason': reason})
+
+        def skip(reason, *, host=name, current_vm=vm):
+            skipped.append({'source': source_name, 'host': host, 'vmid': current_vm['vmid'], 'reason': reason})
+
         if vm.get('template'):
-            skip('Template'); continue
+            skip('Template')
+            continue
         if cfg.get('running_only', True) and vm.get('status') != 'running':
-            skip('Nicht gestartet'); continue
+            skip('Nicht gestartet')
+            continue
         path = '/nodes/%s/%s/%s' % (urllib.parse.quote(vm['node'], safe=''), kind, int(vm['vmid']))
         config = api.get(path + '/config')
         if not isinstance(config, dict):
             raise InventoryError('%s: VM-Konfiguration fehlt' % name)
         if config.get('template'):
-            skip('Template'); continue
+            skip('Template')
+            continue
         raw_tags = tags(config.get('tags', vm.get('tags')))
         excluded_tags = set(raw_tags).intersection(cfg.get('exclude_tags', ['delete']))
         if excluded_tags:
-            skip('Ausschluss-Tag: ' + ', '.join(sorted(excluded_tags))); continue
+            skip('Ausschluss-Tag: ' + ', '.join(sorted(excluded_tags)))
+            continue
         ostype = str(config.get('ostype', '')).lower()
-        family = 'linux' if kind == 'lxc' or ostype in ('l24', 'l26') else (
-            'windows' if ostype.startswith(('win', 'w2k')) or ostype in ('wxp', 'wvista') else 'unknown')
-        values = {'proxmox_source': source_name,
-                  'proxmox_vmid': vm['vmid'], 'proxmox_node': vm['node'], 'proxmox_type': kind,
-                  'proxmox_status': vm.get('status'), 'proxmox_ostype': ostype,
-                  'proxmox_tags': ';'.join(raw_tags), 'inventory_os_family': family}
+        family = (
+            'linux'
+            if kind == 'lxc' or ostype in ('l24', 'l26')
+            else ('windows' if ostype.startswith(('win', 'w2k')) or ostype in ('wxp', 'wvista') else 'unknown')
+        )
+        values = {
+            'proxmox_source': source_name,
+            'proxmox_vmid': vm['vmid'],
+            'proxmox_node': vm['node'],
+            'proxmox_type': kind,
+            'proxmox_status': vm.get('status'),
+            'proxmox_ostype': ostype,
+            'proxmox_tags': ';'.join(raw_tags),
+            'inventory_os_family': family,
+        }
         values = merge(values, overrides.get(name, {}))
         values = merge(values, static.get(name, {}))  # explicit static settings win
         if values.get('inventory_os_family') == 'linux' and cfg.get('default_script_path'):
@@ -455,7 +489,9 @@ def collect(api, cfg, static, source_name, interactive=False):
         else:
             interfaces = None
             if vm.get('status') == 'running':
-                response = api.get(path + ('/agent/network-get-interfaces' if kind == 'qemu' else '/interfaces'), optional=True)
+                response = api.get(
+                    path + ('/agent/network-get-interfaces' if kind == 'qemu' else '/interfaces'), optional=True
+                )
                 interfaces = response.get('result') if kind == 'qemu' and isinstance(response, dict) else response
             if interfaces is not None and not isinstance(interfaces, list):
                 raise InventoryError('%s: ungueltige Netzwerkantwort' % name)
@@ -474,13 +510,18 @@ def collect(api, cfg, static, source_name, interactive=False):
                 ip = select_ip_interactive(name, addresses)
                 selected_overrides[name] = ip
                 source = 'interactive_override'
-                notes.append({
-                    'source': source_name,
-                    'host': name,
-                    'reason': 'IPv4 %s interaktiv ausgewaehlt und in host_overrides gespeichert' % ip,
-                })
+                notes.append(
+                    {
+                        'source': source_name,
+                        'host': name,
+                        'reason': 'IPv4 %s interaktiv ausgewaehlt und in host_overrides gespeichert' % ip,
+                    }
+                )
         if not ip:
-            skip('Keine eindeutige IPv4 (Agent/LXC pruefen oder host_overrides/preferred_cidrs setzen): ' + ', '.join(addresses))
+            skip(
+                'Keine eindeutige IPv4 (Agent/LXC pruefen oder host_overrides/preferred_cidrs setzen): '
+                + ', '.join(addresses)
+            )
             continue
         values.update(ansible_host=ip, inventory_ip_source=source, proxmox_ipv4_addresses=addresses)
         if values.get('inventory_os_family') not in ('linux', 'windows', 'unknown'):
@@ -520,9 +561,7 @@ def proxmox_sources(cfg, secrets):
         if not secret and len(configured) == 1:
             secret = secrets.get('proxmox_token_secret') or secrets.get('proxmox_api_token')
         if not secret:
-            raise InventoryError(
-                'Proxmox-Quelle %s: Token fehlt unter proxmox_token_secrets.%s' % (name, credential)
-            )
+            raise InventoryError('Proxmox-Quelle %s: Token fehlt unter proxmox_token_secrets.%s' % (name, credential))
         for required in ('url', 'user', 'token_id'):
             if not str(source.get(required, '')).strip():
                 raise InventoryError('Proxmox-Quelle %s: %s fehlt' % (name, required))
@@ -536,12 +575,19 @@ def validate_with_ansible(path, root, expected):
     executable = shutil.which('ansible-inventory')
     if not executable:
         raise InventoryError('ansible-inventory fehlt im PATH')
-    env = dict(os.environ, ANSIBLE_INVENTORY_UNPARSED_FAILED='True',
-               ANSIBLE_INVENTORY_ANY_UNPARSED_IS_FAILED='True', ANSIBLE_NOCOLOR='1')
-    proc = subprocess.run([executable, '-i', str(path), '--playbook-dir', str(root), '--list'],
-                          env=env, capture_output=True, text=True)
+    env = dict(
+        os.environ,
+        ANSIBLE_INVENTORY_UNPARSED_FAILED='True',
+        ANSIBLE_INVENTORY_ANY_UNPARSED_IS_FAILED='True',
+        ANSIBLE_NOCOLOR='1',
+    )
+    proc = subprocess.run(  # noqa: S603 - The inventory tool is resolved with shutil.which and receives separate arguments.
+        [executable, '-i', str(path), '--playbook-dir', str(root), '--list'], env=env, capture_output=True, text=True
+    )
     if proc.returncode:
-        raise InventoryError('Ansible-Pruefung fehlgeschlagen; Inventory/host_vars/group_vars mit ansible-inventory pruefen')
+        raise InventoryError(
+            'Ansible-Pruefung fehlgeschlagen; Inventory/host_vars/group_vars mit ansible-inventory pruefen'
+        )
     try:
         actual = set(json.loads(proc.stdout)['_meta']['hostvars'])
     except (ValueError, KeyError):
@@ -562,20 +608,23 @@ def publish(root, documents, check=False):
             if 'all' in document:
                 validate_with_ansible(source, root, static_hosts(document))
             staged.append((source, root / relative))
-        changed = [(source, dest) for source, dest in staged if not dest.exists() or source.read_bytes() != dest.read_bytes()]
+        changed = [
+            (source, dest) for source, dest in staged if not dest.exists() or source.read_bytes() != dest.read_bytes()
+        ]
         if check:
             return bool(changed)
-        stamp = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+        stamp = datetime.now(UTC).strftime('%Y%m%dT%H%M%S%fZ')
         backups = {}
         backup_dir = root / 'x/backups'
-        for source, dest in changed:
+        for _source, dest in changed:
             dest.parent.mkdir(parents=True, exist_ok=True)
             backups[dest] = dest.read_bytes() if dest.exists() else None
             if dest.exists():
                 backup_dir.mkdir(parents=True, exist_ok=True)
                 relative_name = str(dest.relative_to(root)).replace('/', '__')
                 backup = backup_dir / (relative_name + '.' + stamp + '.bak')
-                backup.write_bytes(backups[dest]); backup.chmod(0o600)
+                backup.write_bytes(backups[dest])
+                backup.chmod(0o600)
         replaced = []
         try:
             for source, dest in changed:
@@ -587,7 +636,8 @@ def publish(root, documents, check=False):
                     dest.unlink()
                 else:
                     rollback = Path(tmp) / 'rollback'
-                    rollback.write_bytes(backups[dest]); rollback.chmod(0o600)
+                    rollback.write_bytes(backups[dest])
+                    rollback.chmod(0o600)
                     os.replace(rollback, dest)
             raise
         return bool(changed)
@@ -598,9 +648,17 @@ def run(args):
     config_path = Path(args.config or root / 'inventory_config.yml').resolve()
     cfg = read_yaml(config_path)
     if cfg.get('inventory_mode', 'static') != 'proxmox':
-        print(json.dumps({'changed': False, 'check_mode': args.check,
-                          'mode': 'static', 'message': 'Statisches YAML-Inventory bleibt unveraendert'},
-                         ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    'changed': False,
+                    'check_mode': args.check,
+                    'mode': 'static',
+                    'message': 'Statisches YAML-Inventory bleibt unveraendert',
+                },
+                ensure_ascii=False,
+            )
+        )
         return
     secrets_path = root / 'group_vars/all/secrets.yml'
     secrets = read_yaml(secrets_path) if secrets_path.is_file() else {}
@@ -615,9 +673,7 @@ def run(args):
             )
             duplicates = sorted(set(hosts).intersection(source_hosts))
             if duplicates:
-                raise InventoryError(
-                    'Doppelte VM-/LXC-Namen in mehreren Proxmox-Quellen: ' + ', '.join(duplicates)
-                )
+                raise InventoryError('Doppelte VM-/LXC-Namen in mehreren Proxmox-Quellen: ' + ', '.join(duplicates))
             hosts.update(source_hosts)
             notes.extend(source_notes)
             skipped.extend(source_skipped)
@@ -636,30 +692,64 @@ def run(args):
                 overrides.setdefault(name, {})['ansible_host'] = address
         generated = make_inventory(copy.deepcopy(hosts), cfg, [])
         merged_hosts = merge(hosts, static)
-        report = {'generated_hosts': len(hosts), 'combined_hosts': len(merged_hosts),
-                  'skipped': skipped, 'notes': notes,
-                  'hosts': {n: {k: v.get(k) for k in ('ansible_host', 'inventory_ip_source', 'inventory_os_family', 'checkmk_hostname', 'checkmk_target_folder', 'checkmk_device_type', 'checkmk_exclude')}
-                            for n, v in sorted(merged_hosts.items())}}
-        documents = [('inventory/20_proxmox.yml', generated),
-                     ('x/reports/inventory_report.yml', report)]
+        report = {
+            'generated_hosts': len(hosts),
+            'combined_hosts': len(merged_hosts),
+            'skipped': skipped,
+            'notes': notes,
+            'hosts': {
+                n: {
+                    k: v.get(k)
+                    for k in (
+                        'ansible_host',
+                        'inventory_ip_source',
+                        'inventory_os_family',
+                        'checkmk_hostname',
+                        'checkmk_target_folder',
+                        'checkmk_device_type',
+                        'checkmk_exclude',
+                    )
+                }
+                for n, v in sorted(merged_hosts.items())
+            },
+        }
+        documents = [('inventory/20_proxmox.yml', generated), ('x/reports/inventory_report.yml', report)]
         if selected_overrides:
             try:
                 config_relative = config_path.relative_to(root)
-            except ValueError:
-                raise InventoryError('Interaktive Auswahl kann nur in einer Konfiguration unter %s gespeichert werden' % root)
+            except ValueError as exc:
+                raise InventoryError(
+                    'Interaktive Auswahl kann nur in einer Konfiguration unter %s gespeichert werden' % root
+                ) from exc
             documents.append((config_relative, copy.deepcopy(cfg)))
         changed = publish(root, documents, args.check)
-        print(json.dumps({'changed': changed, 'check_mode': args.check, 'generated_hosts': len(hosts),
-                          'combined_hosts': len(merged_hosts), 'skipped': skipped, 'notes': notes}, ensure_ascii=False))
+        print(
+            json.dumps(
+                {
+                    'changed': changed,
+                    'check_mode': args.check,
+                    'generated_hosts': len(hosts),
+                    'combined_hosts': len(merged_hosts),
+                    'skipped': skipped,
+                    'notes': notes,
+                },
+                ensure_ascii=False,
+            )
+        )
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or str(Path(__file__).resolve().parent.parent))
+    parser.add_argument(
+        '--root', default=os.environ.get('ANSIBLE_PROJECT_ROOT') or str(Path(__file__).resolve().parent.parent)
+    )
     parser.add_argument('--config')
     parser.add_argument('--check', action='store_true')
-    parser.add_argument('--interactive', action='store_true',
-                        help='Bei mehreren IPv4-Adressen Auswahl abfragen und als host_override speichern')
+    parser.add_argument(
+        '--interactive',
+        action='store_true',
+        help='Bei mehreren IPv4-Adressen Auswahl abfragen und als host_override speichern',
+    )
     args = parser.parse_args()
     if args.check and args.interactive:
         parser.error('--check und --interactive koennen nicht kombiniert werden')

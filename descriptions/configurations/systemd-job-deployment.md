@@ -228,8 +228,8 @@ der gerenderte Inhalt hat anschließend bewusst eine andere SHA. Ohne
     "roles/script_jobs/tasks/systemd_deploy.yml": "ce41c614f13b9baaa5c9492d770c4ee3ca7a0e0f18bc01491e4821248d1ce812",
     "roles/script_jobs/templates/profile.service.j2": "d1b8a0089c4c4d1cefbf09a7511bc12861353c4b7e66be0fe2a2f3f27d571b8c",
     "roles/script_jobs/defaults/main.yml": "d43bab89763028a7311e916b459847d8db9ea428b4ff625273f5d4a0e427e618",
-    "scripts/job_profile_guard.py": "09c3db8f5bdb0d35ffdcea1f62aebe2e2050b23d31650aa6c57099efae14bd76",
-    "scripts/job_profile_apply.py": "e3a395bc8fb887e1c0bcab45d496e7aa86f3bba084d41e298b1b534f8fe3b429",
+    "scripts/job_profile_guard.py": "92176b2cd9a9fa9360556c644c8c3210d48795d22b27075f8d77adeb58a4718c",
+    "scripts/job_profile_apply.py": "28cd342cb5ad640913f4676a25992441265df6cb3a8b3747446838e65b0596f9",
     "playbooks/scripts/deploy_systemd.yml": "3cc77b91dbce76b62264d2d50e25f67382d0f7f5fabead1e346ab1dc1511742f"
   },
   "i18n": {

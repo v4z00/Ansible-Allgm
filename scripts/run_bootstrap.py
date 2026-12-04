@@ -37,9 +37,11 @@ def split_options(args):
         elif value.startswith("-l") and not value.startswith("--") and len(value) > 2:
             target = value[2:]
         else:
-            if value in ("-i", "--inventory", "--inventory-file") or value.startswith(
-                ("--inventory=", "--inventory-file=")
-            ) or (value.startswith("-i") and not value.startswith("--") and len(value) > 2):
+            if (
+                value in ("-i", "--inventory", "--inventory-file")
+                or value.startswith(("--inventory=", "--inventory-file="))
+                or (value.startswith("-i") and not value.startswith("--") and len(value) > 2)
+            ):
                 raise BootstrapError(tr('bootstrap.inventory_option'))
             if value in ("--check", "-C"):
                 raise BootstrapError(tr('bootstrap.check_mode'))
@@ -59,8 +61,12 @@ def split_options(args):
 
 def inventory_data(root):
     result = subprocess.run(
-        ["ansible-inventory", "-i", "inventory", "--list"],
-        cwd=root, capture_output=True, text=True, check=False,
+        # Resolve the controller executable via its configured PATH.
+        ["ansible-inventory", "-i", "inventory", "--list"],  # noqa: S607
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if result.returncode:
         # Never print captured inventory output: it can contain credentials.
@@ -104,9 +110,12 @@ def expand_selection(selection, candidates):
 
 
 def resolve_targets(root, pattern, candidates):
-    result = subprocess.run(
-        ["ansible", "-i", "inventory", LINUX_PATTERN, "--list-hosts", "--limit", pattern],
-        cwd=root, capture_output=True, text=True, check=False,
+    result = subprocess.run(  # noqa: S603 - Use the controller Ansible CLI with separate arguments.
+        ["ansible", "-i", "inventory", LINUX_PATTERN, "--list-hosts", "--limit", pattern],  # noqa: S607
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     # Refuse partial matches as well: a misspelled name must not be ignored.
     warnings = result.stderr.lower()
@@ -134,7 +143,9 @@ def build_profiles(data, targets):
         existing = values.get("bootstrap_targets", []) or []
         configured = next((item for item in existing if item.get("name") == name), {})
         access = (values.get("managed_host_access", {}) or {}).get(name, {})
-        default_user = configured.get("user") or access.get("user") or values.get("managed_access_default_user") or "root"
+        default_user = (
+            configured.get("user") or access.get("user") or values.get("managed_access_default_user") or "root"
+        )
         default_port = configured.get("port") or access.get("port") or values.get("managed_access_default_port") or 22
         print(tr('bootstrap.first_access', name=name, address=values['ansible_host']))
         user = ask(tr('bootstrap.user'), default_user)
@@ -166,7 +177,7 @@ def build_profiles(data, targets):
 def run_playbook(root, profiles, forwarded):
     log_dir = root / "logs"
     log_dir.mkdir(exist_ok=True)
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    stamp = datetime.datetime.now(datetime.UTC).strftime("%Y%m%dT%H%M%S%fZ")
     log = log_dir / f"bootstrap-{stamp}.log"
     print(tr('bootstrap.log', log=log), flush=True)
     payload = {"bootstrap_target": "all", "bootstrap_targets": profiles}
@@ -178,10 +189,11 @@ def run_playbook(root, profiles, forwarded):
             json.dump(payload, handle)
         env = os.environ.copy()
         env["ANSIBLE_LOG_PATH"] = str(log)
-        return subprocess.run(
-            ["ansible-playbook", "-i", "inventory", "playbooks/bootstrap.yml",
-             *forwarded, "-e", "@" + path],
-            cwd=root, env=env, check=False,
+        return subprocess.run(  # noqa: S603 - Use the controller Ansible CLI with separate arguments.
+            ["ansible-playbook", "-i", "inventory", "playbooks/bootstrap.yml", *forwarded, "-e", "@" + path],  # noqa: S607
+            cwd=root,
+            env=env,
+            check=False,
         ).returncode
     finally:
         Path(path).unlink(missing_ok=True)
@@ -194,14 +206,18 @@ def main(args=None, root=ROOT):
         return 0
     if "--syntax-check" in args:
         return subprocess.run(
-            ["ansible-playbook", "-i", "inventory", "playbooks/bootstrap.yml", "--syntax-check"],
-            cwd=root, check=False,
+            # Resolve the controller executable via its configured PATH.
+            ["ansible-playbook", "-i", "inventory", "playbooks/bootstrap.yml", "--syntax-check"],  # noqa: S607
+            cwd=root,
+            check=False,
         ).returncode
     suggestion, forwarded = split_options(args)
     if not sys.stdin.isatty():
         raise BootstrapError(tr('bootstrap.tty'))
     data = inventory_data(root)
-    candidates = sorted(group_members(data, "all_linux_systems") - group_members(data, "opnsense_firewall") - {"localhost"})
+    candidates = sorted(
+        group_members(data, "all_linux_systems") - group_members(data, "opnsense_firewall") - {"localhost"}
+    )
     if not candidates:
         raise BootstrapError(tr('bootstrap.empty_group'))
     hostvars = data.get("_meta", {}).get("hostvars", {})
@@ -233,7 +249,7 @@ if __name__ == "__main__":
         raise SystemExit(main())
     except (BootstrapError, FileNotFoundError) as error:
         print(tr('bootstrap.error', error=error), file=sys.stderr)
-        raise SystemExit(2)
-    except (EOFError, KeyboardInterrupt):
+        raise SystemExit(2) from error
+    except (EOFError, KeyboardInterrupt) as error:
         print(tr('bootstrap.abort'), file=sys.stderr)
-        raise SystemExit(130)
+        raise SystemExit(130) from error

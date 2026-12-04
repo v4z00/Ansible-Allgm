@@ -1,4 +1,5 @@
 """Shared controller language selection and message catalogs (Python standard library)."""
+
 from functools import lru_cache
 import json
 import os
@@ -11,8 +12,11 @@ import zipfile
 import zipimport
 
 ROOT = Path(__file__).resolve().parent.parent
-CATALOGS = (zipfile.Path(__loader__.archive, "lib/i18n/") if isinstance(__loader__, zipimport.zipimporter)
-            else ROOT / "lib/i18n")
+CATALOGS = (
+    zipfile.Path(__loader__.archive, "lib/i18n/")
+    if isinstance(__loader__, zipimport.zipimporter)
+    else ROOT / "lib/i18n"
+)
 LANGUAGES = ("de", "en")
 _active = "de"
 
@@ -35,8 +39,11 @@ def read_catalog(path):
 def catalog(lang):
     combined = {}
     folder = CATALOGS / lang
-    fragments = sorted((path for path in folder.iterdir() if path.name.endswith(".json")),
-                       key=lambda path: path.name) if folder.is_dir() else []
+    fragments = (
+        sorted((path for path in folder.iterdir() if path.name.endswith(".json")), key=lambda path: path.name)
+        if folder.is_dir()
+        else []
+    )
     for path in [CATALOGS / (lang + ".json"), *fragments]:
         entries = read_catalog(path)
         if combined.keys() & entries.keys():

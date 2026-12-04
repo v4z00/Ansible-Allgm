@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Read-only controller-side checks. Never print rendered Compose/env data."""
+
 import fnmatch
 import ipaddress
 import json
@@ -71,8 +72,11 @@ def check(config):
                     error(f'Hostlokal ueberlappende IPAM-Netze: {other_name} / {item["name"]}.')
             ranges.append((item['name'], network))
 
-    files = sorted(p for p in base.rglob('*') if p.is_file() and any(
-        fnmatch.fnmatchcase(p.name, pattern) for pattern in config['patterns']))
+    files = sorted(
+        p
+        for p in base.rglob('*')
+        if p.is_file() and any(fnmatch.fnmatchcase(p.name, pattern) for pattern in config['patterns'])
+    )
     if not files:
         error('Keine Compose-Dateien fuer diesen Host gefunden.')
         return 1
@@ -84,7 +88,8 @@ def check(config):
             error(f'{label}: mehrere eigenstaendige Compose-Dateien im selben Projektordner.')
         directories.add(path.parent)
         try:
-            yaml.load(path.read_text(encoding='utf-8'), Loader=UniqueLoader)
+            # UniqueLoader subclasses yaml.SafeLoader.
+            yaml.load(path.read_text(encoding='utf-8'), Loader=UniqueLoader)  # noqa: S506
         except DuplicateKey as exc:
             error(f'{label}: {exc}')
             continue
@@ -99,18 +104,27 @@ def check(config):
         try:
             # config validates and renders, but does not start/pull containers
             # or inspect/create Docker networks. Resolved secrets stay in RAM.
-            proc = subprocess.run(
-                ['docker', 'compose', '-f', str(path.resolve()), 'config', '--format', 'json'],
-                cwd=path.parent, capture_output=True, text=True, timeout=60,
+            proc = subprocess.run(  # noqa: S603 - Run the controller Docker CLI with a separate Compose file argument.
+                ['docker', 'compose', '-f', str(path.resolve()), 'config', '--format', 'json'],  # noqa: S607
+                cwd=path.parent,
+                capture_output=True,
+                text=True,
+                timeout=60,
             )
         except (OSError, subprocess.TimeoutExpired):
             error(f'{label}: Docker Compose CLI fehlt oder Zeitlimit erreicht.')
             continue
         if proc.returncode:
-            error(f'{label}: docker compose config fehlgeschlagen (Code {proc.returncode}); Rohfehler wegen moeglicher Secrets nicht ausgegeben.')
+            error(
+                f'{label}: docker compose config fehlgeschlagen (Code {proc.returncode}); Rohfehler wegen '
+                'moeglicher Secrets nicht ausgegeben.'
+            )
             continue
         if proc.stderr.strip():
-            warn(f'{label}: Compose meldet Warnungen; Rohtext wegen moeglicher Secrets verborgen. Lokal mit config -q pruefen.')
+            warn(
+                f'{label}: Compose meldet Warnungen; Rohtext wegen moeglicher Secrets verborgen. Lokal mit '
+                'config -q pruefen.'
+            )
             # Missing interpolation variables produce only a Compose warning.
             # Treat this as a failed preflight rather than accepting empty values.
             error(f'{label}: Compose-Warnungen muessen vor einem sauberen Prueflauf geklaert werden.')
@@ -125,7 +139,10 @@ def check(config):
                     name = net.get('name', key)
                     if external:
                         if name not in desired:
-                            warn(f'{label}: externes Netz {name} nicht in docker_networks; IPAM hier nicht gegenpruefbar.')
+                            warn(
+                                f'{label}: externes Netz {name} nicht in docker_networks; IPAM hier nicht '
+                                'gegenpruefbar.'
+                            )
                         ipam = desired.get(name, {})
                         allocation_scope = ('external', name)
                     else:
@@ -144,14 +161,24 @@ def check(config):
                             error(f'{label}/{service}: IPv{version}-Adresse hat falsche Adressfamilie.')
                             continue
                         if version not in ipam:
-                            error(f'{label}/{service}: kein explizites IPv{version}-Subnetz fuer feste Adresse in {name}.')
+                            error(
+                                f'{label}/{service}: kein explizites IPv{version}-Subnetz fuer feste Adresse in {name}.'
+                            )
                             continue
                         network, gateway = ipam[version]
-                        if address not in network or address == gateway or address == network.network_address or (version == 4 and address == network.broadcast_address):
+                        if (
+                            address not in network
+                            or address == gateway
+                            or address == network.network_address
+                            or (version == 4 and address == network.broadcast_address)
+                        ):
                             error(f'{label}/{service}: feste IPv{version}-Adresse ausserhalb {name} oder reserviert.')
                         allocation_key = (allocation_scope, address)
                         if allocation_key in allocated:
-                            error(f'{label}/{service}: feste IPv{version}-Adresse in {name} bereits durch {allocated[allocation_key]} belegt.')
+                            error(
+                                f'{label}/{service}: feste IPv{version}-Adresse in {name} bereits durch '
+                                f'{allocated[allocation_key]} belegt.'
+                            )
                         allocated[allocation_key] = f'{label}/{service}'
         except (ValueError, TypeError, KeyError, AttributeError):
             error(f'{label}: gerenderte Netzwerkdaten ungueltig; Inhalte bleiben verborgen.')
