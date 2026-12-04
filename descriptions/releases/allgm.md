@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 – Accept larger controller installation receipts
+
+The signed installer, updater and login notice read protected installation receipts from controllers with several Git add-ons. Reprovision the trusted bootstrap from this release before migrating a controller that rejected its existing receipt in 1.1.0.
+
 ## 1.1.0 – SSH-signed releases and login notice
 
 The release bootstrap and controller updater verify SSH-signed module tags

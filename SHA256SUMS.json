@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "1575e1af4a95f12f70b4ee6a6adce8160953d93ea17dc2611b90883ccc3ad3b8",
+      "sha256": "cc52f678848b814373757b460383bf61960e4943c203735adde0a350b3e50989",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1019,7 +1019,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "9437b333c81717446821d85159a24d05ed52e19c1eb7ffb7583fe9ed0d34eaba",
+      "sha256": "84a2df8d8433c18f00c9dcfe4e4c661232bc135363882ae4fb199912a5fa8d7e",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "afbb6cec4b10f14c10d9568e1f7b082dfaa728e34b9382e4611c96aad3612233",
+      "sha256": "4fc89b85373a33e5191356225f7c5e3e29416319ffe9be719d9cd5bd8567bab8",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1455,7 +1455,7 @@
       "mode": "0644"
     },
     "lib/i18n/de/releases.json": {
-      "sha256": "c9e9bf8ed481e056efb3f1cbb09afedfd23459e3cd3fa138846b89f79d4459e3",
+      "sha256": "5322adce7c20c36313628c431518d4be0f87f1f350891d1137c388efe95708a8",
       "mode": "0644"
     },
     "lib/i18n/en.json": {
@@ -1479,7 +1479,7 @@
       "mode": "0644"
     },
     "lib/i18n/en/releases.json": {
-      "sha256": "920502d487f4639cedc10c5fafe906db114ebe2174598a0d7ce9990255371ddd",
+      "sha256": "7a1885a00ced45c1e2529cad479283659830bf90b8d2b721f8dc67579099aabd",
       "mode": "0644"
     },
     "lib/i18n/status_codes.json": {
@@ -2547,7 +2547,7 @@
       "mode": "0644"
     },
     "tools/release_trust.py": {
-      "sha256": "a7090a6c91dfb719dabece19c8a46a81fc0a8355d9a348002fc5ea08413222ee",
+      "sha256": "281ea426925551882cb2228de7943e502a6f448b039d0d095e8632bbf312fd54",
       "mode": "0644"
     },
     "tools/set-controller-language.py": {
@@ -2659,7 +2659,7 @@
       "mode": "0644"
     },
     "update_check/login_update.py": {
-      "sha256": "734f429fabcfa6aaa76139cc0846499f4f21c0ec110a052d1680d37b525b4366",
+      "sha256": "4f45d4eb138ef481e424ad80201cfdc5845081d7f5b81ec013e507ab859990c9",
       "mode": "0644"
     },
     "update_check/manifests/bootstrap.json": {
@@ -2811,7 +2811,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "b53738c3af1b06afa9d202cc4a0d98d21921e3ba1a04c5962b8c4dda976a9e6b",
+      "sha256": "c380ba425a0f605bee8759489a0d4245d7fbb19ea01840b2b665e62d15443f76",
       "mode": "0644"
     }
   }

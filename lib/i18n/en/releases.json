@@ -9,6 +9,7 @@
   "release.policy": "Release trust policy is missing, invalid or does not authorize the configured source.",
   "release.preview_changed": "Release preview refreshed. Review it, then run --apply again.",
   "release.preview_warning": "Release preview warning. {detail} Applying the release is blocked.",
+  "release.receipt": "The installed controller receipt is invalid, too large or cannot be read safely.",
   "release.regression": "Release {module} {tag} is below the version floor or replaces a known tag.",
   "release.rollback_hold": "The cron job skipped a release that was deliberately rolled back.",
   "release.root": "Run release installation as root.",
