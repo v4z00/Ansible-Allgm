@@ -1,6 +1,6 @@
 # Changelog
 
-## s1.1.2 – Controller CI and delivered job reports
+## 1.1.2 – Controller CI and delivered job reports
 
 Run the CI matrix across Ubuntu and Debian. Keep the latest healthy result per job and retain pending deliveries and recent failures. The PowerShell job store supports the SQLite CLI shipped with those distributions. Existing controllers need no new settings.
 
