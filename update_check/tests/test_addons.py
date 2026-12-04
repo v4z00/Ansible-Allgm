@@ -1,4 +1,5 @@
 """End-to-end controller composition using isolated, SHA-sealed Git fixtures."""
+
 import hashlib
 import json
 import os
@@ -10,18 +11,22 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from release_fixture import substitute_release_transport
 from unittest.mock import patch
 
 BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "update_check"))
-import staging_manifest
-sys.path.insert(0, str(BASE / "tools"))
-import pipe_install
+import staging_manifest  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 
-URLS = {"Allgm": "https://github.com/example/base.git",
-        "Homelab": "https://github.com/example/profile.git",
-        "SSS": "https://github.com/example/Quorum.git",
-        "Reports": "https://github.com/v4z00/Reports.git"}
+sys.path.insert(0, str(BASE / "tools"))
+import pipe_install  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+
+URLS = {
+    "Allgm": "https://github.com/example/base.git",
+    "Homelab": "https://github.com/example/profile.git",
+    "SSS": "https://github.com/example/Quorum.git",
+    "Reports": "https://github.com/v4z00/Reports.git",
+}
 SSS_PATH = "playbooks/security/sss/setup.yml"
 PASSIVE = "Other|7.0.0|https://github.com/example/never-fetched.git|/not-a-token"
 
@@ -34,11 +39,26 @@ def write(root, rel, content):
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", repo, "-c", "core.hooksPath=/dev/null",
-                           "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                           "-c", "commit.gpgsign=false", *args], check=True, capture_output=True,
-                          text=True, env=dict(os.environ, GIT_CONFIG_NOSYSTEM="1",
-                                              GIT_CONFIG_GLOBAL=os.devnull)).stdout
+    return subprocess.run(
+        [
+            "git",
+            "-C",
+            repo,
+            "-c",
+            "core.hooksPath=/dev/null",
+            "-c",
+            "user.name=Fixture",
+            "-c",
+            "user.email=fixture@example.invalid",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=dict(os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull),
+    ).stdout
 
 
 def commit(repo, name, *, sealed=True):
@@ -50,8 +70,10 @@ def commit(repo, name, *, sealed=True):
             for record in git(repo, "ls-files", "--stage", "-z").rstrip("\0").split("\0"):
                 attrs, rel = record.split("\t")
                 if rel != "SHA256SUMS.json":
-                    entries[rel] = {"mode": "0755" if attrs.startswith("100755 ") else "0644",
-                                    "sha256": hashlib.sha256((repo / rel).read_bytes()).hexdigest()}
+                    entries[rel] = {
+                        "mode": "0755" if attrs.startswith("100755 ") else "0644",
+                        "sha256": hashlib.sha256((repo / rel).read_bytes()).hexdigest(),
+                    }
             data = {"schema": 1, "profile": name, "files": entries}
         else:
             data = staging_manifest.create(repo, name, ":index")
@@ -94,15 +116,29 @@ class AddonTests(unittest.TestCase):
         self.repos = {name: self.work / name for name in URLS}
         shim = self.work / "bin"
         shim.mkdir()
-        cases = "\n".join(f"    {shlex.quote(url)}) arg={shlex.quote(str(self.repos[name]))} ;;"
-                          for name, url in URLS.items())
-        write(shim, "git", "#!/bin/bash\na=()\nfor arg in \"$@\"; do\n  case \"$arg\" in\n"
-              + cases + "\n    https://*) exit 90 ;;\n  esac\n  a+=(\"$arg\")\ndone\n"
-              + "GIT_ALLOW_PROTOCOL=file exec " + shlex.quote(shutil.which("git")) + ' "${a[@]}"\n').chmod(0o755)
+        cases = "\n".join(
+            f"    {shlex.quote(url)}) arg={shlex.quote(str(self.repos[name]))} ;;" for name, url in URLS.items()
+        )
+        write(
+            shim,
+            "git",
+            "#!/bin/bash\na=()\nfor arg in \"$@\"; do\n  case \"$arg\" in\n"
+            + cases
+            + "\n    https://*) exit 90 ;;\n  esac\n  a+=(\"$arg\")\ndone\n"
+            + "GIT_ALLOW_PROTOCOL=file exec "
+            + shlex.quote(shutil.which("git"))
+            + ' "${a[@]}"\n',
+        ).chmod(0o755)
         write(shim, "python3", "#!/bin/sh\nexec " + shlex.quote(sys.executable) + ' "$@"\n').chmod(0o755)
-        self.env = dict(os.environ, HOME=str(self.work), PATH=str(shim) + os.pathsep + os.defpath,
-                        CONTROLLER_PYTHON=sys.executable, PYTHONDONTWRITEBYTECODE="1",
-                        GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        self.env = dict(
+            os.environ,
+            HOME=str(self.work),
+            PATH=str(shim) + os.pathsep + os.defpath,
+            CONTROLLER_PYTHON=sys.executable,
+            PYTHONDONTWRITEBYTECODE="1",
+            GIT_CONFIG_GLOBAL=os.devnull,
+            GIT_CONFIG_NOSYSTEM="1",
+        )
         for name, repo in self.repos.items():
             repo.mkdir()
             git(repo, "init", "-qb", "main")
@@ -113,21 +149,38 @@ class AddonTests(unittest.TestCase):
         repo = self.repos["Allgm"]
         control = "bin/control.d/update-check.json"
         required = json.loads((BASE / control).read_text())["commands"][0]["requires"]
-        files = {control, "bin/control", "bin/install-controller", "bin/control.d/update-check.sh",
-                 "controller-base.json", "lib/controller_environment.sh", "scripts/control_runtime.py",
-                 "scripts/controller_i18n.py", "lib/control/i18n.sh",
-                 *(p.relative_to(BASE).as_posix() for p in (BASE / "lib/i18n").rglob("*.json")), *required}
+        files = {
+            control,
+            "bin/control",
+            "bin/install-controller",
+            "bin/control.d/update-check.sh",
+            "controller-base.json",
+            "lib/controller_environment.sh",
+            "scripts/control_runtime.py",
+            "scripts/controller_i18n.py",
+            "lib/control/i18n.sh",
+            *(p.relative_to(BASE).as_posix() for p in (BASE / "lib/i18n").rglob("*.json")),
+            *required,
+        }
         for folder in ("tools", "update_check"):
             files.update(p.relative_to(BASE).as_posix() for p in (BASE / folder).glob("*.py"))
         for rel in files:
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(BASE / rel, repo / rel)
+        substitute_release_transport(repo, self.work / "release-state")
         write(repo, "VERSION.txt", "1.0.0\n")
         write(repo, "update_check/settings_contract.json", {"fields": []})
         write(repo, "update_check/release.json", {"feature_defaults": {}, "manifests": []})
-        write(repo, "update_check/legacy_sss.json", {"schema": 1, "module": "SSS", "feature": "sss", "files": [SSS_PATH]})
-        for name in ("ansible.cfg.example", "inventory.yml.example", "inventory_config.yml.example",
-                     "settings.yml.example", "access.yml.example"):
+        write(
+            repo, "update_check/legacy_sss.json", {"schema": 1, "module": "SSS", "feature": "sss", "files": [SSS_PATH]}
+        )
+        for name in (
+            "ansible.cfg.example",
+            "inventory.yml.example",
+            "inventory_config.yml.example",
+            "settings.yml.example",
+            "access.yml.example",
+        ):
             write(repo, "examples/first_run/" + name, "features: {}\n" if name.startswith("settings.") else "{}\n")
         write(repo, "scripts/base.sh", "# base\n")
         branches(repo, "Allgm", "scripts/base.sh")
@@ -142,24 +195,45 @@ class AddonTests(unittest.TestCase):
     def make_addon(self, name, *, prefix=None, command=None):
         repo = self.repos[name]
         short = name.lower()
-        descriptor = {"schema": 1, "kind": "addon", "name": name,
-                      "mount_prefix": prefix or ("playbooks/security/sss" if name == "SSS" else "roles/monthly_summary"),
-                      "payload": ["setup.yml"], "exports": {"integration/command.json": f"bin/control.d/{short}.json",
-                                                            "integration/run.sh": f"bin/control.d/{short}.sh"},
-                      "replaces": []}
+        descriptor = {
+            "schema": 1,
+            "kind": "addon",
+            "name": name,
+            "mount_prefix": prefix or ("playbooks/security/sss" if name == "SSS" else "roles/monthly_summary"),
+            "payload": ["setup.yml"],
+            "exports": {
+                "integration/command.json": f"bin/control.d/{short}.json",
+                "integration/run.sh": f"bin/control.d/{short}.sh",
+            },
+            "replaces": [],
+        }
         write(repo, "controller-addon.json", descriptor)
         write(repo, "VERSION.txt", "3.0.0\n")
         write(repo, "setup.yml", "---\n[]\n")
         write(repo, "integration/run.sh", "#!/bin/sh\nexit 0\n").chmod(0o755)
-        write(repo, "integration/command.json", {"schema": 1, "commands": [
-            {"name": command or short, "description": name, "handler": f"bin/control.d/{short}.sh", "aliases": []}]})
+        write(
+            repo,
+            "integration/command.json",
+            {
+                "schema": 1,
+                "commands": [
+                    {
+                        "name": command or short,
+                        "description": name,
+                        "handler": f"bin/control.d/{short}.sh",
+                        "aliases": [],
+                    }
+                ],
+            },
+        )
         write(repo, "README.md", "# Standalone usage\n")
         branches(repo, name, "setup.yml")
         return descriptor
 
     def invoke(self, args, *, env=None, success=True):
-        result = subprocess.run(args, env=env or self.env, stdin=subprocess.DEVNULL,
-                                capture_output=True, text=True, timeout=45)
+        result = subprocess.run(
+            args, env=env or self.env, stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=45
+        )
         self.assertEqual(result.returncode == 0, success, f"{args}\n{result.stderr}\n{result.stdout}")
         return result.stdout
 
@@ -202,8 +276,14 @@ class AddonTests(unittest.TestCase):
     def test_pipe_installer_forwards_two_addons_to_verified_checkout(self):
         args = ["--addon", "SSS=" + URLS["SSS"], "--addon", "Reports=" + URLS["Reports"]]
         # Exercise stdin and the public Bash option parser without requiring root.
-        shell = subprocess.run(["bash", "-s", "--", *args, "--help"], input=(BASE / "install.sh").read_text(),
-                               env=self.env, capture_output=True, text=True, check=True)
+        shell = subprocess.run(
+            ["bash", "-s", "--", *args, "--help"],
+            input=(BASE / "install.sh").read_text(),
+            env=self.env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
         self.assertIn("--addon", shell.stdout)
         self.make_addon("SSS")
         self.make_addon("Reports")
@@ -215,8 +295,12 @@ class AddonTests(unittest.TestCase):
                 argv = [*argv, "--skip-runtime"]
             return launch(argv, *positional, **kwargs)
 
-        with patch.object(pipe_install, "BASE", self.repos["Allgm"]), patch.object(pipe_install, "TARGET", self.target), \
-                patch.dict(os.environ, self.env, clear=True), patch.object(subprocess, "run", code_only):
+        with (
+            patch.object(pipe_install, "BASE", self.repos["Allgm"]),
+            patch.object(pipe_install, "TARGET", self.target),
+            patch.dict(os.environ, self.env, clear=True),
+            patch.object(subprocess, "run", code_only),
+        ):
             pipe_install.install("Allgm", "", None, [args[1], args[3]])
         self.assertCountEqual(self.versions(), ["Allgm 1.0.0", "SSS 3.0.0", "Reports 3.0.0"])
         self.assertTrue((self.target / SSS_PATH).is_file())
@@ -309,8 +393,9 @@ class AddonTests(unittest.TestCase):
         write(self.target, ".local/local-extension-id", pin + "\n")
         code = write(local, "code/" + SSS_PATH, "---\n# manuell-integriert: ja\n# bereinigung: behalten\n[]\n")
         digest = hashlib.sha256(code.read_bytes()).hexdigest()
-        write(local, "register.json", {"schema": 2, "id": pin,
-              "files": {SSS_PATH: {"sha256": digest, "cleanup": "keep"}}})
+        write(
+            local, "register.json", {"schema": 2, "id": pin, "files": {SSS_PATH: {"sha256": digest, "cleanup": "keep"}}}
+        )
         local_before = snapshot(local)
         result = json.loads(self.check("--remote", "--json", success=False))
         self.assertEqual(result["local_extensions"]["status"], "OK")
@@ -325,8 +410,15 @@ class AddonTests(unittest.TestCase):
         write(self.target, ".local/local-extension-id", pin + "\n")
         name = "roles/site_task/tasks/main.yml"
         file = write(local, "code/" + name, "---\n# manuell-integriert: ja\n# bereinigung: behalten\n[]\n")
-        write(local, "register.json", {"schema": 1, "id": pin,
-              "files": {name: {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "cleanup": "behalten"}}})
+        write(
+            local,
+            "register.json",
+            {
+                "schema": 1,
+                "id": pin,
+                "files": {name: {"sha256": hashlib.sha256(file.read_bytes()).hexdigest(), "cleanup": "behalten"}},
+            },
+        )
         before = snapshot(self.target), snapshot(local)
         repo = self.repos["Allgm"]
         cmd = [repo / "bin/install-controller", "--target", self.target]
@@ -388,10 +480,14 @@ class AddonTests(unittest.TestCase):
         descriptor = self.make_addon("SSS")
         self.register("SSS")
         repo = self.repos["SSS"]
-        for overrides in ({"mount_prefix": "../controller"}, {"replaces": ["bin/control"]},
-                          {"exports": {"integration/run.sh": "group_vars/all/settings.yml"}},
-                          {"exports": {"integration/run.sh": "bin/control.d/update-check.sh"}},
-                          {"mount_prefix": "playbooks/security/../override"}, {"name": "sss"}):
+        for overrides in (
+            {"mount_prefix": "../controller"},
+            {"replaces": ["bin/control"]},
+            {"exports": {"integration/run.sh": "group_vars/all/settings.yml"}},
+            {"exports": {"integration/run.sh": "bin/control.d/update-check.sh"}},
+            {"mount_prefix": "playbooks/security/../override"},
+            {"name": "sss"},
+        ):
             with self.subTest(overrides=overrides):
                 write(repo, "controller-addon.json", {**descriptor, **overrides})
                 commit(repo, "SSS")
@@ -400,8 +496,9 @@ class AddonTests(unittest.TestCase):
     def test_receipted_addon_must_not_be_silently_unregistered(self):
         self.make_addon("SSS")
         self.install("SSS")
-        self.marker.write_text("\n".join(line for line in self.marker.read_text().splitlines()
-                                         if line.strip() != "# addon=SSS") + "\n")
+        self.marker.write_text(
+            "\n".join(line for line in self.marker.read_text().splitlines() if line.strip() != "# addon=SSS") + "\n"
+        )
         self.assert_blocked()
 
     def test_legacy_migration_requires_consent_and_preserves_local_files(self):
@@ -439,7 +536,9 @@ class AddonTests(unittest.TestCase):
         write(self.target, SSS_PATH, "# site-specific\n")
         self.assert_blocked()
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_ADDON_REPO"), "set CONTROLLER_TEST_ADDON_REPO to test the SSS staging checkout")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_ADDON_REPO"), "set CONTROLLER_TEST_ADDON_REPO to test the SSS staging checkout"
+    )
     def test_actual_sss_staging_in_synthetic_controller(self):
         repo = self.repos["SSS"]
         source = Path(os.environ["CONTROLLER_TEST_ADDON_REPO"]).resolve()
@@ -448,15 +547,21 @@ class AddonTests(unittest.TestCase):
         self.make_profile()
         self.install("SSS", profile=True)
         self.assertEqual((self.target / SSS_PATH).read_bytes(), (repo / "setup.yml").read_bytes())
-        self.assertEqual(json.loads(self.receipt.read_text())["modules"]["SSS"]["commit"],
-                         git(source, "rev-parse", "staging").strip())
-        self.assertEqual(json.loads(self.check("--staging", "--json"))["versions"]["SSS"],
-                         "s" + (repo / "VERSION.txt").read_text().strip())
+        self.assertEqual(
+            json.loads(self.receipt.read_text())["modules"]["SSS"]["commit"],
+            git(source, "rev-parse", "staging").strip(),
+        )
+        self.assertEqual(
+            json.loads(self.check("--staging", "--json"))["versions"]["SSS"],
+            "s" + (repo / "VERSION.txt").read_text().strip(),
+        )
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_REPO_DIR"),
-                         "set CONTROLLER_TEST_REPO_DIR for the stable migration chain")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_REPO_DIR"), "set CONTROLLER_TEST_REPO_DIR for the stable migration chain"
+    )
     def test_documented_verifiers_start_at_last_stable_controller(self):
         import re
+
         source = Path(os.environ["CONTROLLER_TEST_REPO_DIR"]) / "Ansible-Allgm"
         self.load_full_snapshot("Allgm", "f5be1ec9331357dd60bd8f385ec6a0d874ea60d4")
         verifier = self.work / "prior-verifier.py"
@@ -470,8 +575,9 @@ class AddonTests(unittest.TestCase):
         self.assertGreaterEqual(len(refs), 1)
         # Each verifier is taken from the tree authenticated by its predecessor.
         for ref in [*refs, git(source, "rev-parse", "HEAD").strip()]:
-            subprocess.run([sys.executable, verifier, "verify", "Allgm", ref],
-                           cwd=source, check=True, capture_output=True)
+            subprocess.run(
+                [sys.executable, verifier, "verify", "Allgm", ref], cwd=source, check=True, capture_output=True
+            )
             verifier.write_bytes(subprocess.check_output(["git", "-C", source, "show", f"{ref}:{relative}"]))
 
     def load_full_snapshot(self, name, ref="staging", destination="main"):
@@ -482,8 +588,10 @@ class AddonTests(unittest.TestCase):
         git(repo, "switch", "-qC", destination, "FETCH_HEAD")
         return git(repo, "rev-parse", "HEAD").strip()
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_REPO_DIR"),
-                         "set CONTROLLER_TEST_REPO_DIR to test the complete sealed sibling repositories")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_REPO_DIR"),
+        "set CONTROLLER_TEST_REPO_DIR to test the complete sealed sibling repositories",
+    )
     def test_full_profile_and_addon_snapshot(self):
         revisions = {}
         for name in ("Allgm", "Homelab", "SSS"):
@@ -491,8 +599,20 @@ class AddonTests(unittest.TestCase):
             git(self.repos[name], "branch", "-f", "staging", "main")
         home = self.repos["Homelab"]
         sss = self.repos["SSS"]
-        self.invoke([home / "install-controller", "--allgm", self.repos["Allgm"], "--target", self.target,
-                     "--skip-runtime", "--addon", sss, "--addon-url", "SSS=" + URLS["SSS"]])
+        self.invoke(
+            [
+                home / "install-controller",
+                "--allgm",
+                self.repos["Allgm"],
+                "--target",
+                self.target,
+                "--skip-runtime",
+                "--addon",
+                sss,
+                "--addon-url",
+                "SSS=" + URLS["SSS"],
+            ]
+        )
         for path in (SSS_PATH, "bin/control.d/sss.json", "descriptions/commands/sss.md"):
             self.assertTrue((self.target / path).is_file())
         self.assertEqual((self.target / SSS_PATH).read_bytes(), (sss / "setup.yml").read_bytes())
@@ -513,8 +633,10 @@ class AddonTests(unittest.TestCase):
         self.check("--rollback", backup)
         self.assertEqual((self.receipt.read_bytes(), self.marker.read_bytes()), (receipt, versions))
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_REPO_DIR") and os.environ.get("CONTROLLER_TEST_PRE_ADDON_REF"),
-                         "set CONTROLLER_TEST_REPO_DIR and CONTROLLER_TEST_PRE_ADDON_REF for downgrade coverage")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_REPO_DIR") and os.environ.get("CONTROLLER_TEST_PRE_ADDON_REF"),
+        "set CONTROLLER_TEST_REPO_DIR and CONTROLLER_TEST_PRE_ADDON_REF for downgrade coverage",
+    )
     def test_full_base_downgrade_then_run_previous_checker(self):
         self.load_full_snapshot("Allgm", destination="staging")
         self.install()
@@ -524,7 +646,9 @@ class AddonTests(unittest.TestCase):
         self.load_full_snapshot("Allgm", ref=os.environ["CONTROLLER_TEST_PRE_ADDON_REF"])
         self.assertNotIn("addon_contract", json.loads((repo / "controller-base.json").read_text()))
         self.check("--auto")
-        self.assertEqual((self.target / "update_check/rollout.py").read_bytes(), (repo / "update_check/rollout.py").read_bytes())
+        self.assertEqual(
+            (self.target / "update_check/rollout.py").read_bytes(), (repo / "update_check/rollout.py").read_bytes()
+        )
         old_preview = json.loads(self.check("--remote", "--json"))
         self.assertEqual(old_preview["versions"], {"Allgm": (repo / "VERSION.txt").read_text().strip()})
         for path in stage_only:
@@ -541,8 +665,10 @@ class AddonTests(unittest.TestCase):
         self.assertFalse((self.target / "lib/i18n/status_codes.json").exists())
         self.assertEqual(json.loads(self.check("--remote", "--json"))["versions"], old_preview["versions"])
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_REPO_DIR"),
-                         "set CONTROLLER_TEST_REPO_DIR to exercise the previous register format")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_REPO_DIR"),
+        "set CONTROLLER_TEST_REPO_DIR to exercise the previous register format",
+    )
     def test_registered_site_can_migrate_and_return_to_previous_controller(self):
         # Last published schema-1 checker. Its own tooling creates the historical register.
         previous = "ddae5ac0b5326d9780c6924aae25674060930566"
@@ -551,7 +677,9 @@ class AddonTests(unittest.TestCase):
         receipt_before = self.receipt.read_bytes()
         package = self.work / "approved-package"
         name = "scripts/site-only.sh"
-        source = write(package, "code/" + name, "#!/bin/sh\n# manuell-integriert: ja\n# bereinigung: behalten\nexit 0\n")
+        source = write(
+            package, "code/" + name, "#!/bin/sh\n# manuell-integriert: ja\n# bereinigung: behalten\nexit 0\n"
+        )
         old = [sys.executable, self.target / "tools/local_extension.py", "--controller", self.target]
         self.invoke([*old, "approve", package, name, hashlib.sha256(source.read_bytes()).hexdigest()])
         self.invoke([*old, "install", package])
@@ -569,7 +697,7 @@ class AddonTests(unittest.TestCase):
         self.assertEqual(self.receipt.read_bytes(), receipt_before)
         self.invoke([*migrate, "--check"])
         self.invoke([*migrate, "--apply"])
-        backup, = site.glob("register.json.schema1.*.bak")
+        (backup,) = site.glob("register.json.schema1.*.bak")
         self.assertEqual(backup.read_bytes(), before)
         self.invoke([*checker, "--staging", "--apply"])
         self.assertEqual(json.loads(self.check("--only", "local", "--json"))["local_extensions"]["status"], "OK")

@@ -1,0 +1,19 @@
+{
+  "release.bad_source": "Für Releases ist eine gültige GitHub-HTTPS-Quelle erforderlich.",
+  "release.binding": "Release {module} {tag}: Tag, Modul, Quelle, Kanal oder Version stimmen nicht überein.",
+  "release.fetch": "Release {module} {tag} konnte nicht über HTTPS geladen oder gelesen werden.",
+  "release.install": "Die Installation aus dem geprüften Release konnte nicht abgeschlossen werden.",
+  "release.login": "Controller-Updates verfügbar · {modules}",
+  "release.login_apply": "Aktualisieren mit {command}",
+  "release.login_preview": "Prüfen mit {command}",
+  "release.policy": "Release-Vertrauensrichtlinie fehlt, ist ungültig oder autorisiert die konfigurierte Quelle nicht.",
+  "release.preview_changed": "Release-Vorschau aktualisiert. Prüfe sie und starte danach --apply erneut.",
+  "release.preview_warning": "Warnung zur Release-Vorschau. {detail} Die Übernahme bleibt gesperrt.",
+  "release.regression": "Release {module} {tag} unterschreitet die Versionsgrenze oder ersetzt einen bekannten Tag.",
+  "release.rollback_hold": "Der Cronlauf überspringt einen bewusst zurückgenommenen Release.",
+  "release.root": "Die Release-Installation als root ausführen.",
+  "release.signature_missing": "Für {module} {tag} fehlt ein signiertes Release-Tag.",
+  "release.signature_untrusted": "Release {module} {tag}: SSH-Signatur ungültig, unbekannt oder widerrufen.",
+  "release.token": "Die private Quelle benötigt eine geschützte externe Token-Datei mit Modus 0600.",
+  "release.verified": "Release {module} {tag} mit SSH-Schlüssel {fingerprint} geprüft."
+}

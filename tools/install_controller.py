@@ -2,8 +2,8 @@
 """Install the Allgm codebase and an optional, explicitly compatible overlay."""
 
 import argparse
+from contextlib import nullcontext, suppress
 from datetime import datetime, timezone
-from contextlib import nullcontext
 import fcntl
 import hashlib
 import json
@@ -16,29 +16,55 @@ import subprocess
 import sys
 import tempfile
 
-import github_https
-
 BASE = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(BASE / "update_check"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from controller_i18n import preload_for_update, tr
-from staging_manifest import public_library
-import controller_addons as addon
-import controller_transaction as transaction
-import local_extensions
+sys.path[:0] = [str(BASE / name) for name in ("tools", "update_check", "scripts")]
+# Resolve checkout-local imports after setting up the module search path.
+from controller_i18n import configure, preload_for_update, release_error_text, tr  # noqa: E402
+from staging_manifest import public_library  # noqa: E402
+import controller_addons as addon  # noqa: E402
+import controller_login  # noqa: E402
+import controller_transaction as transaction  # noqa: E402
+import github_https  # noqa: E402
+import local_extensions  # noqa: E402
+import release_trust  # noqa: E402
 
 CODE_ROOTS = {
-    "bin", "config", "descriptions", "examples", "lib",
-    "playbooks", "roles", "scripts", "templates", "tools", "update_check",
+    "bin",
+    "config",
+    "descriptions",
+    "examples",
+    "lib",
+    "playbooks",
+    "roles",
+    "scripts",
+    "templates",
+    "tools",
+    "update_check",
 }
 BASE_FILES = {
-    "README.md", "configure_server_BASE.sh", "controller-base.json", "controller-addons-v1.json",
-    "requirements-controller.txt", "requirements.yml", "requirements-extra.yml",
+    "README.md",
+    "configure_server_BASE.sh",
+    "controller-base.json",
+    "controller-addons-v1.json",
+    "requirements-controller.txt",
+    "requirements.yml",
+    "requirements-extra.yml",
 }
 LOCAL_NAMES = {
-    "ansible.cfg", "inventory", "inventory_config.yml", "group_vars", "host_vars",
-    "secrets.yml", "host_credentials.yml", "settings.yml", "99_readme",
-    "agents.md", "regeln.txt", "control_modules_rules.txt", "state", "reports",
+    "ansible.cfg",
+    "inventory",
+    "inventory_config.yml",
+    "group_vars",
+    "host_vars",
+    "secrets.yml",
+    "host_credentials.yml",
+    "settings.yml",
+    "99_readme",
+    "agents.md",
+    "regeln.txt",
+    "control_modules_rules.txt",
+    "state",
+    "reports",
 }
 RECEIPT = ".controller-install.json"
 VERSIONS = "versions.txt"
@@ -62,8 +88,12 @@ def parse_versions(lines):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
         parts = line.split("|")
-        require(len(parts) == 4 and VERSION_NAME.fullmatch(parts[0])
-                and (VERSION_VALUE.fullmatch(parts[1]) or STAGING_VERSION.fullmatch(parts[1])), f"Ungültige Zeile in {VERSIONS}")
+        require(
+            len(parts) == 4
+            and VERSION_NAME.fullmatch(parts[0])
+            and (VERSION_VALUE.fullmatch(parts[1]) or STAGING_VERSION.fullmatch(parts[1])),
+            f"Ungültige Zeile in {VERSIONS}",
+        )
         name, version, url, token_file = parts
         name = {"allgm": "Allgm", "homelab": "Homelab"}.get(name.casefold(), name)
         require(name.casefold() not in {n.casefold() for n in rows}, f"Doppeltes Modul in {VERSIONS}")
@@ -83,7 +113,8 @@ def version_for(source, branch=None):
     value = (source / "VERSION.txt").read_text().strip()
     require(VERSION_VALUE.fullmatch(value), "VERSION.txt enthält keine gültige Version")
     if branch is None and (source / ".git").exists():
-        ref = subprocess.run(["git", "-C", str(source), "symbolic-ref", "-q", "HEAD"], capture_output=True)
+        # Execute the controller tool with separate arguments.
+        ref = subprocess.run(["git", "-C", str(source), "symbolic-ref", "-q", "HEAD"], capture_output=True)  # noqa: S603, S607
         branch = "staging" if ref.stdout.strip() == b"refs/heads/staging" else "main"
     if branch == "staging":
         require(STAGING_VERSION.fullmatch("s" + value), "Staging benötigt eine dreiteilige Version x.x.x")
@@ -93,16 +124,20 @@ def version_for(source, branch=None):
 
 def remote_for(source):
     # Read the literal origin without Git's global insteadOf rewrites.
-    result = subprocess.run(["git", "-C", str(source), "config", "--local", "--get", "remote.origin.url"],
-                            capture_output=True, text=True)
+    result = subprocess.run(  # noqa: S603 - Execute the controller tool with separate arguments.
+        ["git", "-C", str(source), "config", "--local", "--get", "remote.origin.url"],  # noqa: S607
+        capture_output=True,
+        text=True,
+    )
     url = result.stdout.strip()
     if result.returncode or not url or (Path(url).is_absolute() or url.startswith("file://")):
         return ""
     return github_https.legacy_https(url) or github_https.https_url(url)
 
 
-def version_source(dest, sources, scratch, *, token_file=None, prompt=False, branch=None,
-                   addons=None, urls=None, tokens=None):
+def version_source(
+    dest, sources, scratch, *, token_file=None, prompt=False, branch=None, addons=None, urls=None, tokens=None
+):
     addons, urls, tokens = addons or {}, urls or {}, tokens or {}
     lines = version_lines(dest / VERSIONS, optional=True)
     rows = {name.casefold(): row for name, row in parse_versions(lines).items()}
@@ -111,8 +146,10 @@ def version_source(dest, sources, scratch, *, token_file=None, prompt=False, bra
         _, url, saved_path = rows.get(name.casefold(), ("", "", ""))
         key = name.casefold()
         override = urls.get(key)
-        require(not override or not url or github_https.https_url(override) == url,
-                f"Existing source for {name} differs from requested URL")
+        require(
+            not override or not url or github_https.https_url(override) == url,
+            f"Existing source for {name} differs from requested URL",
+        )
         url = override or url
         migrated = github_https.legacy_https(url)
         if migrated:
@@ -146,7 +183,9 @@ def version_source(dest, sources, scratch, *, token_file=None, prompt=False, bra
             github_https.read_token(selected, dest, *sources.values())
         else:
             supplied = tokens.get(key) if name in addons else token_file if name.casefold() != "allgm" else None
-            require(not saved_path and not supplied, f"{name} wird anonym geladen. Viertes Feld in versions.txt leeren.")
+            require(
+                not saved_path and not supplied, f"{name} wird anonym geladen. Viertes Feld in versions.txt leeren."
+            )
             selected = ""
         changes[name.casefold()] = "|".join((name, version_for(path, branch), url, selected))
     output = [] if VERSION_HEADER in lines else [VERSION_HEADER, VERSION_HINT]
@@ -191,7 +230,8 @@ def is_code(rel, overlay=False):
     if parts[0] not in CODE_ROOTS:
         return False
     inventory_example = (
-        len(parts) == 3 and parts[:2] == ("examples", "inventory")
+        len(parts) == 3
+        and parts[:2] == ("examples", "inventory")
         and parts[2].endswith((".example.yml", ".yml.example"))
     )
     return all(
@@ -209,11 +249,17 @@ def code_files(checkout, overlay=False):
     directories = CODE_ROOTS | {"examples/inventory"}
     if not overlay:
         directories |= {
-            "artifacts", "artifacts/script-library", "artifacts/script-library/bin",
-            "artifacts/script-library/lib", "artifacts/script-library/lib/common",
-            "artifacts/script-library/lib/data", "artifacts/script-library/lib/python",
-            "artifacts/script-library/windows", "artifacts/script-library/windows/bin",
-            "artifacts/script-library/windows/lib", "artifacts/script-library/windows/lib/functions",
+            "artifacts",
+            "artifacts/script-library",
+            "artifacts/script-library/bin",
+            "artifacts/script-library/lib",
+            "artifacts/script-library/lib/common",
+            "artifacts/script-library/lib/data",
+            "artifacts/script-library/lib/python",
+            "artifacts/script-library/windows",
+            "artifacts/script-library/windows/bin",
+            "artifacts/script-library/windows/lib",
+            "artifacts/script-library/windows/lib/functions",
         }
     files = {}
     pending = [checkout / name for name in sorted(roots) if os.path.lexists(checkout / name)]
@@ -233,9 +279,12 @@ def code_files(checkout, overlay=False):
 
 
 def merge_overlay(base, extension, meta, name):
-    require(meta.get("schema") == 1 and isinstance(meta.get("profile"), str)
-            and meta["profile"].casefold() == name.casefold(),
-            "Overlay-Profil stimmt nicht mit der Quelle überein")
+    require(
+        meta.get("schema") == 1
+        and isinstance(meta.get("profile"), str)
+        and meta["profile"].casefold() == name.casefold(),
+        "Overlay-Profil stimmt nicht mit der Quelle überein",
+    )
     allowed = set(meta["replaces"])
     actual = {rel for rel in extension.keys() & base.keys() if sha(extension[rel]) != sha(base[rel])}
     require(actual <= allowed, f"Nicht freigegebene Overlay-Kollision: {', '.join(sorted(actual - allowed))}")
@@ -254,16 +303,15 @@ def copy_code(files, dest):
 def first_install_language(requested, interactive=True):
     if requested:
         return requested
-    locale = next((os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG")
-                   if os.environ.get(key)), "")
+    locale = next((os.environ[key] for key in ("LC_ALL", "LC_MESSAGES", "LANG") if os.environ.get(key)), "")
     suggestion = "de" if re.split(r"[_@.-]", locale.lower())[0] == "de" else "en"
     if not interactive:
         return suggestion
     try:
-        with open("/dev/tty", "r") as reader, open("/dev/tty", "w") as writer:
+        # Keep both TTY access modes explicit.
+        with open("/dev/tty", "r") as reader, open("/dev/tty", "w") as writer:  # noqa: UP015
             while True:
-                print(f"Controller language / Sprache [de/en, Enter = {suggestion}]: ",
-                      end="", file=writer, flush=True)
+                print(f"Controller language / Sprache [de/en, Enter = {suggestion}]: ", end="", file=writer, flush=True)
                 reply = reader.readline()
                 if not reply:
                     break
@@ -291,13 +339,15 @@ def initialize(dest, files, language=None, interactive=True):
         path.chmod(0o600)
     settings = dest / "group_vars/all/settings.yml"
     chosen = first_install_language(language, interactive)
-    starter, count = re.subn(r"^controller_lang: (?:de|en)$", "controller_lang: " + chosen,
-                             settings.read_text(), flags=re.MULTILINE)
+    starter, count = re.subn(
+        r"^controller_lang: (?:de|en)$", "controller_lang: " + chosen, settings.read_text(), flags=re.MULTILINE
+    )
     require(count <= 1, "Duplicate language setting in the first-run template")
     if not count:
         # Earlier templates omitted the optional language key.
         from configure import set_field
         import yaml
+
         starter = set_field(starter, "controller_lang", chosen, yaml.SafeLoader)
     settings.write_text(starter)
     (dest / "host_vars").mkdir(mode=0o700)
@@ -306,10 +356,13 @@ def initialize(dest, files, language=None, interactive=True):
 
 
 def write_receipt(root, profile, hashes, source=None, layout=None):
-    receipt = {"schema": 1, "profile": profile, "files": {rel: value for rel, value in hashes.items() if rel != VERSIONS}}
+    receipt = {
+        "schema": 1,
+        "profile": profile,
+        "files": {rel: value for rel, value in hashes.items() if rel != VERSIONS},
+    }
     if layout is not None:
-        receipt.update(schema=2, modules=layout["modules"],
-                       owners={p: layout["owners"][p] for p in receipt["files"]})
+        receipt.update(schema=2, modules=layout["modules"], owners={p: layout["owners"][p] for p in receipt["files"]})
     if source:
         receipt["source"] = source
     (root / RECEIPT).write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
@@ -318,10 +371,14 @@ def write_receipt(root, profile, hashes, source=None, layout=None):
 def require_safe(root, rel, file_required=False):
     require(is_code(rel), f"Ungültiger Codepfad: {rel}")
     path = root / rel
-    require(all(not p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)),
-            f"Link im Controllerpfad: {rel}")
-    require(all(not parent.exists() or parent.is_dir() for parent in path.parents
-                if parent.is_relative_to(root)), f"Not a controller directory: {rel}")
+    require(
+        all(not p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(root)),
+        f"Link im Controllerpfad: {rel}",
+    )
+    require(
+        all(not parent.exists() or parent.is_dir() for parent in path.parents if parent.is_relative_to(root)),
+        f"Not a controller directory: {rel}",
+    )
     if file_required:
         require(path.is_file(), f"Verwaltete Datei fehlt: {rel}")
     return path
@@ -336,8 +393,10 @@ def load_addons(paths, profile, dest):
         require(not dest.resolve().is_relative_to(path), "Controller must be outside the source directory")
         # Only the name is read before verification, solely to select the expected manifest.
         name = read_json_from_git(path, "controller-addon.json").get("name")
-        require(isinstance(name, str) and VERSION_NAME.fullmatch(name) and name.casefold() not in names,
-                "Invalid or duplicate add-on name")
+        require(
+            isinstance(name, str) and VERSION_NAME.fullmatch(name) and name.casefold() not in names,
+            "Invalid or duplicate add-on name",
+        )
         metadata, mapping = addon.descriptor(path, name)
         loaded[name] = (path, metadata, mapping)
         names.add(name.casefold())
@@ -345,8 +404,8 @@ def load_addons(paths, profile, dest):
 
 
 def read_json_from_git(root, rel):
-    result = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{rel}"],
-                            capture_output=True, check=True)
+    # Execute the controller tool with separate arguments.
+    result = subprocess.run(["git", "-C", str(root), "show", f"HEAD:{rel}"], capture_output=True, check=True)  # noqa: S603, S607
     return json.loads(result.stdout)
 
 
@@ -361,19 +420,57 @@ def local_sources(overlay, name, addons):
         sources[name] = overlay
     files, owners = addon.combine(files, owners, addons)
     sources.update({n: entry[0] for n, entry in addons.items()})
-    return files, sources, {"owners": owners,
-                            "modules": addon.module_info(sources, addons, version_for)}
+    return files, sources, {"owners": owners, "modules": addon.module_info(sources, addons, version_for)}
+
+
+def verified_releases(target, layout, sources):
+    provenance = os.environ.get("ANSIBLE_VERIFIED_RELEASES")
+    if not provenance:
+        return None, (), None
+    policy = release_trust.Policy()
+    history = release_trust.History(policy, target)
+    data = release_trust.load_json(Path(provenance))
+    require(
+        data["generation"] == policy.generation and data["modules"].keys() == layout["modules"].keys(),
+        tr("release.install"),
+    )
+    releases = tuple(release_trust.Release.from_record(name, value) for name, value in data["modules"].items())
+    channel = {item.channel for item in releases}
+    require(len(channel) == 1, tr("release.install"))
+    branch = "staging" if "staging" in channel else "main"
+    with tempfile.TemporaryDirectory(prefix="controller-verify-") as temporary:
+        git = release_trust.Git(Path(temporary))
+        for item in releases:
+            head = git.run("rev-parse", "--verify", "HEAD", cwd=sources[item.module])
+            if head.returncode or head.stdout.strip() != item.commit.encode("ascii"):
+                raise release_trust.ReleaseError("release.binding", item.module, item.tag)
+            layout["modules"][item.module]["release"] = item.record()
+            layout["modules"][item.module]["version"] = version_for(sources[item.module], branch)
+    return history, releases, branch
 
 
 def inspect_addon_install(dest, base, files, layout, previous, baseline):
     import check
-    return addon.installation_guards(dest, base, files, layout["owners"], layout["modules"],
-                                     previous, baseline, sha, require_safe, check.global_settings)
+
+    return addon.installation_guards(
+        dest,
+        base,
+        files,
+        layout["owners"],
+        layout["modules"],
+        previous,
+        baseline,
+        sha,
+        require_safe,
+        check.global_settings,
+    )
 
 
-def existing_install(dest, files, layout, profile, previous, baseline, retired):
-    require(previous and previous.get("profile") in {"allgm", profile},
-            "Migrate an existing controller through the reviewed --update plan")
+def existing_install(dest, files, layout, profile, previous, baseline, retired, receipt_source=None):
+    require(
+        previous and previous.get("profile") in {"allgm", profile},
+        "Migrate an existing controller through the reviewed --update plan",
+    )
     module_names = set(previous.get("modules", {}))
     if previous.get("schema") == 1:
         module_names.add("Allgm")
@@ -381,8 +478,7 @@ def existing_install(dest, files, layout, profile, previous, baseline, retired):
     additions = set(layout["modules"]) - module_names
     candidates = update_files(files)
     for rel, old_hash in baseline.items():
-        require(sha(require_safe(dest, rel, file_required=True)) == old_hash,
-                f"Local change in managed file: {rel}")
+        require(sha(require_safe(dest, rel, file_required=True)) == old_hash, f"Local change in managed file: {rel}")
     if previous["profile"] != profile:
         require(previous["profile"] == "allgm", "An installed profile cannot be replaced")
         # A profile may replace only the exact base revision the operator already installed.
@@ -397,19 +493,28 @@ def existing_install(dest, files, layout, profile, previous, baseline, retired):
             owner = layout["owners"][rel]
             if owner not in additions:
                 require(baseline.get(rel) == sha(src), "Use --update to change an installed release")
-        require(all(rel in files or rel in retired for rel in update_files(baseline)),
-                "Use --update to retire managed files")
+        require(
+            all(rel in files or rel in retired for rel in update_files(baseline)),
+            "Use --update to retire managed files",
+        )
     for rel in candidates:
         if rel != VERSIONS and rel not in baseline:
             require(not require_safe(dest, rel).exists(), f"Local file collides with installation: {rel}")
-    updated_layout = {"owners": {p: n for p, n in layout["owners"].items() if p in candidates},
-                      "modules": layout["modules"]}
+    updated_layout = {
+        "owners": {p: n for p, n in layout["owners"].items() if p in candidates},
+        "modules": layout["modules"],
+    }
     plan, token = update_plan(dest, candidates, profile, retired, updated_layout)
     previous_owners = {p: n for p, n in previous.get("owners", {}).items() if p in candidates}
-    if (plan["files"] or previous.get("schema") != 2
-            or previous.get("modules") != layout["modules"]
-            or previous_owners != updated_layout["owners"]):
-        update_controller(dest, files, profile, token, previous.get("source"), retired, updated_layout)
+    if (
+        plan["files"]
+        or previous.get("schema") != 2
+        or previous.get("modules") != layout["modules"]
+        or previous_owners != updated_layout["owners"]
+    ):
+        update_controller(
+            dest, files, profile, token, receipt_source or previous.get("source"), retired, updated_layout
+        )
 
 
 BACKUP_ID = re.compile(r"[0-9]{8}T[0-9]{12}Z-[0-9a-f]{12}")
@@ -417,27 +522,32 @@ BACKUP_ID = re.compile(r"[0-9]{8}T[0-9]{12}Z-[0-9a-f]{12}")
 
 def update_files(files):
     # First-run examples never become part of an established controller.
-    return {rel: path for rel, path in files.items()
-            if not rel.startswith("examples/") and rel != "README.md"}
+    return {rel: path for rel, path in files.items() if not rel.startswith("examples/") and rel != "README.md"}
 
 
 def receipt_hash(dest):
     path = dest / RECEIPT
-    require(not path.is_symlink() and (not path.exists() or path.is_file()),
-            "Installationsnachweis ist keine reguläre Datei")
+    require(
+        not path.is_symlink() and (not path.exists() or path.is_file()),
+        "Installationsnachweis ist keine reguläre Datei",
+    )
     return sha(path) if path.exists() else None
 
 
 def update_plan(dest, files, profile, retired=(), layout=None):
-    data = {"schema": 1, "target": str(dest.resolve()), "profile": profile,
-            "previous_receipt": receipt_hash(dest), "files": {}}
+    data = {
+        "schema": 1,
+        "target": str(dest.resolve()),
+        "profile": profile,
+        "previous_receipt": receipt_hash(dest),
+        "files": {},
+    }
     if layout is not None:
         data["layout_sha256"] = hashlib.sha256(json.dumps(layout, sort_keys=True).encode()).hexdigest()
     for rel in sorted(files.keys() | set(retired)):
         src = files.get(rel)
         location = require_safe(dest, rel)
-        require(not location.exists() or location.is_file(),
-                f"Codepfad kollidiert mit lokaler Ablage: {rel}")
+        require(not location.exists() or location.is_file(), f"Codepfad kollidiert mit lokaler Ablage: {rel}")
         before = sha(location) if location.exists() else None
         if src is None and before is None:
             continue
@@ -446,8 +556,10 @@ def update_plan(dest, files, profile, retired=(), layout=None):
         after_mode = stat.S_IMODE(src.stat().st_mode) if src is not None else None
         if before != after or before_mode is None or (before_mode ^ after_mode) & (0o777 if rel == VERSIONS else 0o100):
             data["files"][rel] = {
-                "before": before, "after": after,
-                "before_mode": before_mode, "after_mode": after_mode,
+                "before": before,
+                "after": after,
+                "before_mode": before_mode,
+                "after_mode": after_mode,
             }
     token = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     return data, token
@@ -457,8 +569,10 @@ def backup_home(dest, create=False):
     state = dest / ".local"
     backups = state / "controller-updates"
     for directory in (state, backups):
-        require(not directory.is_symlink() and (not directory.exists() or directory.is_dir()),
-                f"Backup-Pfad ist kein Verzeichnis: {directory}")
+        require(
+            not directory.is_symlink() and (not directory.exists() or directory.is_dir()),
+            f"Backup-Pfad ist kein Verzeichnis: {directory}",
+        )
         if create:
             directory.mkdir(mode=0o700, exist_ok=True)
     return backups
@@ -474,8 +588,7 @@ def transaction_path(root, rel):
 
 def put_files(dest, pending, restore, validate=None):
     preload_for_update()
-    transaction.apply(dest, backup_home(dest, create=True), pending, restore,
-                      transaction_path, validate)
+    transaction.apply(dest, backup_home(dest, create=True), pending, restore, transaction_path, validate)
 
 
 def restore_capability(root, original_tree, changed, prior_hash, prior_receipt_hash=None):
@@ -501,18 +614,23 @@ def restore_capability(root, original_tree, changed, prior_hash, prior_receipt_h
 
 def check_local_restore(report, metadata, changes, *, recovering=False):
     restored = {rel for rel, row in changes.items() if row["before"] is not None}
-    conflicts = [row["path"] for row in report["files"]
-                 if row["status"] in ("OK", "BASIS_KONFLIKT")
-                 and local_extensions.overlaps_managed(restored, row["path"])]
+    conflicts = [
+        row["path"]
+        for row in report["files"]
+        if row["status"] in ("OK", "BASIS_KONFLIKT") and local_extensions.overlaps_managed(restored, row["path"])
+    ]
     require(not conflicts, tr("extension.prospective_conflict", paths=", ".join(conflicts)))
     if recovering and report["status"] == "PRUEFBEDARF":
         # A half-applied write may itself be shadowing an approved local file.
         # Only the verified journal undoing that write may bypass this transient overlap.
         removed = set(changes) - restored
         issues = [row for row in report["files"] if row["status"] not in ("OK", "ARCHIVIERT")]
-        if issues and all(row["status"] == "BASIS_KONFLIKT"
-                          and row["approved_sha256"] == row["measured_sha256"]
-                          and local_extensions.overlaps_managed(removed, row["path"]) for row in issues):
+        if issues and all(
+            row["status"] == "BASIS_KONFLIKT"
+            and row["approved_sha256"] == row["measured_sha256"]
+            and local_extensions.overlaps_managed(removed, row["path"])
+            for row in issues
+        ):
             status = local_extensions.MIGRATION_REQUIRED if report["schema"] == 1 else "OK"
             report = {**report, "status": status, "integrity_status": "OK"}
     local_extensions.require_compatible(report, metadata, rollback=True)
@@ -531,17 +649,20 @@ def recover_transaction(dest, local=None):
             rel = "controller-base.json"
             before = entries[rel]["before"] if rel in entries else None
             prior_receipt = entries.get(RECEIPT, {}).get("before")
-            metadata = restore_capability(dest, interrupted / "original", rel in entries,
-                                          before[0] if before else None, prior_receipt[0] if prior_receipt else None)
+            metadata = restore_capability(
+                dest,
+                interrupted / "original",
+                rel in entries,
+                before[0] if before else None,
+                prior_receipt[0] if prior_receipt else None,
+            )
             check_local_restore(report, metadata, entries, recovering=True)
     if interrupted.exists() or interrupted.is_symlink():
         # Recovery can itself replace or remove the active translation catalogs.
         # A previous process may already have removed a catalog. The verified
         # journal can restore it; only a fresh exchange requires a full preload.
-        try:
+        with suppress(FileNotFoundError):
             preload_for_update()
-        except FileNotFoundError:
-            pass
     transaction.recover(dest, backups, transaction_path)
 
 
@@ -564,11 +685,12 @@ def installed_profile(dest):
     if receipt_hash(dest) is not None:
         receipt = read_json(dest / RECEIPT)
         name = receipt.get("profile")
-        require(receipt.get("schema") in (1, 2) and isinstance(name, str) and VERSION_NAME.fullmatch(name),
-                "Ungültiger Profilname im Installationsnachweis")
+        require(
+            receipt.get("schema") in (1, 2) and isinstance(name, str) and VERSION_NAME.fullmatch(name),
+            "Ungültiger Profilname im Installationsnachweis",
+        )
         profiles.add(name.casefold())
-    if ((dest / "bin/control.d/.versions/homelab.json").is_file()
-            or (dest / "roles/openwrt_operations").is_dir()):
+    if (dest / "bin/control.d/.versions/homelab.json").is_file() or (dest / "roles/openwrt_operations").is_dir():
         profiles.add("homelab")
     recorded_addons = set(addon.installed(addon.receipt(dest / RECEIPT)))
     for marker in (dest / "update_check/extensions").glob("*/manifest.json"):
@@ -584,9 +706,13 @@ def installed_profile(dest):
 
 
 def update_controller(dest, all_files, profile, accepted, receipt_source=None, retired=(), layout=None):
-    require(dest.is_dir() and (dest / "bin/control").is_file(),
-            "Update erwartet einen vorhandenen Ansible-Controller mit bin/control")
-    require(installed_profile(dest) in {"allgm", profile}, "Für diesen Bestand den passenden Overlay-Installer verwenden")
+    require(
+        dest.is_dir() and (dest / "bin/control").is_file(),
+        "Update erwartet einen vorhandenen Ansible-Controller mit bin/control",
+    )
+    require(
+        installed_profile(dest) in {"allgm", profile}, "Für diesen Bestand den passenden Overlay-Installer verwenden"
+    )
     files = update_files(all_files)
     plan, token = update_plan(dest, files, profile, retired, layout)
     changed = plan["files"]
@@ -601,12 +727,16 @@ def update_controller(dest, all_files, profile, accepted, receipt_source=None, r
             elif before is None:
                 print(f"NEU       {rel}")
             else:
-                print(f"ERSETZEN  {rel}  {before[:12]} → {hashes['after'][:12]}  {hashes['before_mode']:04o} → {hashes['after_mode']:04o}")
+                print(
+                    f"ERSETZEN  {rel}  {before[:12]} → {hashes['after'][:12]}  {hashes['before_mode']:04o} → "
+                    f"{hashes['after_mode']:04o}"
+                )
         print(f"{len(changed)} Codepfade. Nach Prüfung --update --apply {token} verwenden.")
         return
     require(accepted == token, "Staging oder Bestand hat sich geändert. Vorschau erneut ausführen.")
     backups = backup_home(dest, create=True)
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+    # The checkout installer also runs with Python 3.10.
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")  # noqa: UP017
     name = f"{stamp}-{token[:12]}"
     with tempfile.TemporaryDirectory(dir=backups, prefix=".prepare-") as tmp:
         work = Path(tmp)
@@ -621,30 +751,43 @@ def update_controller(dest, all_files, profile, accepted, receipt_source=None, r
         copy_code({rel: files[rel] for rel in changed if rel in files}, new)
         for rel, hashes in changed.items():
             if hashes["after"] is not None:
-                require(sha(new / rel) == hashes["after"]
-                        and stat.S_IMODE((new / rel).stat().st_mode) == hashes["after_mode"],
-                        f"Kopie weicht vom Updateplan ab: {rel}")
+                require(
+                    sha(new / rel) == hashes["after"]
+                    and stat.S_IMODE((new / rel).stat().st_mode) == hashes["after_mode"],
+                    f"Kopie weicht vom Updateplan ab: {rel}",
+                )
             if hashes["before"] is not None:
-                require(sha(saved / rel) == hashes["before"],
-                        f"Datei hat sich während der Vorbereitung geändert: {rel}")
-        require(update_plan(dest, files, profile, retired, layout)[1] == token, "Bestand wurde während der Vorbereitung geändert")
+                require(
+                    sha(saved / rel) == hashes["before"], f"Datei hat sich während der Vorbereitung geändert: {rel}"
+                )
+        require(
+            update_plan(dest, files, profile, retired, layout)[1] == token,
+            "Bestand wurde während der Vorbereitung geändert",
+        )
         write_receipt(new, profile, {rel: sha(src) for rel, src in files.items()}, receipt_source, layout)
+
         def verify_installed():
             for rel, hashes in changed.items():
                 target = dest / rel
                 if hashes["after"] is None:
                     require(not target.exists() and not target.is_symlink(), f"Datei noch vorhanden: {rel}")
                     continue
-                require(sha(target) == hashes["after"]
-                        and stat.S_IMODE(target.stat().st_mode) == hashes["after_mode"],
-                        f"Kontrolle nach Installation fehlgeschlagen: {rel}")
+                require(
+                    sha(target) == hashes["after"] and stat.S_IMODE(target.stat().st_mode) == hashes["after_mode"],
+                    f"Kontrolle nach Installation fehlgeschlagen: {rel}",
+                )
+
         plan["installed_receipt"] = sha(new / RECEIPT)
         (saved / "plan.json").write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n")
         transaction.sync_files(saved)
         os.rename(saved, backups / name)
         transaction.sync_directory(backups)
-        put_files(dest, {rel: new / rel if rel in files or rel == RECEIPT else None for rel in (*changed, RECEIPT)},
-                  {rel: restore / rel for rel in old}, verify_installed)
+        put_files(
+            dest,
+            {rel: new / rel if rel in files or rel == RECEIPT else None for rel in (*changed, RECEIPT)},
+            {rel: restore / rel for rel in old},
+            verify_installed,
+        )
     print(tr("update.installed", count=len(changed), backup=backups / name))
     print(tr("update.undo", name=name))
 
@@ -655,15 +798,19 @@ def rollback_controller(dest, name, local=None):
     backup = backups / name
     require(backup.is_dir() and not backup.is_symlink(), "Sicherung fehlt")
     plan = read_json(backup / "plan.json")
-    require(plan["schema"] == 1 and plan["target"] == str(dest.resolve())
-            and receipt_hash(dest) == plan["installed_receipt"],
-            "Diese Sicherung passt nicht zum aktuellen Codewechsel")
+    require(
+        plan["schema"] == 1
+        and plan["target"] == str(dest.resolve())
+        and receipt_hash(dest) == plan["installed_receipt"],
+        "Diese Sicherung passt nicht zum aktuellen Codewechsel",
+    )
     report = local if local is not None else local_extensions.inspect(dest)
     if report["status"] != "NICHT_EINGERICHTET":
         rel = "controller-base.json"
         changes = plan["files"]
-        metadata = restore_capability(dest, backup, rel in changes, changes.get(rel, {}).get("before"),
-                                      plan["previous_receipt"])
+        metadata = restore_capability(
+            dest, backup, rel in changes, changes.get(rel, {}).get("before"), plan["previous_receipt"]
+        )
         check_local_restore(report, metadata, changes)
     with tempfile.TemporaryDirectory(dir=backups, prefix=".restore-") as tmp:
         work = Path(tmp)
@@ -677,26 +824,35 @@ def rollback_controller(dest, name, local=None):
             if hashes["after"] is None:
                 require(not target.exists(), f"Datei seit Update wieder angelegt: {rel}")
             else:
-                require(target.is_file() and sha(target) == hashes["after"]
-                        and stat.S_IMODE(target.stat().st_mode) == hashes["after_mode"],
-                        f"Datei seit Update verändert: {rel}")
+                require(
+                    target.is_file()
+                    and sha(target) == hashes["after"]
+                    and stat.S_IMODE(target.stat().st_mode) == hashes["after_mode"],
+                    f"Datei seit Update verändert: {rel}",
+                )
                 current[rel] = target
             if hashes["before"] is not None:
                 source = require_safe(backup, rel, file_required=True)
-                require(sha(source) == hashes["before"]
-                        and stat.S_IMODE(source.stat().st_mode) == hashes["before_mode"],
-                        f"Backup weicht ab: {rel}")
+                require(
+                    sha(source) == hashes["before"] and stat.S_IMODE(source.stat().st_mode) == hashes["before_mode"],
+                    f"Backup weicht ab: {rel}",
+                )
                 original[rel] = source
         current[RECEIPT] = dest / RECEIPT
         if plan["previous_receipt"] is not None:
             source = backup / RECEIPT
-            require(source.is_file() and not source.is_symlink() and sha(source) == plan["previous_receipt"],
-                    "Gesicherter Installationsnachweis stimmt nicht")
+            require(
+                source.is_file() and not source.is_symlink() and sha(source) == plan["previous_receipt"],
+                "Gesicherter Installationsnachweis stimmt nicht",
+            )
             original[RECEIPT] = source
         copy_code(current, revert)
         copy_code(original, saved)
-        put_files(dest, {rel: saved / rel if rel in original else None for rel in (*plan["files"], RECEIPT)},
-                  {rel: revert / rel for rel in current})
+        put_files(
+            dest,
+            {rel: saved / rel if rel in original else None for rel in (*plan["files"], RECEIPT)},
+            {rel: revert / rel for rel in current},
+        )
     print(tr("update.roll_back", name=name))
 
 
@@ -717,6 +873,7 @@ def main():
     if name and name.casefold() not in {"allgm", "homelab"}:
         parser.add_argument("--token-file", metavar="PFAD", help="Lokale Fine-Grained-Token-Datei (0600)")
     args = parser.parse_args()
+    configure(args.target, args.lang)
     if args.apply and not args.update:
         parser.error("--apply setzt --update voraus")
     os.umask(0o077)
@@ -725,20 +882,30 @@ def main():
         require(target.name and not target.is_symlink(), "Eigenen Zielordner ohne Symlink angeben")
         target = target.resolve()
         require(target.name and not target.is_relative_to(BASE), "Ziel muss außerhalb der Quellablage liegen")
-        require(name is None or VERSION_NAME.fullmatch(name) and name.casefold() != "allgm", "Ungültiger Installer-Aufruf")
+        require(
+            name is None or VERSION_NAME.fullmatch(name) and name.casefold() != "allgm", "Ungültiger Installer-Aufruf"
+        )
         overlay = Path(os.environ["ANSIBLE_STAGING_SOURCE"]).resolve() if name else None
         if overlay:
             require(not target.resolve().is_relative_to(overlay), "Ziel muss außerhalb der Overlay-Quelle liegen")
         target.parent.mkdir(parents=True, exist_ok=True)
         lock = target.parent / f".{target.name}.controller-lock"
-        lock_context = nullcontext() if args.export_code else os.fdopen(
-            os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600), "r+")
+        lock_context = (
+            nullcontext()
+            if args.export_code
+            else os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600), "r+")
+        )
         with lock_context as handle, tempfile.TemporaryDirectory(dir=target.parent, prefix=".controller-") as tmp:
             if handle is not None:
                 fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
             scratch = Path(tmp)
-            local = None if args.export_code else inspect_before_change(
-                target, write=not args.update or bool(args.apply), rollback=bool(args.rollback))
+            local = (
+                None
+                if args.export_code
+                else inspect_before_change(
+                    target, write=not args.update or bool(args.apply), rollback=bool(args.rollback)
+                )
+            )
             if local and not args.rollback:
                 require(local_extensions.passed(local), local.get("migration_command") or tr("package.local_digest"))
             if args.rollback:
@@ -747,21 +914,36 @@ def main():
             profile = name.lower() if name else "allgm"
             addons = load_addons(args.addon, profile, target)
             urls, tokens = addon.assignments(args.addon_url), addon.assignments(args.addon_token_file)
-            require(urls.keys() | tokens.keys() <= {n.casefold() for n in addons},
-                    "URL or token supplied for undeclared add-on")
+            require(
+                urls.keys() | tokens.keys() <= {n.casefold() for n in addons},
+                "URL or token supplied for undeclared add-on",
+            )
             files, sources, layout = local_sources(overlay, name, addons)
+            history, releases, receipt_source = verified_releases(target, layout, sources)
             if not args.export_code:
                 descriptor = files.get("controller-base.json")
                 local_extensions.require_compatible(local, read_json(descriptor) if descriptor else {})
                 registered = addon.registrations(version_lines(target / VERSIONS, optional=True))
-                require(registered.keys() <= {n.casefold() for n in addons},
-                        "Provide checkouts of all registered add-ons or use update-check")
-                files[VERSIONS] = version_source(target, sources, scratch, addons=addons, urls=urls, tokens=tokens,
-                                                 token_file=getattr(args, "token_file", None), prompt=True)
+                require(
+                    registered.keys() <= {n.casefold() for n in addons},
+                    "Provide checkouts of all registered add-ons or use update-check",
+                )
+                files[VERSIONS] = version_source(
+                    target,
+                    sources,
+                    scratch,
+                    branch=receipt_source,
+                    addons=addons,
+                    urls=urls,
+                    tokens=tokens,
+                    token_file=getattr(args, "token_file", None),
+                    prompt=True,
+                )
             contains_files = target.exists() and (not target.is_dir() or any(target.iterdir()))
             if contains_files and not args.export_code:
                 previous = addon.receipt(target / RECEIPT)
                 import rollout
+
                 _, _, baseline = rollout.managed_baseline(target)
                 conflicts, retired = inspect_addon_install(target, BASE, files, layout, previous, baseline)
                 require(not conflicts, "Add-on migration blocked: " + ", ".join(conflicts))
@@ -771,9 +953,12 @@ def main():
                     variables, registry, overlaps = rollout.guards(target, files, scratch, local["files"])
                     require(not (variables or registry or overlaps), "Prospective module validation failed")
                 if args.update:
-                    update_controller(target, files, profile, args.apply, retired=retired, layout=layout)
+                    update_controller(target, files, profile, args.apply, receipt_source, retired, layout)
+                    if args.apply and history:
+                        history.store(releases)
+                        controller_login.install(target)
                     return 0
-                existing_install(target, files, layout, profile, previous, baseline, retired)
+                existing_install(target, files, layout, profile, previous, baseline, retired, receipt_source)
             else:
                 require(not args.update, "--update requires an existing controller")
                 require(not args.export_code or not target.exists(), "Exportziel existiert bereits")
@@ -785,10 +970,11 @@ def main():
                     initialize(prepared, files, args.lang, interactive=not args.skip_runtime)
                     if addons:
                         import check
+
                         issues = check.check_registry(prepared)
                         require(not issues["issues"], "Add-on registry conflicts")
                     hashes = {rel: sha(src) for rel, src in files.items()}
-                    write_receipt(prepared, profile, hashes, layout=layout)
+                    write_receipt(prepared, profile, hashes, source=receipt_source, layout=layout)
                 transaction.sync_files(prepared)
                 if args.export_code:
                     target.mkdir(mode=0o700)
@@ -800,9 +986,16 @@ def main():
                 else:
                     os.rename(prepared, target)
                 transaction.sync_directory(target.parent)
+            if history:
+                history.store(releases)
+                controller_login.install(target)
             if not (args.skip_runtime or args.export_code):
-                subprocess.run(["bash", str(target / "bin/setup-runtime")], check=True)
+                # Execute the controller tool with separate arguments.
+                subprocess.run(["bash", str(target / "bin/setup-runtime")], check=True)  # noqa: S603, S607
         print(f"Controller {profile}: {target}")
+    except release_trust.ReleaseError as error:
+        print(release_error_text(error), file=sys.stderr)
+        return 2
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as error:
         print(f"Controllerinstallation: {error}", file=sys.stderr)
         return 2

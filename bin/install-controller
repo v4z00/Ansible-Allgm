@@ -5,7 +5,7 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # Maintenance, overlays on existing controllers and code-only runs skip APT.
 prepare_fresh_debian() {
   [[ -r /etc/os-release ]] || return 0
-  local ID= VERSION_ID= target= package status
+  local ID='' VERSION_ID='' target='' package status
   local -a missing=() contents=()
   . /etc/os-release
   [[ "$ID" == debian && "$VERSION_ID" =~ ^(12|13)$ ]] || return 0
@@ -49,7 +49,7 @@ prepare_fresh_debian() {
 (prepare_fresh_debian "$@")
 for python in "${CONTROLLER_PYTHON:-python3.12}" python3.13 python3.11 python3; do
   if command -v "$python" >/dev/null && "$python" -c 'import sys; sys.exit(sys.version_info < (3,10))'; then
-    exec "$python" "$ROOT_DIR/tools/install_controller.py" "$@"
+    exec "$python" -I -B "$ROOT_DIR/tools/install_controller.py" "$@"
   fi
 done
 echo 'Python ab 3.10 zum Kopieren erforderlich. Für Ansible Python 3.11–3.13 nutzen.' >&2
