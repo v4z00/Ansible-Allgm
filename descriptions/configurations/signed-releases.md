@@ -1,0 +1,54 @@
+# Signed controller releases
+
+## Publish a release
+
+Check the manifest against the approved commit. Use a dedicated Ed25519 signing key on the release workstation. GitHub access and release-signing credentials are kept separately. A release tag signs its commit and a JSON message with the project, module, channel and exact tag name.
+
+```bash
+git -c gpg.format=ssh -c user.signingKey=/secure/release-key \
+  tag -s v1.1.0 -m '{"schema":"ansible-controller-release-v1","module":"Allgm","origin":"https://github.com/v4z00/ansible-allgm.git","channel":"stable","tag":"v1.1.0"}' APPROVED_COMMIT
+```
+
+For `staging/v1.1.0-test.1`, use the `staging` channel and its dedicated key. Keep `VERSION.txt` at `1.1.0` and increment the numeric test suffix for the next preview. Publish additional stable releases under new tags. The same contract applies to Homelab and each independent Git add-on.
+
+## Provision controller trust
+
+Use the existing independently authenticated provisioning channel to distribute the bootstrap and public key fingerprints. Install the trusted `tools/release_bootstrap.py`, `tools/release_trust.py`, `scripts/controller_i18n.py` and `lib/i18n/` under `/usr/local/lib/ansible-controller/`. Keep these files root-owned and protected against writes by other accounts. Install `ca-certificates`, `curl`, `git`, `openssh-client` and `python3` from Debian before the first check.
+
+For GitHub sources the checker reads the tag reference and its signed tag object metadata first. It verifies the tag ID and SSH signature locally against the policy, then requests the exact commit. Login checks stop after verifying the tag. A missing, invalid or revoked signature blocks the code download.
+
+Install the independently authenticated policy and keys under `/etc/ansible-controller/release-trust/`. Example `policy.json` for Allgm:
+
+```text
+{
+  "schema": 1,
+  "generation": 1,
+  "modules": {
+    "Allgm": {
+      "url": "https://github.com/v4z00/Ansible-Allgm.git",
+      "stable": {"minimum": "v1.1.0", "allowed_signers": "allgm-stable", "revoked": "revoked"},
+      "staging": {"minimum": "staging/v1.1.0-test.1", "allowed_signers": "allgm-staging", "revoked": "revoked"}
+    }
+  }
+}
+```
+
+Each signer file contains an allowed principal, `namespaces="git"` and the public key. An initially empty `revoked` file may later contain public keys, one per line without principal, or an OpenSSH KRL. Increase `generation` when replacing the policy and key files. Use independently authenticated delivery for the rotation and allow the two verification keys during the overlap. For an incident, pause configured cron updates, deploy the revised policy and revoke the old key before resuming updates. Keep the highest installed releases and policy generation under `/var/lib/ansible-controller/releases/` outside the controller backup.
+
+Register per-module URLs and keys locally before adding Homelab or an add-on with `--addon-url NAME=HTTPS_URL`. For private modules, use the existing protected external token file. An optional `unsigned_preview_until` ISO date on the policy allows a transition warning in preview mode. Installation, apply and any configured cron job still require signatures.
+
+## Install and preview
+
+```bash
+sudo /usr/bin/python3 -I -B /usr/local/lib/ansible-controller/tools/release_bootstrap.py --profile Allgm --lang en
+```
+
+For an existing controller, pause configured update cron jobs, take a backup, then run the provisioned bootstrap with `--update`. Use its reviewed hash with `--update --apply PLAN_SHA256`. To supply signed releases offline, pass one `--bundle NAME=/path/release.bundle` per module. The bootstrap verifies those exact objects and runs the installer from a fresh checkout. After migration, use `bin/control update-check --remote` and `bin/control update-check --apply`. The interactive login notice shows these two commands when a signed update is available. Cron remains a separate operator choice.
+
+## Deutsch
+
+Signiere den geprüften Commit mit `git tag -s`, `gpg.format=ssh` und einem eigenen Ed25519-Schlüssel. Die Tag-Nachricht enthält Quelle, Modul, Kanal und Tagname gemäß dem Beispiel. Stabile Tags verwenden `vX.Y.Z`. Staging benutzt einen getrennten Schlüssel und Tags wie `staging/vX.Y.Z-test.1`.
+
+Stelle Bootstrap, öffentliche Schlüssel und Richtlinie unabhängig vom GitHub-Checkout bereit. Unter `/etc/ansible-controller/release-trust/` erhält jede Quelle ihre eigene Zuordnung aus Modul, Kanal, Schlüsseldatei und Mindestversion. GitHub liefert zuerst nur Tag-Referenz und Tag-Metadaten. Der Prüfer fordert die Update-Dateien erst an, wenn Tag-ID und SSH-Signatur gültig sind. Beim Login genügt die Prüfung der Metadaten. Bei Rotation beide Schlüssel kurzfristig zulassen und anschließend die Richtliniengeneration erhöhen. Verwende bei einem Widerruf die Sperrliste und verteile die überarbeitete Richtlinie, bevor vorhandene Cronjobs wieder Updates übernehmen.
+
+Starte den bereitgestellten Bootstrap als root, für Homelab mit `--profile Homelab`. Ein Bestandscontroller verwendet zuerst `--update` und anschließend `--update --apply PLAN_SHA256` mit der geprüften Vorschau. Ein eigenes Add-on benötigt vorher seine lokale Vertrauensregel. Beim Login erscheinen verfügbare Updates kurz in Rot. `bin/control update-check --remote` zeigt die Vorschau, `bin/control update-check --apply` übernimmt. Ein Cronjob bleibt optional.

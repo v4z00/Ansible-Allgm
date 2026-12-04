@@ -14,10 +14,10 @@ from unittest.mock import patch
 HERE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent / "tools"))
-import local_extensions as ext
-import local_extension as cli
-import rollout
-import controller_i18n
+import local_extensions as ext  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+import local_extension as cli  # noqa: E402
+import rollout  # noqa: E402
+import controller_i18n  # noqa: E402
 
 
 class LocalExtensionsTest(unittest.TestCase):
@@ -29,12 +29,15 @@ class LocalExtensionsTest(unittest.TestCase):
         (self.controller / "bin/control").touch()
         (self.controller / "ansible.cfg").touch()
         (self.controller / "controller-base.json").write_text(
-            '{"local_extension_schema":2,"local_extension_layouts":["sibling","internal"]}\n')
+            '{"local_extension_schema":2,"local_extension_layouts":["sibling","internal"]}\n'
+        )
         self.bundle = self.controller.parent / "example"
         self.name = "scripts/task.sh"
         self.source = self.bundle / "code" / self.name
         self.source.parent.mkdir(parents=True)
-        self.source.write_text("#!/bin/bash\n# manuell-integriert: ja\n# bereinigung: nach-erfolg-archivieren\nexit 0\n")
+        self.source.write_text(
+            "#!/bin/bash\n# manuell-integriert: ja\n# bereinigung: nach-erfolg-archivieren\nexit 0\n"
+        )
         self.root = ext.location(self.controller)
         self.approve()
         self.addCleanup(patch.stopall)
@@ -85,8 +88,9 @@ class LocalExtensionsTest(unittest.TestCase):
         for rollback in (False, True):
             with self.assertRaises(ValueError):
                 ext.require_compatible(report, {"local_extension_schema": 2}, rollback=rollback)
-        ext.require_compatible(report, {"local_extension_schema": 2,
-                                       "local_extension_layouts": ["sibling", "internal"]})
+        ext.require_compatible(
+            report, {"local_extension_schema": 2, "local_extension_layouts": ["sibling", "internal"]}
+        )
 
     def test_archive_requires_run_and_no_caller_and_preserves_both_hashes(self):
         self.install()
@@ -94,9 +98,11 @@ class LocalExtensionsTest(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             cli.archive(self.controller, self.root, self.register(), self.name, sha)
         cli.run(self.controller, self.root, self.register()["files"], self.name, None)
-        with patch.object(cli.cleanup, "scan_sources", return_value=([("timer", "task.sh")], [])):
-            with self.assertRaises(ValueError):
-                cli.archive(self.controller, self.root, self.register(), self.name, sha)
+        with (
+            patch.object(cli.cleanup, "scan_sources", return_value=([("timer", "task.sh")], [])),
+            self.assertRaises(ValueError),
+        ):
+            cli.archive(self.controller, self.root, self.register(), self.name, sha)
         cli.archive(self.controller, self.root, self.register(), self.name, None)
         self.assertTrue((self.root / "code" / self.name).is_file())
         with self.assertRaises(ValueError):
@@ -137,19 +143,19 @@ class LocalExtensionsTest(unittest.TestCase):
         self.install()
         with self.assertRaises(ValueError):
             ext.path_in(self.root, "../register.json")
-        data = ext.read_json(self.bundle/"register.json")
+        data = ext.read_json(self.bundle / "register.json")
         wrong = copy.deepcopy(data)
-        wrong["id"] = "0"*32
-        cli.record(self.bundle/"register.json",wrong)
+        wrong["id"] = "0" * 32
+        cli.record(self.bundle / "register.json", wrong)
         with self.assertRaises(ValueError):
             self.install()
-        cli.record(self.bundle/"register.json",data)
+        cli.record(self.bundle / "register.json", data)
         self.source.write_text(self.source.read_text().replace("nach-erfolg-archivieren", "behalten"))
         self.approve()
         self.install()
         cli.run(self.controller, self.root, self.register()["files"], self.name, None)
         with self.assertRaises(ValueError):
-            cli.archive(self.controller,self.root,self.register(),self.name,ext.sha(self.source))
+            cli.archive(self.controller, self.root, self.register(), self.name, ext.sha(self.source))
 
     def supplement(self, slug, name):
         bundle = self.bundle.parent / slug
@@ -284,15 +290,37 @@ class RegisterMigrationTests(unittest.TestCase):
         sha = hashlib.sha256(retired).hexdigest()
         old_run = {"path": self.archived, "sha256": sha, "completed_at": "2020-01-01T12:00:00+00:00", "exit_code": 0}
         self.put(self.history / "SHA256SUMS", f"{sha}  datei\n".encode())
-        self.put_json(self.history / "BELEG.json", {"path": self.archived, "approved_sha256": sha,
-                      "archived_sha256": sha, "archived_at": "2020-01-02T12:00:00+00:00", "run": old_run})
+        self.put_json(
+            self.history / "BELEG.json",
+            {
+                "path": self.archived,
+                "approved_sha256": sha,
+                "archived_sha256": sha,
+                "archived_at": "2020-01-02T12:00:00+00:00",
+                "run": old_run,
+            },
+        )
         self.put_json(self.root / "runs" / (self.archived + ".json"), old_run)
-        self.put_json(self.root / "runs" / (self.live + ".json"), {
-            **old_run, "path": self.live, "sha256": hashlib.sha256(first).hexdigest()})
-        self.put_json(self.register, {"schema": 1, "id": self.site_id, "files": {
-            self.live: {"sha256": hashlib.sha256(first).hexdigest(), "cleanup": "behalten"},
-            self.archived: {"sha256": sha, "cleanup": "nach-erfolg-archivieren",
-                            "archive": self.archive_id, "supplement": "historical"}}})
+        self.put_json(
+            self.root / "runs" / (self.live + ".json"),
+            {**old_run, "path": self.live, "sha256": hashlib.sha256(first).hexdigest()},
+        )
+        self.put_json(
+            self.register,
+            {
+                "schema": 1,
+                "id": self.site_id,
+                "files": {
+                    self.live: {"sha256": hashlib.sha256(first).hexdigest(), "cleanup": "behalten"},
+                    self.archived: {
+                        "sha256": sha,
+                        "cleanup": "nach-erfolg-archivieren",
+                        "archive": self.archive_id,
+                        "supplement": "historical",
+                    },
+                },
+            },
+        )
         self.original = self.register.read_bytes()
 
     @staticmethod
@@ -307,14 +335,31 @@ class RegisterMigrationTests(unittest.TestCase):
 
     def tree(self, root):
         """Compare content, mode, inode and modification time, including any added files."""
-        return {path.relative_to(root).as_posix(): (path.read_bytes(), path.stat().st_mode,
-                path.stat().st_ino, path.stat().st_mtime_ns) for path in root.rglob("*") if path.is_file()}
+        return {
+            path.relative_to(root).as_posix(): (
+                path.read_bytes(),
+                path.stat().st_mode,
+                path.stat().st_ino,
+                path.stat().st_mtime_ns,
+            )
+            for path in root.rglob("*")
+            if path.is_file()
+        }
 
     def migrate(self, *args, success=True):
-        result = subprocess.run([sys.executable, str(HERE.parent / "tools/migrate_local_extensions.py"),
-                                 "--controller", str(self.controller), *map(str, args)],
-                                env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "CONTROLLER_LANG": "en"},
-                                capture_output=True, text=True, timeout=15)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(HERE.parent / "tools/migrate_local_extensions.py"),
+                "--controller",
+                str(self.controller),
+                *map(str, args),
+            ],
+            env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "CONTROLLER_LANG": "en"},
+            capture_output=True,
+            text=True,
+            timeout=15,
+        )
         self.assertEqual(result.returncode, 0 if success else 1, result.stdout + result.stderr)
         return result
 
@@ -328,7 +373,7 @@ class RegisterMigrationTests(unittest.TestCase):
         self.assertEqual(self.tree(self.work), baseline)
         self.migrate("--apply")
         self.assertEqual(len(self.backups()), 1)
-        backup, = self.backups()
+        (backup,) = self.backups()
         self.assertEqual(backup.read_bytes(), self.original)
         self.assertEqual((backup.stat().st_uid, backup.stat().st_mode & 0o777), (os.geteuid(), 0o600))
         self.assertEqual((self.register.stat().st_mode & 0o777, self.register.stat().st_uid), (0o600, os.geteuid()))
@@ -364,10 +409,12 @@ class RegisterMigrationTests(unittest.TestCase):
         self.assertEqual(report["schema"], 1)
         self.assertIn("migrate_local_extensions.py", str(report["migration_command"]))
         self.assertFalse(ext.passed(report))
-        with patch.object(rollout, "rollout", side_effect=AssertionError("rollout must not start")), \
-                patch.object(rollout, "checkout", side_effect=AssertionError("no fetch")), \
-                patch.object(rollout.install, "recover_transaction", side_effect=AssertionError("no writes")), \
-                redirect_stdout(io.StringIO()) as out:
+        with (
+            patch.object(rollout, "rollout", side_effect=AssertionError("rollout must not start")),
+            patch.object(rollout, "checkout", side_effect=AssertionError("no fetch")),
+            patch.object(rollout.install, "recover_transaction", side_effect=AssertionError("no writes")),
+            redirect_stdout(io.StringIO()) as out,
+        ):
             self.assertEqual(rollout.main(["--root", str(self.controller), "--auto", "--json"]), 1)
         response = json.loads(out.getvalue())
         self.assertFalse(response["applied"])
@@ -390,16 +437,25 @@ class RegisterMigrationTests(unittest.TestCase):
         _, token = rollout.install.update_plan(self.controller, files, "allgm")
         with redirect_stdout(io.StringIO()):
             rollout.install.update_controller(self.controller, files, "allgm", token, receipt_source="staging")
-        code_backup, = (d.name for d in rollout.install.backup_home(self.controller).iterdir()
-                        if rollout.install.BACKUP_ID.fullmatch(d.name))
+        (code_backup,) = (
+            d.name
+            for d in rollout.install.backup_home(self.controller).iterdir()
+            if rollout.install.BACKUP_ID.fullmatch(d.name)
+        )
         self.migrate("--apply")
-        register_backup, = self.backups()
+        (register_backup,) = self.backups()
         before = self.tree(self.controller)
         local_before = self.tree(self.root)
         arguments = ["--root", str(self.controller), "--json", "--lang", "en"]
-        with patch.object(rollout, "checkout", return_value=(legacy_source.parent, {active.name: legacy_source})) as checkout, \
-                patch.object(rollout.install, "update_controller", side_effect=AssertionError("code writes blocked")), \
-                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+        with (
+            patch.object(rollout, "release_sources", return_value=(None, {})),
+            patch.object(
+                rollout, "checkout", return_value=(legacy_source.parent, {active.name: legacy_source})
+            ) as checkout,
+            patch.object(rollout.install, "update_controller", side_effect=AssertionError("code writes blocked")),
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()),
+        ):
             self.assertEqual(rollout.main([*arguments, "--apply"]), 2)
             checkout.assert_called_once()
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
@@ -426,7 +482,7 @@ class RegisterMigrationTests(unittest.TestCase):
         self.assertEqual(self.register.read_bytes(), self.original)
         self.assertEqual(self.backups(), [])
         self.migrate("--apply")
-        backup, = self.backups()
+        (backup,) = self.backups()
         source = self.root / "code" / self.live
         source.write_bytes(source.read_bytes() + b"# approved revision\n")
         current = ext.read_json(self.register)
@@ -439,12 +495,17 @@ class RegisterMigrationTests(unittest.TestCase):
     def test_schema1_packages_and_supplements_install_as_schema2_with_both_header_languages(self):
         self.migrate("--apply")
         for suffix, name, header in [
-                ("", "scripts/legacy.sh", "#!/bin/sh\n# manuell-integriert: ja\n# bereinigung: behalten\nexit 0\n"),
-                ("addon", "playbooks/local-example.yml", "---\n# manually-integrated: yes\n# cleanup: keep\n[]\n")]:
+            ("", "scripts/legacy.sh", "#!/bin/sh\n# manuell-integriert: ja\n# bereinigung: behalten\nexit 0\n"),
+            ("addon", "playbooks/local-example.yml", "---\n# manually-integrated: yes\n# cleanup: keep\n[]\n"),
+        ]:
             package = self.work / ("bundle-" + (suffix or "site"))
             script = package / "code" / name
             self.put(script, header.encode())
-            legacy = {"schema": 1, "id": self.site_id, "files": {name: {"sha256": ext.sha(script), "cleanup": "behalten"}}}
+            legacy = {
+                "schema": 1,
+                "id": self.site_id,
+                "files": {name: {"sha256": ext.sha(script), "cleanup": "behalten"}},
+            }
             if suffix:
                 legacy["supplement"] = suffix
             self.put_json(package / "register.json", legacy)
@@ -462,10 +523,11 @@ class RegisterMigrationTests(unittest.TestCase):
     def test_policy_recognizes_canonical_cleanup_for_both_languages_and_file_types(self):
         for filename, start in [("entry.sh", "#!/bin/bash\n"), ("play.yml", "---\n")]:
             for header, cleanup, expected in [
-                    ("# manuell-integriert: ja", "# bereinigung: behalten", "keep"),
-                    ("# manuell-integriert: ja", "# bereinigung: nach-erfolg-archivieren", "archive-after-success"),
-                    ("# manually-integrated: yes", "# cleanup: keep", "keep"),
-                    ("# manually-integrated: yes", "# cleanup: archive-after-success", "archive-after-success")]:
+                ("# manuell-integriert: ja", "# bereinigung: behalten", "keep"),
+                ("# manuell-integriert: ja", "# bereinigung: nach-erfolg-archivieren", "archive-after-success"),
+                ("# manually-integrated: yes", "# cleanup: keep", "keep"),
+                ("# manually-integrated: yes", "# cleanup: archive-after-success", "archive-after-success"),
+            ]:
                 with self.subTest(filename=filename, cleanup=cleanup):
                     source = self.work / filename
                     self.put(source, f"{start}{header}\n{cleanup}\n".encode())

@@ -1,0 +1,19 @@
+{
+  "release.bad_source": "Releases require a valid GitHub HTTPS source.",
+  "release.binding": "Release {module} {tag}: tag, module, source, channel or version does not match.",
+  "release.fetch": "Could not fetch or read release {module} {tag} over HTTPS.",
+  "release.install": "Installation from the verified release could not be completed.",
+  "release.login": "Controller updates available · {modules}",
+  "release.login_apply": "Update with {command}",
+  "release.login_preview": "Preview with {command}",
+  "release.policy": "Release trust policy is missing, invalid or does not authorize the configured source.",
+  "release.preview_changed": "Release preview refreshed. Review it, then run --apply again.",
+  "release.preview_warning": "Release preview warning. {detail} Applying the release is blocked.",
+  "release.regression": "Release {module} {tag} is below the version floor or replaces a known tag.",
+  "release.rollback_hold": "The cron job skipped a release that was deliberately rolled back.",
+  "release.root": "Run release installation as root.",
+  "release.signature_missing": "A signed release tag is missing for {module} {tag}.",
+  "release.signature_untrusted": "Release {module} {tag}: SSH signature is invalid, unknown or revoked.",
+  "release.token": "The private source requires a protected external token file with mode 0600.",
+  "release.verified": "Verified release {module} {tag} with SSH key {fingerprint}."
+}

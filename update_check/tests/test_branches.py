@@ -1,4 +1,5 @@
 """Exercise manual channel changes on disposable Git repositories."""
+
 import json
 import os
 from pathlib import Path
@@ -8,10 +9,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from release_fixture import substitute_release_transport
 
 BASE = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(BASE / "update_check"))
-import rollout
+import rollout  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 
 
 class BranchTests(unittest.TestCase):
@@ -28,17 +30,32 @@ class BranchTests(unittest.TestCase):
         self.remote.mkdir()
         self.git("init", "-q", "-b", "main")
         cmd = json.loads((BASE / "bin/control.d/update-check.json").read_text())["commands"][0]
-        for rel in (*cmd["requires"], "bin/control", "bin/control.d/update-check.json", "bin/control.d/update-check.sh",
-                    "lib/controller_environment.sh", "scripts/control_runtime.py",
-                 "scripts/controller_i18n.py", "lib/control/i18n.sh",
-                 *(p.relative_to(BASE).as_posix() for p in (BASE / "lib/i18n").rglob("*.json")),
-                    "tools/github_https.py", "tools/install_controller.py",
-                    "tools/controller_addons.py", "tools/controller_transaction.py",
-                    "update_check/check.sh", "update_check/check.py", "update_check/rollout.py",
-                    "update_check/local_extensions.py", "update_check/staging_manifest.py"):
+        for rel in (
+            *cmd["requires"],
+            "bin/control",
+            "bin/control.d/update-check.json",
+            "bin/control.d/update-check.sh",
+            "lib/controller_environment.sh",
+            "scripts/control_runtime.py",
+            "scripts/controller_i18n.py",
+            "lib/control/i18n.sh",
+            *(p.relative_to(BASE).as_posix() for p in (BASE / "lib/i18n").rglob("*.json")),
+            "tools/github_https.py",
+            "tools/install_controller.py",
+            "tools/controller_addons.py",
+            "tools/controller_login.py",
+            "tools/controller_transaction.py",
+            "tools/release_trust.py",
+            "update_check/check.sh",
+            "update_check/check.py",
+            "update_check/rollout.py",
+            "update_check/local_extensions.py",
+            "update_check/staging_manifest.py",
+        ):
             dest = self.remote / rel
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copy2(BASE / rel, dest)
+        substitute_release_transport(self.remote, self.work / "release-state")
         self.file("VERSION.txt", "1.2.3\n")
         self.file("update_check/settings_contract.json", '{"fields": []}')
         self.file("update_check/release.json", '{"feature_defaults": {}}')
@@ -61,29 +78,35 @@ class BranchTests(unittest.TestCase):
             "    https://github.com/example/overlay.git) arg=" + shlex.quote(str(self.work / "overlay")) + ";;\n"
             "    https://*) exit 90;;\n"
             "  esac\n  args+=(\"$arg\")\ndone\n"
-            "GIT_ALLOW_PROTOCOL=file exec " + real_git + " \"${args[@]}\"\n")
+            "GIT_ALLOW_PROTOCOL=file exec " + real_git + " \"${args[@]}\"\n"
+        )
         script.chmod(0o755)
         interpreter = shim / "python3"
         interpreter.write_text("#!/bin/sh\nexec " + shlex.quote(sys.executable) + ' "$@"\n')
         interpreter.chmod(0o755)
-        self.env = dict(os.environ, HOME=str(self.work), PATH=str(shim) + os.pathsep + os.defpath,
-                        PYTHONDONTWRITEBYTECODE="1")
+        self.env = dict(
+            os.environ, HOME=str(self.work), PATH=str(shim) + os.pathsep + os.defpath, PYTHONDONTWRITEBYTECODE="1"
+        )
         self.git("switch", "-q", "main")
         for rel in rollout.manifest.verify(self.remote, "Allgm"):
             dest = self.controller / rel
             dest.parent.mkdir(exist_ok=True, parents=True)
             shutil.copy2(self.remote / rel, dest)
         self.marker = self.controller / "versions.txt"
-        self.marker.write_text("Allgm|1.2.3|https://github.com/example/fixture.git|\n"
-                               "# lokal\nZusatz|4.5.6|https://github.com/example/other.git|/local/token\n")
+        self.marker.write_text(
+            "Allgm|1.2.3|https://github.com/example/fixture.git|\n"
+            "# lokal\nZusatz|4.5.6|https://github.com/example/other.git|/local/token\n"
+        )
         self.marker.chmod(0o600)
         baseline = {k: v["sha256"] for k, v in rollout.manifest.verify(self.remote, "Allgm").items()}
         rollout.install.write_receipt(self.controller, "allgm", baseline, "main")
 
     def git(self, *args):
-        return subprocess.run(["git", "-C", str(self.remote), "-c", "user.name=Tests",
-                               "-c", "user.email=tests@example.invalid", *args],
-                              check=True, capture_output=True)
+        return subprocess.run(
+            ["git", "-C", str(self.remote), "-c", "user.name=Tests", "-c", "user.email=tests@example.invalid", *args],
+            check=True,
+            capture_output=True,
+        )
 
     def file(self, name, text):
         (self.remote / name).write_text(text)
@@ -96,8 +119,9 @@ class BranchTests(unittest.TestCase):
         self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "test fixture")
 
     def control(self, *args, code=0):
-        result = subprocess.run([str(self.controller / "bin/control"), *args],
-                                env=self.env, capture_output=True, text=True)
+        result = subprocess.run(
+            [str(self.controller / "bin/control"), *args], env=self.env, capture_output=True, text=True
+        )
         self.assertEqual(result.returncode, code, result.stderr + result.stdout)
         return result.stdout
 
@@ -153,8 +177,12 @@ class BranchTests(unittest.TestCase):
             stream.write("# addon=Extra\nExtra|1.0.0|https://github.com/example/unreachable.git|\n")
         receipt = self.controller / rollout.install.RECEIPT
         old = (receipt.read_bytes(), self.marker.read_bytes())
-        result = subprocess.run([str(self.controller / "bin/control"), "update-check", "--auto"],
-                                env=self.env, text=True, capture_output=True)
+        result = subprocess.run(
+            [str(self.controller / "bin/control"), "update-check", "--auto"],
+            env=self.env,
+            text=True,
+            capture_output=True,
+        )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("cannot manage the registered add-ons", result.stderr)
         self.assertEqual((receipt.read_bytes(), self.marker.read_bytes()), old)
