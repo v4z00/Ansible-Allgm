@@ -1,4 +1,5 @@
 """Complete a standalone installation from the verified temporary Allgm checkout."""
+
 import argparse
 import fcntl
 import os
@@ -14,18 +15,23 @@ import install_controller as installer
 BASE = Path(__file__).resolve().parents[1]
 TARGET = Path("/root/ansible")
 sys.path.insert(0, str(BASE / "update_check"))
-import staging_manifest
+import staging_manifest  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 
 
 def verify_checkout(repo, name):
     entries = staging_manifest.verify(repo, name)
     for rel, entry in entries.items():
         path = repo / rel
-        if (path.is_symlink() or not path.is_file() or installer.sha(path) != entry["sha256"]
-                or bool(path.stat().st_mode & stat.S_IXUSR) != (entry["mode"] == "0755")):
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or installer.sha(path) != entry["sha256"]
+            or bool(path.stat().st_mode & stat.S_IXUSR) != (entry["mode"] == "0755")
+        ):
             raise ValueError(f"{name}: Arbeitskopie weicht vom SHA-256-Manifest ab: {rel}")
     # Includes tracked first-run examples which the updater never ships to existing sites.
-    subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--"], check=True)
+    # Run Git or the verified controller installer with separate arguments.
+    subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--"], check=True)  # noqa: S603, S607
     print(f"{name}: SHA-256 geprüft.", flush=True)
 
 
@@ -106,12 +112,13 @@ def install(profile, token_file, destination, addon_urls=(), addon_tokens=(), la
     # Old one-profile callers retain their bootstrap order. A multi-module
     # installation is prepared from all sources and committed in one operation.
     if fresh and profile != "Allgm" and not urls:
-        subprocess.run(base_command, check=True)
+        # Run Git or the verified controller installer with separate arguments.
+        subprocess.run(base_command, check=True)  # noqa: S603
     if token_file:
         if destination:
             save_token(token_file, destination)
         command += ["--token-file", destination or token_file]
-    subprocess.run(command, check=True)
+    subprocess.run(command, check=True)  # noqa: S603 - Run Git or the verified controller installer with separate arguments.
 
 
 if __name__ == "__main__":

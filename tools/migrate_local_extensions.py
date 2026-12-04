@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Migrate the active local-extension register under the controller's existing writer lock."""
+
 import argparse
-from contextlib import contextmanager, ExitStack
-from datetime import datetime, timezone
+from contextlib import contextmanager, ExitStack, suppress
+from datetime import UTC, datetime
 import fcntl
 import hashlib
 import json
@@ -17,8 +18,9 @@ sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "update_check"))
-from controller_i18n import cli_args, tr
-import local_extensions as ext
+# Resolve checkout-local imports after setting up the module search path.
+from controller_i18n import cli_args, tr  # noqa: E402
+import local_extensions as ext  # noqa: E402
 
 
 REGISTER = "register.json"
@@ -111,14 +113,23 @@ def register(raw, identifier):
         data = json.loads(raw.decode("utf-8"), object_pairs_hook=unique, parse_constant=reject_constant)
     except (UnicodeError, json.JSONDecodeError, RecursionError):
         raise ValueError(tr("migration.invalid")) from None
-    if (not isinstance(data, dict) or type(data.get("schema")) is not int or data["schema"] not in (1, 2)
-            or data.get("id") != identifier or not isinstance(data.get("files"), dict)):
+    if (
+        not isinstance(data, dict)
+        or type(data.get("schema")) is not int
+        or data["schema"] not in (1, 2)
+        or data.get("id") != identifier
+        or not isinstance(data.get("files"), dict)
+    ):
         raise ValueError(tr("migration.invalid"))
     if "supplement" in data:
         ext.supplement_name(data["supplement"])
     for path, entry in data["files"].items():
-        if (not all(ext.PART.fullmatch(part) for part in path.split("/")) or not isinstance(entry, dict)
-                or not isinstance(entry.get("sha256"), str) or not ext.HEX.fullmatch(entry["sha256"])):
+        if (
+            not all(ext.PART.fullmatch(part) for part in path.split("/"))
+            or not isinstance(entry, dict)
+            or not isinstance(entry.get("sha256"), str)
+            or not ext.HEX.fullmatch(entry["sha256"])
+        ):
             raise ValueError(tr("migration.invalid"))
         if "supplement" in entry:
             ext.supplement_name(entry["supplement"])
@@ -155,10 +166,8 @@ def replace_register(folder, expected, updated):
         os.replace(name, REGISTER, src_dir_fd=folder, dst_dir_fd=folder)
         os.fsync(folder)
     finally:
-        try:
+        with suppress(FileNotFoundError):
             os.unlink(name, dir_fd=folder)
-        except FileNotFoundError:
-            pass
 
 
 def run(controller, *, apply=False, rollback=None):
@@ -212,7 +221,7 @@ def run(controller, *, apply=False, rollback=None):
         if not apply:
             return tr("migration.preview", count=len(data["files"]))
         updated = schema_two(data)
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")
+        stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
         backup = f"{REGISTER}.schema1.{stamp}.{hashlib.sha256(current[0]).hexdigest()}.bak"
         new_file(folder, backup, current[0])
         os.fsync(folder)  # The byte-identical backup must survive before the live file is replaced.

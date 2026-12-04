@@ -1,4 +1,5 @@
 """Controller selection failures are queued without an immediate notification."""
+
 import json
 import os
 from pathlib import Path
@@ -10,7 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'artifacts/script-library/lib/python'))
-from job_store import Store
+from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 
 
 class ControllerFailures(unittest.TestCase):
@@ -36,8 +37,14 @@ class ControllerFailures(unittest.TestCase):
             for file in fake.iterdir():
                 file.chmod(0o700)
             trace = root / 'trace'
-            env = dict(os.environ, PATH=str(fake) + os.pathsep + str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH'], TRACE=str(trace))
-            result = subprocess.run(['bash', str(root / 'scripts' / name), *arguments], env=env, capture_output=True, text=True)
+            env = dict(
+                os.environ,
+                PATH=str(fake) + os.pathsep + str(Path(sys.executable).parent) + os.pathsep + os.environ['PATH'],
+                TRACE=str(trace),
+            )
+            result = subprocess.run(
+                ['bash', str(root / 'scripts' / name), *arguments], env=env, capture_output=True, text=True
+            )
             self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
             self.assertNotIn('notify.yml', trace.read_text())
             state = Store(database)

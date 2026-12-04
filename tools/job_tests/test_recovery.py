@@ -1,4 +1,5 @@
 """Crash, concurrent collection and old SQLite compatibility regressions."""
+
 import concurrent.futures
 import copy
 import json
@@ -18,10 +19,10 @@ ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / 'artifacts/script-library'
 sys.path.insert(0, str(LIB / 'lib/python'))
 sys.path.insert(0, str(ROOT / 'scripts'))
-from job_store import Store
-import job_store
-import job_notify
-import job_console
+from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+import job_store  # noqa: E402
+import job_notify  # noqa: E402
+import job_console  # noqa: E402
 
 notify = runpy.run_path(str(LIB / 'bin/script-jobs'))['notify']
 
@@ -34,8 +35,9 @@ class Recovery(unittest.TestCase):
         self.store = Store(self.root / 'jobs.sqlite3', 'controller.example.invalid')
         self.addCleanup(self.store.close)
         self.config = self.root / 'notify.json'
-        self.config.write_text(json.dumps({'EMAIL': 'admin@example.invalid',
-                                          'BOT_TOKEN': '123:synthetic', 'CHAT_ID': '-42'}))
+        self.config.write_text(
+            json.dumps({'EMAIL': 'admin@example.invalid', 'BOT_TOKEN': '123:synthetic', 'CHAT_ID': '-42'})
+        )
         self.config.chmod(0o600)
 
     def finish(self):
@@ -54,9 +56,11 @@ class Recovery(unittest.TestCase):
                 raise KeyboardInterrupt('simulated process termination after mail ACK')
 
         with patch.object(job_notify, 'deliver', side_effect=lambda channel, *args: sent.append(channel)):
-            with patch.object(self.store, 'delivered', side_effect=crash_after_mail):
-                with self.assertRaises(KeyboardInterrupt):
-                    notify(self.store, 'general', [str(self.config)])
+            with (
+                patch.object(self.store, 'delivered', side_effect=crash_after_mail),
+                self.assertRaises(KeyboardInterrupt),
+            ):
+                notify(self.store, 'general', [str(self.config)])
             pending = self.store.report()
             self.assertIsNotNone(pending, 'Telegram must remain pending after the mail ACK')
             self.assertEqual(notify(self.store, 'general', [str(self.config)]), 0)
@@ -86,18 +90,22 @@ class Recovery(unittest.TestCase):
             finally:
                 state.close()
 
-        with patch.object(job_notify, 'deliver', side_effect=deliver):
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
-                first = pool.submit(sender)
-                self.assertTrue(first_transport.wait(10))
-                try:
-                    self.assertEqual({row[0] for row in self.store.db.execute('SELECT channel FROM deliveries')},
-                                     {'mail', 'telegram'})
-                    second = pool.submit(sender)
-                    self.assertIn(second.result(timeout=10), (0, 75))
-                finally:
-                    release_transport.set()
-                self.assertEqual(first.result(timeout=10), 0)
+        with (
+            patch.object(job_notify, 'deliver', side_effect=deliver),
+            concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool,
+        ):
+            first = pool.submit(sender)
+            self.assertTrue(first_transport.wait(10))
+            try:
+                self.assertEqual(
+                    {row[0] for row in self.store.db.execute('SELECT channel FROM deliveries')},
+                    {'mail', 'telegram'},
+                )
+                second = pool.submit(sender)
+                self.assertIn(second.result(timeout=10), (0, 75))
+            finally:
+                release_transport.set()
+            self.assertEqual(first.result(timeout=10), 0)
         self.assertCountEqual([channel for channel, _ in sent], ['mail', 'telegram'])
         self.assertEqual(len({report for _, report in sent}), 1)
         self.assertIsNone(self.store.report())
@@ -113,8 +121,10 @@ class Recovery(unittest.TestCase):
             (spool / 'alpha.json').write_text(json.dumps({'host': 'alpha', 'ok': True, 'data': {}}))
             return subprocess.CompletedProcess(command, 2, b'', b'synthetic second-host task failure')
 
-        with patch.object(job_console.shutil, 'which', return_value='/fixture/ansible-playbook'), \
-                patch.object(job_console.subprocess, 'run', side_effect=incomplete_ansible):
+        with (
+            patch.object(job_console.shutil, 'which', return_value='/fixture/ansible-playbook'),
+            patch.object(job_console.subprocess, 'run', side_effect=incomplete_ansible),
+        ):
             with self.assertRaises(ValueError):
                 job_console.transport(project, 'alpha,beta', {})
             result = job_console.collect(self.store, project, 'alpha,beta')
@@ -132,8 +142,10 @@ class Recovery(unittest.TestCase):
         self.assertFalse(self.store.claim(report['id'], 'telegram'))
         sent = []
         future = job_store.utc() + 301
-        with patch.object(job_store, 'utc', return_value=future), \
-                patch.object(job_notify, 'deliver', side_effect=lambda channel, *args: sent.append(channel)):
+        with (
+            patch.object(job_store, 'utc', return_value=future),
+            patch.object(job_notify, 'deliver', side_effect=lambda channel, *args: sent.append(channel)),
+        ):
             self.assertEqual(notify(self.store, 'general', [str(self.config)]), 0)
         self.assertEqual(sent, ['telegram'])
         self.assertIsNone(self.store.report())
@@ -143,7 +155,8 @@ class Recovery(unittest.TestCase):
         batch = self.store.export()
         malformed = copy.deepcopy(batch)
         malformed['events'][-1]['payload']['items'] = [
-            {'item_id': 'object', 'status': 'invalid-state', 'message': '', 'updated': 1}]
+            {'item_id': 'object', 'status': 'invalid-state', 'message': '', 'updated': 1}
+        ]
         other = Store(self.root / 'collector.sqlite3')
         self.addCleanup(other.close)
         with self.assertRaises(ValueError):
@@ -219,9 +232,21 @@ class Recovery(unittest.TestCase):
         marker = self.root / 'executed'
         program.write_text('touch "' + str(marker) + '"\n')
         self.store.path.chmod(0o644)
-        result = subprocess.run([sys.executable, str(LIB / 'bin/script-jobs'), '--db',
-                                 str(self.store.path), 'run', '--job', 'backup', '--program',
-                                 str(program)], capture_output=True, text=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(LIB / 'bin/script-jobs'),
+                '--db',
+                str(self.store.path),
+                'run',
+                '--job',
+                'backup',
+                '--program',
+                str(program),
+            ],
+            capture_output=True,
+            text=True,
+        )
         self.assertNotEqual(result.returncode, 0)
         self.assertFalse(marker.exists())
         self.assertEqual(self.store.runs(), [])
@@ -245,14 +270,25 @@ class TransportIntegration(unittest.TestCase):
                 state.close()
                 if host == 'beta':
                     (runtime / 'bin/script-jobs').write_text('print("not JSON: synthetic incompatible helper")\n')
-                hosts[host] = {'ansible_connection': 'local', 'ansible_become': False,
-                               'ansible_python_interpreter': sys.executable, 'script_jobs_python': sys.executable,
-                               'script_jobs_target_root': str(runtime), 'script_jobs_database_path': str(database)}
+                hosts[host] = {
+                    'ansible_connection': 'local',
+                    'ansible_become': False,
+                    'ansible_python_interpreter': sys.executable,
+                    'script_jobs_python': sys.executable,
+                    'script_jobs_target_root': str(runtime),
+                    'script_jobs_database_path': str(database),
+                }
             inventory = project / 'inventory.json'
             inventory.write_text(json.dumps({'all': {'children': {'all_linux_systems': {'hosts': hosts}}}}))
-            (project / 'ansible.cfg').write_text('[defaults]\ninventory=' + str(inventory) +
-                                               '\nlocal_tmp=' + str(root / 'local-tmp') +
-                                               '\nremote_tmp=' + str(root / 'remote-tmp') + '\n')
+            (project / 'ansible.cfg').write_text(
+                '[defaults]\ninventory='
+                + str(inventory)
+                + '\nlocal_tmp='
+                + str(root / 'local-tmp')
+                + '\nremote_tmp='
+                + str(root / 'remote-tmp')
+                + '\n'
+            )
             controller = Store(root / 'controller.sqlite3')
             try:
                 result = job_console.collect(controller, project, 'alpha,beta')

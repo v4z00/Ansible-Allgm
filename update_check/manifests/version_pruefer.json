@@ -18,7 +18,7 @@
     "lib/i18n/en/errors.json": "d9b38b1f039dcc0feefc6d6f2e89c1ca14c597bb56d4b04e1a3f270fd9a1daa7",
     "lib/i18n/status_codes.json": "5792f64c958fd1f7739e936a0a019285c16ca38ec963ef546cd3a01a54b027b5",
     "scripts/controller_i18n.py": "d9c26752595b52a44e9999a3001f950ffd9b866f1297e75f89f0ed00218c33f5",
-    "tools/update_check/build_release.py": "dbddc143054ee044afcc0c774347545c3fd34d6a92975bc5cf2fd2d370c92e8f",
+    "tools/update_check/build_release.py": "a9e5052e2b041e9e84d2b46705cace545981ebd021d2cc9bc201773515dda0e0",
     "update_check/VERSION.txt": "dab64e06c0817d77b4f887261832cbb34ba023cac7c74d72d81068553652d0c5",
     "update_check/check.py": "af9347dcf7293c1b9e997f0029d6ef2a4a3c914d0600aa271fb914791acb3a86",
     "update_check/check.sh": "7a70c071c39ed3ec710c0b37af0bc438f8a0296f1e0eb7fb966a42e63e4c9d85",

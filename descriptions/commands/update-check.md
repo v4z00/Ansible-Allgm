@@ -740,10 +740,10 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
     "update_check/probes.py": "e9cc4f218859eb8fdc042db3606424f0e37451e48e8a1ba375817a88866cef15",
     "update_check/cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",
     "update_check/rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
-    "tools/github_https.py": "4939726758123ce18c3558bd22a668052a0bb028b62a1c71534b92ccb89e5bd5",
-    "tools/install_controller.py": "e8e2012e3a7c046cd172eafe2c36ef86297c107f0c4adb9362c6d6b25d4866ad",
-    "tools/migrate_local_extensions.py": "7043675fffecee75166ef62bebe1859a90b27e5ebca38ee4bd6d085003ea43ba",
-    "tools/local_extension.py": "12b352a88a5579b37f5bbe9352778a9dc8606313c2846252bdbe796f3a9a61ea",
+    "tools/github_https.py": "d94b51309f1c85e4e6fc6f1b2b28da77b5672ad8e50e084601458ea52ad9a085",
+    "tools/install_controller.py": "e67a729058557b1ea1f86cfa56ba346799382eb3f5638e1f6baa5f1a837fe1f7",
+    "tools/migrate_local_extensions.py": "9ccc68c09fc510a38db990499c64b0ba452b8e619b6279614748984e469b3bec",
+    "tools/local_extension.py": "c3805742c1e33243937942412826894c86b5fb6cf68b26a93a85cf41fa36480f",
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8"
   },
   "i18n": {

@@ -1,4 +1,5 @@
 """Aggregate Ansible play completion without logging inventory or task data."""
+
 from ansible.plugins.callback import CallbackBase
 import json
 import os

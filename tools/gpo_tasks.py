@@ -47,7 +47,9 @@ def clean_text(value, limit):
 
 def domain_name(value):
     domain = clean_text(value, 253).lower()
-    if '.' not in domain or not all(re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in domain.split('.')):
+    if '.' not in domain or not all(
+        re.fullmatch(r'[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?', label) for label in domain.split('.')
+    ):
         raise ValueError('Use the DNS name of the Active Directory domain')
     return domain
 
@@ -64,7 +66,7 @@ def script_path(domain, relative):
         raise ValueError('Use a relative PowerShell path with forward slash separators')
     if not parts[-1].lower().endswith('.ps1'):
         raise ValueError('The entry point must be a PowerShell script')
-    return PureWindowsPath(fr'\\{domain}\SYSVOL\{domain}\scripts', *parts)
+    return PureWindowsPath(rf'\\{domain}\SYSVOL\{domain}\scripts', *parts)
 
 
 def task_element(parent, name, value=None, **attributes):
@@ -89,7 +91,9 @@ def add_trigger(parent, trigger, scope, principal):
     if kind == 'startup' and scope == 'computer' and len(trigger) == 1:
         task_element(parent, 'BootTrigger')
         return
-    if kind not in ('daily', 'weekly') or set(trigger) != ({'type', 'start', 'days'} if kind == 'weekly' else {'type', 'start'}):
+    if kind not in ('daily', 'weekly') or set(trigger) != (
+        {'type', 'start', 'days'} if kind == 'weekly' else {'type', 'start'}
+    ):
         raise ValueError('Select an immediate task, computer startup, user logon, or a daily/weekly schedule')
     start = clean_text(trigger['start'], 19)
     if not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}', start):
@@ -112,8 +116,11 @@ def add_trigger(parent, trigger, scope, principal):
 
 
 def make_task(profile, domain, spec):
-    require_object(spec, ('id', 'scope', 'script', 'trigger'),
-                   ('description', 'arguments', 'enabled', 'background', 'timeout_minutes', 'wrapper'))
+    require_object(
+        spec,
+        ('id', 'scope', 'script', 'trigger'),
+        ('description', 'arguments', 'enabled', 'background', 'timeout_minutes', 'wrapper'),
+    )
     identity = slug(spec['id'])
     scope = spec['scope']
     if scope not in ('computer', 'user'):
@@ -139,10 +146,19 @@ def make_task(profile, domain, spec):
     uid = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-task:' + marker)).upper() + '}'
     trigger = require_object(spec['trigger'], ('type',), ('start', 'days'))
     immediate = trigger['type'] == 'immediate'
-    node = ET.Element('ImmediateTaskV2' if immediate else 'TaskV2',
-                      clsid=IMMEDIATE_TASK_CLSID if immediate else TASK_CLSID, name=name, uid=uid, image='2',
-                      userContext='0', removePolicy='0', desc=f'{marker} {description}'.strip())
-    props = ET.SubElement(node, 'Properties', action='C' if immediate else 'U', name=name, runAs=account, logonType=logon)
+    node = ET.Element(
+        'ImmediateTaskV2' if immediate else 'TaskV2',
+        clsid=IMMEDIATE_TASK_CLSID if immediate else TASK_CLSID,
+        name=name,
+        uid=uid,
+        image='2',
+        userContext='0',
+        removePolicy='0',
+        desc=f'{marker} {description}'.strip(),
+    )
+    props = ET.SubElement(
+        node, 'Properties', action='C' if immediate else 'U', name=name, runAs=account, logonType=logon
+    )
     task = task_element(props, 'Task', version='1.2')
     registration = task_element(task, 'RegistrationInfo')
     task_element(registration, 'Description', node.get('desc'))
@@ -153,9 +169,13 @@ def make_task(profile, domain, spec):
     task_element(principal, 'RunLevel', 'LeastPrivilege' if user else 'HighestAvailable')
     settings = task_element(task, 'Settings')
     for field, value in (
-        ('MultipleInstancesPolicy', 'IgnoreNew'), ('DisallowStartIfOnBatteries', 'false'),
-        ('StopIfGoingOnBatteries', 'false'), ('StartWhenAvailable', 'true'),
-        ('Enabled', enabled), ('Hidden', hidden), ('ExecutionTimeLimit', f'PT{minutes}M'),
+        ('MultipleInstancesPolicy', 'IgnoreNew'),
+        ('DisallowStartIfOnBatteries', 'false'),
+        ('StopIfGoingOnBatteries', 'false'),
+        ('StartWhenAvailable', 'true'),
+        ('Enabled', enabled),
+        ('Hidden', hidden),
+        ('ExecutionTimeLimit', f'PT{minutes}M'),
     ):
         task_element(settings, field, value)
     action = task_element(task_element(task, 'Actions', Context='TaskAccount'), 'Exec')
@@ -168,10 +188,19 @@ def make_task(profile, domain, spec):
         wrapper = require_object(spec['wrapper'], ('executable',), ('arguments',))
         command = clean_text(wrapper['executable'], 220)
         executable = PureWindowsPath(command)
-        if (not user or hidden != 'true' or arguments or not re.fullmatch(r'[A-Za-z]:', executable.drive)
-                or not executable.is_absolute() or len(executable.parts) < 3 or executable.suffix.lower() != '.exe'
-                or any(not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_. -]*', part) or part.endswith(('.', ' '))
-                       for part in executable.parts[1:])):
+        if (
+            not user
+            or hidden != 'true'
+            or arguments
+            or not re.fullmatch(r'[A-Za-z]:', executable.drive)
+            or not executable.is_absolute()
+            or len(executable.parts) < 3
+            or executable.suffix.lower() != '.exe'
+            or any(
+                not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_. -]*', part) or part.endswith(('.', ' '))
+                for part in executable.parts[1:]
+            )
+        ):
             raise ValueError('Use an absolute local wrapper executable only for a hidden user task')
         extra = wrapper.get('arguments', [])
         if not isinstance(extra, list) or len(extra) > 16:
@@ -194,8 +223,12 @@ def read_native_task(domain, spec, native_root):
     source = require_object(spec['native'], ('file', 'uid', 'sha256'))
     relative = PurePosixPath(clean_text(source['file'], 240))
     expected_tail = (SCOPE_DIR[scope].casefold(), 'preferences', 'scheduledtasks', 'scheduledtasks.xml')
-    if (relative.is_absolute() or '..' in relative.parts or '\\' in str(relative) or
-            tuple(part.casefold() for part in relative.parts[-4:]) != expected_tail):
+    if (
+        relative.is_absolute()
+        or '..' in relative.parts
+        or '\\' in str(relative)
+        or tuple(part.casefold() for part in relative.parts[-4:]) != expected_tail
+    ):
         raise ValueError('Use a relative ScheduledTasks.xml path matching the task scope')
     root = native_root.resolve(strict=True)
     path = root.joinpath(*relative.parts)
@@ -207,21 +240,30 @@ def read_native_task(domain, spec, native_root):
     if hashlib.sha256(content).hexdigest() != source['sha256']:
         raise ValueError('Native task source SHA-256 does not match the reviewed export')
     uid = '{' + str(uuid.UUID(clean_text(source['uid'], 38))).upper() + '}'
-    container = ET.fromstring(content)
+    container = ET.fromstring(content)  # noqa: S314 - Parse a hash-checked local export.
     items = [item for item in container if item.get('uid', '').upper() == uid]
     if container.tag != 'ScheduledTasks' or len(items) != 1:
         raise ValueError('Expected one native preference item with the reviewed UID')
     item = items[0]
     expected_clsid = {'TaskV2': TASK_CLSID, 'ImmediateTaskV2': IMMEDIATE_TASK_CLSID}.get(item.tag)
-    if expected_clsid is None or item.get('clsid', '').upper() != expected_clsid or any(
-        element.tag.casefold() in {'password', 'cpassword'} or
-        any(key.casefold() in {'password', 'cpassword'} for key in element.attrib)
-        for element in item.iter()
+    if (
+        expected_clsid is None
+        or item.get('clsid', '').upper() != expected_clsid
+        or any(
+            element.tag.casefold() in {'password', 'cpassword'}
+            or any(key.casefold() in {'password', 'cpassword'} for key in element.attrib)
+            for element in item.iter()
+        )
     ):
         raise ValueError('The native item must be a supported task without stored credentials')
     props = item.find('Properties')
     actions = item.findall('Properties/Task/Actions/*')
-    if props is None or props.get('action', 'U') not in ('C', 'U', 'R') or len(actions) != 1 or actions[0].tag != 'Exec':
+    if (
+        props is None
+        or props.get('action', 'U') not in ('C', 'U', 'R')
+        or len(actions) != 1
+        or actions[0].tag != 'Exec'
+    ):
         raise ValueError('A native task must have one executable action and no deletion action')
     script = str(script_path(domain, spec['script']))
     arguments = actions[0].findtext('Arguments', '')
@@ -246,8 +288,11 @@ def build_tasks(config, native_root=None):
     native_ids = set()
     task_names = set()
     for spec in tasks:
-        require_object(spec, ('id', 'scope', 'script'), ('native', 'description', 'arguments', 'enabled',
-                                                       'background', 'timeout_minutes', 'trigger', 'wrapper'))
+        require_object(
+            spec,
+            ('id', 'scope', 'script'),
+            ('native', 'description', 'arguments', 'enabled', 'background', 'timeout_minutes', 'trigger', 'wrapper'),
+        )
         if 'native' in spec:
             if 'wrapper' in spec:
                 raise ValueError('A reviewed native task already defines its executable')
@@ -287,15 +332,35 @@ def build_local_admins(profile, tiers):
             raise ValueError('Local administrator tier action must be add or remove')
         marker = f'ansible-gpo-local-admin:{profile}:{identity}'
         uid = '{' + str(uuid.uuid5(uuid.NAMESPACE_URL, marker)).upper() + '}'
-        item = ET.SubElement(root, 'Group', clsid=GROUP_CLSID,
-                             name=f'Ansible - {profile} - {identity}', uid=uid, image='2',
-                             userContext='0', removePolicy='0')
-        properties = ET.SubElement(item, 'Properties', action='U', groupSid=LOCAL_ADMINS_SID,
-                                   groupName='Administrators (built-in)', deleteAllUsers='0', deleteAllGroups='0')
+        item = ET.SubElement(
+            root,
+            'Group',
+            clsid=GROUP_CLSID,
+            name=f'Ansible - {profile} - {identity}',
+            uid=uid,
+            image='2',
+            userContext='0',
+            removePolicy='0',
+        )
+        properties = ET.SubElement(
+            item,
+            'Properties',
+            action='U',
+            groupSid=LOCAL_ADMINS_SID,
+            groupName='Administrators (built-in)',
+            deleteAllUsers='0',
+            deleteAllGroups='0',
+        )
         ET.SubElement(ET.SubElement(properties, 'Members'), 'Member', name=admin, action=operation.upper())
-        group_filter = ET.SubElement(ET.SubElement(item, 'Filters'), 'FilterGroup',
-                                     name=computer, userContext='0', primaryGroup='0',
-                                     localGroup='0', **{'bool': 'AND', 'not': '0'})
+        group_filter = ET.SubElement(
+            ET.SubElement(item, 'Filters'),
+            'FilterGroup',
+            name=computer,
+            userContext='0',
+            primaryGroup='0',
+            localGroup='0',
+            **{'bool': 'AND', 'not': '0'},
+        )
         if 'computer_group_sid' in tier:
             sid = clean_text(tier['computer_group_sid'], 70)
             if not re.fullmatch(r'S-1-5-21(?:-[0-9]{1,10}){4}', sid):
@@ -311,8 +376,11 @@ def build_preferences(config, native_root=None):
     domain_name(config['domain'])
     if not {'tasks', 'local_admins'}.intersection(config):
         raise ValueError('Supply at least one preference section')
-    sections = build_tasks({key: config[key] for key in ('schema', 'profile', 'domain', 'tasks')},
-                           native_root) if 'tasks' in config else {}
+    sections = (
+        build_tasks({key: config[key] for key in ('schema', 'profile', 'domain', 'tasks')}, native_root)
+        if 'tasks' in config
+        else {}
+    )
     groups = build_local_admins(slug(config['profile']), config['local_admins']) if 'local_admins' in config else None
     return sections, groups
 
@@ -345,18 +413,31 @@ def seed_files(seed, sections, groups=None):
     if not (metadata | selected_files) <= files or files - metadata - selected_files - optional:
         raise ValueError('Use a clean GPMC backup with placeholders for only the selected sections')
     for relative in task_files:
-        root = ET.fromstring(read_bytes(seed / relative))
-        if (root.tag != 'ScheduledTasks' or root.get('clsid', '').upper() != ROOT_CLSID or len(root) != 1 or
-                root[0].tag != 'TaskV2' or root[0].get('name') != SEED_NAME or
-                any('cpassword' in element.attrib for element in root.iter()) or
-                root.findtext('TaskV2/Properties/Task/Settings/Enabled') != 'false'):
+        # Parse an operator-supplied local GPMC backup template.
+        root = ET.fromstring(read_bytes(seed / relative))  # noqa: S314
+        if (
+            root.tag != 'ScheduledTasks'
+            or root.get('clsid', '').upper() != ROOT_CLSID
+            or len(root) != 1
+            or root[0].tag != 'TaskV2'
+            or root[0].get('name') != SEED_NAME
+            or any('cpassword' in element.attrib for element in root.iter())
+            or root.findtext('TaskV2/Properties/Task/Settings/Enabled') != 'false'
+        ):
             raise ValueError('Each seed scope must contain only the disabled Ansible GPO Task Seed')
     if group_file is not None:
-        root = ET.fromstring(read_bytes(seed / group_file))
-        if (root.tag != 'Groups' or root.get('clsid', '').upper() != GROUPS_CLSID or len(root) != 1
-                or root[0].tag != 'Group' or root[0].get('disabled') != '1'
-                or root.find('Group/Properties') is None or list(root.findall('.//Member'))
-                or any('cpassword' in element.attrib for element in root.iter())):
+        # Parse an operator-supplied local GPMC backup template.
+        root = ET.fromstring(read_bytes(seed / group_file))  # noqa: S314
+        if (
+            root.tag != 'Groups'
+            or root.get('clsid', '').upper() != GROUPS_CLSID
+            or len(root) != 1
+            or root[0].tag != 'Group'
+            or root[0].get('disabled') != '1'
+            or root.find('Group/Properties') is None
+            or list(root.findall('.//Member'))
+            or any('cpassword' in element.attrib for element in root.iter())
+        ):
             raise ValueError('The local administrator seed must contain a single disabled group without members')
     return backup_id, prefix, {relative: read_bytes(seed / relative) for relative in files - selected_files}
 
@@ -382,7 +463,9 @@ def write_package(output, files):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('profile', type=Path)
-    parser.add_argument('--seed', type=Path, help='a clean GPMC backup with disabled placeholders for the selected sections')
+    parser.add_argument(
+        '--seed', type=Path, help='a clean GPMC backup with disabled placeholders for the selected sections'
+    )
     parser.add_argument('--native-root', type=Path, help='private root for reviewed native task definitions')
     parser.add_argument('--output', type=Path, help='write a candidate into a new directory; default is preview')
     args = parser.parse_args()
@@ -390,6 +473,7 @@ def main():
         raw_profile = read_bytes(args.profile)
         if args.profile.name.lower().endswith(('.yml', '.yaml', '.yml.example', '.yaml.example')):
             import yaml
+
             try:
                 config = yaml.safe_load(raw_profile)
             except yaml.YAMLError:
@@ -400,8 +484,11 @@ def main():
         backup_id, prefix, files = seed_files(args.seed, sections, groups) if args.seed else (None, Path(), {})
         for scope, root in sections.items():
             files[prefix / preference_path(scope)] = render_xml(root)
-        result = {'backup_id': backup_id, 'written': args.output is not None,
-                  'tasks': {scope: [item.get('name') for item in root] for scope, root in sections.items()}}
+        result = {
+            'backup_id': backup_id,
+            'written': args.output is not None,
+            'tasks': {scope: [item.get('name') for item in root] for scope, root in sections.items()},
+        }
         if groups is not None:
             files[prefix / LOCAL_ADMINS_PATH] = render_xml(groups)
             result['local_admins'] = [item.get('name') for item in groups]
