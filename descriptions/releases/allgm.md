@@ -1,5 +1,17 @@
 # Changelog
 
+## s1.0.1 – Python and shell maintenance
+
+Controller Python code follows a shared Ruff configuration for Python 3.11.
+The scripts use expanded control flow, clearer line breaks and explicit
+exception chaining. The shell installer documents when it expands its
+cleanup trap, and server configuration exits if its working directory is
+unavailable.
+
+Existing controller configurations require no changes. For an update from
+Allgm 1.0.0, use the [checkout migration](../configurations/installation-allgm.md#adopt-an-existing-controller)
+so the source verifier recognizes the new repository-only development files.
+
 ## s1.0.0 – 2026-12-04 – Continuous integration
 
 CI validates the Ubuntu and Debian 12/13 environments, including Windows
