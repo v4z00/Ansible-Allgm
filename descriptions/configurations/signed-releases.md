@@ -13,7 +13,9 @@ For `staging/v1.1.0-test.1`, use the `staging` channel and its dedicated key. Ke
 
 ## Provision controller trust
 
-Use the existing independently authenticated provisioning channel to distribute the bootstrap and public key fingerprints. Install the trusted `tools/release_bootstrap.py`, `tools/release_trust.py`, `scripts/controller_i18n.py` and `lib/i18n/` under `/usr/local/lib/ansible-controller/`. Keep these files root-owned and protected against writes by other accounts. Install Git, OpenSSH client, Python 3 and CA certificates from Debian before the first check.
+Use the existing independently authenticated provisioning channel to distribute the bootstrap and public key fingerprints. Install the trusted `tools/release_bootstrap.py`, `tools/release_trust.py`, `scripts/controller_i18n.py` and `lib/i18n/` under `/usr/local/lib/ansible-controller/`. Keep these files root-owned and protected against writes by other accounts. Install `ca-certificates`, `curl`, `git`, `openssh-client` and `python3` from Debian before the first check.
+
+For GitHub sources the checker reads the tag reference and its signed tag object metadata first. It verifies the tag ID and SSH signature locally against the policy, then requests the exact commit. Login checks stop after verifying the tag. A missing, invalid or revoked signature blocks the code download.
 
 Install the independently authenticated policy and keys under `/etc/ansible-controller/release-trust/`. Example `policy.json` for Allgm:
 
@@ -47,6 +49,6 @@ For an existing controller, pause configured update cron jobs, take a backup, th
 
 Signiere den geprüften Commit mit `git tag -s`, `gpg.format=ssh` und einem eigenen Ed25519-Schlüssel. Die Tag-Nachricht enthält Quelle, Modul, Kanal und Tagname gemäß dem Beispiel. Stabile Tags verwenden `vX.Y.Z`. Staging benutzt einen getrennten Schlüssel und Tags wie `staging/vX.Y.Z-test.1`.
 
-Stelle Bootstrap, öffentliche Schlüssel und Richtlinie unabhängig vom GitHub-Checkout bereit. Unter `/etc/ansible-controller/release-trust/` erhält jede Quelle ihre eigene Zuordnung aus Modul, Kanal, Schlüsseldatei und Mindestversion. Bei Rotation beide Schlüssel kurzfristig zulassen und anschließend die Richtliniengeneration erhöhen. Verwende bei einem Widerruf die Sperrliste und verteile die überarbeitete Richtlinie, bevor vorhandene Cronjobs wieder Updates übernehmen.
+Stelle Bootstrap, öffentliche Schlüssel und Richtlinie unabhängig vom GitHub-Checkout bereit. Unter `/etc/ansible-controller/release-trust/` erhält jede Quelle ihre eigene Zuordnung aus Modul, Kanal, Schlüsseldatei und Mindestversion. GitHub liefert zuerst nur Tag-Referenz und Tag-Metadaten. Der Prüfer fordert die Update-Dateien erst an, wenn Tag-ID und SSH-Signatur gültig sind. Beim Login genügt die Prüfung der Metadaten. Bei Rotation beide Schlüssel kurzfristig zulassen und anschließend die Richtliniengeneration erhöhen. Verwende bei einem Widerruf die Sperrliste und verteile die überarbeitete Richtlinie, bevor vorhandene Cronjobs wieder Updates übernehmen.
 
 Starte den bereitgestellten Bootstrap als root, für Homelab mit `--profile Homelab`. Ein Bestandscontroller verwendet zuerst `--update` und anschließend `--update --apply PLAN_SHA256` mit der geprüften Vorschau. Ein eigenes Add-on benötigt vorher seine lokale Vertrauensregel. Beim Login erscheinen verfügbare Updates kurz in Rot. `bin/control update-check --remote` zeigt die Vorschau, `bin/control update-check --apply` übernimmt. Ein Cronjob bleibt optional.

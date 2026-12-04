@@ -27,6 +27,8 @@ NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,62}")
 POLICY_FILE = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,100}")
 FINGERPRINT = re.compile(rb" (SHA256:[A-Za-z0-9+/]+)\r?$", re.M)
 SIGNATURE = b"-----BEGIN SSH SIGNATURE-----\n"
+TAG_LIMIT = 16 * 1024
+API_LIMIT = 128 * 1024
 NETWORK = {
     "http_proxy",
     "https_proxy",
@@ -293,12 +295,15 @@ class Git:
             GIT_CEILING_DIRECTORIES=str(home.parent),
         )
 
-    def run(self, *args, cwd=None, config=(), local_bundle=False):
+    def remaining(self):
+        remaining = self.deadline - time.monotonic()
+        if remaining <= 0:
+            raise ReleaseError("release.fetch")
+        return remaining
+
+    def run(self, *args, cwd=None, config=(), local_bundle=False, data=None):
         env = self.env | {"GIT_ALLOW_PROTOCOL": "file"} if local_bundle else self.env
         try:
-            remaining = self.deadline - time.monotonic()
-            if remaining <= 0:
-                raise ReleaseError("release.fetch")
             return subprocess.run(  # noqa: S603 - Trusted Git executable, fixed configuration and separate arguments.
                 [
                     "/usr/bin/git",
@@ -315,20 +320,19 @@ class Git:
                 ],
                 cwd=cwd or self.home,
                 env=env,
-                stdin=subprocess.DEVNULL,
+                stdin=subprocess.DEVNULL if data is None else None,
+                input=data,
                 capture_output=True,
-                timeout=remaining,
+                timeout=self.remaining(),
                 check=False,
             )
         except (OSError, subprocess.TimeoutExpired) as error:
             raise ReleaseError("release.fetch") from error
 
 
-@contextmanager
-def credential_config(git, url, token_file, controller):
+def release_token(token_file, controller):
     if not token_file:
-        yield ()
-        return
+        return b""
     try:
         path = Path(token_file)
         if not path.is_absolute() or path.resolve().is_relative_to(controller.resolve()):
@@ -338,17 +342,95 @@ def credential_config(git, url, token_file, controller):
             rb"github_pat_[A-Za-z0-9_]+(?:\r?\n)?", token
         ):
             raise OSError("Invalid token file")
-        header = base64.b64encode(b"x-access-token:" + token.rstrip(b"\r\n")).decode("ascii")
-        with tempfile.NamedTemporaryFile(mode="w", dir=git.home) as stream:
-            stream.write(f'[http "{url}"]\n\textraHeader = Authorization: Basic {header}\n')
-            stream.flush()
-            yield ("-c", f"include.path={stream.name}")
+        return token.rstrip(b"\r\n")
     except (OSError, RuntimeError) as error:
         raise ReleaseError("release.token") from error
 
 
+@contextmanager
+def credential_config(git, url, token):
+    if not token:
+        yield ()
+        return
+    header = base64.b64encode(b"x-access-token:" + token).decode("ascii")
+    with tempfile.NamedTemporaryFile(mode="w", dir=git.home) as stream:
+        stream.write(f'[http "{url}"]\n\textraHeader = Authorization: Basic {header}\n')
+        stream.flush()
+        yield ("-c", f"include.path={stream.name}")
+
+
+def remote_tag_data(git, url, token, name, tag, tag_oid):
+    """Fetch only the bounded tag metadata, before requesting a Git pack."""
+    repo = url.removeprefix("https://github.com/").removesuffix(".git")
+    endpoint = f"https://api.github.com/repos/{repo}/git/tags/{tag_oid}"
+    remaining = git.remaining()
+    headers = b'header = "Accept: application/vnd.github+json"\n'
+    if token:
+        headers += b'header = "Authorization: Bearer ' + token + b'"\n'
+    ca = git.env.get("GIT_SSL_CAINFO")
+    ca_option = ["--cacert", ca] if ca else []
+    try:
+        result = subprocess.run(  # noqa: S603 - Fixed HTTPS destination and credentials passed on stdin.
+            [
+                "/usr/bin/curl",
+                "-q",
+                "--silent",
+                "--proto",
+                "=https",
+                "--max-time",
+                str(remaining),
+                "--max-filesize",
+                str(API_LIMIT),
+                "--config",
+                "-",
+                "--write-out",
+                "\n%{http_code}",
+                *ca_option,
+                "--url",
+                endpoint,
+            ],
+            input=headers,
+            cwd=git.home,
+            env=git.env,
+            capture_output=True,
+            timeout=remaining,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        raise ReleaseError("release.fetch", name, tag) from error
+    body, _, status = result.stdout.rpartition(b"\n")
+    if result.returncode or len(body) > API_LIMIT or status not in {b"200", b"404"}:
+        raise ReleaseError("release.fetch", name, tag)
+    if status == b"404":
+        raise ReleaseError("release.signature_missing", name, tag)
+    try:
+        response = json.loads(body, object_pairs_hook=unique)
+        if response["sha"] != tag_oid:
+            raise ReleaseError("release.binding", name, tag)
+        signature = response["verification"]["signature"]
+        payload = response["verification"]["payload"]
+        if (
+            not isinstance(payload, str)
+            or not isinstance(signature, str)
+            or not signature.startswith(SIGNATURE.decode())
+        ):
+            raise ReleaseError("release.signature_missing", name, tag)
+        raw = (payload + signature).encode("utf-8")
+    except ReleaseError:
+        raise
+    except (ValueError, KeyError, TypeError) as error:
+        raise ReleaseError("release.binding", name, tag) from error
+    # GitHub may omit the last line break. The object ID authenticates the exact bytes.
+    for candidate in (raw, raw + b"\n"):
+        object_header = f"tag {len(candidate)}\0".encode("ascii")
+        digest = hashlib.sha1 if len(tag_oid) == 40 else hashlib.sha256  # noqa: S324 - Git object ID, not signature trust.
+        if len(candidate) <= TAG_LIMIT and digest(object_header + candidate).hexdigest() == tag_oid:
+            return candidate
+    raise ReleaseError("release.binding", name, tag)
+
+
 def parse_tag(raw, name, url, channel, tag):
-    if len(raw) > 16 * 1024:
+    if len(raw) > TAG_LIMIT:
         raise ReleaseError("release.binding", name, tag)
     header, separator, body = raw.partition(b"\n\n")
     message, signature, _armor = body.partition(SIGNATURE)
@@ -416,8 +498,8 @@ def fetch_release(
         raise ReleaseError("release.fetch", name)
     with tempfile.TemporaryDirectory(prefix="controller-release-") as temporary:
         git = Git(Path(temporary), timeout)
-        origin = str(bundle.absolute()) if bundle is not None else url
-        with credential_config(git, url, token_file, controller) as config:
+        token = release_token(token_file, controller)
+        with credential_config(git, url, token) as config:
             version, tag, tag_oid = latest_tag(git, config, url, name, channel, bundle)
             old = tag_version(channel, previous["tag"]) if previous else None
             if (
@@ -428,31 +510,33 @@ def fetch_release(
                 raise ReleaseError("release.regression", name, tag)
             if git.run("init", "--quiet", "--template=", str(destination)).returncode:
                 raise ReleaseError("release.fetch", name, tag)
-            refspec = f"refs/tags/{tag}:refs/tags/{tag}"
-            depth = ("--depth=1",) if bundle is None else ()
-            filter_objects = ("--filter=tree:0",) if bundle is None and not checkout else ()
-            fetch = git.run(
-                "fetch",
-                "--quiet",
-                "--no-tags",
-                *depth,
-                *filter_objects,
-                "--",
-                origin,
-                refspec,
-                cwd=destination,
-                config=config,
-                local_bundle=bundle is not None,
-            )
-        if fetch.returncode:
-            raise ReleaseError("release.fetch", name, tag)
-        fetched = git.run("rev-parse", "--verify", f"refs/tags/{tag}", cwd=destination)
-        if fetched.returncode or fetched.stdout.strip() != tag_oid.encode("ascii"):
-            raise ReleaseError("release.binding", name, tag)
-        data = git.run("cat-file", "tag", tag_oid, cwd=destination)
-        if data.returncode:
-            raise ReleaseError("release.signature_missing", name, tag)
-        commit = parse_tag(data.stdout, name, url, channel, tag)
+            if bundle is None:
+                raw = remote_tag_data(git, url, token, name, tag, tag_oid)
+                stored = git.run("hash-object", "-t", "tag", "-w", "--stdin", cwd=destination, data=raw)
+                if stored.returncode or stored.stdout.strip() != tag_oid.encode("ascii"):
+                    raise ReleaseError("release.binding", name, tag)
+            else:
+                refspec = f"refs/tags/{tag}:refs/tags/{tag}"
+                imported = git.run(
+                    "fetch",
+                    "--quiet",
+                    "--no-tags",
+                    "--",
+                    str(bundle.absolute()),
+                    refspec,
+                    cwd=destination,
+                    local_bundle=True,
+                )
+                if imported.returncode:
+                    raise ReleaseError("release.fetch", name, tag)
+                fetched = git.run("rev-parse", "--verify", f"refs/tags/{tag}", cwd=destination)
+                if fetched.returncode or fetched.stdout.strip() != tag_oid.encode("ascii"):
+                    raise ReleaseError("release.binding", name, tag)
+                data = git.run("cat-file", "tag", tag_oid, cwd=destination)
+                if data.returncode:
+                    raise ReleaseError("release.signature_missing", name, tag)
+                raw = data.stdout
+        commit = parse_tag(raw, name, url, channel, tag)
         options = [
             "-c",
             "gpg.format=ssh",
@@ -474,6 +558,13 @@ def fetch_release(
         if verified.returncode or key is None:
             raise ReleaseError("release.signature_untrusted", name, tag)
         if checkout:
+            if bundle is None:
+                with credential_config(git, url, token) as config:
+                    fetched = git.run(
+                        "fetch", "--quiet", "--no-tags", "--depth=1", "--", url, commit, cwd=destination, config=config
+                    )
+                if fetched.returncode:
+                    raise ReleaseError("release.fetch", name, tag)
             actual = git.run("show", f"{commit}:VERSION.txt", cwd=destination)
             semver = ".".join(map(str, version[:3])).encode("ascii")
             if actual.returncode or actual.stdout.strip() != semver:

@@ -1019,7 +1019,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "1566418151011851e1c1f98cc00d65f022ef299cee3a906b29eba9d12bc0657a",
+      "sha256": "c2f2ed63dd110b7395832e90caba305b3bafde244070f28e588f0fea96197a17",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1091,7 +1091,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
-      "sha256": "72511a80f6f849d7554c19d8a08d118adce0cde9e52a48cf689f68a35cfb88d9",
+      "sha256": "c255c1982b90b5cd6bebfdccbd9b53879faa93d5f5c939358554444d7ac3eca9",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-deployment.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "184a4a42128192373a05c5be185e678d4b67dc25bfa5f6340079db1cf425d335",
+      "sha256": "b5586296ac411da1dd19e37410ecbaa50d515a4b6f2a3b076f83a9e58adbfd80",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2547,7 +2547,7 @@
       "mode": "0644"
     },
     "tools/release_trust.py": {
-      "sha256": "1de0319e7332df3b186ef3d624cf5631f12f27776d89c0ac37ffaa17c34e59a5",
+      "sha256": "a7090a6c91dfb719dabece19c8a46a81fc0a8355d9a348002fc5ea08413222ee",
       "mode": "0644"
     },
     "tools/set-controller-language.py": {
@@ -2811,7 +2811,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "54d94f0ebd16e49903dd2b1e44b1e6e59bd93e0dd3b1b835361726314585ae13",
+      "sha256": "75c4a27edef89c8481d7f944c4fd7f0e7f5cc4e1770ef7d4f2ab4f4646314df4",
       "mode": "0644"
     }
   }

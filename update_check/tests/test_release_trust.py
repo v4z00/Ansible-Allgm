@@ -121,6 +121,90 @@ class ReleaseTrustTest(unittest.TestCase):
         self.assertTrue(verified.fingerprint.startswith("SHA256:"))
         self.assertEqual((self.repo / "install.sh").read_bytes(), (self.root / "target/install.sh").read_bytes())
 
+    def online_fixture(self, key):
+        self.sign(key=key)
+        tag = "v1.2.3"
+        ref = f"refs/tags/{tag}"
+        oid = self.git("rev-parse", ref).stdout.strip()
+        raw = self.git("cat-file", "tag", ref).stdout
+        payload, marker, signature = raw.partition(release.SIGNATURE)
+        response = (
+            json.dumps(
+                {
+                    "sha": oid.decode(),
+                    "verification": {
+                        "verified": True,
+                        "payload": payload.decode(),
+                        "signature": (marker + signature).decode(),
+                    },
+                }
+            ).encode()
+            + b"\n200"
+        )
+        commands = []
+        original_git = release.Git.run
+        original_run = subprocess.run
+
+        def metadata(argv, *args, **kwargs):
+            if argv[0] == "/usr/bin/curl":
+                commands.append("GET tag")
+                return subprocess.CompletedProcess(argv, 0, stdout=response, stderr=b"")
+            return original_run(argv, *args, **kwargs)
+
+        def git(git_instance, *args, **kwargs):
+            commands.append(args[0])
+            if args[0] == "ls-remote":
+                return subprocess.CompletedProcess(args, 0, stdout=oid + b"\t" + ref.encode() + b"\n", stderr=b"")
+            if args[0] == "fetch":
+                self.assertEqual(self.git("rev-parse", "HEAD").stdout.decode().strip(), args[-1])
+                return original_git(git_instance, *args[:-2], str(self.repo), args[-1], local_bundle=True, **kwargs)
+            return original_git(git_instance, *args, **kwargs)
+
+        return commands, patch.object(release.subprocess, "run", metadata), patch.object(release.Git, "run", git)
+
+    def test_online_download_starts_after_signature_verification(self):
+        commands, metadata, source = self.online_fixture(self.key)
+        with metadata, source:
+            release.fetch_release(
+                release.Policy(self.trust),
+                "Allgm",
+                ORIGIN,
+                "stable",
+                self.root / "target",
+                controller=self.root / "controller",
+            )
+        self.assertLess(commands.index("GET tag"), commands.index("verify-tag"))
+        self.assertLess(commands.index("verify-tag"), commands.index("fetch"))
+
+    def test_github_verified_flag_cannot_trigger_unauthorized_download(self):
+        commands, metadata, source = self.online_fixture(self.other)
+        with metadata, source, self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):
+            release.fetch_release(
+                release.Policy(self.trust),
+                "Allgm",
+                ORIGIN,
+                "stable",
+                self.root / "target",
+                controller=self.root / "controller",
+            )
+        self.assertIn("verify-tag", commands)
+        self.assertNotIn("fetch", commands)
+
+    def test_online_login_checks_only_tag_metadata(self):
+        commands, metadata, source = self.online_fixture(self.key)
+        with metadata, source:
+            release.fetch_release(
+                release.Policy(self.trust),
+                "Allgm",
+                ORIGIN,
+                "stable",
+                self.root / "target",
+                controller=self.root / "controller",
+                checkout=False,
+            )
+        self.assertIn("verify-tag", commands)
+        self.assertNotIn("fetch", commands)
+
     def test_login_mode_leaves_worktree_empty(self):
         self.sign()
         self.fetch(checkout=False)
