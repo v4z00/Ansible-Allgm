@@ -1019,7 +1019,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "c929cd3d93e934a250d5011c88bd9f97ff8ff4baba85695e94a38650d56b64e6",
+      "sha256": "efe96320161aa604b3af58a95bb8db538d7805aad92bc1a472c2055071a2adf6",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "412facef782e4eb1731fffb6930bcfbbfd5249ba8551a989d14c63cf75b18655",
+      "sha256": "5685388a821ce0095ace1d95b7f81e3fffdf2d720fbf41ab3385f3bce81a92dc",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2723,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
-      "sha256": "3cd301ce20e4524531002d7f3b86fed28bf9a799dad1cb4c02f6b9ed1ff75935",
+      "sha256": "df094c476ed63cbdac2b2305a65320f73fe44fdea8eeb9d88f1e34eb6cdd9a1e",
       "mode": "0644"
     },
     "update_check/tests/test_apache_certificate_paths.py": {

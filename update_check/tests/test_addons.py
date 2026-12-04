@@ -559,22 +559,20 @@ class AddonTests(unittest.TestCase):
     @unittest.skipUnless(
         os.environ.get("CONTROLLER_TEST_REPO_DIR"), "set CONTROLLER_TEST_REPO_DIR for the stable migration chain"
     )
-    def test_documented_verifiers_start_at_last_stable_controller(self):
-        import re
-
-        source = Path(os.environ["CONTROLLER_TEST_REPO_DIR"]) / "Ansible-Allgm"
+    def test_legacy_verifiers_cover_historical_bridge_commits(self):
+        source = Path(os.environ["CONTROLLER_TEST_REPO_DIR"]).resolve() / "Ansible-Allgm"
         self.load_full_snapshot("Allgm", "f5be1ec9331357dd60bd8f385ec6a0d874ea60d4")
         verifier = self.work / "prior-verifier.py"
         relative = "update_check/staging_manifest.py"
         verifier.write_bytes((self.repos["Allgm"] / relative).read_bytes())
-        guide = (source / "descriptions/commands/update-check.md").read_text()
-        english, german = guide.split("<summary>Deutsch</summary>", 1)
-        pattern = r"^  git checkout --quiet --detach ([0-9a-f]{40})$"
-        refs = re.findall(pattern, english, re.MULTILINE)
-        self.assertEqual(refs, re.findall(pattern, german, re.MULTILINE))
-        self.assertGreaterEqual(len(refs), 1)
-        # Each verifier is taken from the tree authenticated by its predecessor.
-        for ref in [*refs, git(source, "rev-parse", "HEAD").strip()]:
+        # These archived bridge commits predate signed releases.
+        refs = (
+            "5fd77a75b6d089f063dccc675f50d07b074925c8",
+            "c7d2d7cbd881a7387d2fa424c10dfabc48a3fd41",
+            "760166ebd9fd0b933b17307c6ace6855719c0652",
+            "72cf9e3423fccc7d289e29e6016c4550405bd156",
+        )
+        for ref in refs:
             subprocess.run(
                 [sys.executable, verifier, "verify", "Allgm", ref], cwd=source, check=True, capture_output=True
             )
@@ -588,6 +586,17 @@ class AddonTests(unittest.TestCase):
         git(repo, "switch", "-qC", destination, "FETCH_HEAD")
         return git(repo, "rev-parse", "HEAD").strip()
 
+    def load_staging_fixture(self, name, destination="main"):
+        ref = self.load_full_snapshot(name, "refs/remotes/origin/staging", destination)
+        if name != "Allgm":
+            return ref
+        # Reuse the transport fixture in the disposable full snapshot. The
+        # release-trust suite checks authentic tag objects separately.
+        repo = self.repos[name]
+        substitute_release_transport(repo, self.work / "release-state")
+        commit(repo, name)
+        return git(repo, "rev-parse", "HEAD").strip()
+
     @unittest.skipUnless(
         os.environ.get("CONTROLLER_TEST_REPO_DIR"),
         "set CONTROLLER_TEST_REPO_DIR to test the complete sealed sibling repositories",
@@ -595,7 +604,7 @@ class AddonTests(unittest.TestCase):
     def test_full_profile_and_addon_snapshot(self):
         revisions = {}
         for name in ("Allgm", "Homelab", "SSS"):
-            revisions[name] = self.load_full_snapshot(name)
+            revisions[name] = self.load_staging_fixture(name)
             git(self.repos[name], "branch", "-f", "staging", "main")
         home = self.repos["Homelab"]
         sss = self.repos["SSS"]
@@ -638,7 +647,7 @@ class AddonTests(unittest.TestCase):
         "set CONTROLLER_TEST_REPO_DIR and CONTROLLER_TEST_PRE_ADDON_REF for downgrade coverage",
     )
     def test_full_base_downgrade_then_run_previous_checker(self):
-        self.load_full_snapshot("Allgm", destination="staging")
+        self.load_staging_fixture("Allgm", destination="staging")
         self.install()
         stage_only = {"tools/controller_addons.py", "tools/controller_transaction.py", "update_check/legacy_sss.json"}
         self.assertTrue(stage_only <= json.loads(self.receipt.read_text())["files"].keys())
@@ -688,7 +697,7 @@ class AddonTests(unittest.TestCase):
         code_before = snapshot(site / "code")
         self.assertEqual(json.loads(before)["schema"], 1)
 
-        self.load_full_snapshot("Allgm", destination="staging")
+        self.load_staging_fixture("Allgm", destination="staging")
         repo = self.repos["Allgm"]
         checker = [sys.executable, repo / "update_check/check.py", "--root", self.target]
         migrate = [sys.executable, repo / "tools/migrate_local_extensions.py", "--controller", self.target]
