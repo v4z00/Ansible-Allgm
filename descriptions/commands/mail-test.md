@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/mail-test.json": "56588c7a8ac8633628630bdc6610c9ac4035252bbaab87ac251a67fa00527456",
     "bin/control.d/mail-test.sh": "f6f45c47e729af1b2e62f3669d9f8556a631b6de9bd3ffa6549e5a29b89441dc",
-    "lib/control/helpers.sh": "0def3730236d7127d5bb4ea8419d5b0544f69c01d8b64edd034b6fc895af4aba"
+    "lib/control/helpers.sh": "3fe74b07fd5adca3749f315e7cf12c117a6b0c5723186c863166fbb05c5848e9"
   },
   "i18n": {
     "de": {

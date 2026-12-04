@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch, MagicMock
+from unittest.mock import patch
 
 ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'artifacts/script-library/lib/python'))
@@ -67,7 +67,6 @@ class SecurityAlerts(unittest.TestCase):
              'SMTP_FROM':'sender@example.invalid','SMTP_TLS':'none','SMTP_AUTH':'none'}
         with patch('job_notify.smtplib.SMTP') as smtp:
             deliver('mail',{'body':'ÄÖÜäöüß\nCompleted'},cfg,ROOT/'artifacts/script-library')
-            client=smtp.return_value.__enter__.return_value
             # The context manager intentionally uses the original client object.
             smtp.return_value.login.assert_not_called();smtp.return_value.starttls.assert_not_called()
             message=smtp.return_value.send_message.call_args[0][0]

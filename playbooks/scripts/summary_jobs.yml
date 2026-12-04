@@ -43,6 +43,7 @@
             argv: ["{{ ansible_playbook_python }}", "{{ job_root }}/artifacts/script-library/bin/script-jobs", --db, "{{ job_controller.database }}", report, --category, "{{ item }}", --config, "{{ job_notify_file.path }}"]
           loop: "{{ (['job-failure'] if (job_controller.separate_failure_jobs | default([]) | length > 0) else []) + ([] if job_failures_only else ['general', 'vzdump']) }}"
           register: job_report_send
+          changed_when: true
           failed_when: false
           no_log: true
       always:

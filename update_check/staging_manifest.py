@@ -13,6 +13,7 @@ import sys
 import tempfile
 
 MANIFEST = "SHA256SUMS.json"
+CI_FILES = {".github/workflows/ci.yml", ".ansible-lint", "SECURITY.md"}
 CODE_DIRS = {"bin", "config", "descriptions", "lib", "playbooks", "roles",
              "scripts", "templates", "tools", "update_check"}
 CODE_FILES = {"configure_server_BASE.sh", "controller-base.json", "requirements-controller.txt",
@@ -69,7 +70,7 @@ def allowed(name):
         return False
     if any(not PART.fullmatch(p) or p in {".", ".."} for p in ps):
         return False
-    if public_library(name) or name in REPO_FILES:
+    if public_library(name) or name in REPO_FILES or name in CI_FILES:
         return True
     if ps[0] == ".githooks":
         return len(ps) == 2 and ps[1] in {"pre-commit", "pre-push", "staging_manifest.py"}
@@ -98,8 +99,8 @@ def addon_allowed(name):
     path = PurePosixPath(name)
     if path.as_posix() != name or path.is_absolute() or not path.parts:
         return False
-    if name in {".gitignore", ".githooks/pre-commit", ".githooks/pre-push",
-                ".githooks/staging_manifest.py"}:
+    if name in CI_FILES or name in {".gitignore", ".githooks/pre-commit", ".githooks/pre-push",
+                                    ".githooks/staging_manifest.py"}:
         return True
     for part in path.parts:
         lower = part.casefold()

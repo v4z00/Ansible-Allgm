@@ -1,7 +1,6 @@
 """Declarative Git add-on registration, verified path mapping and ownership."""
 import hashlib
-import json
-from pathlib import Path, PurePosixPath
+from pathlib import PurePosixPath
 import re
 import stat
 import subprocess

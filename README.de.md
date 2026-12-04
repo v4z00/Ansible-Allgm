@@ -2,6 +2,8 @@
 
 # Ansible-Allgm
 
+[![CI (staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml?query=branch%3Astaging)
+
 Hallöchen! Hier liegt meine gehärtete Ansible-Controller-Basis für Debian 12 und 13. Sie erzeugt Inventories aus Proxmox, verwaltet Docker-Stacks, bindet Checkmk an und erfasst Jobs lokal in SQLite. Ein optionales Standortprofil und weitere Add-ons nutzen dieselbe SHA-256-Prüfung und denselben Rollback.
 
 Windows-Hosts lassen sich über [windows-base](descriptions/commands/windows-base.md)

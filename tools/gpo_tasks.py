@@ -9,7 +9,6 @@ from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
 import shutil
 import subprocess
-import tempfile
 import uuid
 from xml.etree import ElementTree as ET
 

@@ -149,7 +149,7 @@ Windows verwendet `bin/control bootstrap --platform windows --limit example-host
     "bin/control.d/bootstrap.json": "1282ad2c0e9e4618a7c81f2113b0d680eb43061ef18c9c24a149f29d20436d1f",
     "bin/control.d/bootstrap.sh": "cdd6bdc25caa2802e4c1ad5f360c98329ca18fbfae16375e2f67c76000cb2067",
     "scripts/run_bootstrap.py": "f3d018a7e0487ded4bd39135cae7d315102befb6721bca68f72c59b95454a85f",
-    "playbooks/bootstrap/root_access.yml": "2849bfd465ea29572683a29bc70404d43f28ece511b70498de3cea98fdbe435a",
+    "playbooks/bootstrap/root_access.yml": "0faf4c088e0f676e2974cb50734b70f6f60bfc37ca464a5be89925997ab41e32",
     "playbooks/bootstrap/tasks/prepare_target.yml": "2aa203c91abf438d5db671e64b39c6f9b2b8887e2c927c4d2a22bcad7ccb420e",
     "playbooks/bootstrap.yml": "871d520b4dd81e93c450714e99afaaa48b1a7d1d4f53f3b418820d807372cbf7",
     "roles/bootstrap_ssh/defaults/main.yml": "ea2e0ef76b455a623e9609948662247fb3dc0e7bda7c8dbe34bfb888a2ec4915",

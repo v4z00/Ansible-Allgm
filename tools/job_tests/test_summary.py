@@ -1,9 +1,7 @@
 """Summary presentation, autonomous execution and latest-state regressions."""
 import importlib.util
-import json
 import os
 from pathlib import Path
-import re
 import subprocess
 import sys
 import tempfile
@@ -15,7 +13,6 @@ ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / 'artifacts/script-library'
 sys.path.insert(0, str(LIB / 'lib/python'))
 from job_store import Store
-from job_report import format_report
 import job_notify
 
 
@@ -205,7 +202,7 @@ class Summary(unittest.TestCase):
     def test_latest_shows_running_instead_of_old_success_and_executes_nothing(self):
         self.finish()
         current = self.store.begin('dockerbackup')
-        other = self.finish('second-backup')
+        self.finish('second-backup')
         rows = self.store.latest()
         self.assertEqual(len(rows), 2)
         self.assertEqual(next(row for row in rows if row['job'] == 'dockerbackup')['run_id'], current)

@@ -42,7 +42,7 @@
       Server: "{{ windows_gpo_server }}"
       BackupRoot: "{{ windows_gpo_backup_root }}"
   become: true
-  become_method: runas
+  become_method: ansible.builtin.runas
   become_user: "{{ ansible_user }}"
   vars:
     ansible_become_password: "{{ ansible_password }}"

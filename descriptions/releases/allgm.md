@@ -1,5 +1,11 @@
 # Changelog
 
+## s1.0.0 – 2026-12-04 – Continuous integration
+
+CI validates the Ubuntu and Debian 12/13 environments, including Windows
+playbook parsing with the pinned Galaxy collections. Existing controllers need
+no configuration changes to use the checks.
+
 ## 1.0.0 – Controller foundation for Linux and domain-joined Windows
 
 The Linux and domain-joined Windows baseline workflows share one controller

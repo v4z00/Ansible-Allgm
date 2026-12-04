@@ -1,5 +1,4 @@
 """Systemd observations preserve service ownership and exclude credential data."""
-import importlib.util
 import json
 import os
 from pathlib import Path

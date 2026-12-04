@@ -5,7 +5,7 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # Maintenance, overlays on existing controllers and code-only runs skip APT.
 prepare_fresh_debian() {
   [[ -r /etc/os-release ]] || return 0
-  local ID= VERSION_ID= target= package status
+  local ID='' VERSION_ID='' target='' package status
   local -a missing=() contents=()
   . /etc/os-release
   [[ "$ID" == debian && "$VERSION_ID" =~ ^(12|13)$ ]] || return 0

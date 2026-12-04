@@ -2,6 +2,7 @@
 - name: Update Postfix maps
   listen: Postfix-Maps aktualisieren
   ansible.builtin.command: postmap /etc/postfix/sasl_passwd
+  changed_when: true
   notify: Reload Postfix
 
 - name: Reload Postfix
@@ -13,4 +14,5 @@
 - name: Update the Postfix canonical map
   listen: Postfix-Canonical-Map aktualisieren
   ansible.builtin.command: postmap /etc/postfix/sender_canonical
+  changed_when: true
   notify: Reload Postfix

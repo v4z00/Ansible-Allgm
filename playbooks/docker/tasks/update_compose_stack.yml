@@ -14,7 +14,7 @@
     - name: Pull registry images before changing containers
       ansible.builtin.shell:
         cmd: |
-          set -u
+          set -uo pipefail
           for attempt in 1 2 3 4; do
             output=$(docker compose --file "$COMPOSE_STACK_FILE" pull --ignore-buildable 2>&1) && exit 0
             if grep -Eiq 'toomanyrequests|too many requests|(^|[^0-9])429([^0-9]|$)|rate limit' <<< "$output"; then

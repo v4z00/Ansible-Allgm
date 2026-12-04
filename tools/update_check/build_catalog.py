@@ -1,6 +1,5 @@
 """Entwicklungshelfer: Katalog nur aus geprueften Beispiel-/Vorlagenquellen erzeugen."""
 import hashlib,json,re
-from pathlib import Path
 import yaml
 
 def build(package,template,home):

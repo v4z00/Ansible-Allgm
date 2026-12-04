@@ -74,6 +74,7 @@
     path: /etc/bash.bashrc
     regexp: '^alias motd='
     line: 'alias motd="/usr/local/bin/showmotd"'
+    mode: "0644"
     state: present
     create: true
 

@@ -1,5 +1,5 @@
 """Isolated local Ansible integration; no real host, Cron, SMTP or Telegram actions."""
-import grp,hashlib,json,os,pwd,shutil,subprocess,sys,tempfile,unittest
+import grp,hashlib,json,os,pwd,subprocess,sys,tempfile,unittest
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 @unittest.skipUnless(os.environ.get('ANSIBLE_JOBS_INTEGRATION')=='1','explicit local Ansible integration')

@@ -1,5 +1,4 @@
 """Offline-Selbsttests auf temporaeren Dateien; keine produktiven Settings."""
-import hashlib
 import importlib.util
 import json
 from pathlib import Path

@@ -12,7 +12,7 @@ case "${1:-}" in
 esac
 if [[ "$windows_kerberos" == true ]]; then
   [[ -r /etc/os-release ]] || { echo 'Automatic Kerberos runtime preparation requires Debian 12/13.' >&2; exit 2; }
-  ID= VERSION_ID=
+  ID='' VERSION_ID=''
   . /etc/os-release
   [[ "$ID" == debian && "$VERSION_ID" =~ ^(12|13)$ ]] || { echo 'Install Kerberos dependencies manually on this controller OS.' >&2; exit 2; }
   missing=()

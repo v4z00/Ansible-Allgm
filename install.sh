@@ -7,7 +7,7 @@ umask 077
 die() { printf '%s\n' "$1" >&2; exit 2; }
 
 main() {
-  local reply= work package key
+  local work package key cleanup
   local -a missing=() network=() options=()
 
   while (($#)); do
@@ -30,6 +30,7 @@ main() {
   work=$(mktemp -d /tmp/ansible-bootstrap.XXXXXXXX)
   # Use the generated path even after main's local variables have gone out of scope.
   printf -v cleanup 'rm -rf -- %q' "$work"
+  # shellcheck disable=SC2064
   trap "$cleanup" EXIT
   trap 'exit 129' HUP
   trap 'exit 130' INT

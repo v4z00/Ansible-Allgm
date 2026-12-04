@@ -25,7 +25,7 @@
   vars:
     ansible_become_password: "{{ ansible_password }}"
   become: true
-  become_method: runas
+  become_method: ansible.builtin.runas
   become_user: "{{ ansible_user }}"
   register: windows_admx_result
 

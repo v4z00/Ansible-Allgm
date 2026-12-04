@@ -567,7 +567,7 @@
 
     - name: "TASK 9.2: Generate the deployment summary"
       ansible.builtin.template:
-        src: "{{ playbook_dir }}/../../templates/summary_templates.j2"
+        src: "{{ playbook_dir | dirname | dirname }}/templates/summary_templates.j2"
         dest: "{{ log_file }}"
         mode: '0644'
 

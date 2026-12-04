@@ -139,7 +139,7 @@ und die echte Vertrauenskette dieser Umgebung müssen noch im Pilot bestätigt w
     "roles/windows_code_signing/tasks/validate.yml": "acf98b106fd537551cf89b942be10803dc4ec26a091eae330074e0eabeca7d4b",
     "roles/windows_code_signing/templates/setup-probe.ps1.j2": "f91f0e18a978f0aa02b8ae5c5470ed702c74d8013597a4e128350957b6743a25",
     "roles/windows_code_signing/templates/sign-bundle.ps1.j2": "1e877235ae59edbeb06b3d198d97b3afa6e9106f8656252b42dfec9e45b574e3",
-    "scripts/windows_signing_bundle.py": "ff6560e44f4ab816a6564c9169bd35db351100fd9ba4c114ee170e8739207338"
+    "scripts/windows_signing_bundle.py": "4facc1add6c0a22af56bdf73e517caf115e1c2897f4f92b8ab9102f22f35a268"
   },
   "i18n": {
     "en": {

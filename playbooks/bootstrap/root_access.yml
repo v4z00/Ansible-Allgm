@@ -61,7 +61,7 @@
     - name: Test sudo access to root
       ansible.builtin.command: whoami
       become: true
-      become_method: sudo
+      become_method: ansible.builtin.sudo
       become_user: root
       register: bootstrap_sudo_test
       changed_when: false
@@ -74,7 +74,7 @@
     - name: Test su access to root
       ansible.builtin.command: whoami
       become: true
-      become_method: su
+      become_method: ansible.builtin.su
       become_user: root
       register: bootstrap_su_test
       changed_when: false

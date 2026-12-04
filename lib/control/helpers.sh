@@ -170,7 +170,7 @@ prepare_playbook_targets() {
 }
 
 docker_deploy() {
-  local deploy_users=false deploy_networks=false build= arg
+  local deploy_users=false deploy_networks=false build='' arg
   local -a args=()
   for arg in "$@"; do
     case "$arg" in
