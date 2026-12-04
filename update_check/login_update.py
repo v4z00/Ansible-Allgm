@@ -22,7 +22,7 @@ CHECK_SECONDS = 2.0
 
 
 def known_releases(root, policy, history):
-    receipt = trust.read_protected(root / install.RECEIPT, 256 * 1024, private=True)
+    receipt = trust.read_protected(root / install.RECEIPT, trust.RECEIPT_LIMIT, private=True)
     versions = trust.read_protected(root / install.VERSIONS, 32 * 1024, private=True)
     identity = hashlib.sha256(receipt + b"\0" + versions).hexdigest()
     cache = history.path.with_suffix(".login.json")

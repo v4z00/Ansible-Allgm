@@ -299,6 +299,23 @@ class ReleaseTrustTest(unittest.TestCase):
         history.clear_rollback_hold([installed])
         self.assertFalse(release.History(policy, controller, state).blocks_auto([installed]))
 
+    def test_existing_large_receipt_recovers_signed_history(self):
+        self.sign()
+        verified = self.fetch()
+        controller = self.root / "controller"
+        controller.mkdir()
+        receipt = controller / ".controller-install.json"
+        release.write_json(
+            receipt,
+            {
+                "modules": {"Allgm": {"version": "1.2.3", "release": verified.record()}},
+                "files": {f"roles/fixture/tasks/task-{index:04d}.yml": "a" * 64 for index in range(3500)},
+            },
+        )
+        self.assertGreater(receipt.stat().st_size, 256 * 1024)
+        history = release.History(release.Policy(self.trust), controller, self.root / "state")
+        self.assertEqual(verified.record(), history.previous("stable", "Allgm"))
+
     def test_login_notice_is_red_and_manually_actionable(self):
         for lang, headline in (("de", "Controller-Updates verfügbar"), ("en", "Controller updates available")):
             login_update.configure(lang=lang)
@@ -313,7 +330,14 @@ class ReleaseTrustTest(unittest.TestCase):
         controller = self.root / "controller"
         controller.mkdir()
         receipt = controller / ".controller-install.json"
-        receipt.write_text(json.dumps({"modules": {"Allgm": {"version": "1.0.0"}}}))
+        receipt.write_text(
+            json.dumps(
+                {
+                    "modules": {"Allgm": {"version": "1.0.0"}},
+                    "files": {f"roles/fixture/tasks/task-{index:04d}.yml": "a" * 64 for index in range(3500)},
+                }
+            )
+        )
         versions = controller / "versions.txt"
         versions.write_text(f"Allgm|1.0.0|{ORIGIN}|\n# addon=SSS\nSSS|0.0.0|https://github.com/v4z00/sss.git|\n")
         receipt.chmod(0o600)

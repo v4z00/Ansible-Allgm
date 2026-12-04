@@ -9,6 +9,7 @@
   "release.policy": "Release-Vertrauensrichtlinie fehlt, ist ungültig oder autorisiert die konfigurierte Quelle nicht.",
   "release.preview_changed": "Release-Vorschau aktualisiert. Prüfe sie und starte danach --apply erneut.",
   "release.preview_warning": "Warnung zur Release-Vorschau. {detail} Die Übernahme bleibt gesperrt.",
+  "release.receipt": "Der vorhandene Installationsnachweis ist ungültig, zu groß oder nicht sicher lesbar.",
   "release.regression": "Release {module} {tag} unterschreitet die Versionsgrenze oder ersetzt einen bekannten Tag.",
   "release.rollback_hold": "Der Cronlauf überspringt einen bewusst zurückgenommenen Release.",
   "release.root": "Die Release-Installation als root ausführen.",
