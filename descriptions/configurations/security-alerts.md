@@ -143,7 +143,7 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
     "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "861b68eccb2e2341238af11bfc7083a4581123169f97e4291a4d29390e9c1615",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
     "roles/script_security_alerts/defaults/main.yml": "377a4fd5781e16f159968fe78b0b49552f80be2824ca44e92a0d5f9ac5648478",
-    "roles/script_security_alerts/filter_plugins/security_config.py": "8ca1c43825f483356a4bbd868c11efe824de2332c772a4a1bc4586e4bce2aad5",
+    "roles/script_security_alerts/filter_plugins/security_config.py": "a47c85ec09b62d36f08bca04a2c7e7d82b5c05c33670848ea4d32f989a38f501",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
     "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
     "roles/script_security_alerts/tasks/windows-logoff.yml": "0514009b36f43ba8e680509ae38b50b6c0e6603687d26347fb8cf65ff653f171",

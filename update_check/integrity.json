@@ -25,7 +25,7 @@
     "local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
     "tests/test_local_extensions.py": "3f276dc226688cd0d3b34d1c0705b98a09b59c2a446d22b8cfd58c389a96cdae",
     "tests/test_docker_update.py": "cfdabdeb2cbe41fc561b51541dea425d54e2d6d7de9d37f713dbbf8ca146f632",
-    "manifests/script_jobs.json": "79d7adb4cf91539f962b82ff57cf5bd6b121ccdc847d692df7dfd55d0f9ee62a",
+    "manifests/script_jobs.json": "dbf2d6fe5d48a58bfe1ce92b2ab6aca6ea501146a4f5a5a3864a2d480e3a23e8",
     "tests/test_branches.py": "61444b619e873a628a8a5eb72ac072a1d00ed9f87c7b74c40cacfad805e711be",
     "rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
     "staging_manifest.py": "7d5c1ee1b3cc86afe9f39e177fa8b1422aaa39c5af5f46f552e290366dec7884",
@@ -43,7 +43,7 @@
     "tests/test_controller_paths.py": "35a6398e49c27c22db91bd2783ddc00d080555212e89d3134408342edda4684e",
     "tests/test_docker_deploy.py": "6a76fc6ba61017662d55064318242717dcf9a2fbcb0b204e7da80929d2e02509",
     "tests/test_extending_examples.py": "c4147f933cf564e1595a5565e1c133fa9fc3be3f1da07b7e6ec92167ef7253ec",
-    "manifests/windows_foundation.json": "f909002d47aef9702370039277d1092883f80e21a4be9c5ced4dc664688ab9aa"
+    "manifests/windows_foundation.json": "f465dd81b55d9c2571f15583d1f754c4fcf38c9d55c728d59c749db2f6e59de5"
   },
   "trust": "Lokale Sollwerte, keine Signatur. Nicht aus veraenderten Live-Dateien automatisch neu erzeugen."
 }

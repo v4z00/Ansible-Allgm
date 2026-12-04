@@ -257,7 +257,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": "d051a041c5140779b493f8c7d5a3510ee31906d049bf462e726436b37a5d79a3",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "19bb4b846b692e7f4256c6e58591a42e5dd101ec2ed7cc89c9830a1fdebca835",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "29515620e3093f60bf76cb0c9e3ae01c5323bc3bfb126aa163352f6a643ad636",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "045fd07c59358644205410bd98560146a44f5cba76e843b285696efd60c15c37",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",

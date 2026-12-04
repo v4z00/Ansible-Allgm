@@ -1,4 +1,5 @@
 """Compile typed, environment-neutral GPO profiles; no inventory discovery or I/O."""
+
 import ipaddress
 import re
 import uuid
@@ -7,8 +8,14 @@ import uuid
 CATALOG = {
     'winrm_basic': (r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service', 'AllowBasic'),
     'winrm_unencrypted': (r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service', 'AllowUnencryptedTraffic'),
-    'smb_client_signing': (r'HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters', 'RequireSecuritySignature'),
-    'smb_server_signing': (r'HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters', 'RequireSecuritySignature'),
+    'smb_client_signing': (
+        r'HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters',
+        'RequireSecuritySignature',
+    ),
+    'smb_server_signing': (
+        r'HKLM\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters',
+        'RequireSecuritySignature',
+    ),
 }
 NTLM_KEY = r'HKLM\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0'
 LSA = r'HKLM\SYSTEM\CurrentControlSet\Control\Lsa'
@@ -20,39 +27,46 @@ FVE = r'HKLM\Software\Policies\Microsoft\FVE'
 POWERSHELL = r'HKLM\Software\Policies\Microsoft\Windows\PowerShell'
 SCHANNEL_PROTOCOLS = r'HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols'
 CIPHER_POLICY = r'HKLM\Software\Policies\Microsoft\Cryptography\Configuration\SSL\00010002'
-SECURITY_POLICY_AREAS = tuple(area.casefold() for area in (
-    r'HKLM\Software\Policies\Microsoft\Windows Defender',
-    r'HKLM\Software\Policies\Microsoft\FVE',
-    r'HKLM\Software\Policies\Microsoft\Biometrics',
-    r'HKLM\Software\Policies\Microsoft\PassportForWork',
-    r'HKLM\Software\Policies\Microsoft\Cryptography\AutoEnrollment',
-    r'HKLM\Software\Policies\Microsoft\Windows\System',
-    r'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate',
-    r'HKLM\Software\Policies\Microsoft\Power\PowerSettings',
-    r'HKLM\Software\Policies\Microsoft\Windows NT\Terminal Services',
-    r'HKLM\Software\Policies\Microsoft\Windows\FileHistory',
-    r'HKLM\Software\Policies\Microsoft\Windows\OneDrive',
-    r'HKLM\Software\Policies\Microsoft\Windows\Windows Search',
-    r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service\WinRS',
-    r'HKLM\Software\Policies\Mozilla\Firefox',
-    r'HKLM\Software\Policies\Microsoft\Windows NT\MitigationOptions',
-    r'HKLM\Software\Policies\Microsoft\Edge',
-    r'HKLM\Software\Policies\Google\Chrome',
-    r'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\CredUI',
-    r'HKLM\Software\Microsoft\Windows\CurrentVersion\WinBio\Credential Provider',
-))
+SECURITY_POLICY_AREAS = tuple(
+    area.casefold()
+    for area in (
+        r'HKLM\Software\Policies\Microsoft\Windows Defender',
+        r'HKLM\Software\Policies\Microsoft\FVE',
+        r'HKLM\Software\Policies\Microsoft\Biometrics',
+        r'HKLM\Software\Policies\Microsoft\PassportForWork',
+        r'HKLM\Software\Policies\Microsoft\Cryptography\AutoEnrollment',
+        r'HKLM\Software\Policies\Microsoft\Windows\System',
+        r'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate',
+        r'HKLM\Software\Policies\Microsoft\Power\PowerSettings',
+        r'HKLM\Software\Policies\Microsoft\Windows NT\Terminal Services',
+        r'HKLM\Software\Policies\Microsoft\Windows\FileHistory',
+        r'HKLM\Software\Policies\Microsoft\Windows\OneDrive',
+        r'HKLM\Software\Policies\Microsoft\Windows\Windows Search',
+        r'HKLM\Software\Policies\Microsoft\Windows\WinRM\Service\WinRS',
+        r'HKLM\Software\Policies\Mozilla\Firefox',
+        r'HKLM\Software\Policies\Microsoft\Windows NT\MitigationOptions',
+        r'HKLM\Software\Policies\Microsoft\Edge',
+        r'HKLM\Software\Policies\Google\Chrome',
+        r'HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\CredUI',
+        r'HKLM\Software\Microsoft\Windows\CurrentVersion\WinBio\Credential Provider',
+    )
+)
 NTLM_MODES = {'allow': 0, 'audit': 1, 'deny': 2}
 
-CATALOG.update({
-    'disable_lm_hashes': (LSA, 'NoLMHash'),
-    'restrict_anonymous': (LSA, 'RestrictAnonymous'),
-    'restrict_anonymous_sam': (LSA, 'RestrictAnonymousSAM'),
-    'force_advanced_audit': (LSA, 'SCENoApplyLegacyAuditPolicy'),
-    'rdp_nla': (RDP, 'UserAuthentication'),
-    'rdp_disable_password_saving': (RDP, 'DisablePasswordSaving'),
-    'updates_exclude_drivers': (
-        r'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate', 'ExcludeWUDriversInQualityUpdate'),
-})
+CATALOG.update(
+    {
+        'disable_lm_hashes': (LSA, 'NoLMHash'),
+        'restrict_anonymous': (LSA, 'RestrictAnonymous'),
+        'restrict_anonymous_sam': (LSA, 'RestrictAnonymousSAM'),
+        'force_advanced_audit': (LSA, 'SCENoApplyLegacyAuditPolicy'),
+        'rdp_nla': (RDP, 'UserAuthentication'),
+        'rdp_disable_password_saving': (RDP, 'DisablePasswordSaving'),
+        'updates_exclude_drivers': (
+            r'HKLM\Software\Policies\Microsoft\Windows\WindowsUpdate',
+            'ExcludeWUDriversInQualityUpdate',
+        ),
+    }
+)
 INVERTED = {
     'defender_behavior_monitoring': (DEFENDER, 'DisableBehaviorMonitoring'),
     'defender_scan_downloads': (DEFENDER, 'DisableIOAVProtection'),
@@ -61,10 +75,12 @@ INVERTED = {
 }
 MODES = {
     'ntlm_outgoing': (NTLM_KEY, 'RestrictSendingNTLMTraffic', NTLM_MODES),
-    'lan_manager_authentication': (
-        LSA, 'LmCompatibilityLevel', {'ntlmv2_only': 3, 'refuse_lm_and_ntlmv1': 5}),
+    'lan_manager_authentication': (LSA, 'LmCompatibilityLevel', {'ntlmv2_only': 3, 'refuse_lm_and_ntlmv1': 5}),
     'powershell_execution_policy': (
-        POWERSHELL, 'ExecutionPolicy', {'remote_signed': 'RemoteSigned', 'all_signed': 'AllSigned'}),
+        POWERSHELL,
+        'ExecutionPolicy',
+        {'remote_signed': 'RemoteSigned', 'all_signed': 'AllSigned'},
+    ),
 }
 DOMAIN_ONLY = {'ldap_server_signing', 'laps_ad', 'bitlocker_ad_escrow'}
 COMPOUND = {'firewall_baseline', 'tls_protocols', 'tls_cipher_suite_order', 'security_registry'} | DOMAIN_ONLY
@@ -92,7 +108,11 @@ def bounded_int(value, low, high, field):
 
 
 def tls_protocols(feature, protocols):
-    if not isinstance(protocols, dict) or not protocols or set(protocols) - {'tls_1_0', 'tls_1_1', 'tls_1_2', 'tls_1_3'}:
+    if (
+        not isinstance(protocols, dict)
+        or not protocols
+        or set(protocols) - {'tls_1_0', 'tls_1_1', 'tls_1_2', 'tls_1_3'}
+    ):
         raise ValueError('Select explicitly named TLS protocol versions')
     values = []
     for protocol, directions in protocols.items():
@@ -106,8 +126,10 @@ def tls_protocols(feature, protocols):
 
 
 def tls_cipher_suite_order(feature, suites):
-    if not isinstance(suites, list) or not suites or any(
-        not isinstance(suite, str) or not re.fullmatch(r'(?:TLS|SSL)_[A-Z0-9_]+', suite) for suite in suites
+    if (
+        not isinstance(suites, list)
+        or not suites
+        or any(not isinstance(suite, str) or not re.fullmatch(r'(?:TLS|SSL)_[A-Z0-9_]+', suite) for suite in suites)
     ):
         raise ValueError('Provide an ordered list of TLS cipher suite names')
     order = ','.join(suites) + ','
@@ -135,22 +157,36 @@ def security_registry(feature, settings):
             if len(value) > 4096 or re.search(r'[\x00-\x1f]', value):
                 raise ValueError('Security registry policy strings must be short and printable')
         else:
-            value = bounded_int(value, 0, 0xffffffff, 'Security registry DWORD')
+            value = bounded_int(value, 0, 0xFFFFFFFF, 'Security registry DWORD')
         values.append(entry(feature, key, name, value))
     return values
 
 
 def compile_compound(feature, value):
-    structured = {'tls_protocols': tls_protocols, 'tls_cipher_suite_order': tls_cipher_suite_order,
-                  'security_registry': security_registry}
+    structured = {
+        'tls_protocols': tls_protocols,
+        'tls_cipher_suite_order': tls_cipher_suite_order,
+        'security_registry': security_registry,
+    }
     if feature in structured:
         return structured[feature](feature, value)
     if feature == 'laps_ad':
         required = {
-            'password_length', 'password_complexity', 'history_size',
-            'post_authentication_actions', 'post_authentication_reset_hours',
+            'password_length',
+            'password_complexity',
+            'history_size',
+            'post_authentication_actions',
+            'post_authentication_reset_hours',
         }
-        optional = {'password_age_days', 'administrator_account', 'encryption_principal_sid', 'encryption_principal', 'backup_dsrm', 'expiration_protection', 'passphrase_length'}
+        optional = {
+            'password_age_days',
+            'administrator_account',
+            'encryption_principal_sid',
+            'encryption_principal',
+            'backup_dsrm',
+            'expiration_protection',
+            'passphrase_length',
+        }
         if not isinstance(value, dict) or not required <= value.keys() <= required | optional:
             raise ValueError('Set the complete Windows LAPS AD profile using supported keys')
         data = {
@@ -159,7 +195,9 @@ def compile_compound(feature, value):
             'PasswordLength': bounded_int(value['password_length'], 8, 64, 'LAPS password length'),
             'PasswordComplexity': bounded_int(value['password_complexity'], 1, 8, 'LAPS password complexity'),
             'ADEncryptedPasswordHistorySize': bounded_int(value['history_size'], 0, 12, 'LAPS history size'),
-            'PostAuthenticationResetDelay': bounded_int(value['post_authentication_reset_hours'], 0, 24, 'LAPS reset hours'),
+            'PostAuthenticationResetDelay': bounded_int(
+                value['post_authentication_reset_hours'], 0, 24, 'LAPS reset hours'
+            ),
         }
         action = value['post_authentication_actions']
         if isinstance(action, bool) or not isinstance(action, int) or action not in (1, 3, 5, 11):
@@ -171,7 +209,9 @@ def compile_compound(feature, value):
             data['PassphraseLength'] = bounded_int(value['passphrase_length'], 3, 10, 'LAPS passphrase length')
         if 'administrator_account' in value:
             account = value['administrator_account']
-            if not isinstance(account, str) or not re.fullmatch(r'(?=.*[^. ])[^\x00-\x1f"/\\\[\]:;|=,+*?<>@]{1,20}', account):
+            if not isinstance(account, str) or not re.fullmatch(
+                r'(?=.*[^. ])[^\x00-\x1f"/\\\[\]:;|=,+*?<>@]{1,20}', account
+            ):
                 raise ValueError('Set a valid local Windows LAPS account name')
             data['AdministratorAccountName'] = account
         if 'encryption_principal_sid' in value:
@@ -181,8 +221,10 @@ def compile_compound(feature, value):
             data['ADPasswordEncryptionPrincipal'] = sid
         if 'encryption_principal' in value:
             principal = value['encryption_principal']
-            if 'encryption_principal_sid' in value or not isinstance(principal, str) or not re.fullmatch(
-                r'(?:[\w.-]+\\[^\\/@\x00-\x1f]{1,128}|[^\\/@\s]{1,128}@[\w.-]+)', principal
+            if (
+                'encryption_principal_sid' in value
+                or not isinstance(principal, str)
+                or not re.fullmatch(r'(?:[\w.-]+\\[^\\/@\x00-\x1f]{1,128}|[^\\/@\s]{1,128}@[\w.-]+)', principal)
             ):
                 raise ValueError('Specify one fully qualified LAPS encryption principal or its SID')
             data['ADPasswordEncryptionPrincipal'] = principal
@@ -200,11 +242,20 @@ def compile_compound(feature, value):
     if feature == 'ldap_server_signing':
         return [entry(feature, r'HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters', 'LDAPServerIntegrity', 2)]
     if feature == 'bitlocker_ad_escrow':
-        return [entry(feature, FVE, name, 1) for name in (
-            'OSRecovery', 'OSActiveDirectoryBackup', 'OSActiveDirectoryInfoToStore', 'OSRequireActiveDirectoryBackup')]
-    return [entry(feature, FIREWALL + '\\' + profile, name, setting)
-            for profile in ('DomainProfile', 'PrivateProfile', 'PublicProfile')
-            for name, setting in (('EnableFirewall', 1), ('DefaultInboundAction', 1), ('DefaultOutboundAction', 0))]
+        return [
+            entry(feature, FVE, name, 1)
+            for name in (
+                'OSRecovery',
+                'OSActiveDirectoryBackup',
+                'OSActiveDirectoryInfoToStore',
+                'OSRequireActiveDirectoryBackup',
+            )
+        ]
+    return [
+        entry(feature, FIREWALL + '\\' + profile, name, setting)
+        for profile in ('DomainProfile', 'PrivateProfile', 'PublicProfile')
+        for name, setting in (('EnableFirewall', 1), ('DefaultInboundAction', 1), ('DefaultOutboundAction', 0))
+    ]
 
 
 def compile_settings(settings, transports, scope):
@@ -226,8 +277,10 @@ def compile_settings(settings, transports, scope):
             key, name, modes = MODES[feature]
             if not isinstance(value, str) or value not in modes:
                 raise ValueError(f'Invalid {feature} mode')
-            if feature == 'ntlm_outgoing' and value == 'deny' and (
-                not transports or any(t not in ('kerberos', 'certificate') for t in transports)
+            if (
+                feature == 'ntlm_outgoing'
+                and value == 'deny'
+                and (not transports or any(t not in ('kerberos', 'certificate') for t in transports))
             ):
                 raise ValueError('Prepare and verify a non-NTLM management path before denying NTLM')
             if feature == 'powershell_execution_policy':
@@ -245,8 +298,12 @@ def initial_backup(value):
     if not isinstance(value, dict) or set(value) != {'path', 'id'}:
         raise ValueError('Provide the reviewed GPO backup directory and exact backup id')
     path = value['path']
-    if (not isinstance(path, str) or not re.fullmatch(r'[A-Za-z]:\\[^<>:"|?*\x00-\x1f]+', path)
-            or '..' in re.split(r'[\\/]', path) or '/' in path):
+    if (
+        not isinstance(path, str)
+        or not re.fullmatch(r'[A-Za-z]:\\[^<>:"|?*\x00-\x1f]+', path)
+        or '..' in re.split(r'[\\/]', path)
+        or '/' in path
+    ):
         raise ValueError('Use a fully qualified local GPO backup directory on the management host')
     identity = value['id']
     if not isinstance(identity, str) or not re.fullmatch(r'[a-fA-F0-9-]{36}', identity):
@@ -260,9 +317,10 @@ def initial_source(value):
     identity = value['id']
     if not isinstance(identity, str) or not re.fullmatch(r'[a-fA-F0-9-]{36}', identity):
         raise ValueError('Use the explicit GUID of the reviewed source GPO')
-    return {'id': str(uuid.UUID(identity)), **{
-        field: bounded_int(value[field], 0, 65535, field) for field in ('computer_version', 'user_version')
-    }}
+    return {
+        'id': str(uuid.UUID(identity)),
+        **{field: bounded_int(value[field], 0, 65535, field) for field in ('computer_version', 'user_version')},
+    }
 
 
 AUDIT_MODES = {'none': 4, 'success': 1, 'failure': 2, 'success_and_failure': 3}
@@ -277,9 +335,13 @@ def native_settings(profile):
             raise ValueError('Supply audit subcategory GUIDs and audit modes')
         audit = {}
         for guid, mode in rules.items():
-            if (not isinstance(guid, str) or not re.fullmatch(
-                r'0cce[0-9a-f]{4}-69ae-11d9-bed3-505054503030', guid, re.I
-            ) or not isinstance(mode, str) or mode not in AUDIT_MODES or guid.lower() in audit):
+            if (
+                not isinstance(guid, str)
+                or not re.fullmatch(r'0cce[0-9a-f]{4}-69ae-11d9-bed3-505054503030', guid, re.I)
+                or not isinstance(mode, str)
+                or mode not in AUDIT_MODES
+                or guid.lower() in audit
+            ):
                 raise ValueError('Use unique Windows audit subcategory GUIDs and supported audit modes')
             audit[guid.lower()] = AUDIT_MODES[mode]
         native['advanced_audit'] = audit
@@ -289,28 +351,43 @@ def native_settings(profile):
             raise ValueError('Supply user-right names and the full SID list per right')
         rights = {}
         for name, principals in rules.items():
-            if (not isinstance(name, str) or not re.fullmatch(r'Se[A-Za-z]{2,56}(?:Right|Privilege)', name)
-                    or name.lower() in rights
-                    or not isinstance(principals, list) or len(principals) > 128
-                    or any(not isinstance(sid, str) or not re.fullmatch(SID, sid) for sid in principals)
-                    or len(set(principals)) != len(principals)):
+            if (
+                not isinstance(name, str)
+                or not re.fullmatch(r'Se[A-Za-z]{2,56}(?:Right|Privilege)', name)
+                or name.lower() in rights
+                or not isinstance(principals, list)
+                or len(principals) > 128
+                or any(not isinstance(sid, str) or not re.fullmatch(SID, sid) for sid in principals)
+                or len(set(principals)) != len(principals)
+            ):
                 raise ValueError('Use unique Windows user-right names and lists of unique SIDs')
             rights[name.lower()] = {'name': name, 'sids': principals}
         native['user_rights'] = list(rights.values())
     if 'ps_wrapper' in profile:
         wrapper = profile['ps_wrapper']
-        if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {'source', 'destination', 'item_id', 'sha256', 'register_extension'}:
+        if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {
+            'source',
+            'destination',
+            'item_id',
+            'sha256',
+            'register_extension',
+        }:
             raise ValueError('Supply the PS Wrapper source and destination')
         source, destination = wrapper['source'], wrapper['destination']
-        if (not isinstance(source, str) or not re.fullmatch(r'(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe', source, re.I)
-                or any(part.endswith(('.', ' ')) for part in source.split('\\'))
-                or not isinstance(destination, str) or not re.fullmatch(
-                    r'(?:[A-Za-z]:|%ProgramFiles%|%SystemRoot%)\\(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe',
-                    destination, re.I)
-                or any(part.endswith(('.', ' ')) for part in destination.split('\\'))):
+        if (
+            not isinstance(source, str)
+            or not re.fullmatch(r'(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe', source, re.I)
+            or any(part.endswith(('.', ' ')) for part in source.split('\\'))
+            or not isinstance(destination, str)
+            or not re.fullmatch(
+                r'(?:[A-Za-z]:|%ProgramFiles%|%SystemRoot%)\\(?:[\w-][\w .-]*\\)*[\w-][\w .-]*\.exe', destination, re.I
+            )
+            or any(part.endswith(('.', ' ')) for part in destination.split('\\'))
+        ):
             raise ValueError('Use a relative SYSVOL executable and an absolute local executable destination')
-        if 'sha256' in wrapper and (not isinstance(wrapper['sha256'], str) or
-                                    not re.fullmatch(r'[0-9a-f]{64}', wrapper['sha256'], re.I)):
+        if 'sha256' in wrapper and (
+            not isinstance(wrapper['sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', wrapper['sha256'], re.I)
+        ):
             raise ValueError('Use the SHA-256 of the approved PS Wrapper executable')
         if 'register_extension' in wrapper:
             if type(wrapper['register_extension']) is not bool:
@@ -340,8 +417,20 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
     names = set()
     local_keys = set()
     for profile in profiles:
-        if not isinstance(profile, dict) or set(profile) - {'id', 'name', 'prefix', 'adopt_existing', 'require_existing', 'settings', 'initial_backup', 'initial_source',
-                                                           'advanced_audit', 'user_rights', 'ps_wrapper', 'expected_gpo_id'}:
+        if not isinstance(profile, dict) or set(profile) - {
+            'id',
+            'name',
+            'prefix',
+            'adopt_existing',
+            'require_existing',
+            'settings',
+            'initial_backup',
+            'initial_source',
+            'advanced_audit',
+            'user_rights',
+            'ps_wrapper',
+            'expected_gpo_id',
+        }:
             raise ValueError('Unknown GPO profile fields')
         identity = profile.get('id', '')
         name = profile.get('name', '')
@@ -350,8 +439,7 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
         if not isinstance(name, str) or not name.strip() or len(name) > 100 or re.search(r'[\x00-\x1f]', name):
             raise ValueError('Printable GPO topic name required')
         profile_prefix = profile.get('prefix', prefix)
-        if (not isinstance(profile_prefix, str) or len(profile_prefix) > 80
-                or re.search(r'[\x00-\x1f]', profile_prefix)):
+        if not isinstance(profile_prefix, str) or len(profile_prefix) > 80 or re.search(r'[\x00-\x1f]', profile_prefix):
             raise ValueError('A short, printable GPO profile prefix is required')
         full = profile_prefix + name
         if identity in ids or full.casefold() in names:
@@ -371,9 +459,14 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
                 if type(profile[flag]) is not bool:
                     raise ValueError(f'GPO profile {flag} requires a boolean')
                 topic[flag] = profile[flag]
-        seeds = [(field, compile_seed) for field, compile_seed in (
-            ('initial_backup', initial_backup), ('initial_source', initial_source),
-        ) if profile.get(field) is not None]
+        seeds = [
+            (field, compile_seed)
+            for field, compile_seed in (
+                ('initial_backup', initial_backup),
+                ('initial_source', initial_source),
+            )
+            if profile.get(field) is not None
+        ]
         if len(seeds) > 1:
             raise ValueError('Choose a GPO backup or a reviewed live source, one per profile')
         for field, compile_seed in seeds:
@@ -389,8 +482,14 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
             topic['native'] = native
         if 'expected_gpo_id' in profile:
             expected = profile['expected_gpo_id']
-            if (scope != 'domain' or seeds or not topic.get('require_existing') or not full.startswith(prefix)
-                    or not isinstance(expected, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', expected)):
+            if (
+                scope != 'domain'
+                or seeds
+                or not topic.get('require_existing')
+                or not full.startswith(prefix)
+                or not isinstance(expected, str)
+                or not re.fullmatch(r'[0-9a-fA-F-]{36}', expected)
+            ):
                 raise ValueError('Only an existing Ansible-prefixed GPO can be bound by exact GUID')
             topic['expected_gpo_id'] = str(uuid.UUID(expected))
         if values or native or seeds or topic.get('require_existing'):
@@ -404,12 +503,13 @@ def backup_names(names, profiles, prefix, transport, enabled):
     if not names and enabled is True:
         targets = plan(profiles, prefix, transport)['profiles']
         names = [
-            target['name'] for target in targets
-            if target['name'].startswith(prefix)
-            and (target['values'] or target.get('native'))
+            target['name']
+            for target in targets
+            if target['name'].startswith(prefix) and (target['values'] or target.get('native'))
         ]
-    if (any(not isinstance(name, str) or not name.strip() for name in names)
-            or len({name.casefold() for name in names}) != len(names)):
+    if any(not isinstance(name, str) or not name.strip() for name in names) or len(
+        {name.casefold() for name in names}
+    ) != len(names):
         raise ValueError('Select distinct, non-empty exact GPO display names')
     return names
 
@@ -423,7 +523,13 @@ def winrm_https_firewall(config):
         raise ValueError('Set the existing GPO name and the permitted controller addresses')
 
     name = config['gpo_name']
-    if not isinstance(name, str) or not name or name != name.strip() or len(name) > 200 or re.search(r'[\\\x00-\x1f\x7f]', name):
+    if (
+        not isinstance(name, str)
+        or not name
+        or name != name.strip()
+        or len(name) > 200
+        or re.search(r'[\\\x00-\x1f\x7f]', name)
+    ):
         raise ValueError('The WinRM HTTPS firewall requires an unqualified GPO display name')
 
     sources = config['remote_addresses']
@@ -445,4 +551,8 @@ def winrm_https_firewall(config):
 
 class FilterModule:
     def filters(self):
-        return {'windows_gpo_plan': plan, 'windows_gpo_backup_selection': backup_names, 'windows_gpo_winrm_https_plan': winrm_https_firewall}
+        return {
+            'windows_gpo_plan': plan,
+            'windows_gpo_backup_selection': backup_names,
+            'windows_gpo_winrm_https_plan': winrm_https_firewall,
+        }
