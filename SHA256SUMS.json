@@ -1019,7 +1019,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "240551b22ea366f04ea5da4c074b036373ef36b3acc22005222adff856364517",
+      "sha256": "9437b333c81717446821d85159a24d05ed52e19c1eb7ffb7583fe9ed0d34eaba",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1091,7 +1091,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
-      "sha256": "c255c1982b90b5cd6bebfdccbd9b53879faa93d5f5c939358554444d7ac3eca9",
+      "sha256": "023115a0ff6f373d9fcc442cd68fe1609f34456da7fd72daed27863d5afe1cca",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-deployment.md": {
@@ -2471,7 +2471,7 @@
       "mode": "0644"
     },
     "tools/install_controller.py": {
-      "sha256": "342b76e6208f6a7aad494816d2fdd2ff462371e6fbdb575f562c3a9301e8c4b9",
+      "sha256": "d80891f08f200a43ea7ebdf2afad61d5b19df9ff23ae55f78a1fedb2679224ed",
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
@@ -2543,7 +2543,7 @@
       "mode": "0644"
     },
     "tools/release_bootstrap.py": {
-      "sha256": "f3375761029a3947c2917b6b2268401f010a4f201bf3c99a1af06e0030ddb977",
+      "sha256": "5384a4a61d1d15ecf72c6a01b0a09c34fd85fcc7e2c7e7b697afd5f99ed9577d",
       "mode": "0644"
     },
     "tools/release_trust.py": {
@@ -2811,7 +2811,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "75c4a27edef89c8481d7f944c4fd7f0e7f5cc4e1770ef7d4f2ab4f4646314df4",
+      "sha256": "b53738c3af1b06afa9d202cc4a0d98d21921e3ba1a04c5962b8c4dda976a9e6b",
       "mode": "0644"
     }
   }

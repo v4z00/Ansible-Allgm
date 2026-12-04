@@ -264,6 +264,26 @@ class ReleaseTrustTest(unittest.TestCase):
             self.fetch(tag)
         self.assertEqual(self.fetch(tag, channel="staging").tag, tag)
 
+    def test_staging_bootstrap_preserves_staging_version_in_receipt(self):
+        tag = "staging/v1.2.3-test.1"
+        self.sign(tag, key=self.other, channel="staging")
+        candidate = self.fetch(tag, channel="staging")
+        policy = release.Policy(self.trust)
+        controller = self.root / "controller"
+        history = release.History(policy, controller, self.root / "state")
+        provenance = self.root / "provenance.json"
+        release.write_json(provenance, {"generation": policy.generation, "modules": {"Allgm": candidate.record()}})
+        layout = {"modules": {"Allgm": {"kind": "base", "version": "1.2.3"}}}
+        install = login_update.install
+        with (
+            patch.dict(install.os.environ, ANSIBLE_VERIFIED_RELEASES=str(provenance)),
+            patch.object(release, "Policy", return_value=policy),
+            patch.object(release, "History", return_value=history),
+        ):
+            _, _, branch = install.verified_releases(controller, layout, {"Allgm": self.root / "target"})
+        self.assertEqual("staging", branch)
+        self.assertEqual("s1.2.3", layout["modules"]["Allgm"]["version"])
+
     def test_rollback_holds_cron_and_keeps_version_floor(self):
         self.sign()
         installed = self.fetch()
@@ -328,6 +348,7 @@ class ReleaseTrustTest(unittest.TestCase):
         self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.2.3")
         args = SimpleNamespace(
             profile="Allgm",
+            staging=False,
             addon_url=[f"Extra={addon_url}"],
             addon_token_file=[],
             token_file="",

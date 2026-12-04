@@ -28,6 +28,7 @@ def invoke_installer(args, policy, history, target, scratch):
     addon_tokens = assignments(args.addon_token_file)
     bundles = assignments(args.bundle)
     profile = args.profile
+    channel = "staging" if args.staging else "stable"
     origins = {"Allgm": policy.source("Allgm")}
     if profile != "Allgm":
         origins[profile] = policy.source(profile)
@@ -46,11 +47,11 @@ def invoke_installer(args, policy, history, target, scratch):
             policy,
             module,
             url,
-            "stable",
+            channel,
             scratch / module,
             controller=target,
             token_file=token,
-            previous=history.previous("stable", module),
+            previous=history.previous(channel, module),
             bundle=Path(bundle) if bundle else None,
         )
 
@@ -117,6 +118,7 @@ def main():
     parser.add_argument("--addon-token-file", action="append", default=[], metavar="NAME=PATH")
     parser.add_argument("--token-file", default="")
     parser.add_argument("--bundle", action="append", default=[], metavar="NAME=PATH")
+    parser.add_argument("--staging", action="store_true", help="Use signed staging releases")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--update", action="store_true")
     mode.add_argument("--skip-runtime", action="store_true")
