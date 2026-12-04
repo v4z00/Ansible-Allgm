@@ -40,7 +40,7 @@
           no_log: true
         - name: Send the selected reports from the controller
           ansible.builtin.command:
-            argv: ["{{ ansible_playbook_python }}", "{{ job_root }}/artifacts/script-library/bin/script-jobs", --db, "{{ job_controller.database }}", report, --category, "{{ item }}", --config, "{{ job_notify_file.path }}"]
+            argv: ["{{ ansible_playbook_python }}", "{{ job_root }}/artifacts/script-library/bin/script-jobs", --db, "{{ job_controller.database }}", report, --category, "{{ item }}", --config, "{{ job_notify_file.path }}", --prune-queue]
           loop: "{{ (['job-failure'] if (job_controller.separate_failure_jobs | default([]) | length > 0) else []) + ([] if job_failures_only else ['general', 'vzdump']) }}"
           register: job_report_send
           failed_when: false

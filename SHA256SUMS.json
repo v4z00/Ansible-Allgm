@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "7926026731e7861232d432c07b2cb4ad11017043837e3c5b07e7b3410339fb80",
+      "sha256": "262c1a45a6a028cd7e82c971b7e8a397ae626be9818dd1923d46a99b390dbcab",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -95,7 +95,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/data/job-schema.sql": {
-      "sha256": "8cd66fa31d7537ace543c8176165892b2129f183a9ef7b7ed5edba83f43811f1",
+      "sha256": "65c0f0384e55207ef6133fa364ba32324bdf1d472d3fc99e25fdffe137c1d2d3",
       "mode": "0644"
     },
     "artifacts/script-library/lib/data/mail-translations.json": {
@@ -123,7 +123,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "8ed2dc27a7c15b18c0a1bf687c0637f48f1a48217a6646cb008f26925b3991a8",
+      "sha256": "d6087382093b5d009c4e6d230a5cc2db6e2212280d5def23ad5a6b483a329d77",
       "mode": "0644"
     },
     "artifacts/script-library/windows/bin/checkmk-jobs.ps1": {
@@ -931,7 +931,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "5c4a2b03d54909e894364fea487f0acd8c49605bec5228fbefd4e8cf262c9d95",
+      "sha256": "f458bfdcf87f60e33edfd174f230108c6c8ab9c0a71485ca3277601c898c5c8d",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1739,7 +1739,7 @@
       "mode": "0644"
     },
     "playbooks/scripts/summary_jobs.yml": {
-      "sha256": "a700b3272841a77211b66abdd7923d83067a5be6267c552bf222574490eae436",
+      "sha256": "df3668793b12ca5ec18855f987f8b4c64a4a89ba1e07b63795669ec53745c07d",
       "mode": "0644"
     },
     "playbooks/security/proxmox_stack_hardening.yml": {
@@ -2495,7 +2495,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_jobs.py": {
-      "sha256": "90ee93bc941b1665be032ffda0eb4ddb552020ec17c01aa296a559b6e00e9784",
+      "sha256": "2e0b01a612bd3702ebe1f83a51b8ede3cbde7bf1471bbd425e007e24e7a16523",
       "mode": "0644"
     },
     "tools/job_tests/test_local_checks.py": {
@@ -2675,7 +2675,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "c080133b3dfab07aa156e2e4e512f1164dabbf1ba92fec998ca9814bb8120ccb",
+      "sha256": "533a38be1fd59d8e9a4b0bd71b15dacac63888f43011cb39c117e638a3555f17",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

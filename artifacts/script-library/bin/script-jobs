@@ -27,7 +27,7 @@ def config(paths):
     return data
 
 
-def notify(store,category,paths,run=None,preview=False):
+def notify(store,category,paths,run=None,preview=False,prune_queue=False):
     from job_notify import deliver
     cfg=config(paths)
     mail=cfg.get('EMAIL') or cfg.get('MAIL_TO')
@@ -44,7 +44,10 @@ def notify(store,category,paths,run=None,preview=False):
     else:
         report = store.report(category, run, separate_failures=jobs, **options)
         reports = [report] if report else []
-    if not reports:return 0
+    if not reports:
+        if prune_queue and not preview:
+            store.prune_report_queue()
+        return 0
     if preview:
         for report in reports:
             print(json.dumps(report, ensure_ascii=False))
@@ -57,6 +60,8 @@ def notify(store,category,paths,run=None,preview=False):
             try:deliver(channel,report,cfg,ROOT)
             except Exception:store.delivered(report['id'],channel,False);failed=True
             else:store.delivered(report['id'],channel,True)
+    if prune_queue:
+        store.prune_report_queue()
     return 1 if failed else 0 if progress else 75
 
 
@@ -171,7 +176,7 @@ def main():
     s=sub.add_parser('reset-cursor');s.add_argument('--source',required=True)
     s=sub.add_parser('health');s.add_argument('--source',required=True);s.add_argument('--status',required=True)
     s=sub.add_parser('prune');s.add_argument('--days',type=int,default=90)
-    s=sub.add_parser('report');s.add_argument('--category',choices=['general','vzdump','job-failure'],default='general');s.add_argument('--run');s.add_argument('--preview',action='store_true');s.add_argument('--config',action='append',default=[])
+    s=sub.add_parser('report');s.add_argument('--category',choices=['general','vzdump','job-failure'],default='general');s.add_argument('--run');s.add_argument('--preview',action='store_true');s.add_argument('--prune-queue',action='store_true');s.add_argument('--config',action='append',default=[])
     for command in ('security-alert','security-retry'):
         s=sub.add_parser(command);s.add_argument('--config',action='append',required=True)
         if command=='security-alert':s.add_argument('--event-id',required=True)
@@ -253,7 +258,7 @@ def main():
         elif a.command=='reset-cursor':store.reset_cursor(a.source);result={'ok':True}
         elif a.command=='health':store.health(a.source,a.status);result={'ok':True}
         elif a.command=='prune':result={'removed':store.prune(a.days)}
-        elif a.command=='report':return notify(store,a.category,a.config,a.run,a.preview)
+        elif a.command=='report':return notify(store,a.category,a.config,a.run,a.preview,a.prune_queue)
         print(json.dumps(result,ensure_ascii=False))
         return 0
     finally:store.close()
