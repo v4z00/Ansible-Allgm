@@ -78,20 +78,12 @@ def digest(path):
 
 
 def plan_digest(plan):
-    return hashlib.sha256(
-        json.dumps(plan, sort_keys=True, separators=(',', ':')).encode()
-    ).hexdigest()
+    return hashlib.sha256(json.dumps(plan, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
 def safe_path(root, rel):
     relative_path = Path(rel)
-    if (
-        not isinstance(rel, str)
-        or not rel
-        or relative_path.is_absolute()
-        or '..' in relative_path.parts
-        or '\\' in rel
-    ):
+    if not isinstance(rel, str) or not rel or relative_path.is_absolute() or '..' in relative_path.parts or '\\' in rel:
         raise CleanupError(tr("cleanup.invalid_path"))
     current = root
     for part in relative_path.parts:
@@ -133,18 +125,13 @@ def scan_sources(root, exclude=None, external=True):
     for name in CODE_DIRS:
         base = root / name
         if base.is_dir():
-            files.extend(
-                source_path for source_path in base.rglob('*') if source_path.is_file()
-            )
+            files.extend(source_path for source_path in base.rglob('*') if source_path.is_file())
     files.extend(
-        source_path
-        for source_path in root.iterdir()
-        if source_path.is_file() and source_path.suffix in TEXT_SUFFIX
+        source_path for source_path in root.iterdir() if source_path.is_file() and source_path.suffix in TEXT_SUFFIX
     )
     for source_path in sorted(set(files)):
         if any(
-            part in {'__pycache__', '.git', 'tests', 'backups', '.venv'}
-            for part in source_path.relative_to(root).parts
+            part in {'__pycache__', '.git', 'tests', 'backups', '.venv'} for part in source_path.relative_to(root).parts
         ):
             continue
         rel = source_path.relative_to(root)
@@ -193,8 +180,7 @@ def scan_sources(root, exclude=None, external=True):
                 external_paths.extend(
                     source_path
                     for source_path in directory.rglob('*')
-                    if source_path.is_file()
-                    and (not source_path.is_symlink() or source_path.resolve().is_file())
+                    if source_path.is_file() and (not source_path.is_symlink() or source_path.resolve().is_file())
                 )
             except OSError:
                 errors.append('SYSTEMVERWEISE_NICHT_PRUEFBAR')
@@ -228,22 +214,16 @@ def dependencies(root, rel, sources):
                 continue
             before = text[text.rfind('\n', 0, call.start()) + 1 : call.start()]
             prefixes = [
-                prefix
-                for prefix in re.findall(r"[\"']([^\"']+)[\"']", before)
-                if prefix.split('/')[0] in CODE_DIRS
+                prefix for prefix in re.findall(r"[\"']([^\"']+)[\"']", before) if prefix.split('/')[0] in CODE_DIRS
             ]
             # Dynamic globs outside the project do not establish a file dependency.
             if (
                 not prefixes
                 and not literal.startswith('/')
-                and not re.search(
-                    r'\b(?:root|project_root|ansible_root)\b|Path\([\"\']\.[\"\']', before
-                )
+                and not re.search(r'\b(?:root|project_root|ansible_root)\b|Path\([\"\']\.[\"\']', before)
             ):
                 continue
-            if prefixes and not (
-                rel == prefixes[-1] or rel.startswith(prefixes[-1].rstrip('/') + '/')
-            ):
+            if prefixes and not (rel == prefixes[-1] or rel.startswith(prefixes[-1].rstrip('/') + '/')):
                 continue
             if literal.startswith('/'):
                 glob = fnmatch.fnmatch(str(root / rel), literal)
@@ -296,11 +276,7 @@ def preview(root, plan, exclude=None, external=True):
         'schema': 1,
         'profile': plan['profile'],
         'plan_sha256': plan_digest(plan),
-        'status': 'BEREINIGUNG_MOEGLICH'
-        if candidates
-        else 'BESTAND_ERHALTEN'
-        if retained
-        else 'SAUBER',
+        'status': 'BEREINIGUNG_MOEGLICH' if candidates else 'BESTAND_ERHALTEN' if retained else 'SAUBER',
         'candidates': candidates,
         'retained': retained,
         'files': rows,
@@ -310,9 +286,7 @@ def preview(root, plan, exclude=None, external=True):
 
 
 def show(report, output=print):
-    output(
-        tr("cleanup.summary", profile=report["profile"], status=status_text(report["status"]))
-    )
+    output(tr("cleanup.summary", profile=report["profile"], status=status_text(report["status"])))
     absent = sum(entry['status'] == 'BEREITS_ENTFERNT' for entry in report['files'])
     if absent:
         output(tr("cleanup.absent") + str(absent))
@@ -334,7 +308,7 @@ def apply(root, plan, report, exclude=None, external=True, root_required=True):
     fresh = preview(root, plan, exclude, external)
     if fresh != report:
         raise CleanupError(tr("cleanup.preview_changed"))
-    stamp = datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ')
+    stamp = datetime.datetime.now(datetime.UTC).strftime('%Y%m%dT%H%M%S%fZ')
     base = safe_path(root, 'x/backups/controller_cleanup')
     base.mkdir(parents=True, exist_ok=True, mode=0o700)
     archive = base / stamp
@@ -352,11 +326,7 @@ def apply(root, plan, report, exclude=None, external=True, root_required=True):
                 continue
             src = safe_path(root, row['path'])
             st = src.stat()
-            if (
-                not stat.S_ISREG(st.st_mode)
-                or st.st_nlink != 1
-                or digest(src) != items[row['path']]['sha256']
-            ):
+            if not stat.S_ISREG(st.st_mode) or st.st_nlink != 1 or digest(src) != items[row['path']]['sha256']:
                 raise CleanupError(tr("cleanup.changed"))
             dst = archive / 'files' / row['path']
             dst.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -371,12 +341,9 @@ def apply(root, plan, report, exclude=None, external=True, root_required=True):
             'completed_at': stamp,
             'archive': str(archive.relative_to(root)),
             'archived': [
-                {'path': str(src.relative_to(root)), 'sha256': expected_hash}
-                for src, dst, expected_hash in moved
+                {'path': str(src.relative_to(root)), 'sha256': expected_hash} for src, dst, expected_hash in moved
             ],
-            'retained': [
-                entry for entry in fresh['files'] if entry['status'].endswith('_ERHALTEN')
-            ],
+            'retained': [entry for entry in fresh['files'] if entry['status'].endswith('_ERHALTEN')],
             'scope': fresh['scope'],
         }
         (archive / 'BELEG.json').write_text(json.dumps(proof, indent=2) + '\n')
@@ -419,9 +386,7 @@ def receipt_status(root, plan):
         if record.get('plan_sha256') != plan_digest(plan):
             return 'ANDERER_PLANSTAND'
         archive = safe_path(root.resolve(), record['archive'])
-        if not str(archive.relative_to(root.resolve())).startswith(
-            'x/backups/controller_cleanup/'
-        ):
+        if not str(archive.relative_to(root.resolve())).startswith('x/backups/controller_cleanup/'):
             return 'NACHWEIS_UNGUELTIG'
         for item in record['archived']:
             original = safe_path(root.resolve(), item['path'])

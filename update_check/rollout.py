@@ -36,8 +36,7 @@ def show_versions(root):
         rows = install.parse_versions(lines)
         requested = install.addon.registrations(lines)
         receipt = install.addon.receipt(root / install.RECEIPT)
-        recorded = {name.casefold(): (name, meta["version"])
-                    for name, meta in receipt.get("modules", {}).items()}
+        recorded = {name.casefold(): (name, meta["version"]) for name, meta in receipt.get("modules", {}).items()}
     except (OSError, ValueError):
         print(tr("update.bad_versions"), file=sys.stderr)
         return 1
@@ -52,14 +51,15 @@ def show_versions(root):
         print(name, version)
     if any(name.casefold() in ("tui", "ansible-tui") for name in rows):
         return 0
-    search_path = os.pathsep.join((os.environ.get("PATH", os.defpath),
-                                   str(Path.home() / ".local/bin")))
+    search_path = os.pathsep.join((os.environ.get("PATH", os.defpath), str(Path.home() / ".local/bin")))
     tui = shutil.which("ansible-tui", path=search_path)
     if tui:
         try:
-            value = subprocess.run([tui, "--version"], capture_output=True, timeout=5, check=True)
-            match = re.fullmatch(rb"(?:ansible-tui|Ansible TUI) (s?[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?)",
-                                 value.stdout.strip())
+            # Query the resolved TUI executable for its version.
+            value = subprocess.run([tui, "--version"], capture_output=True, timeout=5, check=True)  # noqa: S603
+            match = re.fullmatch(
+                rb"(?:ansible-tui|Ansible TUI) (s?[0-9]+\.[0-9]+\.[0-9]+(?:[-+][a-zA-Z0-9.-]+)?)", value.stdout.strip()
+            )
         except (OSError, subprocess.SubprocessError):
             match = None
         if not match:
@@ -73,14 +73,15 @@ def show_versions(root):
 
 def private_file(path):
     info = path.lstat()
-    install.require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
-                    and not info.st_mode & 0o077, tr("update.private_mode", file=path.name))
+    install.require(
+        stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid() and not info.st_mode & 0o077,
+        tr("update.private_mode", file=path.name),
+    )
 
 
 def checkout(scratch, name, row, controller, branch, *, addon=False):
     _, url, token_file = row
-    install.require(not github_https.legacy_https(url),
-                    tr("update.https_row", module=name))
+    install.require(not github_https.legacy_https(url), tr("update.https_row", module=name))
     if name.casefold() in {"allgm", "homelab"}:
         install.require(not token_file, tr("update.public_token", module=name))
     root = scratch / name
@@ -91,22 +92,28 @@ def checkout(scratch, name, row, controller, branch, *, addon=False):
     entries = manifest.verify(root, name)
     files = {rel: root / rel for rel in entries}
     for rel, path in files.items():
-        install.require(path.is_file() and not path.is_symlink()
-                        and install.sha(path) == entries[rel]["sha256"],
-                        tr("update.checkout_hash", module=name, path=rel))
+        install.require(
+            path.is_file() and not path.is_symlink() and install.sha(path) == entries[rel]["sha256"],
+            tr("update.checkout_hash", module=name, path=rel),
+        )
         path.chmod(int(entries[rel]["mode"], 8))
-    return root, {rel: path for rel, path in files.items() if rel not in {"VERSION.txt", "controller-overlay.json", "install-controller", "install.sh"}}
+    return root, {
+        rel: path
+        for rel, path in files.items()
+        if rel not in {"VERSION.txt", "controller-overlay.json", "install-controller", "install.sh"}
+    }
 
 
 def managed_baseline(root):
     # A local receipt is the last successfully installed content, not a desired state.
     if install.receipt_hash(root) is not None:
         data = install.addon.receipt(root / install.RECEIPT)
-        install.require(data.get("schema") in (1, 2) and isinstance(data.get("files"), dict),
-                        tr("update.bad_receipt"))
-        receipt = {rel: value for rel, value in data["files"].items()
-                   if manifest.ship(rel) and manifest.allowed(rel)
-                   and isinstance(value, str) and SHA.fullmatch(value)}
+        install.require(data.get("schema") in (1, 2) and isinstance(data.get("files"), dict), tr("update.bad_receipt"))
+        receipt = {
+            rel: value
+            for rel, value in data["files"].items()
+            if manifest.ship(rel) and manifest.allowed(rel) and isinstance(value, str) and SHA.fullmatch(value)
+        }
         previous_branch = data.get("source")
         if not previous_branch and data.get("schema") == 2:
             installed_version = data["modules"]["Allgm"]["version"]
@@ -119,13 +126,11 @@ def managed_baseline(root):
     release = directory / "release.json"
     if release.is_file() and (directory / "integrity.json").is_file():
         seal = manifest.load(directory / "integrity.json")["files"]
-        install.require(install.sha(release) == seal.get("release.json"),
-                        tr("update.original_release_hash"))
+        install.require(install.sha(release) == seal.get("release.json"), tr("update.original_release_hash"))
         doc = manifest.load(release)
         for rel in doc["manifests"]:
             source = check.guarded(directory, rel)
-            install.require(install.sha(source) == seal.get(rel),
-                            tr("update.original_component_hash"))
+            install.require(install.sha(source) == seal.get(rel), tr("update.original_component_hash"))
             legacy.update(manifest.load(source)["files"])
         for ext in (directory / "extensions").glob("*/manifest.json"):
             if not ext.resolve().is_relative_to(directory) or ext.parent.is_symlink():
@@ -143,8 +148,11 @@ def guards(root, combined, temporary, local_files=()):
     here = stage / "update_check"
     contract = check.load_json(here / "settings_contract.json")
     variables = check.check_settings(root, contract, code_root=stage, report_unknown=False, check_links=False)
-    issues = [{"key": row["key"], "status": row["status"]} for row in variables["fields"]
-              if row["severity"] == "error" or row["required"] and row["severity"] == "warning"]
+    issues = [
+        {"key": row["key"], "status": row["status"]}
+        for row in variables["fields"]
+        if row["severity"] == "error" or row["required"] and row["severity"] == "warning"
+    ]
     issues.extend({k: row[k] for k in ("key", "path", "status") if k in row} for row in variables["errors"])
     release = check.load_json(here / "release.json")
     registry_issues = check.check_registry(stage, release.get("feature_defaults"), settings_root=root)["issues"]
@@ -156,8 +164,14 @@ def prune(root, days):
     backup_dir = install.backup_home(root)
     if not backup_dir.is_dir():
         return
-    items = sorted(item for item in backup_dir.iterdir() if install.BACKUP_ID.fullmatch(item.name)
-                   and not item.is_symlink() and item.is_dir() and (item / "plan.json").is_file())
+    items = sorted(
+        item
+        for item in backup_dir.iterdir()
+        if install.BACKUP_ID.fullmatch(item.name)
+        and not item.is_symlink()
+        and item.is_dir()
+        and (item / "plan.json").is_file()
+    )
     cutoff = time.time() - days * 86400
     for item in items[:-1]:
         if item.stat().st_mtime < cutoff:
@@ -180,29 +194,29 @@ def rollout(root, args, local_report):
         folder = Path(tmp).resolve()
         names = ["Allgm", profile] if profile != "Allgm" else ["Allgm"]
         by_key = {n.casefold(): n for n in rows}
-        install.require(registrations.keys() <= by_key.keys()
-                        and registrations.keys().isdisjoint(n.casefold() for n in names),
-                        tr("update.addon_row"))
-        install.require(install.addon.installed(previous).keys() <= registrations.keys(),
-                        tr("update.restore_registration"))
-        install.require(all(name in rows and rows[name][1] for name in names),
-                        tr("update.module_url"))
+        install.require(
+            registrations.keys() <= by_key.keys() and registrations.keys().isdisjoint(n.casefold() for n in names),
+            tr("update.addon_row"),
+        )
+        install.require(
+            install.addon.installed(previous).keys() <= registrations.keys(), tr("update.restore_registration")
+        )
+        install.require(all(name in rows and rows[name][1] for name in names), tr("update.module_url"))
         allgm, combined = checkout(folder, "Allgm", rows["Allgm"], root, branch)
         descriptor = combined.get("controller-base.json")
         metadata = manifest.load(descriptor) if descriptor else {}
         local_extensions.require_compatible(local_report, metadata)
         capability = metadata.get("addon_contract", 0)
-        install.require(type(capability) is int and capability in (0, 1),
-                        tr("update.unsupported_contract"))
-        install.require(capability == 1 or not registrations,
-                        tr("update.target_addons"))
+        install.require(type(capability) is int and capability in (0, 1), tr("update.unsupported_contract"))
+        install.require(capability == 1 or not registrations, tr("update.target_addons"))
         sources = {"Allgm": allgm}
         owners = dict.fromkeys(combined, "Allgm")
         if profile != "Allgm":
             overlay, extension = checkout(folder, profile, rows[profile], root, branch)
             sources[profile] = overlay
-            combined = install.merge_overlay(combined, extension,
-                                             manifest.load(overlay / "controller-overlay.json"), profile)
+            combined = install.merge_overlay(
+                combined, extension, manifest.load(overlay / "controller-overlay.json"), profile
+            )
             owners.update(dict.fromkeys(extension, profile))
         addons = {}
         for key in registrations:
@@ -210,45 +224,59 @@ def rollout(root, args, local_report):
             addons[name] = checkout(folder, name, rows[name], root, branch, addon=True)
             sources[name] = addons[name][0]
         combined, owners = install.addon.combine(combined, owners, addons)
-        layout = {"owners": owners,
-                  "modules": install.addon.module_info(sources, addons, install.version_for, branch)}
-        migration_issues, retired = install.inspect_addon_install(root, allgm, combined, layout,
-                                                                  previous, baseline)
+        layout = {"owners": owners, "modules": install.addon.module_info(sources, addons, install.version_for, branch)}
+        migration_issues, retired = install.inspect_addon_install(root, allgm, combined, layout, previous, baseline)
         variable_issues, registry_issues, local_conflicts = guards(root, combined, folder, local_report["files"])
         combined[install.VERSIONS] = install.version_source(root, sources, folder, branch=branch, addons=addons)
         candidates = install.update_files(combined)
         if saved_profile and (branch == "staging" or previous_branch == "staging"):
-            retired |= {rel for rel in install.update_files(baseline)
-                       if rel not in combined and install.is_code(rel)}
+            retired |= {rel for rel in install.update_files(baseline) if rel not in combined and install.is_code(rel)}
         # An older checker must be able to read the receipt after switching back.
         target_layout = layout if capability == 1 else None
         if target_layout:
-            metadata_changed = (previous.get("modules") != layout["modules"]
-                                or previous.get("owners") != layout["owners"])
+            metadata_changed = (
+                previous.get("modules") != layout["modules"] or previous.get("owners") != layout["owners"]
+            )
         else:
             metadata_changed = previous.get("schema") != 1
         plan, token = install.update_plan(root, candidates, profile.lower(), retired, target_layout)
         changes = plan["files"]
         conflicts = [
-            rel for rel, row in changes.items()
-            if rel != install.VERSIONS and (
+            rel
+            for rel, row in changes.items()
+            if rel != install.VERSIONS
+            and (
                 (row["before"] is not None and row["before"] != baseline.get(rel))
                 or (row["before"] is None and rel in baseline)
             )
         ]
         conflicts = sorted(set(conflicts) | set(migration_issues))
-        result = {"profile": profile, "branch": branch,
-                  "versions": {name: install.version_for(source, branch) for name, source in sources.items()},
-                  "changes": sorted(changes), "conflicts": conflicts,
-                  "variables": variable_issues, "registry": registry_issues,
-                  "local_conflicts": local_conflicts, "applied": False}
+        result = {
+            "profile": profile,
+            "branch": branch,
+            "versions": {name: install.version_for(source, branch) for name, source in sources.items()},
+            "changes": sorted(changes),
+            "conflicts": conflicts,
+            "variables": variable_issues,
+            "registry": registry_issues,
+            "local_conflicts": local_conflicts,
+            "applied": False,
+        }
         if variable_issues or registry_issues or conflicts or local_conflicts:
             return 1, result
         if args.apply or args.auto:
             if changes or saved_profile is None or previous_branch != branch or metadata_changed:
                 # The shared controller lock remains held through preflight and writes.
                 with redirect_stdout(io.StringIO()) as details:
-                    install.update_controller(root, combined, profile.lower(), token, receipt_source=branch, retired=retired, layout=target_layout)
+                    install.update_controller(
+                        root,
+                        combined,
+                        profile.lower(),
+                        token,
+                        receipt_source=branch,
+                        retired=retired,
+                        layout=target_layout,
+                    )
                 result["applied"] = True
                 result["result"] = details.getvalue().splitlines()
             if args.auto:
@@ -284,8 +312,9 @@ def main(argv=None):
         fd = os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR, 0o600)
         with os.fdopen(fd, "r+"):
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            local = install.inspect_before_change(root, write=bool(args.apply or args.auto or args.rollback),
-                                                  rollback=bool(args.rollback))
+            local = install.inspect_before_change(
+                root, write=bool(args.apply or args.auto or args.rollback), rollback=bool(args.rollback)
+            )
             if not args.json:
                 local_extensions.display(local)
             rollback_legacy = args.rollback and local["status"] == local_extensions.MIGRATION_REQUIRED
@@ -306,11 +335,20 @@ def main(argv=None):
             print(tr("update.change_count", profile=result["profile"], branch=branch, count=len(result["changes"])))
             for module, version in result["versions"].items():
                 print(f"  {module} {version}")
-            for label, field in ((tr("update.code_path"), "changes"), (tr("update.conflict"), "conflicts"),
-                                 (tr("update.variable"), "variables"), (tr("update.registry"), "registry"),
-                                 (tr("update.local_path_conflict"), "local_conflicts")):
+            for label, field in (
+                (tr("update.code_path"), "changes"),
+                (tr("update.conflict"), "conflicts"),
+                (tr("update.variable"), "variables"),
+                (tr("update.registry"), "registry"),
+                (tr("update.local_path_conflict"), "local_conflicts"),
+            ):
                 for value in result[field]:
-                    print(label, error_text(value) if isinstance(value, str) else " ".join(status_text(v) if k == "status" else v for k, v in value.items()))
+                    print(
+                        label,
+                        error_text(value)
+                        if isinstance(value, str)
+                        else " ".join(status_text(v) if k == "status" else v for k, v in value.items()),
+                    )
             for line in result.get("result", ()):
                 print(line)
             print(tr("update.blocked") if status else tr("update.success"))
@@ -318,8 +356,15 @@ def main(argv=None):
     except BlockingIOError:
         print(tr("update.locked"), file=sys.stderr)
         return 1
-    except (OSError, ValueError, KeyError, TypeError, check.AuditError,
-            subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        check.AuditError,
+        subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
+    ) as error:
         print(tr("update.aborted", error=error_text(error)), file=sys.stderr)
         return 2
 

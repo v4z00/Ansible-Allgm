@@ -40,12 +40,9 @@ def get_json(url, headers, validate, timeout):
     if not validate:
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-    opener = urllib.request.build_opener(
-        NoRedirect(), urllib.request.HTTPSHandler(context=context)
-    )
-    request = urllib.request.Request(
-        url, headers={'Accept': 'application/json', **headers}, method='GET'
-    )
+    opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
+    # The input scheme is restricted to HTTP and HTTPS and redirects are disabled.
+    request = urllib.request.Request(url, headers={'Accept': 'application/json', **headers}, method='GET')  # noqa: S310
     try:
         with opener.open(request, timeout=timeout) as response:
             body = response.read(8 * 1024 * 1024 + 1)
@@ -59,9 +56,7 @@ def get_json(url, headers, validate, timeout):
         code = exc.code
         exc.close()
         raise ProbeError(
-            'HTTP_'
-            + str(code)
-            + ('_REDIRECT_NICHT_VERFOLGT' if code in (301, 302, 303, 307, 308) else '')
+            'HTTP_' + str(code) + ('_REDIRECT_NICHT_VERFOLGT' if code in (301, 302, 303, 307, 308) else '')
         ) from None
     except urllib.error.URLError as exc:
         reason = exc.reason
@@ -112,10 +107,7 @@ def local_configuration(root, api, active_files=None):
     errors = []
     checked = 0
     for config_path in paths:
-        if (
-            active_files is not None
-            and active_files.get(str(config_path.relative_to(root))) is False
-        ):
+        if active_files is not None and active_files.get(str(config_path.relative_to(root))) is False:
             continue
         if not config_path.resolve().is_relative_to(root):
             continue
@@ -228,9 +220,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
     def required(*keys):
         data = [values.get(setting_key) for setting_key in keys]
         if any(
-            not isinstance(field_value, str)
-            or not field_value.strip()
-            or api.dynamic(field_value)
+            not isinstance(field_value, str) or not field_value.strip() or api.dynamic(field_value)
             for field_value in data
         ):
             raise ProbeError('ZUGANG_FEHLT_ODER_DYNAMISCH')
@@ -244,12 +234,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
             validate = tls.get('checkmk_update_check', default)
             headers = {'Authorization': 'Bearer ' + user + ' ' + secret}
             # Aktuelle stabile API, keine automatischen Schreiboperationen oder unstabilen Endpunkte.
-            base = (
-                server.rstrip('/')
-                + '/'
-                + urllib.parse.quote(site, safe='')
-                + '/check_mk/api/v1'
-            )
+            base = server.rstrip('/') + '/' + urllib.parse.quote(site, safe='') + '/check_mk/api/v1'
             version = call('Checkmk-Version', base + '/version', headers, validate)
             hosts = call(
                 'Checkmk-Lesezugriff',
@@ -265,14 +250,8 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
                 'tls_validate_certs': validate,
                 'hosts_count': len(hosts['value']),
             }
-            reported = (
-                version.get('versions', {}).get('checkmk')
-                if isinstance(version.get('versions'), dict)
-                else None
-            )
-            if isinstance(reported, str) and re.fullmatch(
-                r'\d+\.\d+\.\d+[A-Za-z0-9.-]*', reported
-            ):
+            reported = version.get('versions', {}).get('checkmk') if isinstance(version.get('versions'), dict) else None
+            if isinstance(reported, str) and re.fullmatch(r'\d+\.\d+\.\d+[A-Za-z0-9.-]*', reported):
                 row['version'] = reported
             rows.append(row)
         except ProbeError as exc:
@@ -296,9 +275,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
                 secret,
             ]
             if any(
-                not isinstance(field_value, str)
-                or not field_value.strip()
-                or api.dynamic(field_value)
+                not isinstance(field_value, str) or not field_value.strip() or api.dynamic(field_value)
                 for field_value in parts
             ):
                 raise ProbeError('ZUGANG_FEHLT_ODER_DYNAMISCH')
@@ -327,11 +304,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
                 'tls_validate_certs': validate,
                 'resources_count': len(resources['data']),
             }
-            reported = (
-                version.get('data', {}).get('version')
-                if isinstance(version.get('data'), dict)
-                else None
-            )
+            reported = version.get('data', {}).get('version') if isinstance(version.get('data'), dict) else None
             if isinstance(reported, str) and re.fullmatch(r'\d+(?:\.\d+)+(?:-\d+)?', reported):
                 row['version'] = reported
             rows.append(row)
@@ -356,9 +329,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
             rows.append(
                 {
                     'id': 'proxmox_api',
-                    'status': str(exc)
-                    if isinstance(exc, ProbeError)
-                    else 'PROXMOX_KONFIGURATION_UNLESBAR',
+                    'status': str(exc) if isinstance(exc, ProbeError) else 'PROXMOX_KONFIGURATION_UNLESBAR',
                 }
             )
     else:
@@ -388,9 +359,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
         except ProbeError as exc:
             rows.append({'id': 'telegram_getme', 'status': str(exc), 'message_sent': False})
     else:
-        rows.append(
-            {'id': 'telegram_getme', 'status': 'SKIP_NICHT_EINGERICHTET', 'message_sent': False}
-        )
+        rows.append({'id': 'telegram_getme', 'status': 'SKIP_NICHT_EINGERICHTET', 'message_sent': False})
     return {
         'configuration_and_api_checks': rows,
         'network_requests': requests,

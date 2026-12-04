@@ -90,9 +90,7 @@ class CleanupTests(unittest.TestCase):
         self.assertFalse((self.root / 'x').exists())
 
     def test_archive_and_receipt(self):
-        proof = clean.apply(
-            self.root, self.plan, self.preview(), external=False, root_required=False
-        )
+        proof = clean.apply(self.root, self.plan, self.preview(), external=False, root_required=False)
         self.assertFalse((self.root / 'old.txt').exists())
         self.assertEqual(clean.receipt_status(self.root, self.plan), 'BEREINIGUNG_NACHGEWIESEN')
         saved = self.root / proof['archive'] / 'files/old.txt'

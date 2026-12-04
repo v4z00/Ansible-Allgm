@@ -3,6 +3,7 @@
 Set CONTROLLER_TEST_EXTENDING_EXAMPLES=1 to exercise both guides using local Git
 and disposable controllers. The guides themselves are repository-only.
 """
+
 import hashlib
 import json
 import os
@@ -39,8 +40,10 @@ class ExtendingGuideTests(unittest.TestCase):
                 result = subprocess.run(["bash", "-n"], input=block, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 0, result.stderr)
 
-    @unittest.skipUnless(os.environ.get("CONTROLLER_TEST_EXTENDING_EXAMPLES") == "1",
-                         "set CONTROLLER_TEST_EXTENDING_EXAMPLES=1 for local end-to-end exercises")
+    @unittest.skipUnless(
+        os.environ.get("CONTROLLER_TEST_EXTENDING_EXAMPLES") == "1",
+        "set CONTROLLER_TEST_EXTENDING_EXAMPLES=1 for local end-to-end exercises",
+    )
     def test_examples_on_disposable_controllers(self):
         for guide in GUIDES:
             with self.subTest(guide=guide), tempfile.TemporaryDirectory() as tmp:
@@ -54,16 +57,26 @@ class ExtendingGuideTests(unittest.TestCase):
         source = work / "source"
         # Start from the committed base. Only copy tracked source through Git.
         # Nested test discovery in recipe D must not re-enter this end-to-end test.
-        env = {"HOME": str(home), "TMPDIR": str(temporary),
-               "PATH": os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]]),
-               "LANG": "C", "LC_ALL": "C", "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1",
-               "CONTROLLER_PYTHON": sys.executable,
-               "GIT_AUTHOR_NAME": "Guide Test", "GIT_AUTHOR_EMAIL": "guide@example.invalid",
-               "GIT_COMMITTER_NAME": "Guide Test", "GIT_COMMITTER_EMAIL": "guide@example.invalid",
-               "GIT_ALLOW_PROTOCOL": "file", "GIT_CONFIG_NOSYSTEM": "1",
-               "GIT_TERMINAL_PROMPT": "0", "GIT_CONFIG_GLOBAL": str(home / ".gitconfig"),
-               "ANSIBLE_LOCAL_TEMP": str(temporary / "ansible-local"),
-               "ANSIBLE_REMOTE_TEMP": str(temporary / "ansible-remote")}
+        env = {
+            "HOME": str(home),
+            "TMPDIR": str(temporary),
+            "PATH": os.pathsep.join([str(Path(sys.executable).parent), os.environ["PATH"]]),
+            "LANG": "C",
+            "LC_ALL": "C",
+            "PYTHONUTF8": "1",
+            "PYTHONDONTWRITEBYTECODE": "1",
+            "CONTROLLER_PYTHON": sys.executable,
+            "GIT_AUTHOR_NAME": "Guide Test",
+            "GIT_AUTHOR_EMAIL": "guide@example.invalid",
+            "GIT_COMMITTER_NAME": "Guide Test",
+            "GIT_COMMITTER_EMAIL": "guide@example.invalid",
+            "GIT_ALLOW_PROTOCOL": "file",
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_TERMINAL_PROMPT": "0",
+            "GIT_CONFIG_GLOBAL": str(home / ".gitconfig"),
+            "ANSIBLE_LOCAL_TEMP": str(temporary / "ansible-local"),
+            "ANSIBLE_REMOTE_TEMP": str(temporary / "ansible-remote"),
+        }
         if os.environ.get("ANSIBLE_COLLECTIONS_PATH"):
             env["ANSIBLE_COLLECTIONS_PATH"] = os.environ["ANSIBLE_COLLECTIONS_PATH"]
         shims = work / "bin"
@@ -76,19 +89,24 @@ class ExtendingGuideTests(unittest.TestCase):
         env["PATH"] = str(shims) + os.pathsep + env["PATH"]
         fixture = Path(os.environ.get("CONTROLLER_TEST_GUIDE_BASE", BASE)).resolve()
         subprocess.run(["git", "clone", "--no-local", "--quiet", str(fixture), str(source)], env=env, check=True)
-        subprocess.run(["git", "remote", "set-url", "origin", "https://github.com/example/Ansible-Allgm.git"],
-                       cwd=source, env=env, check=True)
+        subprocess.run(
+            ["git", "remote", "set-url", "origin", "https://github.com/example/Ansible-Allgm.git"],
+            cwd=source,
+            env=env,
+            check=True,
+        )
         blocks = examples(guide)
         self.assertEqual(tuple(label for label, _ in blocks), SECTIONS)
         script = "set -euo pipefail\n" + "\n".join(block for _, block in blocks)
-        result = subprocess.run(["bash"], input=script, cwd=source, env=env,
-                                text=True, capture_output=True, timeout=600)
+        result = subprocess.run(
+            ["bash"], input=script, cwd=source, env=env, text=True, capture_output=True, timeout=600
+        )
         self.assertEqual(result.returncode, 0, result.stdout[-4000:] + result.stderr[-4000:])
         labs = list(temporary.glob("*/heartbeat-audit.json"))
         self.assertEqual(len(labs), 1)
         lab = labs[0].parent
         target = lab / "controller"
-        extension, = json.loads(labs[0].read_text())["extensions"]
+        (extension,) = json.loads(labs[0].read_text())["extensions"]
         self.assertEqual((extension["id"], extension["status"]), ("addon-heartbeat", "OK"))
         self.check_feature(target, env)
         self.check_local_archive(target)
@@ -117,9 +135,9 @@ class ExtendingGuideTests(unittest.TestCase):
         register = json.loads((local / "register.json").read_text())
         self.assertEqual(register["schema"], 2)
         records = register["files"]
-        keep, = (path for path, row in records.items() if "supplement" not in row)
+        (keep,) = (path for path, row in records.items() if "supplement" not in row)
         self.assertTrue((local / "code" / keep).is_file())
-        once, = (path for path, row in records.items() if row.get("supplement") == "once")
+        (once,) = (path for path, row in records.items() if row.get("supplement") == "once")
         entry = records[once]
         archive = local / "archiv" / entry["archive"]
         self.assertFalse((local / "code" / once).exists())
@@ -153,19 +171,32 @@ class ExtendingGuideTests(unittest.TestCase):
         self.launch(addon, env, [*cli, "HEAD"])
         tree = self.launch(addon, env, ["git", "write-tree"]).strip()
         unsealed = self.launch(addon, env, ["git", "commit-tree", tree, "-p", "HEAD", "-m", "Unsealed fixture"]).strip()
-        self.launch(addon, env, [".githooks/pre-push"], ok=False,
-                    stdin=f"refs/heads/staging {unsealed} refs/heads/staging {'0' * 40}\n")
+        self.launch(
+            addon,
+            env,
+            [".githooks/pre-push"],
+            ok=False,
+            stdin=f"refs/heads/staging {unsealed} refs/heads/staging {'0' * 40}\n",
+        )
         self.launch(addon, env, ["git", "commit", "-qm", "Add rollback example"])
         self.launch(addon, env, [*cli, "HEAD"])
-        installer = [base / "bin/install-controller", "--target", target, "--addon", addon,
-                     "--addon-url", "Heartbeat=https://github.com/example/Ansible-Heartbeat.git", "--update"]
+        installer = [
+            base / "bin/install-controller",
+            "--target",
+            target,
+            "--addon",
+            addon,
+            "--addon-url",
+            "Heartbeat=https://github.com/example/Ansible-Heartbeat.git",
+            "--update",
+        ]
         preview = self.launch(base, env, installer)
         plan = re.search(r"--apply ([0-9a-f]{64})", preview)
         self.assertIsNotNone(plan, preview)
         self.launch(base, env, [*installer, "--apply", plan[1]])
         mounted = target / "playbooks/heartbeat/extra.yml"
         self.assertEqual(mounted.read_bytes(), (addon / "extra.yml").read_bytes())
-        backup, = (target / ".local/controller-updates").iterdir()
+        (backup,) = (target / ".local/controller-updates").iterdir()
         self.launch(target, env, [target / "bin/control", "update-check", "--rollback", backup.name])
         self.assertFalse(mounted.exists())
         self.assertEqual((receipt.read_bytes(), versions.read_bytes()), before)
@@ -174,6 +205,7 @@ class ExtendingGuideTests(unittest.TestCase):
 class InstallerSourceTests(unittest.TestCase):
     def test_checkout_traversal_preserves_public_files_and_skips_private_directories(self):
         from unittest.mock import patch
+
         sys.path.insert(0, str(BASE / "tools"))
         try:
             import install_controller as install
@@ -181,12 +213,23 @@ class InstallerSourceTests(unittest.TestCase):
             sys.path.pop(0)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            public = {"README.md", "configure_server_BASE.sh", "scripts/entry.sh",
-                      "bin/control.d/.versions/feature.json", "examples/inventory/test.example.yml",
-                      "artifacts/script-library/lib/common/example.sh",
-                      "artifacts/script-library/lib/data/mail-translations.json"}
-            private = {".git/objects", "host_vars/group", "config/host_vars", "roles/local/.git",
-                       "artifacts/private", "artifacts/script-library/lib/private"}
+            public = {
+                "README.md",
+                "configure_server_BASE.sh",
+                "scripts/entry.sh",
+                "bin/control.d/.versions/feature.json",
+                "examples/inventory/test.example.yml",
+                "artifacts/script-library/lib/common/example.sh",
+                "artifacts/script-library/lib/data/mail-translations.json",
+            }
+            private = {
+                ".git/objects",
+                "host_vars/group",
+                "config/host_vars",
+                "roles/local/.git",
+                "artifacts/private",
+                "artifacts/script-library/lib/private",
+            }
             for rel in public:
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text("fixture")
@@ -203,8 +246,10 @@ class InstallerSourceTests(unittest.TestCase):
                 self.assertEqual(set(install.code_files(root)), public)
             for path in visited:
                 self.assertFalse(any(path == rel or path.startswith(rel + "/") for rel in private), path)
-            self.assertEqual(set(install.code_files(root, overlay=True)),
-                             {p for p in public if not p.startswith("artifacts/") and p != "README.md"})
+            self.assertEqual(
+                set(install.code_files(root, overlay=True)),
+                {p for p in public if not p.startswith("artifacts/") and p != "README.md"},
+            )
             (root / "scripts/link").symlink_to(root / "host_vars")
             with self.assertRaisesRegex(ValueError, "Link"):
                 install.code_files(root)

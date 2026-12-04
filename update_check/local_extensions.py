@@ -1,4 +1,5 @@
 """Read-only SHA-256 inventory of separately installed controller extensions."""
+
 import hashlib
 import json
 import os
@@ -38,12 +39,11 @@ def policy(path):
         first = stream.readline(256).strip()
         marker = stream.readline(256).strip() if first == b"---" or first.startswith(b"#!") else first
         cleanup = stream.readline(256).strip()
-    markers = {b"# manuell-integriert: ja": (b"# bereinigung: ", 1),
-               b"# manually-integrated: yes": (b"# cleanup: ", 2)}
+    markers = {b"# manuell-integriert: ja": (b"# bereinigung: ", 1), b"# manually-integrated: yes": (b"# cleanup: ", 2)}
     require(marker in markers, tr("extension.marker_required"))
     prefix, schema = markers[marker]
     require(cleanup.startswith(prefix), tr("extension.cleanup_header"))
-    value = cleanup[len(prefix):].decode("ascii", errors="replace")
+    value = cleanup[len(prefix) :].decode("ascii", errors="replace")
     return normalize_cleanup(value, schema)
 
 
@@ -63,22 +63,26 @@ def require_compatible(report, metadata, *, rollback=False):
         require("internal" in metadata.get("local_extension_layouts", []), tr("extension.target_layout"))
     supported = metadata.get("local_extension_schema", 1)
     require(type(supported) is int and supported in (1, 2), tr("extension.target_schema"))
-    if (rollback and report["status"] == MIGRATION_REQUIRED and report.get("integrity_status") == "OK"
-            and supported == 1):
+    if (
+        rollback
+        and report["status"] == MIGRATION_REQUIRED
+        and report.get("integrity_status") == "OK"
+        and supported == 1
+    ):
         return
     require(passed(report), report.get("migration_command") or tr("package.local_digest"))
     require(supported == report.get("schema"), tr("extension.rollback_register"))
 
 
 def supplement_name(value):
-    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value),
-            tr("extension.invalid_name"))
+    require(isinstance(value, str) and re.fullmatch(r"[a-z][a-z0-9-]{0,63}", value), tr("extension.invalid_name"))
     return value
 
 
 def path_in(root, relative):
-    require(isinstance(relative, str) and all(PART.fullmatch(p) for p in relative.split("/")),
-            tr("extension.invalid_path"))
+    require(
+        isinstance(relative, str) and all(PART.fullmatch(p) for p in relative.split("/")), tr("extension.invalid_path")
+    )
     current = root
     require(not root.is_symlink(), tr("extension.root_link"))
     for part in relative.split("/"):
@@ -106,6 +110,7 @@ def read_json(path):
         result = dict(pairs)
         require(len(result) == len(pairs), tr("extension.duplicate_key"))
         return result
+
     return json.loads(regular(path).read_text(encoding="utf8"), object_pairs_hook=unique)
 
 
@@ -134,11 +139,19 @@ def archive_proof(root, name, entry):
     directory = path_in(root, "archiv/" + history)
     proof = read_json(path_in(directory, "BELEG.json"))
     expected = entry["sha256"]
-    require(proof["path"] == name and proof["approved_sha256"] == proof["archived_sha256"] == expected
-            and proof["run"]["sha256"] == expected and proof["run"]["exit_code"] == 0
-            and proof["run"]["path"] == name, tr("extension.wrong_receipt"))
-    require(regular(path_in(directory, "SHA256SUMS")).read_text() == checksum_line(expected)
-            and sha(path_in(directory, "datei")) == expected, tr("extension.archive_digest"))
+    require(
+        proof["path"] == name
+        and proof["approved_sha256"] == proof["archived_sha256"] == expected
+        and proof["run"]["sha256"] == expected
+        and proof["run"]["exit_code"] == 0
+        and proof["run"]["path"] == name,
+        tr("extension.wrong_receipt"),
+    )
+    require(
+        regular(path_in(directory, "SHA256SUMS")).read_text() == checksum_line(expected)
+        and sha(path_in(directory, "datei")) == expected,
+        tr("extension.archive_digest"),
+    )
     return proof
 
 
@@ -158,8 +171,7 @@ def overlaps_managed(paths, local_name):
 
 
 def prospective_conflicts(paths, local_files):
-    return [row["path"] for row in local_files if row["status"] == "OK"
-            and overlaps_managed(paths, row["path"])]
+    return [row["path"] for row in local_files if row["status"] == "OK" and overlaps_managed(paths, row["path"])]
 
 
 def overlaps_base(controller, name):
@@ -175,18 +187,25 @@ def overlaps_base(controller, name):
 
 def scan(root, expected_id=None, controller=None, *, delivery=False):
     register = read_json(path_in(root, "register.json"))
-    require(isinstance(register, dict) and type(register.get("schema")) is int
-            and register["schema"] in (1, 2)
-            and isinstance(register.get("id"), str) and IDENT.fullmatch(register["id"])
-            and isinstance(register.get("files"), dict), tr("extension.invalid_register"))
+    require(
+        isinstance(register, dict)
+        and type(register.get("schema")) is int
+        and register["schema"] in (1, 2)
+        and isinstance(register.get("id"), str)
+        and IDENT.fullmatch(register["id"])
+        and isinstance(register.get("files"), dict),
+        tr("extension.invalid_register"),
+    )
     require(expected_id in (None, register["id"]), tr("extension.wrong_register"))
     if "supplement" in register:
         supplement_name(register["supplement"])
     code = path_in(root, "code")
     require(code.is_dir(), tr("extension.missing_code"))
     actual = set()
+
     def fail(error):
         raise error
+
     for current, dirs, names in os.walk(code, onerror=fail):
         for item in dirs + names:
             path = Path(current) / item
@@ -204,8 +223,10 @@ def scan(root, expected_id=None, controller=None, *, delivery=False):
         row = {"path": name}
         status = "NICHT_REGISTRIERT"
         if name in register["files"]:
-            require(isinstance(entry, dict) and isinstance(entry.get("sha256"), str) and HEX.fullmatch(entry["sha256"]),
-                    tr("extension.invalid_file"))
+            require(
+                isinstance(entry, dict) and isinstance(entry.get("sha256"), str) and HEX.fullmatch(entry["sha256"]),
+                tr("extension.invalid_file"),
+            )
             cleanup = normalize_cleanup(entry.get("cleanup"), register["schema"])
             if "supplement" in entry:
                 row["supplement"] = supplement_name(entry["supplement"])
@@ -242,8 +263,7 @@ def inspect(controller):
             return {"status": "NICHT_EINGERICHTET", "files": []}
         for path in (root, regular(pin), regular(path_in(root, "register.json"))):
             attributes = path.lstat()
-            require(attributes.st_uid == os.geteuid() and not (attributes.st_mode & 0o022),
-                    tr("extension.permissions"))
+            require(attributes.st_uid == os.geteuid() and not (attributes.st_mode & 0o022), tr("extension.permissions"))
         identifier = regular(pin).read_text().strip()
         require(IDENT.fullmatch(identifier), tr("extension.invalid_registration"))
         report = scan(root, identifier, controller)

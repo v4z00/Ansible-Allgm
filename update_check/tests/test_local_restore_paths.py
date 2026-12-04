@@ -1,4 +1,5 @@
 """Guard the destination of a restore against registered local files and whole roles."""
+
 from unittest import mock
 import hashlib
 import json
@@ -9,8 +10,8 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
-import install_controller as install
-import local_extensions as ext
+import install_controller as install  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+import local_extensions as ext  # noqa: E402
 
 
 BACKUP_ID = "20260101T000000000000Z-aaaaaaaaaaaa"
@@ -39,7 +40,11 @@ class LocalRestorePathsTests(unittest.TestCase):
         self.identifier = "e" * 32
         put(self.root / ".local/local-extension-id", self.identifier.encode())
         self.descriptor = put(self.root / "controller-base.json", encode({"schema": 1, "local_extension_schema": 2}))
-        self.receipt = {"schema": 1, "profile": "allgm", "files": {"controller-base.json": install.sha(self.descriptor)}}
+        self.receipt = {
+            "schema": 1,
+            "profile": "allgm",
+            "files": {"controller-base.json": install.sha(self.descriptor)},
+        }
         put(self.root / install.RECEIPT, encode(self.receipt))
         self.local = ext.location(self.root)
         self.backups = install.backup_home(self.root, create=True)
@@ -61,8 +66,10 @@ class LocalRestorePathsTests(unittest.TestCase):
                 target.unlink(missing_ok=True)
             if before is not None:
                 put(self.journal / "original" / name, before)
-            entries[name] = {"before": [digest(before), 0o600] if before is not None else None,
-                             "after": [digest(after), 0o600] if after is not None else None}
+            entries[name] = {
+                "before": [digest(before), 0o600] if before is not None else None,
+                "after": [digest(after), 0o600] if after is not None else None,
+            }
         put(self.journal / "journal.json", encode({"schema": 1, "target": str(self.root), "files": entries}))
 
     def make_backup(self, restored):
@@ -71,9 +78,13 @@ class LocalRestorePathsTests(unittest.TestCase):
         put(backup / restored, old)
         old_receipt = {**self.receipt, "files": {**self.receipt["files"], restored: digest(old)}}
         put(backup / install.RECEIPT, encode(old_receipt))
-        plan = {"schema": 1, "target": str(self.root), "installed_receipt": install.receipt_hash(self.root),
-                "previous_receipt": digest(encode(old_receipt)), "files": {restored: {
-                    "before": digest(old), "before_mode": 0o600, "after": None, "after_mode": None}}}
+        plan = {
+            "schema": 1,
+            "target": str(self.root),
+            "installed_receipt": install.receipt_hash(self.root),
+            "previous_receipt": digest(encode(old_receipt)),
+            "files": {restored: {"before": digest(old), "before_mode": 0o600, "after": None, "after_mode": None}},
+        }
         put(backup / "plan.json", encode(plan))
         return old
 
@@ -97,8 +108,7 @@ class LocalRestorePathsTests(unittest.TestCase):
     def test_recovery_will_not_reintroduce_approved_local_file(self):
         name = "playbooks/site/one.yml"
         local = self.approve(name)
-        self.write_journal({name: (b"old managed file", None),
-                            "scripts/other.sh": (b"before", b"after")})
+        self.write_journal({name: (b"old managed file", None), "scripts/other.sh": (b"before", b"after")})
         self.assertEqual(ext.inspect(self.root)["status"], "OK")
         with self.assertRaises(ValueError):
             install.recover_transaction(self.root)
@@ -112,8 +122,7 @@ class LocalRestorePathsTests(unittest.TestCase):
         self.approve(name)
         prior_receipt = encode(self.receipt)
         new_receipt = encode({**self.receipt, "files": {}})
-        self.write_journal({name: (None, b"half-installed code"),
-                            install.RECEIPT: (prior_receipt, new_receipt)})
+        self.write_journal({name: (None, b"half-installed code"), install.RECEIPT: (prior_receipt, new_receipt)})
         self.assertEqual(ext.inspect(self.root)["files"][0]["status"], "BASIS_KONFLIKT")
         report = install.inspect_before_change(self.root, write=True)
         self.assertEqual(report["status"], "OK")
@@ -123,8 +132,12 @@ class LocalRestorePathsTests(unittest.TestCase):
 
     def test_damaged_prior_receipt_blocks_recovery_before_any_file_exchange(self):
         self.approve("playbooks/site/one.yml")
-        self.write_journal({install.RECEIPT: (encode(self.receipt), encode({**self.receipt, "files": {}})),
-                            "scripts/other.sh": (b"before", b"after")})
+        self.write_journal(
+            {
+                install.RECEIPT: (encode(self.receipt), encode({**self.receipt, "files": {}})),
+                "scripts/other.sh": (b"before", b"after"),
+            }
+        )
         put(self.journal / "original" / install.RECEIPT, b"damaged receipt")
         with self.assertRaises(ValueError):
             install.recover_transaction(self.root)

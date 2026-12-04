@@ -1,4 +1,5 @@
 """Exercise language selection at the public command entry points."""
+
 import json
 import os
 from pathlib import Path
@@ -38,7 +39,14 @@ class EntryPointTests(unittest.TestCase):
         help_text = self.run_command(sys.executable, "scripts/run_bootstrap.py", "--lang=en", "--help")
         self.assertIn("Usage: control bootstrap", help_text.stdout)
         with tempfile.TemporaryDirectory() as temp:
-            args = [sys.executable, "scripts/job_console.py", "--project", temp,
-                    "--db", str(Path(temp) / "local.db"), "runs"]
+            args = [
+                sys.executable,
+                "scripts/job_console.py",
+                "--project",
+                temp,
+                "--db",
+                str(Path(temp) / "local.db"),
+                "runs",
+            ]
             self.assertIn("No matching results", self.run_command(*args, "--lang=en").stdout)
             self.assertEqual(json.loads(self.run_command(*args, "--lang=de", "--json").stdout), [])

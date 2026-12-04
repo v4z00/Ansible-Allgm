@@ -245,8 +245,8 @@
     "tools/migrate_local_extensions.py": "7043675fffecee75166ef62bebe1859a90b27e5ebca38ee4bd6d085003ea43ba",
     "tools/pipe_install.py": "157eaba3117dc73aecb1c7e2a9f7424438196c62a761b9da96bb4822b4933ef0",
     "tools/set-controller-language.py": "afddd6d235955cf513ac139989ea0bb35f2ba6e486b0a922b6d427c6bd84bdde",
-    "update_check/rollout.py": "5fee32129a8d78b1dc85e55e734ebc5845d5fbcde4a5cd92024fa83fd78e45f9",
-    "update_check/staging_manifest.py": "3982814ee5e40d2b9b48b9c2d7e6d1e1160df2fa9449bc1d5f856eb1886e0372"
+    "update_check/rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
+    "update_check/staging_manifest.py": "7d5c1ee1b3cc86afe9f39e177fa8b1422aaa39c5af5f46f552e290366dec7884"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [

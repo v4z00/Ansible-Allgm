@@ -1,4 +1,5 @@
 """Run the real Compose task graphs against an isolated recording CLI."""
+
 import json
 import os
 from pathlib import Path
@@ -24,7 +25,10 @@ class ComposeBuildTests(unittest.TestCase):
         fakebin = self.root / 'bin'
         fakebin.mkdir()
         docker = fakebin / 'docker'
-        docker.write_text('#!' + sys.executable + '''
+        docker.write_text(
+            '#!'
+            + sys.executable
+            + '''
 import json,os,sys
 from pathlib import Path
 root=Path(os.environ['COMPOSE_TEST_ROOT'])
@@ -50,7 +54,8 @@ if 'up' in args:
    print('dependency failed to start: container is unhealthy',file=sys.stderr);sys.exit(1)
   sys.exit(0)
  print('Recreated',file=sys.stderr)
-''')
+'''
+        )
         docker.chmod(0o700)
         sleep = fakebin / 'sleep'
         sleep.write_text('#!/bin/sh\nexit 0\n')
@@ -59,26 +64,40 @@ if 'up' in args:
         self.inventory.write_text('[docker_deployment_hosts]\nfixture ansible_connection=local\n')
         (self.root / 'ansible.cfg').write_text('[defaults]\n')
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(('ANSIBLE_', 'CONTROLLER_'))}
-        self.env.update(PATH=str(fakebin) + os.pathsep + os.environ['PATH'],
-                        COMPOSE_TEST_ROOT=str(self.root), SCRIPT_JOBS_CALLBACK='0',
-                        ANSIBLE_CONFIG=str(self.root / 'ansible.cfg'),
-                        ANSIBLE_LOCAL_TEMP=str(self.root / 'local'),
-                        ANSIBLE_REMOTE_TEMP=str(self.root / 'remote'), ANSIBLE_NOCOLOR='1')
+        self.env.update(
+            PATH=str(fakebin) + os.pathsep + os.environ['PATH'],
+            COMPOSE_TEST_ROOT=str(self.root),
+            SCRIPT_JOBS_CALLBACK='0',
+            ANSIBLE_CONFIG=str(self.root / 'ansible.cfg'),
+            ANSIBLE_LOCAL_TEMP=str(self.root / 'local'),
+            ANSIBLE_REMOTE_TEMP=str(self.root / 'remote'),
+            ANSIBLE_NOCOLOR='1',
+        )
         self.compose = self.root / "team's files" / 'compose $HOME special.yaml'
         self.compose.parent.mkdir()
         self.compose.write_text('services: {}\n')
 
     def run_tasks(self, tasks, variables=None, env=None):
         play = self.root / 'play.json'
-        values = {'ansible_become': False, 'ansible_python_interpreter': sys.executable,
-                  'compose_files': {'files': [{'path': str(self.compose)}]},
-                  **(variables or {})}
+        values = {
+            'ansible_become': False,
+            'ansible_python_interpreter': sys.executable,
+            'compose_files': {'files': [{'path': str(self.compose)}]},
+            **(variables or {}),
+        }
         if 'all_compose_projects' in values:
             tasks = [{'ansible.builtin.set_fact': {'all_compose_projects': values['all_compose_projects']}}] + tasks
-        play.write_text(json.dumps([{'hosts': 'docker_deployment_hosts', 'gather_facts': False,
-                                    'vars': values, 'tasks': tasks}]))
-        result = subprocess.run([ANSIBLE, '-i', str(self.inventory), str(play)], cwd=self.root,
-                                env={**self.env, **(env or {})}, capture_output=True, text=True, timeout=45)
+        play.write_text(
+            json.dumps([{'hosts': 'docker_deployment_hosts', 'gather_facts': False, 'vars': values, 'tasks': tasks}])
+        )
+        result = subprocess.run(
+            [ANSIBLE, '-i', str(self.inventory), str(play)],
+            cwd=self.root,
+            env={**self.env, **(env or {})},
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
         calls = [json.loads(line) for line in self.trace.read_text().splitlines()] if self.trace.exists() else []
         return result, calls
 
@@ -164,14 +183,19 @@ if 'up' in args:
         for enabled in (True, False):
             with self.subTest(build=enabled):
                 self.trace.unlink(missing_ok=True)
-                result, calls = self.run_tasks(tasks, {
-                    'all_compose_projects': {'files': [{'path': str(self.compose)}, {'path': str(critical)}]},
-                    'critical_stacks': ['critical'], 'docker_compose_build': enabled,
-                    'deployment_results': [],
-                })
+                result, calls = self.run_tasks(
+                    tasks,
+                    {
+                        'all_compose_projects': {'files': [{'path': str(self.compose)}, {'path': str(critical)}]},
+                        'critical_stacks': ['critical'],
+                        'docker_compose_build': enabled,
+                        'deployment_results': [],
+                    },
+                )
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-                self.assertEqual([c['args'][c['args'].index('--file') + 1] for c in calls],
-                                 [str(critical), str(self.compose)])
+                self.assertEqual(
+                    [c['args'][c['args'].index('--file') + 1] for c in calls], [str(critical), str(self.compose)]
+                )
                 self.assertTrue(all(('--build' if enabled else '--no-build') in c['args'] for c in calls))
 
 

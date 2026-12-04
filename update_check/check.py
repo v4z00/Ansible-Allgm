@@ -11,15 +11,15 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import local_extensions
-from controller_i18n import cli_args, machine_report, status_text, tr
-from staging_manifest import public_library
+import local_extensions  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
+from staging_manifest import public_library  # noqa: E402
 
 try:
     import yaml
-except ImportError:
+except ImportError as exc:
     cli_args(sys.argv[1:], Path(__file__).resolve().parents[1])
-    raise SystemExit(tr('audit.dependency'))
+    raise SystemExit(tr('audit.dependency')) from exc
 
 CHECKER_VERSION = '1.5.6'
 VERSION_RE = re.compile(r'(?<![A-Za-z0-9])\d+\.\d+\.\d+(?:[a-zA-Z][A-Za-z0-9.-]*)?')
@@ -86,7 +86,7 @@ def load_json(path):
 
 def read_yaml(path):
     try:
-        value = yaml.load(path.read_text(), Loader=UniqueLoader)
+        value = yaml.load(path.read_text(), Loader=UniqueLoader)  # noqa: S506 - UniqueLoader subclasses yaml.SafeLoader.
         if not isinstance(value, dict):
             raise AuditError('YAML_KEINE_ZUORDNUNG')
         return value
@@ -127,9 +127,7 @@ def resolve_literal(value, values, seen=None):
     if not dynamic(value):
         return value, 'LITERAL'
     seen = set() if seen is None else set(seen)
-    match = re.fullmatch(
-        r"\s*\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)(?:\s*\|\s*(int|string|bool))?\s*\}\}\s*", value
-    )
+    match = re.fullmatch(r"\s*\{\{\s*([A-Za-z_][A-Za-z0-9_.]*)(?:\s*\|\s*(int|string|bool))?\s*\}\}\s*", value)
     if not match:
         if re.fullmatch(r"\s*\{\{\s*(playbook_dir|inventory_dir)\s*\}\}[^{}]*", value):
             return None, 'ANSIBLE_KONTEXT'
@@ -203,9 +201,7 @@ def _read_version_markers(marker_path, variables):
         text = marker_path.read_text()[:16384]
         matches = re.findall(r'^version\s*=\s*"([^"]+)"', text, re.M)
     elif marker_path.name == '__init__.py':
-        matches = re.findall(
-            r'^__version__\s*=\s*[\'"]([^\'"]+)', marker_path.read_text()[:4096], re.M
-        )
+        matches = re.findall(r'^__version__\s*=\s*[\'"]([^\'"]+)', marker_path.read_text()[:4096], re.M)
     elif marker_path.suffix in ('.yml', '.yaml'):
         text = marker_path.read_text()[:16384]
         matches = []
@@ -261,19 +257,23 @@ def check_component(root, manifest, features=None):
     active_matched = 0
     for rel, wanted in sorted(files.items()):
         sample_inventory = re.fullmatch(r'examples/inventory/[A-Za-z0-9_.-]+\.example\.ya?ml', rel)
-        if not public_library(rel) and not sample_inventory and any(
-            part
-            in {
-                'group_vars',
-                'host_vars',
-                'inventory',
-                'x',
-                '_local',
-                '.git',
-                '.ssh',
-                'artifacts',
-            }
-            for part in Path(rel).parts
+        if (
+            not public_library(rel)
+            and not sample_inventory
+            and any(
+                part
+                in {
+                    'group_vars',
+                    'host_vars',
+                    'inventory',
+                    'x',
+                    '_local',
+                    '.git',
+                    '.ssh',
+                    'artifacts',
+                }
+                for part in Path(rel).parts
+            )
         ):
             raise AuditError('KONFIGURATION_ODER_SECRET_IM_SHA_MANIFEST')
         if not re.fullmatch(r'[a-f0-9]{64}', wanted):
@@ -283,11 +283,7 @@ def check_component(root, manifest, features=None):
         path = guarded(root, rel)
         actual = None
         lexical = root / rel
-        if any(
-            file_path.is_symlink()
-            for file_path in (lexical, *lexical.parents)
-            if file_path.is_relative_to(root)
-        ):
+        if any(file_path.is_symlink() for file_path in (lexical, *lexical.parents) if file_path.is_relative_to(root)):
             status = 'UNSAFE_SYMLINK'
         elif not path.is_file():
             status = 'FEHLT'
@@ -317,21 +313,13 @@ def check_component(root, manifest, features=None):
     if issues:
         for old in manifest.get('known_versions', []):
             if old.get('files') and all(
-                guarded(root, file_path).is_file()
-                and sha(guarded(root, file_path)) == expected_hash
+                guarded(root, file_path).is_file() and sha(guarded(root, file_path)) == expected_hash
                 for file_path, expected_hash in old['files'].items()
             ):
                 detected = old['version']
                 break
-    hints = version_hint(
-        root, manifest.get('version_files', []), manifest.get('version_variables', [])
-    )
-    if (
-        manifest.get('check_version_markers')
-        and exact
-        and hints
-        and any(version != expected for version in hints)
-    ):
+    hints = version_hint(root, manifest.get('version_files', []), manifest.get('version_variables', []))
+    if manifest.get('check_version_markers') and exact and hints and any(version != expected for version in hints):
         issues.append({'path': 'Versionsmarker', 'status': 'WIDERSPRUCH_ZUM_SHA_STAND'})
         exact = False
         detected = None
@@ -457,11 +445,7 @@ def _find_yaml_references(node, pattern, relative_path, hits):
         elif isinstance(value, yaml.SequenceNode):
             for child_node in value.value:
                 walk(child_node)
-        elif (
-            isinstance(value, yaml.ScalarNode)
-            and dynamic(value.value)
-            and pattern.search(value.value)
-        ):
+        elif isinstance(value, yaml.ScalarNode) and dynamic(value.value) and pattern.search(value.value):
             hits.append(
                 {
                     'path': str(relative_path),
@@ -508,8 +492,7 @@ def find_usage(root, key):
             continue
         for source_path in sorted(base.rglob('*')):
             if not source_path.is_file() or any(
-                part in {'__pycache__', 'x', 'backups', '_local', '.git', 'tests'}
-                for part in source_path.parts
+                part in {'__pycache__', 'x', 'backups', '_local', '.git', 'tests'} for part in source_path.parts
             ):
                 continue
             if source_path.suffix not in {
@@ -577,9 +560,7 @@ def unknown_settings(root, values, contract):
         candidates += [
             'features.' + key
             for key in features
-            if isinstance(key, str)
-            and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key)
-            and 'features.' + key not in known
+            if isinstance(key, str) and re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', key) and 'features.' + key not in known
         ]
     result = []
     for key in sorted(candidates):
@@ -587,9 +568,7 @@ def unknown_settings(root, values, contract):
         result.append(
             {
                 'key': key,
-                'status': 'UNBEKANNT_ABER_TEXTTREFFER'
-                if hits
-                else 'UNBEKANNT_OHNE_STATISCHEN_TREFFER',
+                'status': 'UNBEKANNT_ABER_TEXTTREFFER' if hits else 'UNBEKANNT_OHNE_STATISCHEN_TREFFER',
                 'usage': hits,
                 'deletion_allowed': False,
             }
@@ -656,11 +635,7 @@ def check_settings(root, contract, code_root=None, report_unknown=True, check_li
         for key, configured_value in tls.items():
             if 'tls_validate_certs.' + str(key) in existing_keys:
                 continue
-            label = (
-                key
-                if isinstance(key, str) and re.fullmatch(r'[a-z0-9_]+', key)
-                else 'UNGUELTIGER_SCHLUESSEL'
-            )
+            label = key if isinstance(key, str) and re.fullmatch(r'[a-z0-9_]+', key) else 'UNGUELTIGER_SCHLUESSEL'
             status = (
                 'UNBEKANNTE_TLS_AUFGABE'
                 if key not in allowed
@@ -696,7 +671,9 @@ def check_settings(root, contract, code_root=None, report_unknown=True, check_li
         'fields': rows,
         'errors': errors,
         'unknown_variables': unknown_settings(root, values, contract) if report_unknown else [],
-        'scope': 'Nur lokal lesbare globale YAML-Werte; Jinja/Lookups und Host-/Gruppenpraezedenz werden nicht ausgefuehrt.',
+        'scope': (
+            'Nur lokal lesbare globale YAML-Werte; Jinja/Lookups und Host-/Gruppenpraezedenz werden nicht ausgefuehrt.'
+        ),
     }
 
 
@@ -728,9 +705,7 @@ def check_registry(root, features=None, settings_root=None):
         count += 1
         for alias in cmd.get('aliases', []):
             alias_name = alias.get('name', '')
-            if not isinstance(alias_name, str) or not re.fullmatch(
-                r'[a-zA-Z0-9][a-zA-Z0-9_-]*', alias_name
-            ):
+            if not isinstance(alias_name, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9_-]*', alias_name):
                 raise AuditError('ALIAS_NAME_UNGUELTIG')
             if alias_name in aliases and aliases[alias_name] != name:
                 issues.append({'command': name, 'status': 'DOPPELTER_ALIAS'})
@@ -756,8 +731,7 @@ def audit(root, here, only=None):
     receipt = load_json(installed) if installed.is_file() and not installed.is_symlink() else {}
     live_manifest = (
         receipt.get("files")
-        if receipt.get("schema") == 2
-        or (receipt.get("schema") == 1 and receipt.get("source") in ("main", "staging"))
+        if receipt.get("schema") == 2 or (receipt.get("schema") == 1 and receipt.get("source") in ("main", "staging"))
         else None
     )
     addon_manifests = []
@@ -776,11 +750,7 @@ def audit(root, here, only=None):
         for name, meta in modules.items():
             if meta["kind"] != "addon":
                 continue
-            addon_files = {
-                file_path: files[file_path]
-                for file_path, owner in owners.items()
-                if owner == name
-            }
+            addon_files = {file_path: files[file_path] for file_path, owner in owners.items() if owner == name}
             addon_manifests.append(
                 {
                     "schema": 1,
@@ -846,13 +816,7 @@ def audit(root, here, only=None):
     if isinstance(values.get('features', {}), dict):
         features.update(values.get('features', {}))
     report['features'] = {
-        feature_key: (
-            'aktiv'
-            if flag_value is True
-            else 'deaktiviert'
-            if flag_value is False
-            else 'ungeprueft'
-        )
+        feature_key: ('aktiv' if flag_value is True else 'deaktiviert' if flag_value is False else 'ungeprueft')
         for feature_key, flag_value in features.items()
     }
     if live_manifest is not None:
@@ -893,9 +857,7 @@ def audit(root, here, only=None):
         if sha(extension / 'manifest.json') != ext_seal.get('manifest_sha256'):
             raise AuditError('ADDON_MANIFEST_SHA_ABWEICHUNG')
         manifest = load_json(extension / 'manifest.json')
-        if manifest.get('id') in {
-            component_row['id'] for component_row in report['components'] + extension_manifests
-        }:
+        if manifest.get('id') in {component_row['id'] for component_row in report['components'] + extension_manifests}:
             raise AuditError('DOPPELTE_ADDON_ID')
         extension_manifests.append(manifest)
         if only == manifest['id'] or (only is None and live_manifest is None):
@@ -910,17 +872,12 @@ def audit(root, here, only=None):
     }
     if only and only not in known:
         raise AuditError('UNBEKANNTE_KOMPONENTE')
-    code_ok = bool(report['components']) and all(
-        component['status'] == 'OK' for component in report['components']
-    )
+    code_ok = bool(report['components']) and all(component['status'] == 'OK' for component in report['components'])
     report['controller_release_verified'] = (
-        only is None
-        and code_ok
-        and all(component['status'] == 'OK' for component in report['extensions'])
+        only is None and code_ok and all(component['status'] == 'OK' for component in report['extensions'])
     )
     report['active_scope_verified'] = all(
-        component['status'] in ('OK', 'AKTIVER_UMFANG_OK')
-        for component in report['components'] + report['extensions']
+        component['status'] in ('OK', 'AKTIVER_UMFANG_OK') for component in report['components'] + report['extensions']
     )
     bad = any(
         component.get('status') not in ('OK', 'AKTIVER_UMFANG_OK')
@@ -930,19 +887,14 @@ def audit(root, here, only=None):
         bad = (
             bad
             or bool(report['settings']['errors'])
-            or any(
-                entry['severity'] in ('warning', 'error')
-                for entry in report['settings']['fields']
-            )
+            or any(entry['severity'] in ('warning', 'error') for entry in report['settings']['fields'])
         )
     if report['registry']:
         bad = bad or bool(report['registry']['issues'])
     if only is None or only == 'cleanup':
         import importlib.util
 
-        spec = importlib.util.spec_from_file_location(
-            'controller_cleanup_preview', here / 'cleanup.py'
-        )
+        spec = importlib.util.spec_from_file_location('controller_cleanup_preview', here / 'cleanup.py')
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         try:
@@ -968,9 +920,7 @@ def display(report, details, color='auto'):
         local_extensions.display(report['local_extensions'])
     import os
 
-    enabled = color == 'always' or (
-        color == 'auto' and sys.stdout.isatty() and 'NO_COLOR' not in os.environ
-    )
+    enabled = color == 'always' or (color == 'auto' and sys.stdout.isatty() and 'NO_COLOR' not in os.environ)
     palette = {'ok': '32', 'info': '36', 'warning': '33', 'error': '31'}
 
     def line(text, severity='info'):
@@ -1003,9 +953,7 @@ def display(report, details, color='auto'):
             tr(
                 "audit.features",
                 enabled=sum(feature_state == "aktiv" for feature_state in states.values()),
-                disabled=sum(
-                    feature_state == "deaktiviert" for feature_state in states.values()
-                ),
+                disabled=sum(feature_state == "deaktiviert" for feature_state in states.values()),
             )
         )
         if details:
@@ -1048,10 +996,7 @@ def display(report, details, color='auto'):
     if report['settings']:
         settings = report['settings']
         counts = {
-            level: sum(
-                row.get('severity', setting_severity(row)) == level
-                for row in settings['fields']
-            )
+            level: sum(row.get('severity', setting_severity(row)) == level for row in settings['fields'])
             for level in ['error', 'warning', 'info']
         }
         counts['error'] += len(settings['errors'])
@@ -1089,12 +1034,7 @@ def display(report, details, color='auto'):
         )
         for row in registry['issues']:
             line(
-                '  '
-                + status_text(row['status'])
-                + ' '
-                + row['command']
-                + ' '
-                + row.get('path', ''),
+                '  ' + status_text(row['status']) + ' ' + row['command'] + ' ' + row.get('path', ''),
                 'error',
             )
     if report.get('extended_checks'):
@@ -1102,11 +1042,7 @@ def display(report, details, color='auto'):
         for row in report['extended_checks']['configuration_and_api_checks']:
             line(
                 '  ' + row['id'] + ': ' + status_text(row['status']),
-                'ok'
-                if row['status'] == 'OK'
-                else 'info'
-                if row['status'].startswith('SKIP_')
-                else 'warning',
+                'ok' if row['status'] == 'OK' else 'info' if row['status'].startswith('SKIP_') else 'warning',
             )
             for issue in row.get('issues', []):
                 line('    ' + status_text(issue['status']) + ' ' + issue['path'], 'warning')
@@ -1185,9 +1121,7 @@ def main():
         import rollout
 
         return rollout.main(argv)
-    parser = argparse.ArgumentParser(
-        description=tr("audit.description"), epilog=tr("audit.git_help")
-    )
+    parser = argparse.ArgumentParser(description=tr("audit.description"), epilog=tr("audit.git_help"))
     parser.add_argument("--lang", choices=("de", "en"), help=tr("cli.lang"))
     parser.add_argument('--root', type=Path, default=Path(__file__).resolve().parent.parent)
     parser.add_argument('--json', action='store_true', help=tr("audit.json_help"))
@@ -1211,12 +1145,7 @@ def main():
     args = parser.parse_args(argv)
     try:
         if args.cleanup and (
-            args.json
-            or args.configure
-            or args.sort_settings
-            or args.check
-            or args.only
-            or args.find_usage
+            args.json or args.configure or args.sort_settings or args.check or args.only or args.find_usage
         ):
             raise AuditError('BEREINIGUNG_GETRENNT_AUFRUFEN')
         if args.offline and not args.check:
@@ -1258,9 +1187,7 @@ def main():
                 raise AuditError('ANSIBLE_PROJEKTROOT_NICHT_ERKANNT')
             import importlib.util
 
-            spec = importlib.util.spec_from_file_location(
-                'controller_settings_wizard', here / 'configure.py'
-            )
+            spec = importlib.util.spec_from_file_location('controller_settings_wizard', here / 'configure.py')
             wizard = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(wizard)
             display(report, False, args.color)
@@ -1273,18 +1200,14 @@ def main():
                     selected_keys=args.field or None,
                 )
             except (wizard.ConfigureError, EOFError, KeyboardInterrupt):
-                raise AuditError(
-                    'KONFIGURATION_ABGEBROCHEN_ODER_NICHT_SICHER_AENDERBAR'
-                ) from None
+                raise AuditError('KONFIGURATION_ABGEBROCHEN_ODER_NICHT_SICHER_AENDERBAR') from None
             report = audit(root, here, args.only)
             report['read_only'] = not changed
             report['configuration_changed'] = changed
         if args.check:
             import importlib.util
 
-            spec = importlib.util.spec_from_file_location(
-                'controller_readonly_probes', here / 'probes.py'
-            )
+            spec = importlib.util.spec_from_file_location('controller_readonly_probes', here / 'probes.py')
             probes = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(probes)
             report['extended_checks'] = probes.run(
@@ -1297,9 +1220,7 @@ def main():
                     for component in report['components'] + report['extensions']
                     for file_entry in component.get('files', [])
                 },
-                progress=lambda label: print(
-                    tr('audit.probe', name=label), file=sys.stderr, flush=True
-                ),
+                progress=lambda label: print(tr('audit.probe', name=label), file=sys.stderr, flush=True),
             )
             report['network_accessed'] = report['extended_checks']['network_requests'] > 0
             if any(
@@ -1311,7 +1232,7 @@ def main():
             print(json.dumps(machine_report(report), ensure_ascii=False, indent=2))
         else:
             display(report, args.details, args.color)
-        if (
+        if (  # noqa: SIM102 - Keep prompt eligibility separate from the prompt itself.
             not args.json
             and not args.no_prompt
             and not any(
@@ -1350,9 +1271,7 @@ def main():
                         {
                             'status': 'FEHLER',
                             'error': code,
-                            'read_only': not (
-                                args.cleanup or args.configure or args.sort_settings
-                            ),
+                            'read_only': not (args.cleanup or args.configure or args.sort_settings),
                         }
                     )
                 )
