@@ -132,8 +132,8 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
   ],
   "source_hashes": {
     "artifacts/script-library/lib/common/hm_security_alert.sh": "c49632199db5fd4fda2acd123108aa926d024fc525683c538b982bdc33dd8579",
-    "artifacts/script-library/lib/python/job_notify.py": "193b7dd2684f9f4bba059032328be8c6dfd2020a72b62807c481b30268558f96",
-    "artifacts/script-library/lib/python/job_security.py": "5239564e3d903f8324ad32192dfd60dc1a1c62bea0797aba7a9c400e4f5f13fb",
+    "artifacts/script-library/lib/python/job_notify.py": "e732fdd31058273c99658c0417315034c8911cd81d99e12b8d3ae4a49fcbdf71",
+    "artifacts/script-library/lib/python/job_security.py": "b5176e83566b46b7b35fcd9ad8c0a2f4080eebf148f262dfbc57365e69ef0919",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1": "1bc32ebb7c2a55123c561d757099ac1243f2cd870926dc39de05d59d9900959d",
     "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
