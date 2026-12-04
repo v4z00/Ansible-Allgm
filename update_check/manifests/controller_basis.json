@@ -148,7 +148,7 @@
     "playbooks/docker/deploy_docker_networks.yaml": "ebe9ddafad81dced99a8f25c46792db1cef90e828fd55b54864f11cc3d164e0f",
     "playbooks/docker/deploy_docker_stacks.yml": "ff175c31613d8c73522feec57db0bcc111ee7e471433a155dc7f4aab33b98ed0",
     "playbooks/docker/deploy_docker_users.yml": "5e1b7f71434e57d1645d093540753a0ae406f63afcb3396102bd41998599229d",
-    "playbooks/docker/filter_plugins/docker_network_ipam.py": "7f780ef9c2d52e4371be4bd6f9fa869469bf98b108b026d76f2acae50c95304a",
+    "playbooks/docker/filter_plugins/docker_network_ipam.py": "424ef8fe69095db8ee462ffede3da1509f1e642571fae7dd4d1808e2b6ddf609",
     "playbooks/docker/get_docker_ips.yaml": "f4446933eccca224054ad6f3bc119e5d84870929cb85d154ae2b8aa2bfcb491a",
     "playbooks/docker/prepare_deployment.yml": "8b38a93c4b8e9a40b94329d49492846e5450154620f4621ff6130e95379e2edc",
     "playbooks/docker/prepare_macvlan_parents.yml": "6f33ea3cc3e6a211ce091977ca89c063faee26bd36138c7c21cc886428443687",
