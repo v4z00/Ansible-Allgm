@@ -30,7 +30,10 @@ function Get-JobConfig {
     $result = @{}
     foreach ($file in $Path) {
         Assert-JobPrivatePath -Path $file
-        $data = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json
+        try {
+            $data = [IO.File]::ReadAllText($file, [Text.Encoding]::UTF8) | ConvertFrom-Json -ErrorAction Stop
+        }
+        catch { throw 'Private job configuration could not be read.' }
         if ($data -isnot [PSCustomObject]) { throw 'A configuration object is required.' }
         foreach ($property in $data.PSObject.Properties) {
             $result[$property.Name] = ConvertTo-JobConfigValue $property.Value

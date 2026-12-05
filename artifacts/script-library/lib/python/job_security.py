@@ -50,6 +50,12 @@ def record(store, event_key, job, summary, details, selected):
 
 def retry(store, cfg, root, limit=100, report=None):
     """A failed channel stays pending; successful channels are never resent."""
+    selected = None
+    if 'notification_channels' in cfg or 'notification_routes' in cfg:
+        cfg = resolve(cfg, ['security_alert'])
+        selected = cfg['notification_routes']['security_alert']
+    elif 'SECURITY_CHANNELS' in cfg:
+        selected = channels(cfg)
     rows = store.db.execute(
         (
             "SELECT p.id,p.body,d.channel FROM reports p JOIN deliveries d ON d.report_id=p.id WHERE "
@@ -60,6 +66,8 @@ def retry(store, cfg, root, limit=100, report=None):
     ).fetchall()
     failed = False
     for row in rows:
+        if selected is not None and row['channel'] not in selected:
+            continue
         if not store.claim(row['id'], row['channel']):
             continue
         try:
@@ -69,8 +77,9 @@ def retry(store, cfg, root, limit=100, report=None):
             failed = True
         else:
             store.delivered(row['id'], row['channel'], True)
-    pending = store.db.execute(
-        "SELECT COUNT(*) FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE p.category='security' AND "
-        "d.status!='sent'"
-    ).fetchone()[0]
+    queued = store.db.execute(
+        "SELECT d.channel, COUNT(*) FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE p.category='security' "
+        "AND d.status!='sent' GROUP BY d.channel"
+    )
+    pending = sum(count for channel, count in queued if selected is None or channel in selected)
     return {'pending': pending, 'failed': failed}

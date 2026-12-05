@@ -40,8 +40,11 @@ def main():
         tls['telegram_notification'] = tls['backup_telegram_notification']
     message = Message(tr('notification.test_title'), tr('notification.test_body'), source=socket.gethostname())
     result = SENDERS[args.channel](settings, tls).send(message)
-    print(tr('notification.test_sent' if result.ok else 'notification.test_failed', channel=args.channel))
-    return 0 if result.ok else 1
+    if result.ok:
+        print(tr('notification.test_sent', channel=args.channel))
+        return 0
+    print(tr('notification.test_failed', channel=args.channel), file=sys.stderr)
+    return 1
 
 
 if __name__ == '__main__':

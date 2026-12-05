@@ -544,6 +544,14 @@ class Store:
                 pending.append({'id': identifier, 'body': body})
             return pending
 
+    def pending_report(self, category):
+        return self.db.execute(
+            "SELECT p.id,p.body FROM reports p WHERE p.category=? AND (NOT EXISTS(SELECT 1 FROM deliveries d "
+            "WHERE d.report_id=p.id) OR EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND "
+            "d.status!='sent')) ORDER BY p.created LIMIT 1",
+            (category,),
+        ).fetchone()
+
     def report(
         self,
         category='general',
@@ -553,6 +561,7 @@ class Store:
         channels=None,
         separate_failures=(),
         liveness_jobs=None,
+        include_pending=True,
     ):
         from job_report import format_report, legacy_health, clean_legacy_body, format_liveness
 
@@ -570,14 +579,7 @@ class Store:
 
         cats = ('general', 'ansible') if category == 'general' else (category,)
         with self.transaction():
-            pending = self.db.execute(
-                (
-                    "SELECT p.id,p.body FROM reports p WHERE p.category=? AND (NOT EXISTS(SELECT 1 FROM deliveries d "
-                    "WHERE d.report_id=p.id) OR EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND "
-                    "d.status!='sent')) ORDER BY p.created LIMIT 1"
-                ),
-                (category,),
-            ).fetchone()
+            pending = self.pending_report(category) if include_pending else None
             if pending:
                 report = dict(pending)
                 if category == 'general' and liveness_jobs and not run_id:
@@ -745,14 +747,14 @@ class Store:
             self.add_deliveries(identifier, channels)
         return identifier
 
-    def pending_notifications(self, route):
+    def pending_notifications(self, route, prioritize=None):
         return [
             {'id': row['id'], 'body': row['body'], **json.loads(row['payload'])}
             for row in self.db.execute(
                 'SELECT p.id,p.body,n.payload FROM reports p JOIN notification_messages n ON n.report_id=p.id '
                 "WHERE p.category=? AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent') "
-                'ORDER BY p.created LIMIT 100',
-                (route,),
+                'ORDER BY (p.id=?) DESC,p.created LIMIT 100',
+                (route, prioritize),
             )
         ]
 

@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "aa55b99b45298fdce2520f63a8973b16882398d944c1eb52e1c1b72ceb04492e",
+      "sha256": "b97ba33cfe524e703ab46414f2d2eadcda8eae1f68659703d87d9bb673b3c337",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -91,7 +91,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/send_notification.sh": {
-      "sha256": "6f1fd6f1d5b2b71d102840ee44ec5d6587d902d0984380c45bec4fb941cc1106",
+      "sha256": "efa89360f8eb983dcfc0130991da912945b692b8b72c5311f3987c856ef58616",
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/send_telegram_message.sh": {
@@ -127,15 +127,15 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_security.py": {
-      "sha256": "ff16954c5e006423bb66a9567fb3fd9b678af74f1aa12009354cf042d95bc9c7",
+      "sha256": "211f9e3468750a3f0fd026d343446759bd558ad3c0937eb300b4ddf0f1f2db39",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "fab7e7b9dbc35b638ac75547bbb6f4d375176408f28d6a5191ffdaf514e2c42a",
+      "sha256": "02ca7dab415be050f60ecb71357f22c2027bac430b7180584b085f80771b771d",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_channels.py": {
-      "sha256": "e0f7e9ecddfc98b996df62a5b7c9ac445774ac5a3e40bbb7515917ed139756a1",
+      "sha256": "d68e84aa265ff4fa7a2f20eeeb22e76c1bfadf3ffb0865daa2e0544c24aee7fb",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_config.py": {
@@ -187,7 +187,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Get-JobConfig.ps1": {
-      "sha256": "237e026235e033c35c5b3bff7d665b02333628acacf93a63494b28b3c5b1ade7",
+      "sha256": "333850c3d356a5f09f1e8c3b5a34538b4e4474b76c45c512c0191eaef43e4b18",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Get-JobEventSql.ps1": {
@@ -995,7 +995,7 @@
       "mode": "0644"
     },
     "descriptions/commands/notify-test.md": {
-      "sha256": "caf0d3d39cecb3972ed90e48177a5ad3d95b3370eac486fb7d55aa65f36df47d",
+      "sha256": "60d491a0b506f4bcd6a251c14f75edaf5f63038866b624b9d14c01ae1022085d",
       "mode": "0644"
     },
     "descriptions/commands/optional.md": {
@@ -1127,11 +1127,11 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "c8ab3c7f7bb18907803a5ebbb07aaff9767cac9459c3e7a7b61e3c61130c2c71",
+      "sha256": "7471af9458259cde25e1526d5c227f509b8dd15f1fcda46b4b986ffed5d1f4c2",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
-      "sha256": "c67e464e80888824867e075bbf38463ebf0f2e7a7d860424411a70373a600b36",
+      "sha256": "792da64d923af3f455cc3a28b0bf108446960b0dfaef744eefef7776256732f0",
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
@@ -1143,7 +1143,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "f33940ce7c1b9545c6f82a929f813979bf07526cbdce69e382534934d3de516f",
+      "sha256": "4d595e309a30799edc1bd82ed84545007edfed6c658ce391f515c72205423f32",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1371,7 +1371,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "50e2fef8155938e97466a938c64213e651da17aa83daab7e1ee1e9071b77791d",
+      "sha256": "ed61ec2ffa26493b68f1b4de67fc4142da38296c59355845f1f4abbcc2af408a",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -1447,7 +1447,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "5e8ec074c2afff138def4c531457beecc77ea92a84f4b2afc1519b34cada66ce",
+      "sha256": "d72e2bd15a2bfe8b267b8ea1cadcee5b5127d89561f329e8ea00c17da4263390",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -2371,7 +2371,7 @@
       "mode": "0644"
     },
     "scripts/control_notify.py": {
-      "sha256": "8c336e88e99aa036d57233fc8ad538319dfa25b06f92b9e82f2c9dccc4a5caa4",
+      "sha256": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df",
       "mode": "0644"
     },
     "scripts/control_runtime.py": {
@@ -2567,7 +2567,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_notification_channels.py": {
-      "sha256": "954f0f8b17f748057b21ff6e3caabe08e35be39fad7b2f05c83cbc0c583d8c3e",
+      "sha256": "b0fdcdbea153b902e3efb8116a5f0b10517d0544936f6989ad83625f061ebedd",
       "mode": "0644"
     },
     "tools/job_tests/test_profile_deployment.py": {
@@ -2723,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "84889573982278e994cc91fde17e56c79205d0d424779cbaa6bc0231e83a8006",
+      "sha256": "e1150552cafa13ecaf7b3fd56daba76fc1daead2332f6117a857a2bf8160a4ce",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2743,7 +2743,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "96783b034700bd7df1a1f4f411324831af0840ad03aa530fcabb1d8181f22dc7",
+      "sha256": "1a36e153d23c1a0e29838a1312cb9ab0a4d131f597ee82b686d98d1481b7f4c1",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2751,7 +2751,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "ae9f72537934e82d474fe8d2dec80b81bb93f24d5695524035aee9559f52d134",
+      "sha256": "d5559af1d3c7b26e2c1c17508cafc85081bbb587ef3db1b874938a5ed61ed230",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2763,7 +2763,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "538c03ca5076f71942e8266068209b65f1061a462c7250902eb3646254b87088",
+      "sha256": "8eac24e090adcaf2e4fbff43f874891889f151af753d4afd51f463032e729977",
       "mode": "0644"
     },
     "update_check/probes.py": {

@@ -57,7 +57,7 @@ Zustellung liefert einen Exit-Code ungleich null.
   "source_hashes": {
     "bin/control.d/notify-test.json": "5d2a13fa53bc230fc180e12d996f134dfdf0e29bc028d2ca6aed30a4a344a67f",
     "bin/control.d/notify-test.sh": "97acac0dfe66db135eef11efb3844d7273050d26e738ae57756dc3ed08b4f9da",
-    "scripts/control_notify.py": "8c336e88e99aa036d57233fc8ad538319dfa25b06f92b9e82f2c9dccc4a5caa4"
+    "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df"
   },
   "i18n": {
     "en": {

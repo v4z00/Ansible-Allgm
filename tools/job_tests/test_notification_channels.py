@@ -193,3 +193,37 @@ def test_ntfy_probe_health_and_explicit_insecure_modes(tmp_path):
     assert {issue['status'] for issue in row['issues']} == {
         'NOTIFICATION_NTFY_ANONYMOUS', 'NOTIFICATION_NTFY_HTTP', 'NOTIFICATION_NTFY_TLS_DISABLED',
     }
+
+
+def test_old_pending_summary_does_not_block_delivery_of_new_runs(tmp_path):
+    from importlib.machinery import SourceFileLoader
+
+    cli_path = LIBRARY / 'bin/script-jobs'
+    name = 'notification_script_jobs_backlog'
+    spec = importlib.util.spec_from_loader(name, SourceFileLoader(name, str(cli_path)))
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
+    store = Store(tmp_path / 'jobs.sqlite3')
+    settings = tmp_path / 'notifications.json'
+    settings.write_text(json.dumps({
+        'notification_channels': {'mail': MAIL, 'ntfy': NTFY},
+        'notification_routes': {'job_summary': ['mail', 'ntfy']},
+    }))
+    settings.chmod(0o600)
+
+    def send(channel, report, config, root):
+        if channel == 'ntfy':
+            raise OSError('synthetic outage')
+
+    try:
+        for name in ('older', 'newer'):
+            run = store.begin(name)
+            store.update(run, 'success', exit_code=0)
+            with patch('job_notify.deliver', side_effect=send) as delivery:
+                assert cli.notify(store, 'general', [settings]) == 1
+                mail = [call.args[1] for call in delivery.call_args_list if call.args[0] == 'mail']
+                assert len(mail) == 1
+                assert name.title() in mail[0]['body']
+        assert store.db.execute("SELECT COUNT(*) FROM deliveries WHERE channel='ntfy' AND status='pending'").fetchone()[0] == 2
+    finally:
+        store.close()

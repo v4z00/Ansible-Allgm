@@ -113,6 +113,8 @@ class Channel:
         self.root = root
 
     def send(self, message):
+        if self.config.get('enabled', True) is False:
+            return Result(self.name, False, 'disabled')
         try:
             validate_channel(self.name, self.config)
             clean = message.cleaned(private_values(self.config))
@@ -192,7 +194,15 @@ def ntfy_header(value):
     value = safe_text(value).replace('\n', ' ').replace('\t', ' ')
     if value.isascii() and '=?' not in value:
         return value
-    return '=?UTF-8?B?' + base64.b64encode(value.encode('utf-8')).decode('ascii') + '?='
+    words = []
+    data = value.encode('utf-8')
+    while data:
+        end = min(45, len(data))
+        while end < len(data) and data[end] & 0xC0 == 0x80:
+            end -= 1
+        words.append('=?UTF-8?B?' + base64.b64encode(data[:end]).decode('ascii') + '?=')
+        data = data[end:]
+    return ' '.join(words)
 
 
 class NtfyChannel(Channel):

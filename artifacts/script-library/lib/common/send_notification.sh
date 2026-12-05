@@ -73,7 +73,7 @@ hm_notification_mail() {
             printf 'user = '; hm_notification_config_quote "$SMTP_USERNAME:$SMTP_PASSWORD"; printf '\n'
         fi
     } | curl --disable --config - --silent --fail --connect-timeout 10 --max-time 30 \
-        --proto '=smtp,smtps' "${options[@]}" --mail-from "$sender" --mail-rcpt "$recipient" \
+        --retry 2 --retry-max-time 55 --proto '=smtp,smtps' "${options[@]}" --mail-from "$sender" --mail-rcpt "$recipient" \
         --upload-file <(printf 'From: %s\r\nTo: %s\r\nSubject: %s\r\n\r\n%s\r\n' "$sender" "$recipient" "$title" "$body") \
         "$scheme://$host:$port" >/dev/null 2>&1
 }
