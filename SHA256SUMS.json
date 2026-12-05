@@ -67,15 +67,15 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/hm_send_mail.sh": {
-      "sha256": "09b009a2402f3cd8005a5eec836124559f9e1ae0056246354469bd5f72e9643f",
+      "sha256": "58541e7b1daefcc595d7acc475ec5db3eae7759f1b3e553d1bcd8335335d0fb1",
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/hm_send_telegram.sh": {
-      "sha256": "8c213139bdeda0ba61dc69f819cfb4a85b0419508fff7fd03e2d7d5f75e610d3",
+      "sha256": "11539ceb7ff386021a21fd6d164a466cd588f815bc581dae0d2ea83939f0686f",
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/log_message.sh": {
-      "sha256": "5734c665791bf8ce0ed832a24e9f61409502c06822520bba0b121fce9847c3eb",
+      "sha256": "ff341b21fb1293244f8bae05a5553e3a01685c0496669b44487dc026c9042694",
       "mode": "0644"
     },
     "artifacts/script-library/lib/common/mail.sh": {
@@ -90,8 +90,12 @@
       "sha256": "80214cc9ae3542b5f0612ec83091492b760503b639c68bd24026f36c3c6310ad",
       "mode": "0644"
     },
+    "artifacts/script-library/lib/common/send_notification.sh": {
+      "sha256": "6f1fd6f1d5b2b71d102840ee44ec5d6587d902d0984380c45bec4fb941cc1106",
+      "mode": "0644"
+    },
     "artifacts/script-library/lib/common/send_telegram_message.sh": {
-      "sha256": "361b7d0a9aa88021893f53b53b6b581588b85b3becf68abef1e45fc43c06dca5",
+      "sha256": "2cbdc834204a69f08d2a7cc243e1077cc249bfd750396049d87cf65aa778cc06",
       "mode": "0644"
     },
     "artifacts/script-library/lib/data/job-schema.sql": {
@@ -2663,7 +2667,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "02752dcc16e6ea81995011d700ade3c4bf0f8d19a4d411550943e3b6eb586630",
+      "sha256": "8ff93dc4bc9ed4daf26badcbd9560a0684ebaae202c2c27d902d8166eff389bc",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2683,7 +2687,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "60cb3e806452b28ea816001b46c22c9d59856c0a7c88b339b5e081aea813eb10",
+      "sha256": "01b74b85e2066e0a517445d99849dc2c7f3116312b192953f365e01440d8ce20",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2691,7 +2695,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "38fd0c8cec51a852d4da002b306e726dd727d78badcae728f7f481d87d06160e",
+      "sha256": "56ba99acc2fbd4ec3a75de657aad9e6f3e77df6e024e666022d3b75c160e1146",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
