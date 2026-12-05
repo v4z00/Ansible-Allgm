@@ -82,7 +82,9 @@ def refresh_description(path, changed):
     data = json.loads(match[2])
     if 'sources' not in data or 'source_hashes' not in data:
         return
-    updated = refresh(data['source_hashes'], changed, additions=data['sources'])
+    # A newly documented command may reference sources committed in an earlier change.
+    missing = set(data['sources']) - data['source_hashes'].keys() if path in changed else set()
+    updated = refresh(data['source_hashes'], changed | missing, additions=data['sources'])
     if updated == data['source_hashes']:
         return
     data['source_hashes'] = updated

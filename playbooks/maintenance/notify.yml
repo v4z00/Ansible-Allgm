@@ -3,33 +3,13 @@
   hosts: localhost
   connection: local
   gather_facts: false
+  environment:
+    SCRIPT_JOBS_CALLBACK: '0'
   tasks:
-    - name: Read the message file
-      ansible.builtin.slurp:
-        src: "{{ notification_file }}"
-      register: notification_content
-
-    - name: Send the Telegram message
-      ansible.builtin.uri:
-        validate_certs: "{{ (tls_validate_certs | default({})).get('telegram_notification', true) | bool }}"
-        url: "https://api.telegram.org/bot{{ telegram_bot_token }}/sendMessage"
-        method: POST
-        body_format: form-urlencoded
-        body:
-          chat_id: "{{ telegram_chat_id }}"
-          text: "{{ notification_content.content | b64decode }}"
-        status_code: 200
-      when:
-        - telegram_bot_token | default('') | length > 0
-        - telegram_chat_id | default('') | length > 0
-      no_log: true
-
-      register: telegram_notification
-      failed_when: not (telegram_notification.json.ok | default(false) | bool)
-
-    - name: Report missing optional Telegram settings
-      ansible.builtin.debug:
-        msg: "Telegram ist nicht konfiguriert; der Lauf wurde ohne Nachricht abgeschlossen."
-      when: >-
-        telegram_bot_token | default('') | length == 0 or
-        telegram_chat_id | default('') | length == 0
+    - name: Deliver through the common notification channels
+      ansible.builtin.include_role:
+        name: notification_channels
+        tasks_from: operation
+      vars:
+        notification_operation_route: update_notice
+        notification_operation_file: "{{ notification_file }}"

@@ -1046,6 +1046,20 @@
       "description": "Konfigurationswert managed_access_default_become_password fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "settings_contract.json"
     },
+    "notification_channels": {
+      "description": "Kanäle und private Zugangsdaten für Benachrichtigungen.",
+      "source": "settings_contract.json"
+    },
+    "notification_routes": {
+      "description": "Zustellkanäle für jede Nachrichtenart.",
+      "source": "descriptions/configurations/notifications.md"
+    },
+    "tls_validate_certs.ntfy_notification": {
+      "description": "ntfy-Zertifikate prüfen.",
+      "source": "examples/tls/settings.example.yml",
+      "example": true,
+      "default": true
+    },
     "telegram_bot_token": {
       "description": "Konfigurationswert telegram_bot_token fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "settings_contract.json"

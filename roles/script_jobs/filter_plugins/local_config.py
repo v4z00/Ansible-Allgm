@@ -19,7 +19,10 @@ def local_job_config(values):
     # Empty compatibility fields keep old shell bodies with `set -u` usable.
     # Explicit flags also protect direct program calls outside the managed runner.
     result.update({key: '' for key in CHANNEL_KEYS})
-    result.update(ENABLE_EMAIL_NOTIFICATION=False, ENABLE_TELEGRAM_NOTIFICATION=False)
+    for key in ('notification_channels', 'notification_routes', 'NOTIFICATION_CHANNELS', 'NOTIFICATION_ROUTES',
+                'NTFY_SERVER_URL', 'NTFY_TOPIC', 'NTFY_TOKEN', 'SMTP_PASSWORD'):
+        result.pop(key, None)
+    result.update(ENABLE_EMAIL_NOTIFICATION=False, ENABLE_TELEGRAM_NOTIFICATION=False, ENABLE_NTFY_NOTIFICATION=False)
     return result
 
 

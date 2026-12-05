@@ -188,7 +188,7 @@ Ein noch laufender alter Job bleibt auch über das nächste Cronfenster sichtbar
     "roles/script_jobs/tasks/main.yml": "38faf5577f57846d1cbc2773f7c16210270ef858382116bfc4787ed169dea324",
     "roles/script_jobs/templates/expectations.json.j2": "85e82b87971738ede16c51edd4b87b9bb2d002fa9f7a36e8adfb0870c4e99d07",
     "scripts/job_cron_guard.py": "c12cacd5637559a66edec8b662bb8fff4e9daacb3a5ca7bf58eb617dca7951e7",
-    "roles/script_jobs/filter_plugins/local_config.py": "31bd9a0aaccb40756b16a05ecaede42e6153093777ee3c181dde6dfc55349280",
+    "roles/script_jobs/filter_plugins/local_config.py": "e4af4b42315f7548c33791c7d346d995fd51b4e5b0671438547fa1f4adc68954",
     "artifacts/script-library/lib/python/job_store.py": "fab7e7b9dbc35b638ac75547bbb6f4d375176408f28d6a5191ffdaf514e2c42a"
   },
   "i18n": {

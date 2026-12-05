@@ -32,8 +32,7 @@ if host_listing=$(ansible-playbook playbooks/maintenance/update_hosts.yaml --lim
   requested=$(printf '%s\n' "${target_limit//,/$'\n'}" | sort -u)
   actual=$(printf '%s\n' "${resolved}" | sort -u)
   if [[ -n "${resolved}" && "${requested}" == "${actual}" ]]; then
-    # Existing helper retains Ansible's exit status and sends the existing
-    # Telegram notification without passing the host limit to localhost.
+    # Keep the maintenance result and send the configured notice on localhost.
     run_playbook_notified host-updates "Systemupdate: ${target_limit}" \
       playbooks/maintenance/update_hosts.yaml --limit "${target_limit}" \
       --extra-vars '{"host_updates_reboot": true}' </dev/null
@@ -49,7 +48,8 @@ trap 'rm -f "${notification_file}"' EXIT
 printf 'Systemupdate: %s\nStatus: ❌ FEHLER bei Zielpruefung; kein Update gestartet.\nController-Ausgabe/Cronlog pruefen.\n' "${target_limit}" > "${notification_file}"
 if [[ -f config/script_jobs_controller.json ]]; then
   record_control_failure ansible:host-updates Zielauswahl 'Inventory- oder Zielpruefung fehlgeschlagen; kein Update gestartet.'
-else
+fi
+if operation_notification_enabled; then
   ansible-playbook playbooks/maintenance/notify.yml -e "notification_file=${notification_file}" </dev/null || true
 fi
 exit 2

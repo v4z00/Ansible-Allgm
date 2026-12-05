@@ -85,7 +85,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "playbooks/maintenance/notify.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/notify.yml": "f595650ca46703dd8d40a8970f474e0cad3a40686c95ecea5506b582c5bf938b"
+    "playbooks/maintenance/notify.yml": "4ae6553c5df35721f282ba1cbafe937747fb817fb427335730f7f96db921be29"
   },
   "i18n": {
     "de": {

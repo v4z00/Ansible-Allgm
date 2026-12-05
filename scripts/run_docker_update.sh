@@ -54,7 +54,7 @@ fi
 printf 'Docker-Update %s\nStatus: %s\nLog: %s\n' \
   "${timestamp}" "${result}" "${log_file}" > "${notification_file}"
 
-if [[ ! -f config/script_jobs_controller.json ]] && ! ansible-playbook playbooks/maintenance/notify.yml \
+if operation_notification_enabled && ! ansible-playbook playbooks/maintenance/notify.yml \
     -e "notification_file=${notification_file}"; then
   status=1
 fi

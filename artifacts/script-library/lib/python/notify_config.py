@@ -53,7 +53,7 @@ def checked_list(value, key):
 
 
 def header(value):
-    return isinstance(value, str) and bool(value.strip()) and not re.search(r'[\x00-\x1f\x7f]', value)
+    return isinstance(value, str) and bool(value.strip()) and all(char.isprintable() for char in value)
 
 
 def smtp_options(settings, windows=False):
@@ -136,7 +136,8 @@ def legacy_channels(values):
             if values.get('SMTP_' + flat) not in (None, '')}
     if not smtp.get('host'):
         smtp = {}
-    smtp = values.get('script_jobs_smtp') or smtp
+    if values.get('script_jobs_smtp'):
+        smtp = {'port': 587, **checked_mapping(values['script_jobs_smtp'], 'notification_channels.mail.smtp')}
     to = values.get('script_jobs_mail_to') or values.get('EMAIL') or values.get('MAIL_TO') or ''
     token = (values.get('telegram_bot_token') or values.get('BOT_TOKEN') or values.get('TELEGRAM_BOT_TOKEN')
              or values.get('TELEGRAM_TOKEN') or '')
@@ -176,6 +177,8 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
         base = configured.get(name, {})
         settings = checked_mapping(explicit.get(name, {}), 'notification_channels.' + name)
         effective[name] = {**base, **settings}
+        if name == 'mail' and isinstance(settings.get('smtp'), Mapping):
+            effective[name]['smtp'] = {**base.get('smtp', {}), **settings['smtp']}
         default = base.get('enabled', enabled)
         if name in explicit:
             default = enabled

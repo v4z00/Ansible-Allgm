@@ -181,7 +181,7 @@ Gesunde oder absichtlich inaktive systemd-Beobachtungen bleiben in SQLite und jo
     "bin/control.d/jobs-summary.json": "cd3547b41629df5f3397605610bdc437c8ccfd521afcd43539f9dc0def260705",
     "bin/control.d/jobs-summary.sh": "74416561b388b1d008581f335039243daff4241be88a850e9bcb26f2f974e853",
     "scripts/job_summary.py": "af02321356cdc38cccd32ddf517f00bc36591071bd75bc3fcec181547af7d0e1",
-    "playbooks/scripts/summary_jobs.yml": "65f1861372f2225c87140bd357ecbbaf0e59a94b9d29bf179dd83bfd50f04c66"
+    "playbooks/scripts/summary_jobs.yml": "18b342c5c3506dd56e90362983ba0fdc43933e9c4cca5353b2e2322d7db96987"
   },
   "i18n": {
     "de": {

@@ -73,7 +73,7 @@ on a domain controller.
   "source_hashes": {
     "bin/control.d/windows-admx.json": "eea1c373b0d3363febf67ebb8c98911cdd3c59eace5cc49d43b62157b6f283a5",
     "bin/control.d/windows-admx.sh": "6bda8486a6efc0f948c82f02825806fc1b69a47c03800cb7714017aa058dd016",
-    "lib/control/helpers.sh": "3fe74b07fd5adca3749f315e7cf12c117a6b0c5723186c863166fbb05c5848e9",
+    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602",
     "playbooks/windows/admx.yml": "49e0b8d3473f396318e455fd5827dbfd4dd450d7289717a5246aaf873b21fa73",
     "roles/windows_admx/defaults/main.yml": "e3a9d9e07838b9ba48931bfd33a201630f1d6c37c53c5542df7a592a25b0783f",
     "roles/windows_admx/tasks/main.yml": "faae8fa225203130bb407afe74b6b69f0d4b94755e92cc5577f08b4f5d145ca2",
