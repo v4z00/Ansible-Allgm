@@ -3,6 +3,8 @@ script_jobs_controller_root: "{{ lookup('ansible.builtin.env', 'ANSIBLE_PROJECT_
 script_jobs_report_labels: {}
 script_jobs_source_overrides: {}
 script_jobs_separate_failure_jobs: []
+script_jobs_alert_jobs: {}
+script_jobs_liveness_jobs: {}
 script_jobs_failure_targets: ''
 script_jobs_failure_cron_minute: '*/15'
 script_jobs_collection_cron_minute: ''

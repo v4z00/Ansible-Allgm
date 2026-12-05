@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "77123b8e4bdbd54505bf6e8021527ac60281602a06fe307564532c4dba39dbca",
+      "sha256": "5dae0c0a5ed3cdaa78704e25bb38d72c31018311e933283d06ed4f93360bfc6c",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "cf170975b97666370e731000dad2a702fc9cb6571ea20202466302ce3a8d63f6",
+      "sha256": "9e5ae41e7d7e85a5ae71e7a05a41a116d76c7ea54c99b7b11c09a1dc3e2ea575",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -115,7 +115,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_report.py": {
-      "sha256": "2111d163044c3de7301ff7ef95828e38c880efc9905a5a28fbb7119f74738dbc",
+      "sha256": "9ba741c2ddca7089402b55cb1bf1a24d1bdb7a87d15dbd5b53b099da6517deef",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_security.py": {
@@ -123,7 +123,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "b34eef9460962202a5f9ed298d2db4845684377890ebbae82f0518e576703c0d",
+      "sha256": "ae809fc30469bc29d3fe26859c38d996a1fea797bd28aa3ab33fb07cd3b97a2d",
       "mode": "0644"
     },
     "artifacts/script-library/windows/bin/checkmk-jobs.ps1": {
@@ -931,7 +931,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "d09f42a87cc035fb191e7af9cf324520a5d7487cb427f9a8030bdf49aee5f8ad",
+      "sha256": "43469f74225147fc46aad20470b1039723fc8eac25e499c623c31f651afd5759",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "2c08ec35f3ff4c8b3dc9e571fd7989e1ce6ac5b4a8d707559cf7d7de7e9eb1cc",
+      "sha256": "5fa704a6e5ebd66c56183a3310da35cb62b02968d9966c210152f18e14759e00",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1099,7 +1099,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "a44af97b854805c13b6060d5176ab25e1cb66898b9c49a7f5b58447428a8e02f",
+      "sha256": "50bc0febaa893601f9c82a3402f9bf2cb4e576df4e2f858b0997211bc52e99e3",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1307,7 +1307,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__scripts__summary_jobs.md": {
-      "sha256": "717919bb456746108ee67ff6580f655dbc24c94f77d07e6e2c157435f86849cb",
+      "sha256": "6c174fe3df68a31acdf08160aef5c332cce85dcd07566d6caa2febe4600645da",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__security__proxmox_stack_hardening.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "84a8db6a0aa2c29bb45a92e433889ec11aee6887294e893eea925ef81c325798",
+      "sha256": "6d85fa3043643c979f5b42f3a521f73254dade55fe104258d698e64bc543bc3e",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1403,11 +1403,11 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "a94607095cbd4bee5600abee6ba995b6d5bedaa77b6e526db101c0ea9fb35c9a",
+      "sha256": "9f47f94f8bf53ccea2a9244c7bc4ee2eb3ef80b585c26c0fff1b05f0fc3524ef",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
-      "sha256": "9b1f3d5c0c5c47ebf7570c6907e7a2ef4b3f501fb3c8990d8e8c5c57ccd038a6",
+      "sha256": "eb5ee55afd9ccbee2e8e023059cefe8c68ba0496069c6b0d195347cf6012b0b7",
       "mode": "0644"
     },
     "descriptions/roles/script_library.md": {
@@ -1739,7 +1739,7 @@
       "mode": "0644"
     },
     "playbooks/scripts/summary_jobs.yml": {
-      "sha256": "e0c4983ec0ce64a32e8bc5a7a4acec12bf2009e28f1ab1732265db69ea3598a5",
+      "sha256": "65f1861372f2225c87140bd357ecbbaf0e59a94b9d29bf179dd83bfd50f04c66",
       "mode": "0644"
     },
     "playbooks/security/proxmox_stack_hardening.yml": {
@@ -2007,11 +2007,11 @@
       "mode": "0644"
     },
     "roles/script_jobs_controller/defaults/main.yml": {
-      "sha256": "00da78f5e33fc6ddfa58291fb74e2eb62ea5d1b556b9a3f840207344777098ed",
+      "sha256": "efa475ef52d9aec25c339c5496ad06bece63b93d62a073489b642f0b0f6933a9",
       "mode": "0644"
     },
     "roles/script_jobs_controller/tasks/main.yml": {
-      "sha256": "b1dad86ab0878c3d23884066420482c53ca4e5e4ad59951991590da5fe0ce8e5",
+      "sha256": "5be4d03795f19ce50d184181ce1ac249352f95b803da6e7ab4ffa01dda77ab4c",
       "mode": "0644"
     },
     "roles/script_library/defaults/main.yml": {
@@ -2515,7 +2515,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_summary.py": {
-      "sha256": "58007a54b1fc734be40a8a45942afc194fa152c2b4f9af42a8d35de4b8f10982",
+      "sha256": "a9cdf4d7e2c719612661a699c9c32ee2b5a541b247477aecb0f34b0ebab92546",
       "mode": "0644"
     },
     "tools/job_tests/test_systemd_discovery.py": {

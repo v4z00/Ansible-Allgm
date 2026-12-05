@@ -48,9 +48,9 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
     options = {'reserve': not preview, 'labels': cfg.get('REPORT_LABELS', {}), 'channels': channels}
     jobs = cfg.get('SEPARATE_FAILURE_JOBS', [])
     if category == 'job-failure':
-        reports = store.failure_reports(jobs, **options)
+        reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
     else:
-        report = store.report(category, run, separate_failures=jobs, **options)
+        report = store.report(category, run, separate_failures=jobs, liveness_jobs=cfg.get('LIVENESS_JOBS'), **options)
         reports = [report] if report else []
     if not reports:
         if prune_queue and not preview:
