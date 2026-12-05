@@ -1,6 +1,6 @@
 # Changelog
 
-## s1.1.3 – Daily job heartbeat and direct alerts
+## 1.1.3 – Daily job heartbeat and direct alerts
 
 An optional daily report lists selected scripts and whether they finished
 within 24 hours. An independent alert schedule reports configured failures
