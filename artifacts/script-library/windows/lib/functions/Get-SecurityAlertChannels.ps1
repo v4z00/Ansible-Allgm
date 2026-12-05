@@ -1,20 +1,24 @@
 function Get-SecurityAlertChannels {
     param([Parameter(Mandatory)][hashtable]$Config, [switch]$Logoff)
-    $channels = @($Config['SECURITY_CHANNELS'])
-    if (-not $Config.ContainsKey('SECURITY_CHANNELS')) {
-        $channels = @()
-        if ($Config['EMAIL'] -or $Config['MAIL_TO']) { $channels += 'mail' }
-        if (($Config['BOT_TOKEN'] -or $Config['TELEGRAM_BOT_TOKEN']) -and ($Config['CHAT_ID'] -or $Config['TELEGRAM_CHAT_ID'])) { $channels += 'telegram' }
+    $registry = Get-NotificationRegistry
+    $known = @($registry.channels.Keys | Sort-Object)
+    if ($Config['notification_routes'] -and $Config['notification_routes'].ContainsKey('security_alert')) {
+        $channels = @($Config['notification_routes']['security_alert'])
+    }
+    elseif ($Config.ContainsKey('SECURITY_CHANNELS')) { $channels = @($Config['SECURITY_CHANNELS']) }
+    else {
+        $channels = @($known | Where-Object { (Get-NotificationSettings -Channel $_ -Config $Config)['enabled'] })
+        if ($Config.ContainsKey('notification_channels')) { $channels = @($registry.routes['security_alert']) }
     }
     if ($channels.Count -eq 0 -or @($channels | Select-Object -Unique).Count -ne $channels.Count) {
         throw 'Explicit security notification channels required.'
     }
     foreach ($channel in $channels) {
-        if ($channel -notin @('mail','telegram')) { throw 'Invalid security channel.' }
+        if ($channel -cnotin $known) { throw 'Invalid security channel.' }
     }
     if ($Logoff -and $Config.ContainsKey('WINDOWS_LOGOFF_CHANNELS')) {
         $selected = $Config['WINDOWS_LOGOFF_CHANNELS']
-        if ($selected -isnot [array] -or @($selected | Where-Object { $_ -cnotin @('mail','telegram') }).Count) {
+        if ($selected -isnot [array] -or @($selected | Where-Object { $_ -cnotin $known }).Count) {
             throw 'Invalid Windows logoff channels.'
         }
         return $channels | Where-Object { $_ -in $selected }

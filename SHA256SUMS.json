@@ -155,7 +155,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/ScriptLibrary.psm1": {
-      "sha256": "7a0686547fdbeff443c849792b439b4f49314ab4e0b923653d244530983ec2a9",
+      "sha256": "b6fac57b2fcbb59142b6f6e28d06ca4bf12fc6997ab0f4aa12a6f9f012a6c558",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Assert-JobPrivatePath.ps1": {
@@ -171,7 +171,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobSafeText.ps1": {
-      "sha256": "77472536a6cd062113e14aa3cf63f7dbf8f9f383b30c386f974d885fb4ec0492",
+      "sha256": "88aae340f43382639b0da7c1d24578cd2556d259abdcd32122fb700abb294b1c",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobSqlLiteral.ps1": {
@@ -187,7 +187,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Get-JobConfig.ps1": {
-      "sha256": "56185172007601302e15c6b041e72e7f26da77533b0f93ce88957a4eee3b54ed",
+      "sha256": "237e026235e033c35c5b3bff7d665b02333628acacf93a63494b28b3c5b1ade7",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Get-JobEventSql.ps1": {
@@ -214,8 +214,16 @@
       "sha256": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
       "mode": "0644"
     },
+    "artifacts/script-library/windows/lib/functions/Get-NotificationRegistry.ps1": {
+      "sha256": "2c84fa7b74eb6361bde44a58ef3f6c6d486b6c5468e939a00dc5dd77070fae7b",
+      "mode": "0644"
+    },
+    "artifacts/script-library/windows/lib/functions/Get-NotificationSettings.ps1": {
+      "sha256": "388862d5a6033a466bc7a04e736ce1b070e6c081c5d234918c8d9dbdf655f516",
+      "mode": "0644"
+    },
     "artifacts/script-library/windows/lib/functions/Get-SecurityAlertChannels.ps1": {
-      "sha256": "9b63a6691d57e4666ef5613e67e54d5bdf498940c63a5dc7a2bc6d8c496a8577",
+      "sha256": "46ea6f8fac4632e9bb53b2213cab497f6e217aba805f738921db61a3fe298196",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Invoke-JobSql.ps1": {
@@ -243,11 +251,15 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": {
-      "sha256": "1ed96f8f5c0263c902f04d0f35a58f8543eb56aaebe2e7791f8d4d5385c2cc2f",
+      "sha256": "c270099d5597f021461a9685f93315b75788b750de8960b689b816824793178a",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Send-JobNotification.ps1": {
-      "sha256": "ff68e6ccd0873fcf0505f25599a86688ba27e88bc40d38dbf1b5f1565bf14a45",
+      "sha256": "63d275393672970c6d2bdec050ea0201474540b0e13e412566376a6ecf9e22a3",
+      "mode": "0644"
+    },
+    "artifacts/script-library/windows/lib/functions/Send-Notification.ps1": {
+      "sha256": "4a04ede7e1005328d6c67eb052001acc3e018566af874e7c4fecfad355afed77",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlert.ps1": {
@@ -255,7 +267,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": {
-      "sha256": "bed2915a60d7ad3539c54643866fd2c56ff9b05d4163db7356da00e9e36f1f9e",
+      "sha256": "7e519dac6485481f5b144568a073596446bfad6bf8a5fe167af78aa595372d26",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Set-JobItem.ps1": {
@@ -1103,7 +1115,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
-      "sha256": "86f121175c9d9a0093f2ebde185d32426a5d1c951ec2080b2f7d6c92a21fded2",
+      "sha256": "bc32be8b1e11efd2cdb2b841cd0f5f1dbb3320ab3ab85b8896ce043cc2bcee14",
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
@@ -1123,7 +1135,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/windows-code-signing.md": {
-      "sha256": "fe628940a56f4244ebe96f188302615486825e6d5f7211f1315fcbe91631662f",
+      "sha256": "e793bd53e7b1ad927b05e9802764a635ab6b5b2920fae4ae1eced25d3c8a8ca8",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__base.md": {
@@ -1343,7 +1355,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "6e92e07a4e2ee7582f479aad9fb4099a278fb73313fa890ef41e5b2626a371a0",
+      "sha256": "dd23a3851a46fe367ba8c7561ece6754546042018dec490913a2c58468b8ca54",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -2283,7 +2295,7 @@
       "mode": "0644"
     },
     "roles/windows_script_library/tasks/main.yml": {
-      "sha256": "5fa1250bbbdad23bd108b46d14dd184f0f660c8f5a6d961a943ab484293a0dc1",
+      "sha256": "cdda4f8b4e7d111e1bed1b38aad1d2a8895700b491ec70b79d0f1e0f77e889c5",
       "mode": "0644"
     },
     "roles/windows_script_profiles/defaults/main.yml": {
@@ -2427,7 +2439,7 @@
       "mode": "0644"
     },
     "scripts/windows_signing_bundle.py": {
-      "sha256": "d5f63e467a60ca0577be79d1c20b43d0f8d0a071d02b4b3196342904b3b3eb85",
+      "sha256": "7945c9a5a6822e666b5af4510656d098f6e297e42c8283ef02d64667ec51d0a1",
       "mode": "0644"
     },
     "templates/lynis_summary.j2": {
@@ -2582,6 +2594,10 @@
       "sha256": "0ec36162817d4a5992b0d880cb23e64c8671c23668e2581dbe27ae199fea5979",
       "mode": "0644"
     },
+    "tools/windows_tests/Send-Notification.Tests.ps1": {
+      "sha256": "f4e77fa9df0d7a0b4b9e28060a48d77f3a38c5b3d1fe2dce6fc242e700ae6344",
+      "mode": "0644"
+    },
     "tools/windows_tests/Test-NativeWindows.ps1": {
       "sha256": "fd34846413aa4fdcc2567e5472892510dce725869359ad73c5e08f22beb04ada",
       "mode": "0644"
@@ -2667,7 +2683,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "8ff93dc4bc9ed4daf26badcbd9560a0684ebaae202c2c27d902d8166eff389bc",
+      "sha256": "86feb5744113312258a72cafe9b05d67a44a2e02266641c6035b7c06e8f74446",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2695,7 +2711,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "56ba99acc2fbd4ec3a75de657aad9e6f3e77df6e024e666022d3b75c160e1146",
+      "sha256": "906291ff1bfed7599dd726d49e5520fed6794079f8f7cee1a980e483c3075486",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2707,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "092b2ac49568adbe1d82d0aa3989936b305434fb2dd0ee1d5a50caab5d854472",
+      "sha256": "8a8e81d8b5a8871bb88651f6dde90d28ab2acb3a38706fbd5a6e30aaaa4cdb7a",
       "mode": "0644"
     },
     "update_check/probes.py": {
