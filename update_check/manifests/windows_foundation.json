@@ -127,7 +127,7 @@
     "templates/windows/access.yml.example": "0e9db5160d2796c76ce605d70b87e3296b72f51f66c6f99d14d60cb9591fb823",
     "templates/windows/requirements-kerberos.txt": "c4dd61709f3d0676371b1d9e09b688fe993e598a522d07acacf2a3681bd68171",
     "templates/windows/secrets.yml.example": "db8877b6d3ae05c1960d336cc4de380f1811f400a4d58453fa1d6f257f3b3478",
-    "templates/windows/settings.example.yml": "b6c034e14124ac5cebabd7744adfc2d51d36c6819f557a8ff0941e140a2ef262",
+    "templates/windows/settings.example.yml": "7720f953118e2478d6acc794155a550b4b435be7cee5fa3e720eaa6c3bb6cb02",
     "tools/gpo_tasks.py": "a62b989b205e232652b40c02d286a0d9675a8ef808cec569095068fae325f6fe",
     "tools/windows_tests/Test-NativeWindows.ps1": "fd34846413aa4fdcc2567e5472892510dce725869359ad73c5e08f22beb04ada",
     "tools/windows_tests/admx_fixture.ps1": "f759c99332976b6cc8e3397f9f743a026e360b0aa3c2ee523b5b40d0d8a47638",

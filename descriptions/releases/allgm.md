@@ -1,5 +1,16 @@
 # Changelog
 
+## s1.1.4 – Notification channels / Benachrichtigungskanäle
+
+Configure mail, ntfy and Telegram per route with the shared notification
+settings. New security alerts default to mail on Linux and Windows.
+Existing channel settings and queue entries are migrated automatically.
+
+Mail, ntfy und Telegram lassen sich je Route einrichten. Neue
+Sicherheitsalarme verwenden unter Linux und Windows standardmäßig Mail.
+Bestehende Einstellungen und Warteschlangeneinträge werden automatisch
+übernommen. [Notifications / Benachrichtigungen](../configurations/notifications.md)
+
 ## 1.1.3 – Daily job heartbeat and direct alerts
 
 An optional daily report lists selected scripts and whether they finished

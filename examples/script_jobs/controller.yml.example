@@ -2,11 +2,18 @@
 script_jobs_targets: all_linux_systems
 script_jobs_controller_db: /var/lib/script-jobs/controller.sqlite3
 script_jobs_summary_cron: {minute: '30', hour: '8', weekday: '*'}
-script_jobs_mail_to: admin@example.invalid
-telegram_bot_token: ''
-telegram_chat_id: ''
+notification_channels:
+  mail:
+    enabled: true
+    to: admin@example.invalid
+    # smtp: {host: smtp.example.invalid, sender: jobs@example.invalid, tls: starttls, auth: none}
+  # ntfy: {enabled: true, server_url: 'https://ntfy.example.invalid', topic: controller, token: ''}
+  # telegram: {enabled: true, bot_token: '', chat_id: ''}
+# notification_routes:
+#   job_summary: [mail]
+#   job_alert: [mail, ntfy]
 
-# Optional display names. Existing notification variables above remain authoritative.
+# Optional display names.
 script_jobs_report_labels:
   hosts: {example-host: ServerA}
   jobs: {backup: Backup}
