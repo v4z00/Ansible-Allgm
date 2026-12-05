@@ -931,7 +931,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "10e05e74a96dcc81a9d3941d85a6c14ec73681bf8d5795351f4e080fa290b4b0",
+      "sha256": "43469f74225147fc46aad20470b1039723fc8eac25e499c623c31f651afd5759",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "2c08ec35f3ff4c8b3dc9e571fd7989e1ce6ac5b4a8d707559cf7d7de7e9eb1cc",
+      "sha256": "5fa704a6e5ebd66c56183a3310da35cb62b02968d9966c210152f18e14759e00",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1099,7 +1099,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "a44af97b854805c13b6060d5176ab25e1cb66898b9c49a7f5b58447428a8e02f",
+      "sha256": "50bc0febaa893601f9c82a3402f9bf2cb4e576df4e2f858b0997211bc52e99e3",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1307,7 +1307,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__scripts__summary_jobs.md": {
-      "sha256": "717919bb456746108ee67ff6580f655dbc24c94f77d07e6e2c157435f86849cb",
+      "sha256": "6c174fe3df68a31acdf08160aef5c332cce85dcd07566d6caa2febe4600645da",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__security__proxmox_stack_hardening.md": {
@@ -1403,11 +1403,11 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "a94607095cbd4bee5600abee6ba995b6d5bedaa77b6e526db101c0ea9fb35c9a",
+      "sha256": "9f47f94f8bf53ccea2a9244c7bc4ee2eb3ef80b585c26c0fff1b05f0fc3524ef",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
-      "sha256": "9b1f3d5c0c5c47ebf7570c6907e7a2ef4b3f501fb3c8990d8e8c5c57ccd038a6",
+      "sha256": "eb5ee55afd9ccbee2e8e023059cefe8c68ba0496069c6b0d195347cf6012b0b7",
       "mode": "0644"
     },
     "descriptions/roles/script_library.md": {
