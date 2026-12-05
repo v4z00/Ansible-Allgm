@@ -5,26 +5,12 @@ import uuid
 
 from job_store import safe_text, utc
 from job_notify import deliver
+from notify_config import CHANNELS, resolve
 
 
 def channels(cfg):
-    selected = cfg.get('SECURITY_CHANNELS')
-    if selected is None:
-        selected = []
-        if cfg.get('EMAIL') or cfg.get('MAIL_TO'):
-            selected.append('mail')
-        if (cfg.get('BOT_TOKEN') or cfg.get('TELEGRAM_BOT_TOKEN')) and (
-            cfg.get('CHAT_ID') or cfg.get('TELEGRAM_CHAT_ID')
-        ):
-            selected.append('telegram')
-    if (
-        not isinstance(selected, list)
-        or not selected
-        or len(set(selected)) != len(selected)
-        or any(c not in ('mail', 'telegram') for c in selected)
-    ):
-        raise ValueError('Explicit security notification channels required')
-    return selected
+    return resolve(cfg, ['security_alert'])['notification_routes']['security_alert']
+
 
 
 def record(store, event_key, job, summary, details, selected):
@@ -33,7 +19,7 @@ def record(store, event_key, job, summary, details, selected):
         raise ValueError('Stable security event key required')
     if not isinstance(job, str) or not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', job):
         raise ValueError('Invalid security job name')
-    if not selected or any(c not in ('mail', 'telegram') for c in selected):
+    if not selected or any(c not in CHANNELS for c in selected):
         raise ValueError('Invalid security channels')
     summary = safe_text(summary, 200)
     details = safe_text(details, 1000)
@@ -77,7 +63,7 @@ def retry(store, cfg, root, limit=100, report=None):
         if not store.claim(row['id'], row['channel']):
             continue
         try:
-            deliver(row['channel'], dict(row), cfg, root)
+            deliver(row['channel'], {**row, 'severity': 'critical', 'route': 'security_alert'}, cfg, root)
         except Exception:
             store.delivered(row['id'], row['channel'], False)
             failed = True

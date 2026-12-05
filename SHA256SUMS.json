@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "9e5ae41e7d7e85a5ae71e7a05a41a116d76c7ea54c99b7b11c09a1dc3e2ea575",
+      "sha256": "06a1d2a0cbc74db385fca1cce6da93995c375d9fdda27ac1bb5d967aec7821dc",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -95,7 +95,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/data/job-schema.sql": {
-      "sha256": "65c0f0384e55207ef6133fa364ba32324bdf1d472d3fc99e25fdffe137c1d2d3",
+      "sha256": "0db3afb194e18d149048009313cf2577d904a59785ed4d759b156efad4ad5e38",
       "mode": "0644"
     },
     "artifacts/script-library/lib/data/mail-translations.json": {
@@ -123,11 +123,11 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_security.py": {
-      "sha256": "b5176e83566b46b7b35fcd9ad8c0a2f4080eebf148f262dfbc57365e69ef0919",
+      "sha256": "ff16954c5e006423bb66a9567fb3fd9b678af74f1aa12009354cf042d95bc9c7",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "ae809fc30469bc29d3fe26859c38d996a1fea797bd28aa3ab33fb07cd3b97a2d",
+      "sha256": "fab7e7b9dbc35b638ac75547bbb6f4d375176408f28d6a5191ffdaf514e2c42a",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_channels.py": {
@@ -223,11 +223,11 @@
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/New-JobStore.ps1": {
-      "sha256": "b1e503dca715fb152767174442d9fbce0393715df62b3d5b206ff27a9a758fb3",
+      "sha256": "a19dd4bf8b4b80a659a98057458be166fba9d3b585b25163cb7d0d5c2df47ce6",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Open-JobStore.ps1": {
-      "sha256": "59169a5aeffe8b1191e0f92b28744c6f6577153af0700962a38ae206bbe74afe",
+      "sha256": "54a186aacfe4980408b336700e26d6018d2988cff70b98ebe08bd231a2695545",
       "mode": "0644"
     },
     "artifacts/script-library/windows/lib/functions/Remove-JobHistory.ps1": {
@@ -1095,11 +1095,11 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "74bc588c785f96431bbd1b9033e273e4a82f00893d629502c78b8563fb07e0ae",
+      "sha256": "db070dd56d043e23cd446fddb7e6218681683bcd11baa10c64be0b7cc3055ced",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
-      "sha256": "652c784a368fbf83ee7b28c45ff09b426702fcc3b3972108b4a242d0af431013",
+      "sha256": "86f121175c9d9a0093f2ebde185d32426a5d1c951ec2080b2f7d6c92a21fded2",
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
@@ -1111,7 +1111,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "50bc0febaa893601f9c82a3402f9bf2cb4e576df4e2f858b0997211bc52e99e3",
+      "sha256": "ecdf3bfa6a5962bcd5c2e7f64d94e170aa3e3eea6b8495df1b30f633da8487b6",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "310d80f707728a011f434a0ea410db9e69f31a72477e59ecd198d5a7b0da9bec",
+      "sha256": "6e92e07a4e2ee7582f479aad9fb4099a278fb73313fa890ef41e5b2626a371a0",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "9f47f94f8bf53ccea2a9244c7bc4ee2eb3ef80b585c26c0fff1b05f0fc3524ef",
+      "sha256": "d75bf8db48bf315dfb4a113bd36a7d3e150cd2a5cc16ae745004eb8726bb36b4",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -2663,7 +2663,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "6a8e4b9dac9139d9c33a09bfc4302574b079364f279d6716aa736f4e934d1786",
+      "sha256": "02752dcc16e6ea81995011d700ade3c4bf0f8d19a4d411550943e3b6eb586630",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2691,7 +2691,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "c589eeaffc4f6f90bf1defb9ff0351a8fadd23a44a0f71c4aabdf1c496b222b6",
+      "sha256": "38fd0c8cec51a852d4da002b306e726dd727d78badcae728f7f481d87d06160e",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2703,7 +2703,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "68c96e91183da7f4a42793fe2376c239690e38d3cb75d92440a53d224b201fe2",
+      "sha256": "092b2ac49568adbe1d82d0aa3989936b305434fb2dd0ee1d5a50caab5d854472",
       "mode": "0644"
     },
     "update_check/probes.py": {
