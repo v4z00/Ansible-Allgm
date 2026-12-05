@@ -967,7 +967,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "7ffccf37ce4d41e8519128763b96484c28dc8954371f3077f87d0855f41eede1",
+      "sha256": "fdd6f0e57a8939893084e546942118282b81e9b6b145d06640e89ca4d395812f",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1131,7 +1131,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
-      "sha256": "792da64d923af3f455cc3a28b0bf108446960b0dfaef744eefef7776256732f0",
+      "sha256": "0371a93b8b991a8f55878baea44f55ec913d9bdd591449f9c8e9151f6686f13d",
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
@@ -1267,7 +1267,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__maintenance__notify.md": {
-      "sha256": "d02deb8db6609450dc66fc112c77ce7ef9916316ef936207a7c1e1b1827a0905",
+      "sha256": "e6b0f71b77bc67f74b8289a110a5d79ae3b425cefd3e169c7e7f6b619887ef23",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__maintenance__prepare_paths.md": {
@@ -2723,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "e1150552cafa13ecaf7b3fd56daba76fc1daead2332f6117a857a2bf8160a4ce",
+      "sha256": "41ed4a2258958ff4cced78801886c3d83511fb89b4f3d8861719077e5d186e18",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2751,7 +2751,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "d5559af1d3c7b26e2c1c17508cafc85081bbb587ef3db1b874938a5ed61ed230",
+      "sha256": "0470d44c5a0a82b45a2ab33c6f39351cebd0db96f78463bc387b0fa92d65fa89",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
