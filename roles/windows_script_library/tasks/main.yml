@@ -72,7 +72,7 @@
   ansible.windows.win_copy:
     src: "{{ windows_library_effective_data }}/{{ item }}"
     dest: "{{ windows_script_root }}\\lib\\data\\{{ item }}"
-  loop: [job-schema.sql, mail-translations.json]
+  loop: [job-schema.sql, mail-translations.json, notification-channels.tsv]
 
 - name: Deploy the local job and status commands
   ansible.windows.win_copy:

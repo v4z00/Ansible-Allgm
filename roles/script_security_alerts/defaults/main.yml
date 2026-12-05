@@ -1,6 +1,6 @@
 script_security_enabled: false
-# Windows needs a configured relay before mail is explicitly selected.
-script_security_channels: "{{ ['telegram'] if security_is_windows else ['mail', 'telegram'] }}"
+# Explicit legacy values are migrated. The shared registry supplies the mail default.
+script_security_channels: null
 # Existing group_vars/all values remain the defaults; host_vars can override them.
 script_security_config:
   MAIL_TO: "{{ script_jobs_mail_to | default('') }}"

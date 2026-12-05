@@ -12,7 +12,10 @@ import stat
 import time
 import uuid
 
-SCHEMA = 1
+from notify_config import CHANNELS, private_values
+
+SCHEMA = 2
+EVENT_SCHEMA = 1
 STATUSES = {'running', 'success', 'warning', 'failed', 'skipped'}
 TERMINAL = STATUSES - {'running'}
 CATEGORIES = {'general', 'vzdump', 'ansible', 'administration', 'security'}
@@ -32,19 +35,15 @@ def safe_text(value, limit=1000):
         try:
             with open(path, encoding='utf8') as handle:
                 values = json.load(handle)
-            for key, secret in values.items():
-                if (
-                    re.search(r'PASSWORD|PASSPHRASE|SECRET|TOKEN|API_KEY', key, re.I)
-                    and isinstance(secret, str)
-                    and len(secret) > 3
-                ):
-                    text = text.replace(secret, '[redacted]')
+            for secret in sorted(set(private_values(values)), key=len, reverse=True):
+                text = text.replace(secret, '[redacted]')
         except (OSError, ValueError, AttributeError):
             pass
     text = re.sub(r'(?i)(?:https?://)?api\.telegram\.org/bot[^/\s]+', '[telegram]', text)
     text = re.sub(
         r'(?i)(password|passwd|secret|token|authorization|api[_-]?key)\s*[:=]\s*[^\s,;]+', r'\1=[redacted]', text
     )
+    text = re.sub(r'\btk_[A-Za-z0-9_-]+\b', '[redacted]', text)
     text = re.sub(r'([a-z][a-z0-9+.-]*://)[^\s/@]+:[^\s/@]+@', r'\1[redacted]@', text)
     return ''.join(c for c in text if c in '\n\t' or ord(c) >= 32)[:limit]
 
@@ -80,6 +79,7 @@ class Store:
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('epoch', str(uuid.uuid4())))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('host', host or os.uname().nodename))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('floor', '0'))
+            self.db.execute("UPDATE meta SET value=? WHERE key='schema' AND value='1'", (str(SCHEMA),))
         if int(self.meta('schema')) != SCHEMA:
             raise ValueError('Unsupported database schema')
         self.epoch = self.meta('epoch')
@@ -265,7 +265,7 @@ class Store:
         for row in rows:
             row['payload'] = json.loads(row['payload'])
         return {
-            'schema': SCHEMA,
+            'schema': EVENT_SCHEMA,
             'epoch': self.epoch,
             'floor': floor,
             'reset_required': mismatch,
@@ -291,7 +291,7 @@ class Store:
             self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('health_category:' + source, category))
 
     def ingest(self, source, batch, accept_gap=False):
-        if batch.get('schema') != SCHEMA:
+        if batch.get('schema') != EVENT_SCHEMA:
             raise ValueError('Unsupported event schema')
         previous = self.cursor(source)
         epoch = batch['epoch']
@@ -490,7 +490,7 @@ class Store:
             ):
                 raise ValueError('Invalid direct alert status')
         jobs = tuple(job for job in self._failure_job_names(jobs) if job not in alert_jobs)
-        if not isinstance(channels, (list, tuple)) or any(channel not in ('mail', 'telegram') for channel in channels):
+        if not isinstance(channels, (list, tuple)) or any(channel not in CHANNELS for channel in channels):
             raise ValueError('Invalid report channels')
         if reserve and not channels:
             raise ValueError('At least one delivery channel is required')
@@ -544,6 +544,14 @@ class Store:
                 pending.append({'id': identifier, 'body': body})
             return pending
 
+    def pending_report(self, category):
+        return self.db.execute(
+            "SELECT p.id,p.body FROM reports p WHERE p.category=? AND (NOT EXISTS(SELECT 1 FROM deliveries d "
+            "WHERE d.report_id=p.id) OR EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND "
+            "d.status!='sent')) ORDER BY p.created LIMIT 1",
+            (category,),
+        ).fetchone()
+
     def report(
         self,
         category='general',
@@ -553,33 +561,25 @@ class Store:
         channels=None,
         separate_failures=(),
         liveness_jobs=None,
+        include_pending=True,
     ):
         from job_report import format_report, legacy_health, clean_legacy_body, format_liveness
 
         if channels is not None and (
-            not isinstance(channels, (list, tuple)) or any(channel not in ('mail', 'telegram') for channel in channels)
+            not isinstance(channels, (list, tuple)) or any(channel not in CHANNELS for channel in channels)
         ):
             raise ValueError('Invalid report channels')
 
         def prepare_channels(identifier):
-            # Persist every intended channel in the same transaction as report
-            # reservation, before any external delivery can be acknowledged.
-            if reserve:
-                self.db.executemany(
-                    'INSERT OR IGNORE INTO deliveries VALUES(?,?,?,0,0,?)',
-                    [(identifier, channel, 'pending', utc()) for channel in (channels or [])],
-                )
+            # Old reports may predate channel reservation. Once assigned, keep their original recipients.
+            if reserve and not self.db.execute(
+                'SELECT 1 FROM deliveries WHERE report_id=? LIMIT 1', (identifier,)
+            ).fetchone():
+                self.add_deliveries(identifier, channels or ())
 
         cats = ('general', 'ansible') if category == 'general' else (category,)
         with self.transaction():
-            pending = self.db.execute(
-                (
-                    "SELECT p.id,p.body FROM reports p WHERE p.category=? AND (NOT EXISTS(SELECT 1 FROM deliveries d "
-                    "WHERE d.report_id=p.id) OR EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND "
-                    "d.status!='sent')) ORDER BY p.created LIMIT 1"
-                ),
-                (category,),
-            ).fetchone()
+            pending = self.pending_report(category) if include_pending else None
             if pending:
                 report = dict(pending)
                 if category == 'general' and liveness_jobs and not run_id:
@@ -732,6 +732,37 @@ class Store:
             prepare_channels(identifier)
             return {'id': identifier, 'body': body}
 
+    def add_deliveries(self, identifier, channels):
+        self.db.executemany(
+            'INSERT OR IGNORE INTO deliveries VALUES(?,?,?,0,0,?)',
+            [(identifier, channel, 'pending', utc()) for channel in dict.fromkeys(channels)],
+        )
+
+    def queue_notification(self, route, payload, channels):
+        identifier = str(uuid.uuid4())
+        with self.transaction():
+            self.db.execute('INSERT INTO reports VALUES(?,?,?,?)', (identifier, route, utc(), payload['body']))
+            metadata = {k: v for k, v in payload.items() if k != 'body'}
+            self.db.execute('INSERT INTO notification_messages VALUES(?,?)', (identifier, json.dumps(metadata)))
+            self.add_deliveries(identifier, channels)
+        return identifier
+
+    def pending_notifications(self, route, prioritize=None):
+        return [
+            {'id': row['id'], 'body': row['body'], **json.loads(row['payload'])}
+            for row in self.db.execute(
+                'SELECT p.id,p.body,n.payload FROM reports p JOIN notification_messages n ON n.report_id=p.id '
+                "WHERE p.category=? AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent') "
+                'ORDER BY (p.id=?) DESC,p.created LIMIT 100',
+                (route, prioritize),
+            )
+        ]
+
+    def pending_channels(self, identifier):
+        return [row[0] for row in self.db.execute(
+            "SELECT channel FROM deliveries WHERE report_id=? AND status!='sent' ORDER BY channel", (identifier,)
+        )]
+
     def claim(self, report, channel):
         with self.transaction():
             self.db.execute('INSERT OR IGNORE INTO deliveries VALUES(?,?,?,0,0,?)', (report, channel, 'pending', utc()))
@@ -793,7 +824,7 @@ class Store:
                     self.db.execute("UPDATE runs SET summary='' WHERE (source,epoch,run_id)=(?,?,?)", key)
             self.db.execute(
                 """
-                DELETE FROM reports WHERE category IN ('general','vzdump','job-failure')
+                DELETE FROM reports WHERE category IN ('general','vzdump','job-failure','update_notice','backup')
                     AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
                     AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
                     AND NOT EXISTS (SELECT 1 FROM report_runs p WHERE p.report_id=reports.id)
@@ -801,7 +832,7 @@ class Store:
             )
             self.db.execute(
                 """
-                UPDATE reports SET body='' WHERE category IN ('general','vzdump','job-failure') AND body!=''
+                UPDATE reports SET body='' WHERE category IN ('general','vzdump','job-failure','update_notice','backup') AND body!=''
                     AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
                     AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
                 """

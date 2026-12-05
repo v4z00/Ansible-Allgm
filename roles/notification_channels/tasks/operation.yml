@@ -1,0 +1,61 @@
+---
+- name: Validate the operation notification route
+  ansible.builtin.import_tasks: main.yml
+  vars:
+    notification_validate_routes: ["{{ notification_operation_route }}"]
+
+- name: Prepare the operation retry database and dispatch the notification
+  when: not ansible_check_mode
+  vars:
+    notification_project: "{{ playbook_dir }}/../.."
+    notification_database: >-
+      {{ ((notification_project ~ '/config/script_jobs_controller.json') is file)
+         | ternary((lookup('ansible.builtin.file', notification_project ~ '/config/script_jobs_controller.json',
+                          errors='ignore') | default('{}', true) | from_json).get('database', ''),
+                   '') | default(notification_project ~ '/.local/notifications/jobs.sqlite3', true) }}
+  block:
+    - name: Allocate a private notification configuration file
+      ansible.builtin.tempfile:
+        state: file
+        prefix: notification-
+      register: notification_temp
+
+    - name: Queue and deliver the operation notification
+      block:
+        - name: Write private operation settings
+          ansible.builtin.copy:
+            dest: "{{ notification_temp.path }}"
+            content: "{{ notification_validation_result.config | to_json }}"
+            mode: '0600'
+          no_log: true
+
+        - name: Retry pending channels and send the new report
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - "{{ notification_project }}/artifacts/script-library/bin/script-jobs"
+              - --db
+              - "{{ notification_database }}"
+              - notify-operation
+              - --route
+              - "{{ notification_operation_route }}"
+              - --config
+              - "{{ notification_temp.path }}"
+              - --prune-queue
+              - --message
+              - "{{ notification_operation_file }}"
+          register: notification_delivery
+          changed_when: notification_delivery.rc == 0
+          failed_when: false
+          no_log: true
+      always:
+        - name: Remove the private operation settings
+          ansible.builtin.file:
+            path: "{{ notification_temp.path }}"
+            state: absent
+
+    - name: Report an unsuccessful operation notification
+      ansible.builtin.assert:
+        that: notification_delivery.rc == 0
+        fail_msg: "{{ (controller_lang | default('de')) | notification_problem(notification_operation_route) }}"
+        quiet: true

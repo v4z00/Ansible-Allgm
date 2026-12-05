@@ -9,9 +9,18 @@
   ansible.builtin.set_fact:
     security_is_windows: "{{ ansible_connection | default('ssh') in ['winrm','psrp'] or inventory_hostname in groups.get('all_windows_systems', []) }}"
 
-- name: Resolve only the selected security channel credentials
+- name: Validate private platform notification settings
+  ansible.builtin.include_role:
+    name: notification_channels
+  vars:
+    notification_validate_routes: [security_alert]
+    notification_validate_windows: "{{ security_is_windows }}"
+    notification_host_security: true
+    notification_inputs: "{{ script_security_config }}"
+
+- name: Keep only the selected host notification configuration
   ansible.builtin.set_fact:
-    security_runtime_config: "{{ script_security_config | script_security_config(script_security_channels, security_is_windows) }}"
+    security_runtime_config: "{{ notification_validation_result.config }}"
   no_log: true
 
 - name: Configure Linux immediate alarms and persistent retries

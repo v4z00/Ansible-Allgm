@@ -1,0 +1,16 @@
+---
+- name: Resolve private notification settings and check the requested routes
+  ansible.builtin.set_fact:
+    notification_validation_result: >-
+      {{ (notification_legacy_settings | combine(notification_inputs)
+           | combine({'notification_channels': notification_channels} if notification_channels is defined else {})
+           | combine({'notification_routes': notification_routes} if notification_routes is defined else {}))
+         | notification_validation(notification_validate_routes, notification_validate_windows | bool,
+                                    notification_host_security | bool, controller_lang | default(none)) }}
+  no_log: true
+
+- name: Report a configuration error without credentials
+  ansible.builtin.assert:
+    that: notification_validation_result.error | length == 0
+    fail_msg: "{{ notification_validation_result.error }}"
+    quiet: true

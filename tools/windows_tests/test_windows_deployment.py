@@ -84,74 +84,66 @@ class WindowsDeployment(unittest.TestCase):
         with self.assertRaises(ValueError):
             module.configuration({**source, 'SMTP_TLS': 'tls'}, ['mail'], True)
 
-    def test_default_security_channels_use_the_host_platform(self):
+    def test_default_security_channels_preserve_legacy_and_prefer_mail_for_new_hosts(self):
         binary = Path(sys.executable).with_name('ansible-playbook')
         if not binary.exists():
             self.skipTest('Ansible required')
         role = ROOT / 'roles/script_security_alerts'
         defaults = yaml.safe_load((role / 'defaults/main.yml').read_text())
-        tasks = yaml.safe_load((role / 'tasks/main.yml').read_text())[:3]
-        expected = "(['telegram'] if inventory_hostname == 'windows_fixture' else ['mail', 'telegram'])"
-        tasks.append(
-            {
-                'ansible.builtin.assert': {
-                    'that': [
-                        f"security_runtime_config.SECURITY_CHANNELS == {expected}",
-                        "('MAIL_TO' in security_runtime_config) == (inventory_hostname == 'linux_fixture')",
-                    ]
-                }
-            }
-        )
+        defaults.pop('script_security_config')
+        tasks = yaml.safe_load((role / 'tasks/main.yml').read_text())[:4]
+        tasks.append({
+            'ansible.builtin.assert': {
+                'that': [
+                    'security_runtime_config.notification_routes.security_alert == expected_channels',
+                    "(security_runtime_config.notification_channels.mail.to is defined) == ('mail' in expected_channels)",
+                    "(security_runtime_config.notification_channels.telegram.bot_token is defined) == "
+                    "('telegram' in expected_channels)",
+                ],
+            },
+        })
+        legacy = {
+            'MAIL_TO': 'recipient@example.invalid',
+            'BOT_TOKEN': '12345:synthetic-token',
+            'CHAT_ID': '-12345',
+        }
+        mail = {
+            'enabled': True, 'to': 'recipient@example.invalid',
+            'smtp': {'host': 'relay.example.invalid', 'sender': 'reports@example.invalid'},
+        }
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             inventory = root / 'inventory.yml'
-            inventory.write_text(
-                yaml.safe_dump(
-                    {
-                        'all': {
-                            'children': {
-                                'all_windows_systems': {'hosts': {'windows_fixture': {}}},
-                                'all_linux_systems': {'hosts': {'linux_fixture': {}}},
-                            }
-                        }
-                    }
-                )
-            )
+            inventory.write_text(yaml.safe_dump({
+                'all': {'children': {
+                    'all_windows_systems': {'hosts': {
+                        'windows_legacy': {'script_security_config': legacy, 'expected_channels': ['telegram']},
+                        'windows_mail': {'script_security_config': {}, 'notification_channels': {'mail': mail},
+                                         'expected_channels': ['mail']},
+                    }},
+                    'all_linux_systems': {'hosts': {
+                        'linux_legacy': {'script_security_config': legacy, 'expected_channels': ['mail', 'telegram']},
+                        'linux_mail': {'script_security_config': {}, 'notification_channels': {'mail': mail},
+                                       'expected_channels': ['mail']},
+                    }},
+                }},
+            }))
             playbook = root / 'playbook.yml'
-            settings = {
-                **defaults,
-                'script_security_enabled': True,
-                'script_security_config': {
-                    'MAIL_TO': 'recipient@example.invalid',
-                    'BOT_TOKEN': '12345:synthetic-token',
-                    'CHAT_ID': '-12345',
-                },
-            }
-            playbook.write_text(
-                yaml.safe_dump(
-                    [
-                        {
-                            'hosts': 'all',
-                            'connection': 'local',
-                            'gather_facts': False,
-                            'vars': settings,
-                            'tasks': tasks,
-                        }
-                    ]
-                )
-            )
+            playbook.write_text(yaml.safe_dump([{
+                'hosts': 'all', 'connection': 'local', 'gather_facts': False,
+                'vars': {**defaults, 'script_security_enabled': True}, 'tasks': tasks,
+            }]))
             environment = {
                 **os.environ,
                 'ANSIBLE_LOCAL_TEMP': str(root / 'tmp'),
-                'ANSIBLE_FILTER_PLUGINS': str(role / 'filter_plugins'),
+                'ANSIBLE_ROLES_PATH': str(ROOT / 'roles'),
             }
             result = subprocess.run(
                 [str(binary), '-i', str(inventory), '--limit', 'all', str(playbook)],
-                env=environment,
-                capture_output=True,
-                text=True,
+                env=environment, capture_output=True, text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn('synthetic-token', result.stdout + result.stderr)
 
     def test_security_tasks_follow_the_installed_windows_library_paths(self):
         binary = Path(sys.executable).with_name('ansible-playbook')

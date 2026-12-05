@@ -5,9 +5,12 @@ function Save-SecurityAlert {
         [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9_.:-]{1,160}$')][string]$Job,
         [Parameter(Mandatory)][string]$Summary,
         [string]$Details = '',
-        [Parameter(Mandatory)][AllowEmptyCollection()][ValidateSet('mail','telegram')][string[]]$Channels,
+        [Parameter(Mandatory)][AllowEmptyCollection()][string[]]$Channels,
         [ValidateSet('alert','notice')][string]$Severity = 'alert'
     )
+    if (@($Channels | Where-Object { $_ -cnotin (Get-NotificationRegistry).channels.Keys }).Count) {
+        throw 'Invalid security channel.'
+    }
     if ($EventKey -match '[\x00-\x1F]') { throw 'Invalid stable event key.' }
     $eventSql = ConvertTo-JobSqlLiteral $EventKey
     $reportId = [Guid]::NewGuid().ToString()

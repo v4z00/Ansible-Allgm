@@ -3,11 +3,11 @@
 Ordinary job successes/failures stay in the controller summary. Explicit security events
 use the local host outbox and send immediately without the controller. Enable
 `script_security_enabled: true` and run `playbooks/scripts/security_alerts.yml --limit example-host`.
-Windows defaults to Telegram. Linux defaults to mail and Telegram. Set
-`script_security_channels` explicitly to override a default. Windows retries only active
-channels and retains any held messages for reactivation. The selected channels
-alone are rendered into a protected host config; no secrets belong in SYSVOL or drop-ins.
-Existing group-wide Telegram/mail variables supply defaults; normal host_vars override them.
+Mail is the default on Linux and Windows. Select other configured channels with
+`notification_routes.security_alert`. Existing mail and Telegram selections carry
+forward when no new route is set. Retries use active channels and hold pending deliveries
+when a channel is disabled. A protected host config contains only the selected channels.
+[Notification settings](notifications.md)
 
 The caller supplies a stable event key and structured job/summary/details. Linux accepts
 JSON on stdin through `script-jobs security-alert --event-id KEY --config PRIVATE_FILE`
@@ -18,7 +18,7 @@ run locally every minute; the Checkmk outbox check flags undelivered notificatio
 A crash after remote acceptance but before the ACK can still cause a duplicate: transport
 is at-least-once, not exactly-once. Pending notification reports survive retention.
 
-`script_jobs_smtp` supports host, port, sender, tls, auth, username and password. Set
+`notification_channels.mail.smtp` supports host, port, sender, tls, auth, username and password. Set
 `auth: none` for the intended internal relay. TLS is independent: `starttls` is default;
 `none` must be explicit. Windows supports none/starttls; Python additionally supports
 implicit tls. Missing STARTTLS fails without plaintext fallback. Without SMTP_HOST,
@@ -42,6 +42,7 @@ Set `script_security_windows_logoff_channels` in group_vars or host_vars to choo
 | `null` or omitted | Inherit the active host security channels. |
 | `[telegram]` | Telegram only. |
 | `[mail]` | Mail only if enabled for host security. |
+| `[ntfy]` | ntfy only if enabled for host security. |
 | `[]` | Record the logoff in SQLite only. |
 
 Set `script_security_windows_logoff_enabled: false` to remove the managed logoff task.
@@ -49,7 +50,7 @@ The switches apply to logoffs only. A channel disabled for the host is also disa
 for logoffs. Previously queued logoff deliveries resume when their channel is enabled
 again. Reapply the playbook with the matching signed Windows library.
 
-Additional detectors can call the same API. Existing Windows mail stays opt-in.
+Additional detectors can call the same API.
 
 <details>
 <summary>Deutsch</summary>
@@ -58,13 +59,12 @@ Additional detectors can call the same API. Existing Windows mail stays opt-in.
 
 Normale Jobs bleiben im zentralen Bericht. Ausdrückliche Sicherheitsereignisse werden
 lokal gespeichert und sofort auch ohne Controller gesendet. `script_security_enabled`
-aktivieren und das Sicherheitsplaybook mit `--limit` ausführen. Windows verwendet
-standardmäßig Telegram, Linux verwendet Mail und Telegram. `script_security_channels`
-kann den Standard überschreiben. Windows wiederholt nur aktive Kanäle und bewahrt
-wartende Nachrichten für die erneute Aktivierung auf. Die gewählten Kanalwerte
-kommen in eine geschützte Hostdatei.
-Bestehende Telegram-/Mailwerte aus All bleiben Standard; Hostvariablen können überschreiben.
-Keine Zugangsdaten in SYSVOL oder lesbaren Drop-ins ablegen.
+aktivieren und das Sicherheitsplaybook mit `--limit` ausführen. Mail ist unter Linux
+und Windows Standard. `notification_routes.security_alert` wählt andere konfigurierte
+Kanäle. Ohne neue Route gelten vorhandene Mail- und Telegram-Einstellungen weiter.
+Wiederholungen verwenden aktive Kanäle und halten offene Zustellungen bei abgeschalteten
+Kanälen vor. Nur die gewählten Kanalwerte kommen in eine geschützte Hostdatei.
+[Benachrichtigungseinstellungen](notifications.md)
 
 Ein stabiler Ereignisschlüssel verhindert doppelte Erfassung. Linux erhält strukturierte
 JSON-Daten über stdin, Windows verwendet `Send-SecurityAlert`. Vor dem Netzwerkzugriff
@@ -74,7 +74,7 @@ Zustellungen minütlich erneut; Checkmk kann den Rückstau anzeigen. Ein Absturz
 Annahme durch den Empfänger und lokaler Bestätigung kann dennoch eine doppelte Nachricht
 erzeugen. Offene Alarmberichte werden bei der Aufbewahrungsbereinigung erhalten.
 
-`script_jobs_smtp` enthält host, port, sender, tls, auth sowie optional username/password.
+`notification_channels.mail.smtp` enthält host, port, sender, tls, auth sowie optional username/password.
 Für das interne Relay `auth: none` setzen. TLS ist getrennt: Standard starttls, Klartext
 nur ausdrücklich mit none. Windows unterstützt none/starttls, Python zusätzlich tls.
 Fehlendes STARTTLS führt zum Fehler, nicht zur unverschlüsselten Ersatzsendung. Ohne
@@ -87,7 +87,7 @@ abgeschlossene interaktive Abmeldungen direkt. Voraussetzung ist die wirksame
 Ereignistrigger. Die SQLite-Warteschlange speichert je Ereignis eine Hinweismeldung.
 `script_security_windows_logoff_channels` kann in group_vars oder host_vars stehen.
 `null` oder weglassen übernimmt die aktiven Sicherheitskanäle. `[telegram]` sendet nur
-an Telegram, `[mail]` nur per Mail. Der gewählte Kanal muss für Sicherheitsalarme auf
+an Telegram, `[mail]` per Mail und `[ntfy]` an ntfy. Der gewählte Kanal muss für Sicherheitsalarme auf
 dem Host aktiv sein. `[]` protokolliert Abmeldungen nur in SQLite.
 
 `script_security_windows_logoff_enabled: false` entfernt die verwaltete Abmeldeaufgabe.
@@ -132,32 +132,32 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
   ],
   "source_hashes": {
     "artifacts/script-library/lib/common/hm_security_alert.sh": "c49632199db5fd4fda2acd123108aa926d024fc525683c538b982bdc33dd8579",
-    "artifacts/script-library/lib/python/job_notify.py": "e732fdd31058273c99658c0417315034c8911cd81d99e12b8d3ae4a49fcbdf71",
-    "artifacts/script-library/lib/python/job_security.py": "b5176e83566b46b7b35fcd9ad8c0a2f4080eebf148f262dfbc57365e69ef0919",
+    "artifacts/script-library/lib/python/job_notify.py": "02c7c07eebee2bd8d093197de42353a5314bd1c3ad084f8b4151b40cad53ad33",
+    "artifacts/script-library/lib/python/job_security.py": "211f9e3468750a3f0fd026d343446759bd558ad3c0937eb300b4ddf0f1f2db39",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1": "1bc32ebb7c2a55123c561d757099ac1243f2cd870926dc39de05d59d9900959d",
     "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
-    "artifacts/script-library/windows/lib/functions/Get-SecurityAlertChannels.ps1": "9b63a6691d57e4666ef5613e67e54d5bdf498940c63a5dc7a2bc6d8c496a8577",
-    "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": "1ed96f8f5c0263c902f04d0f35a58f8543eb56aaebe2e7791f8d4d5385c2cc2f",
-    "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "bed2915a60d7ad3539c54643866fd2c56ff9b05d4163db7356da00e9e36f1f9e",
+    "artifacts/script-library/windows/lib/functions/Get-SecurityAlertChannels.ps1": "46ea6f8fac4632e9bb53b2213cab497f6e217aba805f738921db61a3fe298196",
+    "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": "c270099d5597f021461a9685f93315b75788b750de8960b689b816824793178a",
+    "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "7129e2a1dde68b9933960e8e5d6550e7c4081f1c9207db6e83878a259fdc5b68",
     "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "861b68eccb2e2341238af11bfc7083a4581123169f97e4291a4d29390e9c1615",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
-    "roles/script_security_alerts/defaults/main.yml": "377a4fd5781e16f159968fe78b0b49552f80be2824ca44e92a0d5f9ac5648478",
-    "roles/script_security_alerts/filter_plugins/security_config.py": "a47c85ec09b62d36f08bca04a2c7e7d82b5c05c33670848ea4d32f989a38f501",
+    "roles/script_security_alerts/defaults/main.yml": "cfffe23ee6ccad5d606e02362f21cb3007453d1e9372eb975a24ca990611286a",
+    "roles/script_security_alerts/filter_plugins/security_config.py": "86bb0c51ae633f56e4a160d2daa6a101460721ccaa067ff0cd9e25e7fb2f1dd2",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",
-    "roles/script_security_alerts/tasks/main.yml": "b56fb526d30f63272d89ec8cd55dfbac64ea8db55c4263ab13a7790d7942df9a",
+    "roles/script_security_alerts/tasks/main.yml": "c01dfe13b88b92a8286e897db5a2603cda0eac524465348d31ab05516460d127",
     "roles/script_security_alerts/tasks/windows-logoff.yml": "0514009b36f43ba8e680509ae38b50b6c0e6603687d26347fb8cf65ff653f171",
-    "roles/script_security_alerts/tasks/windows.yml": "0195ef8cfb765c3f30cc1fa3e1838fcdde01162157e730ab17ce05395c159b66"
+    "roles/script_security_alerts/tasks/windows.yml": "34493a2b3e42a9e5fc64e432cf3547b26f63c25de0753670dd24323f70561a95"
   },
   "i18n": {
     "en": {
       "title": "Immediate security alerts on Linux and Windows",
-      "description": "# Immediate security alerts on Linux and Windows\n\nOrdinary job successes/failures stay in the controller summary. Explicit security events\nuse the local host outbox and send immediately without the controller. Enable\n`script_security_enabled: true` and run `playbooks/scripts/security_alerts.yml --limit example-host`.\nWindows defaults to Telegram. Linux defaults to mail and Telegram. Set\n`script_security_channels` explicitly to override a default. Windows retries only active\nchannels and retains any held messages for reactivation. The selected channels\nalone are rendered into a protected host config; no secrets belong in SYSVOL or drop-ins.\nExisting group-wide Telegram/mail variables supply defaults; normal host_vars override them.\n\nThe caller supplies a stable event key and structured job/summary/details. Linux accepts\nJSON on stdin through `script-jobs security-alert --event-id KEY --config PRIVATE_FILE`\nor `hm_security_alert KEY`. Windows uses `Send-SecurityAlert` and a private config.\nAn atomic transaction persists the event and channel intents before delivery. Retrying\nan event key does not create another alert. Delivery ACKs are per channel. Retry schedules\nrun locally every minute; the Checkmk outbox check flags undelivered notifications.\nA crash after remote acceptance but before the ACK can still cause a duplicate: transport\nis at-least-once, not exactly-once. Pending notification reports survive retention.\n\n`script_jobs_smtp` supports host, port, sender, tls, auth, username and password. Set\n`auth: none` for the intended internal relay. TLS is independent: `starttls` is default;\n`none` must be explicit. Windows supports none/starttls; Python additionally supports\nimplicit tls. Missing STARTTLS fails without plaintext fallback. Without SMTP_HOST,\nLinux/controller may retain the existing mail/mailx transport. German mail text uses the\nshared fixed transliteration table; Telegram retains Unicode/emoji. Do not send raw logs.\n## Windows user logoff\n\nSet `script_security_windows_logoff_enabled: true` on the selected hosts and\nreapply the security role with the signed library. The effective **Audit Logoff\n(Success)** policy is a prerequisite. The scheduled task uses local event 4634 for\ncompleted console or Remote Desktop logoffs and runs an additional catch-up scan\nevery minute. Network and machine sessions are ignored. Service, disconnect and\nlockout notifications have separate semantics. The feature records a successful\nsecurity notice, stores it once in SQLite and can catch up to 24 hours after downtime.\nThe ordinary summary does not include security notices.\n\nSet `script_security_windows_logoff_channels` in group_vars or host_vars to choose:\n\n| Value | Logoff delivery |\n| --- | --- |\n| `null` or omitted | Inherit the active host security channels. |\n| `[telegram]` | Telegram only. |\n| `[mail]` | Mail only if enabled for host security. |\n| `[]` | Record the logoff in SQLite only. |\n\nSet `script_security_windows_logoff_enabled: false` to remove the managed logoff task.\nThe switches apply to logoffs only. A channel disabled for the host is also disabled\nfor logoffs. Previously queued logoff deliveries resume when their channel is enabled\nagain. Reapply the playbook with the matching signed Windows library.\n\nAdditional detectors can call the same API. Existing Windows mail stays opt-in.",
+      "description": "# Immediate security alerts on Linux and Windows\n\nOrdinary job successes/failures stay in the controller summary. Explicit security events\nuse the local host outbox and send immediately without the controller. Enable\n`script_security_enabled: true` and run `playbooks/scripts/security_alerts.yml --limit example-host`.\nMail is the default on Linux and Windows. Select other configured channels with\n`notification_routes.security_alert`. Existing mail and Telegram selections carry\nforward when no new route is set. Retries use active channels and hold pending deliveries\nwhen a channel is disabled. A protected host config contains only the selected channels.\n[Notification settings](notifications.md)\n\nThe caller supplies a stable event key and structured job/summary/details. Linux accepts\nJSON on stdin through `script-jobs security-alert --event-id KEY --config PRIVATE_FILE`\nor `hm_security_alert KEY`. Windows uses `Send-SecurityAlert` and a private config.\nAn atomic transaction persists the event and channel intents before delivery. Retrying\nan event key does not create another alert. Delivery ACKs are per channel. Retry schedules\nrun locally every minute; the Checkmk outbox check flags undelivered notifications.\nA crash after remote acceptance but before the ACK can still cause a duplicate: transport\nis at-least-once, not exactly-once. Pending notification reports survive retention.\n\n`notification_channels.mail.smtp` supports host, port, sender, tls, auth, username and password. Set\n`auth: none` for the intended internal relay. TLS is independent: `starttls` is default;\n`none` must be explicit. Windows supports none/starttls; Python additionally supports\nimplicit tls. Missing STARTTLS fails without plaintext fallback. Without SMTP_HOST,\nLinux/controller may retain the existing mail/mailx transport. German mail text uses the\nshared fixed transliteration table; Telegram retains Unicode/emoji. Do not send raw logs.\n## Windows user logoff\n\nSet `script_security_windows_logoff_enabled: true` on the selected hosts and\nreapply the security role with the signed library. The effective **Audit Logoff\n(Success)** policy is a prerequisite. The scheduled task uses local event 4634 for\ncompleted console or Remote Desktop logoffs and runs an additional catch-up scan\nevery minute. Network and machine sessions are ignored. Service, disconnect and\nlockout notifications have separate semantics. The feature records a successful\nsecurity notice, stores it once in SQLite and can catch up to 24 hours after downtime.\nThe ordinary summary does not include security notices.\n\nSet `script_security_windows_logoff_channels` in group_vars or host_vars to choose:\n\n| Value | Logoff delivery |\n| --- | --- |\n| `null` or omitted | Inherit the active host security channels. |\n| `[telegram]` | Telegram only. |\n| `[mail]` | Mail only if enabled for host security. |\n| `[ntfy]` | ntfy only if enabled for host security. |\n| `[]` | Record the logoff in SQLite only. |\n\nSet `script_security_windows_logoff_enabled: false` to remove the managed logoff task.\nThe switches apply to logoffs only. A channel disabled for the host is also disabled\nfor logoffs. Previously queued logoff deliveries resume when their channel is enabled\nagain. Reapply the playbook with the matching signed Windows library.\n\nAdditional detectors can call the same API.",
       "fields": {}
     },
     "de": {
       "title": "Sicherheitsalarme unmittelbar auf Linux und Windows",
-      "description": "# Sicherheitsalarme unmittelbar auf Linux und Windows\n\nNormale Jobs bleiben im zentralen Bericht. Ausdrückliche Sicherheitsereignisse werden\nlokal gespeichert und sofort auch ohne Controller gesendet. `script_security_enabled`\naktivieren und das Sicherheitsplaybook mit `--limit` ausführen. Windows verwendet\nstandardmäßig Telegram, Linux verwendet Mail und Telegram. `script_security_channels`\nkann den Standard überschreiben. Windows wiederholt nur aktive Kanäle und bewahrt\nwartende Nachrichten für die erneute Aktivierung auf. Die gewählten Kanalwerte\nkommen in eine geschützte Hostdatei.\nBestehende Telegram-/Mailwerte aus All bleiben Standard; Hostvariablen können überschreiben.\nKeine Zugangsdaten in SYSVOL oder lesbaren Drop-ins ablegen.\n\nEin stabiler Ereignisschlüssel verhindert doppelte Erfassung. Linux erhält strukturierte\nJSON-Daten über stdin, Windows verwendet `Send-SecurityAlert`. Vor dem Netzwerkzugriff\nwerden Ereignis und beabsichtigte Kanäle atomar gespeichert. Erfolgreiche Kanäle werden\nbestätigt und bei Wiederholungen ausgelassen. Ein lokaler Zeitplan versucht offene\nZustellungen minütlich erneut; Checkmk kann den Rückstau anzeigen. Ein Absturz zwischen\nAnnahme durch den Empfänger und lokaler Bestätigung kann dennoch eine doppelte Nachricht\nerzeugen. Offene Alarmberichte werden bei der Aufbewahrungsbereinigung erhalten.\n\n`script_jobs_smtp` enthält host, port, sender, tls, auth sowie optional username/password.\nFür das interne Relay `auth: none` setzen. TLS ist getrennt: Standard starttls, Klartext\nnur ausdrücklich mit none. Windows unterstützt none/starttls, Python zusätzlich tls.\nFehlendes STARTTLS führt zum Fehler, nicht zur unverschlüsselten Ersatzsendung. Ohne\nSMTP bleibt unter Linux der bisherige mail/mailx-Weg möglich. Deutsche Mailzeichen\nverwenden die gemeinsame feste Tabelle, Telegram behält Unicode/Smileys.\n\nMit `script_security_windows_logoff_enabled: true` meldet der Windows-Host\nabgeschlossene interaktive Abmeldungen direkt. Voraussetzung ist die wirksame\nÜberwachung erfolgreicher Abmeldungen. Ein minütlicher Nachlauf ergänzt den\nEreignistrigger. Die SQLite-Warteschlange speichert je Ereignis eine Hinweismeldung.\n`script_security_windows_logoff_channels` kann in group_vars oder host_vars stehen.\n`null` oder weglassen übernimmt die aktiven Sicherheitskanäle. `[telegram]` sendet nur\nan Telegram, `[mail]` nur per Mail. Der gewählte Kanal muss für Sicherheitsalarme auf\ndem Host aktiv sein. `[]` protokolliert Abmeldungen nur in SQLite.\n\n`script_security_windows_logoff_enabled: false` entfernt die verwaltete Abmeldeaufgabe.\nAusstehende Abmeldemeldungen werden erst bei erneuter Freigabe ihres Kanals zugestellt.\nDie Schalter gelten nur für Abmeldungen. Das Playbook mit der passenden signierten\nWindows-Bibliothek erneut ausführen.\n\nWeitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.",
+      "description": "# Sicherheitsalarme unmittelbar auf Linux und Windows\n\nNormale Jobs bleiben im zentralen Bericht. Ausdrückliche Sicherheitsereignisse werden\nlokal gespeichert und sofort auch ohne Controller gesendet. `script_security_enabled`\naktivieren und das Sicherheitsplaybook mit `--limit` ausführen. Mail ist unter Linux\nund Windows Standard. `notification_routes.security_alert` wählt andere konfigurierte\nKanäle. Ohne neue Route gelten vorhandene Mail- und Telegram-Einstellungen weiter.\nWiederholungen verwenden aktive Kanäle und halten offene Zustellungen bei abgeschalteten\nKanälen vor. Nur die gewählten Kanalwerte kommen in eine geschützte Hostdatei.\n[Benachrichtigungseinstellungen](notifications.md)\n\nEin stabiler Ereignisschlüssel verhindert doppelte Erfassung. Linux erhält strukturierte\nJSON-Daten über stdin, Windows verwendet `Send-SecurityAlert`. Vor dem Netzwerkzugriff\nwerden Ereignis und beabsichtigte Kanäle atomar gespeichert. Erfolgreiche Kanäle werden\nbestätigt und bei Wiederholungen ausgelassen. Ein lokaler Zeitplan versucht offene\nZustellungen minütlich erneut; Checkmk kann den Rückstau anzeigen. Ein Absturz zwischen\nAnnahme durch den Empfänger und lokaler Bestätigung kann dennoch eine doppelte Nachricht\nerzeugen. Offene Alarmberichte werden bei der Aufbewahrungsbereinigung erhalten.\n\n`notification_channels.mail.smtp` enthält host, port, sender, tls, auth sowie optional username/password.\nFür das interne Relay `auth: none` setzen. TLS ist getrennt: Standard starttls, Klartext\nnur ausdrücklich mit none. Windows unterstützt none/starttls, Python zusätzlich tls.\nFehlendes STARTTLS führt zum Fehler, nicht zur unverschlüsselten Ersatzsendung. Ohne\nSMTP bleibt unter Linux der bisherige mail/mailx-Weg möglich. Deutsche Mailzeichen\nverwenden die gemeinsame feste Tabelle, Telegram behält Unicode/Smileys.\n\nMit `script_security_windows_logoff_enabled: true` meldet der Windows-Host\nabgeschlossene interaktive Abmeldungen direkt. Voraussetzung ist die wirksame\nÜberwachung erfolgreicher Abmeldungen. Ein minütlicher Nachlauf ergänzt den\nEreignistrigger. Die SQLite-Warteschlange speichert je Ereignis eine Hinweismeldung.\n`script_security_windows_logoff_channels` kann in group_vars oder host_vars stehen.\n`null` oder weglassen übernimmt die aktiven Sicherheitskanäle. `[telegram]` sendet nur\nan Telegram, `[mail]` per Mail und `[ntfy]` an ntfy. Der gewählte Kanal muss für Sicherheitsalarme auf\ndem Host aktiv sein. `[]` protokolliert Abmeldungen nur in SQLite.\n\n`script_security_windows_logoff_enabled: false` entfernt die verwaltete Abmeldeaufgabe.\nAusstehende Abmeldemeldungen werden erst bei erneuter Freigabe ihres Kanals zugestellt.\nDie Schalter gelten nur für Abmeldungen. Das Playbook mit der passenden signierten\nWindows-Bibliothek erneut ausführen.\n\nWeitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.",
       "fields": {}
     }
   }

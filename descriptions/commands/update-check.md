@@ -522,9 +522,9 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
   "source_hashes": {
     "bin/control.d/update-check.json": "1be036e964a6af82332e7af7cd86f5b05712f9b712d6ee1c296f8b92e42f1119",
     "bin/control.d/update-check.sh": "7cc1fc9287cff92e352ad038519366d7dfd04d4efe99d1c70d980de0c62ac807",
-    "update_check/check.py": "af9347dcf7293c1b9e997f0029d6ef2a4a3c914d0600aa271fb914791acb3a86",
-    "update_check/configure.py": "47b786f98897e502ca9cc10eed8b8b0d4135d22cbd367c2693045a40f3b068db",
-    "update_check/probes.py": "e9cc4f218859eb8fdc042db3606424f0e37451e48e8a1ba375817a88866cef15",
+    "update_check/check.py": "2324977221debc2a895ee8e054ddc159cf2e29e900cddbf08e3e85911c84b0a0",
+    "update_check/configure.py": "69aff95022fa9b2d417e065ad5f3c5cdebe92bb7cb0f1eecce0c08d2c5266338",
+    "update_check/probes.py": "1bf9156779bad785462b5c770370d604e39b9fb77130cdd142a93de9c58b227c",
     "update_check/cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",
     "update_check/rollout.py": "6973ca9dc04a6f712bc9d18746cbef85c9877aef6344f417866ed1d41c67f64d",
     "tools/github_https.py": "d94b51309f1c85e4e6fc6f1b2b28da77b5672ad8e50e084601458ea52ad9a085",

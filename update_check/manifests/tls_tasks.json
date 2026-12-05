@@ -7,7 +7,7 @@
     "playbooks/checkmk/migrate_hosts.yml": "3ba3d4f0087e8aa340c0de5712453aff5b4fba104f4d89db426e19a39ad01a6a",
     "playbooks/checkmk/tasks/reconcile_host.yml": "a305df48db7746910d0469ed6acb7ddf10585380ee8114a46c3c3c3acc6e20e6",
     "playbooks/checkmk/tasks/rename_host.yml": "e7a9daded429fb90d6f023be8ae7deaf6e8545bd1477c32c748b3dff39eab04e",
-    "playbooks/maintenance/notify.yml": "f595650ca46703dd8d40a8970f474e0cad3a40686c95ecea5506b582c5bf938b",
+    "playbooks/maintenance/notify.yml": "4ae6553c5df35721f282ba1cbafe937747fb817fb427335730f7f96db921be29",
     "playbooks/maintenance/wan_check.yaml": "55f93f1f3805e8fb384510967e8d5ccfa9084b02bc5bdfa23fba739f1cf21ad2",
     "playbooks/monitoring/deploy_telegraf.yml": "71d4266e280f034538928c8810d722e3d030b6c509faba8ba35ed4543a7ba471",
     "roles/checkmk_agent/tasks/linux.yml": "f3f41512da6a58ac6e05ec6339ac17fd8c73a2684e830ec6f146c4866b0ab6e5",

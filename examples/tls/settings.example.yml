@@ -3,6 +3,7 @@
 tls_validate_certs_default: false
 tls_validate_certs:
   telegram_notification: true
+  ntfy_notification: true
 
   # Weitere Aufgabenschalter, auskommentiert: erben den Standortstandard.
   # CheckMK-Ordner und Elternordner anlegen

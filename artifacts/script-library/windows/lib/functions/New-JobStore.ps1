@@ -28,7 +28,8 @@ function New-JobStore {
     $sql = @"
 $schema
 BEGIN IMMEDIATE;
-INSERT OR IGNORE INTO meta VALUES('schema','1');
+INSERT OR IGNORE INTO meta VALUES('schema','2');
+UPDATE meta SET value='2' WHERE key='schema' AND value='1';
 INSERT OR IGNORE INTO meta VALUES('epoch',$epochSql);
 INSERT OR IGNORE INTO meta VALUES('host',$sourceSql);
 INSERT OR IGNORE INTO meta VALUES('floor','0');
@@ -39,7 +40,7 @@ COMMIT;
     foreach ($row in @(Invoke-JobSql -Store $store -Sql 'SELECT key,value FROM meta;')) {
         $metadata[$row.key] = $row.value
     }
-    if ($metadata['schema'] -ne '1') { throw 'Unsupported job database schema.' }
+    if ($metadata['schema'] -ne '2') { throw 'Unsupported job database schema.' }
     $store.Source = $metadata['host']
     $store.Epoch = $metadata['epoch']
     return $store

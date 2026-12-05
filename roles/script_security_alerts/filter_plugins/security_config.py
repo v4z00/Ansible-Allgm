@@ -1,4 +1,10 @@
-"""Select only the credentials needed by explicitly enabled host alarm channels."""
+"""Compatibility for explicit security channel settings and logoff routing."""
+
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'artifacts/script-library/lib/python'))
+from notify_config import CHANNELS  # noqa: E402
 
 
 def configuration(values, channels, windows=False):
@@ -9,7 +15,7 @@ def configuration(values, channels, windows=False):
         or len(channels) != len(set(channels))
     ):
         raise ValueError('Explicit security channels/configuration required')
-    if set(channels) - {'mail', 'telegram'}:
+    if set(channels) - CHANNELS:
         raise ValueError('Unknown security channel')
     result = {'SECURITY_CHANNELS': channels}
     if 'telegram' in channels:
@@ -53,10 +59,10 @@ def logoff_channels(active_channels, requested_channels, enabled):
         requested_channels = active_channels
     if (
         not isinstance(requested_channels, list)
-        or any(channel not in ('mail', 'telegram') for channel in requested_channels)
+        or any(channel not in CHANNELS for channel in requested_channels)
         or len(requested_channels) != len(set(requested_channels))
     ):
-        raise ValueError('Windows logoff channels must be a list of unique mail or telegram values, or null')
+        raise ValueError('Windows logoff channels must be a list of unique channel values, or null')
     return [channel for channel in active_channels if enabled and channel in requested_channels]
 
 

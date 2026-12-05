@@ -362,5 +362,20 @@
   "wizard.url": "HTTP-/HTTPS-Adresse ohne eingebettetes Passwort erforderlich.",
   "wizard.variable": "Bekannte lokale Konfigurationsvariable.",
   "wizard.verify_value": "YAML-Abschlusspruefung des neuen Werts fehlgeschlagen.",
-  "wizard.yaml_alias": "YAML-Alias nicht automatisch umschreiben."
+  "wizard.yaml_alias": "YAML-Alias nicht automatisch umschreiben.",
+  "notification.configuration": "Benachrichtigung nicht vollständig konfiguriert. Bitte {field} prüfen.",
+  "notification.pending": "Zustellung für {route} offen. Ausstehende Kanäle bleiben in der Warteschlange.",
+  "notification.legacy_notice": "Benachrichtigungen übernehmen vorhandene Einstellungen. Für neue Sicherheitsalarme ist Mail Standard. Siehe descriptions/configurations/notifications.md.",
+  "notification.test_help": "Eine Testnachricht über den ausgewählten Kanal senden.",
+  "notification.test_title": "Testbenachrichtigung",
+  "notification.test_body": "Der Controller hat eine Testnachricht für diesen Kanal ausgelöst.",
+  "notification.test_sent": "{channel} hat die Testnachricht angenommen.",
+  "notification.test_failed": "Testnachricht über {channel} fehlgeschlagen.",
+  "notification.test_error": "Testnachricht konnte nicht gestartet werden. Lokale Einstellungen prüfen.",
+  "status.NOTIFICATION_PRIVATE_FILE_REQUIRED": "Benachrichtigungsdatei mit Zugangsdaten benötigt Modus 0600",
+  "status.NOTIFICATION_CONFIGURATION_INCOMPLETE": "Benachrichtigung nicht vollständig konfiguriert",
+  "status.NOTIFICATION_PROBE_FAILED": "Benachrichtigungsdienst konnte nicht geprüft werden",
+  "status.NOTIFICATION_NTFY_ANONYMOUS": "ntfy ist zur anonymen Zustellung eingerichtet",
+  "status.NOTIFICATION_NTFY_HTTP": "ntfy verwendet unverschlüsseltes HTTP",
+  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy-Zertifikatsprüfung ist deaktiviert"
 }

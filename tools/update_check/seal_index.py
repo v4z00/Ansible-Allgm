@@ -1,0 +1,144 @@
+"""Refresh release metadata from staged code bytes before sealing the Git package."""
+
+import argparse
+from functools import lru_cache
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+
+HERE = 'update_check/'
+FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
+NEW_COMPONENT_FILES = {
+    'controller_basis': ('bin/control.d/notify-test.json', 'bin/control.d/notify-test.sh', 'scripts/control_notify.py'),
+    'script_jobs': ('artifacts/script-library/lib/common/send_notification.sh',
+                    'artifacts/script-library/lib/data/notification-channels.tsv',
+                    'artifacts/script-library/lib/python/notify_channels.py',
+                    'artifacts/script-library/lib/python/notify_config.py'),
+    'windows_foundation': ('artifacts/script-library/lib/data/notification-channels.tsv',
+                           'artifacts/script-library/windows/lib/functions/Get-NotificationRegistry.ps1',
+                           'artifacts/script-library/windows/lib/functions/Get-NotificationSettings.ps1',
+                           'artifacts/script-library/windows/lib/functions/Send-Notification.ps1'),
+}
+
+
+def git(*args):
+    return subprocess.check_output(['git', *args])
+
+
+@lru_cache(maxsize=None)
+def index_blob(path):
+    return git('show', ':' + path)
+
+
+def stage(path, original, new):
+    if original == new:
+        return
+    target = Path(path)
+    if target.is_symlink() or target.read_bytes() != original:
+        raise ValueError(f'Additional unstaged edits to {path}; stage or preserve them before sealing.')
+    target.write_bytes(new)
+    git('add', '--', path)
+    index_blob.cache_clear()
+
+
+def serialized(data):
+    return json.dumps(data, ensure_ascii=False, indent=2).encode() + b'\n'
+
+
+def refresh(entries, changed, prefix='', additions=(), read=index_blob):
+    entries = dict(entries)
+    for path in additions:
+        if prefix + path in changed:
+            entries.setdefault(path, '')
+    for name in entries:
+        path = prefix + name
+        if path in changed:
+            entries[name] = hashlib.sha256(read(path)).hexdigest()
+    return entries
+
+
+def refresh_json(path, key, changed, prefix='', additions=(), read=index_blob):
+    original = index_blob(path)
+    data = json.loads(original)
+    if key not in data:
+        return False
+    updated = refresh(data[key], changed, prefix, additions, read)
+    if updated == data[key]:
+        return False
+    data[key] = updated
+    stage(path, original, serialized(data))
+    return True
+
+
+def refresh_description(path, changed, read):
+    original = index_blob(path)
+    text = original.decode()
+    match = FENCE.search(text)
+    if not match:
+        return
+    data = json.loads(match[2])
+    if 'sources' not in data or 'source_hashes' not in data:
+        return
+    # A newly documented command may reference sources committed in an earlier change.
+    missing = set(data['sources']) - data['source_hashes'].keys() if path in changed else set()
+    updated = refresh(data['source_hashes'], changed | missing, additions=data['sources'], read=read)
+    if updated == data['source_hashes']:
+        return
+    data['source_hashes'] = updated
+    body = serialized(data).decode().rstrip('\n')
+    stage(path, original, (text[:match.start(2)] + body + text[match.end(2):]).encode())
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base', type=Path, help='Sibling Allgm checkout for profile metadata')
+    args = parser.parse_args()
+    tracked = set(git('ls-files', '-z').decode().strip('\0').split('\0'))
+    since = os.environ.get('CONTROLLER_RESEAL_FROM')
+    revisions = (since,) if since else ()
+    changed = set(git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z', *revisions, '--')
+                  .decode().strip('\0').split('\0'))
+    if args.base:
+        base_changed = set(git('-C', str(args.base), 'diff', '--diff-filter=ACMRT', '--name-only', '-z',
+                               'origin/staging', 'HEAD').decode().strip('\0').split('\0'))
+        changed.update(base_changed - tracked)
+
+    def read(path):
+        if not args.base or path in tracked:
+            return index_blob(path)
+        return git('-C', str(args.base), 'show', 'HEAD:' + path)
+
+    # Refresh the metadata in dependency order. A refreshed description or catalog
+    # can also be listed as a component file.
+    for path in sorted(tracked):
+        if path.startswith('descriptions/') and path.endswith('.md') and refresh_description(path, changed, read):
+            changed.add(path)
+    catalog = HERE + 'settings_catalog.json'
+    if catalog in tracked and refresh_json(catalog, 'example_sources', changed, read=read):
+        changed.add(catalog)
+    touched = set(changed)
+    for path in sorted(tracked):
+        if not path.startswith(HERE + 'manifests/') or not path.endswith('.json'):
+            continue
+        additions = NEW_COMPONENT_FILES.get(Path(path).stem, ())
+        if Path(path).stem == 'script_jobs':
+            additions += tuple(name for name in sorted(tracked) if name.startswith('roles/notification_channels/'))
+        if refresh_json(path, 'files', changed, additions=additions, read=read):
+            touched.add(path)
+    seal = HERE + 'integrity.json'
+    if seal in tracked:
+        refresh_json(seal, 'files', touched, prefix=HERE, read=read)
+
+
+if __name__ == '__main__':
+    try:
+        main()
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(error, file=sys.stderr)
+        raise SystemExit(1) from None

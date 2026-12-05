@@ -3,6 +3,7 @@
 
 from contextlib import suppress
 import argparse
+from datetime import datetime, timezone
 import fcntl
 import json
 import os
@@ -14,7 +15,10 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'lib/python'))
-from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+from job_store import SCHEMA, Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+
+
+from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
 
 
 def config(paths):
@@ -31,39 +35,18 @@ def config(paths):
     return data
 
 
-def notify(store, category, paths, run=None, preview=False, prune_queue=False):
+def dispatch(store, reports, cfg):
     from job_notify import deliver
 
-    cfg = config(paths)
-    mail = cfg.get('EMAIL') or cfg.get('MAIL_TO')
-    token = cfg.get('BOT_TOKEN') or cfg.get('TELEGRAM_BOT_TOKEN')
-    chat = cfg.get('CHAT_ID') or cfg.get('TELEGRAM_CHAT_ID')
-    channels = []
-    if mail:
-        channels.append('mail')
-    if token and chat:
-        channels.append('telegram')
-    if (bool(token) != bool(chat)) or (not channels and not preview):
-        raise ValueError('Notification configuration incomplete')
-    options = {'reserve': not preview, 'labels': cfg.get('REPORT_LABELS', {}), 'channels': channels}
-    jobs = cfg.get('SEPARATE_FAILURE_JOBS', [])
-    if category == 'job-failure':
-        reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
-    else:
-        report = store.report(category, run, separate_failures=jobs, liveness_jobs=cfg.get('LIVENESS_JOBS'), **options)
-        reports = [report] if report else []
-    if not reports:
-        if prune_queue and not preview:
-            store.prune_report_queue()
-        return 0
-    if preview:
-        for report in reports:
-            print(json.dumps(report, ensure_ascii=False))
-        return 0
     failed = False
+    attempted = False
     progress = False
     for report in reports:
-        for channel in channels:
+        for channel in store.pending_channels(report['id']):
+            settings = cfg['notification_channels'].get(channel, {})
+            if not settings.get('enabled'):
+                continue
+            attempted = True
             if not store.claim(report['id'], channel):
                 continue
             progress = True
@@ -74,9 +57,69 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
                 failed = True
             else:
                 store.delivered(report['id'], channel, True)
+    return 1 if failed else 0 if progress or not attempted else 75
+
+
+def notify(store, category, paths, run=None, preview=False, prune_queue=False):
+    cfg = config(paths)
+    liveness = cfg.get('LIVENESS_JOBS') if category == 'general' and not run else None
+    route = 'job_alert' if category == 'job-failure' else 'job_liveness' if liveness else 'job_summary'
+    resolved = resolve(cfg, [route], preview=preview)
+    selected = resolved['notification_routes'][route]
+    options = {'reserve': not preview, 'labels': cfg.get('REPORT_LABELS', {}), 'channels': selected}
+    jobs = cfg.get('SEPARATE_FAILURE_JOBS', [])
+    if category == 'job-failure':
+        reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
+    else:
+        had_backlog = not preview and store.pending_report(category) is not None
+        report_options = {**options, 'separate_failures': jobs, 'liveness_jobs': liveness}
+        report = store.report(category, run, **report_options)
+        reports = [report] if report else []
+        if had_backlog:
+            fresh = store.report(category, run, include_pending=False, **report_options)
+            if fresh:
+                reports.append(fresh)
+    if preview:
+        for report in reports:
+            print(json.dumps(report, ensure_ascii=False))
+        return 0
+    for report in reports:
+        report['route'] = route
+        report['severity'] = 'critical' if '❌' in report['body'] else 'warning' if '⚠' in report['body'] else 'info'
+        report['source'] = store.host
+    status = dispatch(store, reports, resolved)
     if prune_queue:
         store.prune_report_queue()
-    return 1 if failed else 0 if progress else 75
+    return status
+
+
+def operation_notification(store, args):
+    from job_store import safe_text
+
+    cfg = resolve(config(args.config), [args.route])
+    os.environ['HM_JOB_CONFIGFILES'] = json.dumps(args.config)
+    identifier = None
+    if args.message:
+        # The input file contains only the operation report, never credentials.
+        with open(args.message, encoding='utf-8') as stream:
+            raw = stream.read(65537)
+        heading, _, remainder = raw.partition('\n')
+        legacy = args.route in cfg['notification_legacy_operations']
+        severity = 'critical' if 'FEHLER' in raw or '❌' in raw else 'warning' if '⚠' in raw else 'info'
+        payload = {
+            'title': safe_text(heading, 240) or 'Notification',
+            'body': safe_text(raw if legacy else remainder, 65537),
+            'source': safe_text(store.host, 160),
+            'severity': severity,
+            'route': args.route,
+            'structured': not legacy,
+            'timestamp': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+        }
+        identifier = store.queue_notification(args.route, payload, cfg['notification_routes'][args.route])
+    status = dispatch(store, store.pending_notifications(args.route, prioritize=identifier), cfg)
+    if args.prune_queue:
+        store.prune_report_queue()
+    return status
 
 
 def run_job(args, store):
@@ -279,6 +322,12 @@ def main():
     s.add_argument('--preview', action='store_true')
     s.add_argument('--prune-queue', action='store_true')
     s.add_argument('--config', action='append', default=[])
+    s = sub.add_parser('notify-operation')
+    s.add_argument('--route', choices=[route for route in ROUTE_DEFAULTS if route in ('update_notice', 'backup')],
+                   required=True)
+    s.add_argument('--message')
+    s.add_argument('--config', action='append', required=True)
+    s.add_argument('--prune-queue', action='store_true')
     for command in ('security-alert', 'security-retry'):
         s = sub.add_parser(command)
         s.add_argument('--config', action='append', required=True)
@@ -327,6 +376,8 @@ def main():
             result = retry(store, cfg, ROOT, report=identifier)
             print(json.dumps(result))
             return 1 if result['pending'] else 0
+        if a.command == 'notify-operation':
+            return operation_notification(store, a)
         if a.command == 'init':
             if a.expectations:
                 from job_expectations import normalize
@@ -337,7 +388,7 @@ def main():
                 expected = normalize(entries, json.loads(row[0]) if row else [])
                 with store.transaction():
                     store.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('expectations', json.dumps(expected)))
-            result = {'schema': 1, 'epoch': store.epoch}
+            result = {'schema': SCHEMA, 'epoch': store.epoch}
         elif a.command == 'run':
             return run_job(a, store)
         elif a.command == 'begin':
@@ -443,6 +494,9 @@ def main():
 if __name__ == '__main__':
     try:
         sys.exit(main())
+    except ConfigurationError as error:
+        print(f'Notification configuration incomplete: {error}', file=sys.stderr)
+        sys.exit(1)
     except (Exception, KeyboardInterrupt):
         print('Job operation failed; check private configuration, database and arguments.', file=sys.stderr)
         sys.exit(1)

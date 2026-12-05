@@ -362,5 +362,20 @@
   "wizard.url": "Enter an HTTP or HTTPS URL without an embedded password.",
   "wizard.variable": "Local configuration variable.",
   "wizard.verify_value": "The new YAML value failed verification.",
-  "wizard.yaml_alias": "A YAML alias requires manual editing."
+  "wizard.yaml_alias": "A YAML alias requires manual editing.",
+  "notification.configuration": "Notification configuration is incomplete. Check {field}.",
+  "notification.pending": "Delivery for {route} is pending. Undelivered channels remain queued.",
+  "notification.legacy_notice": "Notifications use your existing settings. New security alerts default to mail. See descriptions/configurations/notifications.md.",
+  "notification.test_help": "Send one test notification through the selected channel.",
+  "notification.test_title": "Test notification",
+  "notification.test_body": "The controller requested a test notification for this channel.",
+  "notification.test_sent": "{channel} accepted the test notification.",
+  "notification.test_failed": "Test notification through {channel} failed.",
+  "notification.test_error": "Could not start the test notification. Check local settings.",
+  "status.NOTIFICATION_PRIVATE_FILE_REQUIRED": "Notification credentials require a file with mode 0600",
+  "status.NOTIFICATION_CONFIGURATION_INCOMPLETE": "Notification configuration is incomplete",
+  "status.NOTIFICATION_PROBE_FAILED": "Could not check the notification service",
+  "status.NOTIFICATION_NTFY_ANONYMOUS": "ntfy is configured for anonymous publishing",
+  "status.NOTIFICATION_NTFY_HTTP": "ntfy uses unencrypted HTTP",
+  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy certificate verification is disabled"
 }
