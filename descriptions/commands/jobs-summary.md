@@ -25,6 +25,16 @@ each failed run individually. Their successful runs remain in the daily summary.
 `bin/control jobs-summary --failures-only` for an individual-failure collection.
 The separate Vzdump report and immediate host security alerts retain their own schedules.
 
+Set `script_jobs_liveness_jobs` to a mapping of exact result source names to
+job ID lists to replace the general summary with a daily heartbeat. It shows
+only those scripts, red if their latest run failed or no run completed within
+24 hours, and green otherwise. Skipped runs do not count as completion.
+
+Set `script_jobs_alert_jobs` to a mapping of exact job IDs to `failed` and/or
+`warning` status lists to receive a separate notification for a new incident
+or a higher severity. A success ends the incident quietly. The first cycle
+checks the latest run, then later cycles process newly collected runs.
+
 Select a private configuration with `--config /ABSOLUTE/controller-test.json`. It contains `database`, `targets` and optional `labels` and `source_overrides`. This can query existing test databases. Host-specific `source_overrides` accepts only absolute `root` and `database` paths, using the existing inventory and SSH/become settings.
 
 Incomplete host collection is a collection error. It does not count as a successful backup, and collection exits nonzero. Internal queries and summaries do not recursively generate reports.
@@ -98,6 +108,16 @@ bleiben dort sichtbar. `script_jobs_failure_targets` begrenzt die Abfrage,
 `script_jobs_failure_cron_minute` setzt den Takt. Der manuelle Einstieg heißt
 `bin/control jobs-summary --failures-only`. Sicherheitsalarme und der separate
 Vzdump-Bericht behalten ihre eigenen Abläufe.
+
+`script_jobs_liveness_jobs` ordnet Ergebnisquellen ihren exakten Job-IDs zu.
+Der Tagesbericht zeigt nur diese Skripte. Ein fehlgeschlagener letzter Lauf
+oder mehr als 24 Stunden ohne Abschluss ergibt Rot, sonst erscheint Grün.
+Ausgelassene Läufe zählen hierfür nicht.
+
+`script_jobs_alert_jobs` ordnet Job-IDs den Alarmzuständen `failed` und/oder
+`warning` zu. Eine neue Störung oder höhere Dringlichkeit löst eine eigene
+Meldung aus. Ein erfolgreicher Lauf beendet die Störung ohne Meldung. Beim
+ersten Sammellauf zählt der jüngste Stand, später die neu erfassten Läufe.
 
 `--config /ABSOLUT/controller-test.json` wählt eine eigene private Konfiguration
 mit `database`, `targets`, optional `labels` und `source_overrides`. Damit können

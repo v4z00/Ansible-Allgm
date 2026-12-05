@@ -78,6 +78,59 @@ class Summary(unittest.TestCase):
             self.store.delivered(report['id'], 'mail', True)
         self.assertEqual(self.store.failure_reports(names, channels=['mail', 'telegram']), [])
 
+    def test_liveness_report_uses_only_latest_completed_status(self):
+        source = self.store.host
+        older = self.finish('ad-audit', 'failed', summary='Must stay in the detail view')
+        self.finish('ad-audit')
+        self.finish('ptr-sync')
+        self.finish('ptr-sync', 'skipped')
+        self.finish('current-failure', 'failed', summary='Details only in alert')
+        self.finish('another-job')
+        now = 1760000000
+        for job, time in [('ad-audit', now - 86400), ('ptr-sync', now - 86401), ('current-failure', now - 30)]:
+            self.store.db.execute('UPDATE runs SET finished=? WHERE job=? AND status!=?', (time, job, 'skipped'))
+        self.store.db.execute('UPDATE runs SET finished=? WHERE run_id=?', (now - 86460, older))
+        jobs = {source: ['ad-audit', 'ptr-sync', 'missing', 'current-failure']}
+        with patch('job_store.utc', return_value=now):
+            report = self.store.report(liveness_jobs=jobs, channels=['mail'])
+            self.assertIn('Docker01 Ad audit ✅ Skript läuft', report['body'])
+            self.assertIn('Docker01 Ptr sync ❌ Seit über 24 Stunden kein Lauf', report['body'])
+            self.assertIn('Docker01 Missing ❌ Seit über 24 Stunden kein Lauf', report['body'])
+            self.assertIn('Docker01 Current failure ❌ Letzter Lauf fehlgeschlagen', report['body'])
+            self.assertNotIn('Must stay', report['body'])
+            self.assertNotIn('Details only', report['body'])
+            self.assertNotIn('Another job', report['body'])
+            self.assertEqual(self.store.report(liveness_jobs=jobs, channels=['mail']), report)
+            self.store.delivered(report['id'], 'mail', True)
+            self.assertIsNone(self.store.report(liveness_jobs=jobs, channels=['mail']))
+        with patch('job_store.utc', return_value=now + 86400):
+            self.assertIsNotNone(self.store.report(liveness_jobs=jobs, channels=['mail']))
+
+    def test_direct_alerts_send_once_per_episode_and_keep_transient_failures(self):
+        rules = {'ptr-dns-sync': ['failed'], 'bond-health-alert': ['warning', 'failed']}
+        self.finish('ptr-dns-sync', 'failed')
+        self.finish('ptr-dns-sync')
+        self.finish('bond-health-alert')
+        options = {'alert_jobs': rules, 'channels': ['telegram']}
+        self.assertEqual(self.store.failure_reports([], **options), [])
+        self.finish('ptr-dns-sync', 'failed')
+        self.finish('ptr-dns-sync', 'failed')
+        self.finish('ptr-dns-sync')
+        self.finish('ptr-dns-sync', 'failed')
+        self.finish('bond-health-alert', 'warning')
+        self.finish('bond-health-alert', 'warning')
+        self.finish('bond-health-alert', 'failed')
+        preview = self.store.failure_reports([], reserve=False, **options)
+        self.assertEqual(len(preview), 4)
+        self.assertTrue(all(report['body'].startswith('Job-Alarm') for report in preview))
+        reserved = self.store.failure_reports([], **options)
+        self.assertEqual([r['body'] for r in reserved], [r['body'] for r in preview])
+        for report in reserved:
+            self.store.delivered(report['id'], 'telegram', True)
+        self.finish('ptr-dns-sync', 'failed')
+        self.finish('bond-health-alert', 'warning')
+        self.assertEqual(self.store.failure_reports([], **options), [])
+
     def test_healthy_service_snapshots_do_not_create_reports_or_fill_the_backlog(self):
         rows = [
             (

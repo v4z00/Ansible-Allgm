@@ -25,9 +25,25 @@ def clean(value):
 
 
 def title(category):
+    if category == 'job-alert':
+        return 'Job-Alarm'
     if category == 'job-failure':
         return 'Job fehlgeschlagen'
     return 'Vzdump-Zusammenfassung' if category == 'vzdump' else 'Job-Zusammenfassung'
+
+
+def format_liveness(latest, now, labels=None):
+    lines = [title('general'), '']
+    for (source, job), run in sorted(latest.items()):
+        name = label(source, job, 'general', labels or {})
+        if run is None or run['finished'] < now - 86400:
+            status = '❌ Seit über 24 Stunden kein Lauf'
+        elif run['status'] == 'failed':
+            status = '❌ Letzter Lauf fehlgeschlagen'
+        else:
+            status = '✅ Skript läuft'
+        lines.append(f'{name} {status}')
+    return '\n'.join(lines)
 
 
 def label(source, job, category, labels):

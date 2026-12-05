@@ -1,6 +1,7 @@
 """Local SQLite job/event store. No network access; no raw task output storage."""
 
 from contextlib import suppress
+from datetime import datetime
 import contextlib
 import json
 import os
@@ -425,16 +426,75 @@ class Store:
             raise ValueError('Invalid list of separately reported jobs')
         return tuple(dict.fromkeys(names))
 
-    def failure_reports(self, jobs, *, reserve=True, labels=None, channels=()):
+    def _active_alert_runs(self, rules, limit, reserve):
+        if not rules or not limit:
+            return []
+
+        placeholders = ','.join('?' for _ in rules)
+        latest = self.db.execute(
+            f"""
+            WITH ranked AS (
+                SELECT r.*, ROW_NUMBER() OVER (
+                    PARTITION BY source,job ORDER BY finished DESC,started DESC,run_id DESC
+                ) AS position
+                FROM runs r WHERE category='general' AND finished IS NOT NULL
+                    AND status IN ('success','failed','warning') AND job IN ({placeholders})
+            )
+            SELECT * FROM ranked WHERE position=1 ORDER BY finished,source,job
+            """,  # noqa: S608 - Only parameter placeholders are interpolated.
+            tuple(rules),
+        )
+        alerts = []
+        severity = {'success': 0, 'warning': 1, 'failed': 2}
+        for last in latest:
+            key = 'direct_alert:' + json.dumps([last['source'], last['job']], separators=(',', ':'))
+            previous = self.db.execute('SELECT value FROM meta WHERE key=?', (key,)).fetchone()
+            step, level = json.loads(previous[0]) if previous else (None, 0)
+            rows = [last]
+            if previous:
+                rows = self.db.execute(
+                    "SELECT * FROM runs WHERE source=? AND job=? AND category='general' "
+                    "AND status IN ('success','failed','warning') AND (finished,started,run_id)>(?,?,?) "
+                    'ORDER BY finished,started,run_id',
+                    (last['source'], last['job'], *step),
+                )
+            for row in rows:
+                status = row['status']
+                if status == 'success':
+                    level = 0
+                elif status in rules[row['job']] and severity[status] > level:
+                    level = severity[status]
+                    alerts.append(dict(row))
+                step = (row['finished'], row['started'], row['run_id'])
+                if len(alerts) == limit:
+                    break
+            if reserve:
+                self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', (key, json.dumps([step, level])))
+            if len(alerts) == limit:
+                break
+        return alerts
+
+    def failure_reports(self, jobs, *, reserve=True, labels=None, channels=(), alert_jobs=None):
         """Keep each failed run and each delivery independently retryable."""
         from job_report import format_report
 
-        jobs = self._failure_job_names(jobs)
+        alert_jobs = {} if alert_jobs is None else alert_jobs
+        if not isinstance(alert_jobs, dict) or len(alert_jobs) > 100:
+            raise ValueError('Invalid direct alert jobs')
+        self._failure_job_names(list(alert_jobs))
+        for states in alert_jobs.values():
+            if (
+                not isinstance(states, list)
+                or not states
+                or any(state not in ('failed', 'warning') for state in states)
+            ):
+                raise ValueError('Invalid direct alert status')
+        jobs = tuple(job for job in self._failure_job_names(jobs) if job not in alert_jobs)
         if not isinstance(channels, (list, tuple)) or any(channel not in ('mail', 'telegram') for channel in channels):
             raise ValueError('Invalid report channels')
         if reserve and not channels:
             raise ValueError('At least one delivery channel is required')
-        if not jobs:
+        if not jobs and not alert_jobs:
             return []
         with self.transaction():
             pending = [
@@ -460,8 +520,8 @@ class Store:
             """,  # noqa: S608 - Only parameter placeholders are interpolated.
                 (*jobs, 50 - len(pending)),
             ).fetchall()
-            for row in rows:
-                run = dict(row)
+            active = self._active_alert_runs(alert_jobs, 50 - len(pending) - len(rows), reserve)
+            for run, category in [(dict(row), 'job-failure') for row in rows] + [(row, 'job-alert') for row in active]:
                 key = (run['source'], run['epoch'], run['run_id'])
                 items = {
                     key: [
@@ -472,7 +532,7 @@ class Store:
                     ]
                 }
                 identifier = str(uuid.uuid4())
-                body = format_report([run], items, [], 'job-failure', labels)
+                body = format_report([run], items, [], category, labels)
                 if reserve:
                     now = utc()
                     self.db.execute("INSERT INTO reports VALUES(?,'job-failure',?,?)", (identifier, now, body))
@@ -484,8 +544,17 @@ class Store:
                 pending.append({'id': identifier, 'body': body})
             return pending
 
-    def report(self, category='general', run_id=None, reserve=True, labels=None, channels=None, separate_failures=()):
-        from job_report import format_report, legacy_health, clean_legacy_body
+    def report(
+        self,
+        category='general',
+        run_id=None,
+        reserve=True,
+        labels=None,
+        channels=None,
+        separate_failures=(),
+        liveness_jobs=None,
+    ):
+        from job_report import format_report, legacy_health, clean_legacy_body, format_liveness
 
         if channels is not None and (
             not isinstance(channels, (list, tuple)) or any(channel not in ('mail', 'telegram') for channel in channels)
@@ -513,6 +582,9 @@ class Store:
             ).fetchone()
             if pending:
                 report = dict(pending)
+                if category == 'general' and liveness_jobs and not run_id:
+                    prepare_channels(report['id'])
+                    return report
                 rows = [
                     dict(r)
                     for r in self.db.execute(
@@ -548,6 +620,33 @@ class Store:
                     self.db.execute('UPDATE reports SET body=? WHERE id=?', (report['body'], report['id']))
                 prepare_channels(report['id'])
                 return report
+            if category == 'general' and liveness_jobs and not run_id:
+                if not isinstance(liveness_jobs, dict) or len(liveness_jobs) > 100:
+                    raise ValueError('Invalid liveness jobs')
+                latest = {}
+                for source, jobs in liveness_jobs.items():
+                    self._failure_job_names([source])
+                    for job in self._failure_job_names(jobs):
+                        latest[source, job] = self.db.execute(
+                            "SELECT status,finished FROM runs WHERE source=? AND job=? AND category='general' "
+                            "AND finished IS NOT NULL AND status IN ('success','failed','warning') "
+                            'ORDER BY finished DESC,started DESC,run_id DESC LIMIT 1',
+                            (source, job),
+                        ).fetchone()
+                if not latest:
+                    return None
+                now = utc()
+                day = datetime.fromtimestamp(now).date().isoformat()
+                previous_day = self.db.execute("SELECT value FROM meta WHERE key='last_liveness_report_day'").fetchone()
+                if reserve and previous_day and previous_day[0] == day:
+                    return None
+                identifier = str(uuid.uuid4())
+                body = format_liveness(latest, now, labels)
+                if reserve:
+                    self.db.execute('INSERT INTO reports VALUES(?,?,?,?)', (identifier, category, now, body))
+                    self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', ('last_liveness_report_day', day))
+                    prepare_channels(identifier)
+                return {'id': identifier, 'body': body}
             params = list(cats)
             where = 'r.category IN (' + ','.join('?' * len(cats)) + ') AND r.status!=?'
             params.append('running')
