@@ -2,10 +2,10 @@
   "schema": 1,
   "algorithm": "sha256",
   "files": {
-    "check.py": "33a6b4455be987c0de84a0fef17d693f7524328a2b9f599034c04e7a8ae1b22a",
+    "check.py": "2324977221debc2a895ee8e054ddc159cf2e29e900cddbf08e3e85911c84b0a0",
     "check.sh": "7a70c071c39ed3ec710c0b37af0bc438f8a0296f1e0eb7fb966a42e63e4c9d85",
     "configure.py": "69aff95022fa9b2d417e065ad5f3c5cdebe92bb7cb0f1eecce0c08d2c5266338",
-    "probes.py": "b684528aded8a050a667fedf854a021deb64e6a71f43c4657f00fef6c1633607",
+    "probes.py": "1bf9156779bad785462b5c770370d604e39b9fb77130cdd142a93de9c58b227c",
     "VERSION.txt": "dab64e06c0817d77b4f887261832cbb34ba023cac7c74d72d81068553652d0c5",
     "tests/test_check.py": "73b1d1d4635fa357af58e2028fd0cc695def2a67948a19a5e2d2d68461bd6a8d",
     "release.json": "3f33cc0ef5116cd588b58ea69e248ece29d3b4ca1164c699ede5d8eaf7162c18",
@@ -15,7 +15,7 @@
     "manifests/host_updates.json": "6f50bedcd36bd5cf988a2b08f2fefd15ed1dd391b0cbb34794053a88c4d66891",
     "manifests/tls_tasks.json": "344d6cd2e3930db3f0e3242ed909d63b0c252b31199d22931c6af7f127a2acf8",
     "manifests/bootstrap.json": "087718fd7b18c2bf1e1eab99e50bde9ee8efbfe1e3f43679588f05fe1b409889",
-    "manifests/version_pruefer.json": "68a9dc3311432060c66eec166ca77d0fd29d4fa878315c612da3ca4d0e929178",
+    "manifests/version_pruefer.json": "9ee8b67c18d9e1b827ecac7ca89f7c6f11a88fdf219c5be18fbdbc6ddac48e36",
     "cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",
     "cleanup_plan.json": "e7f6dfa8d49da592a5b49945635881ced5d276df81cf7e5dc808e07f1c51a7f2",
     "profile.json": "36079be848fb07ee5dff7a79e14b494b14d882532731eb6a7d44c80369e77a90",
@@ -43,7 +43,7 @@
     "tests/test_controller_paths.py": "35a6398e49c27c22db91bd2783ddc00d080555212e89d3134408342edda4684e",
     "tests/test_docker_deploy.py": "6a76fc6ba61017662d55064318242717dcf9a2fbcb0b204e7da80929d2e02509",
     "tests/test_extending_examples.py": "c4147f933cf564e1595a5565e1c133fa9fc3be3f1da07b7e6ec92167ef7253ec",
-    "manifests/windows_foundation.json": "77fe37c453eae6b2340ddb75e7c634d7c5e54c70372ebab6a5ed961450723f79"
+    "manifests/windows_foundation.json": "538c03ca5076f71942e8266068209b65f1061a462c7250902eb3646254b87088"
   },
   "trust": "Lokale Sollwerte, keine Signatur. Nicht aus veraenderten Live-Dateien automatisch neu erzeugen."
 }

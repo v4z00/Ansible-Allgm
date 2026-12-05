@@ -139,7 +139,7 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
     "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
     "artifacts/script-library/windows/lib/functions/Get-SecurityAlertChannels.ps1": "46ea6f8fac4632e9bb53b2213cab497f6e217aba805f738921db61a3fe298196",
     "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": "c270099d5597f021461a9685f93315b75788b750de8960b689b816824793178a",
-    "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "7e519dac6485481f5b144568a073596446bfad6bf8a5fe167af78aa595372d26",
+    "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "7129e2a1dde68b9933960e8e5d6550e7c4081f1c9207db6e83878a259fdc5b68",
     "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "861b68eccb2e2341238af11bfc7083a4581123169f97e4291a4d29390e9c1615",
     "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
     "roles/script_security_alerts/defaults/main.yml": "cfffe23ee6ccad5d606e02362f21cb3007453d1e9372eb975a24ca990611286a",

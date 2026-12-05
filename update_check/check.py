@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "artifacts/script-l
 import local_extensions  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
-from notify_config import ConfigurationError, LEGACY_KEYS, private_values, registry, resolve  # noqa: E402
 
 try:
     import yaml
@@ -596,6 +595,8 @@ def _missing_setting_status(rule, scoped, root):
 
 def notification_secret_errors(root, *, legacy=True):
     """Report source permissions by relative path, never by configuration value."""
+    from notify_config import LEGACY_KEYS, private_values
+
     base = variable_base(root) / 'all'
     for source in sorted(base.glob('*.y*ml')):
         if not source.is_file() or source.is_symlink() or source.suffix not in ('.yml', '.yaml'):
@@ -616,6 +617,8 @@ def notification_settings_rows(root, code_root, contract, values):
         return []
     if not any(key in values for key in ('notification_channels', 'notification_routes')):
         return []
+    from notify_config import ConfigurationError, registry, resolve
+
     try:
         _, routes = registry(guarded(code_root, relative))
         resolve(values, routes)
@@ -626,6 +629,12 @@ def notification_settings_rows(root, code_root, contract, values):
 
 
 def show_legacy_notification_notice(root):
+    try:
+        from notify_config import LEGACY_KEYS
+    except ModuleNotFoundError as error:
+        if error.name != 'notify_config':
+            raise
+        return
     values, _ = global_settings(root)
     if not any(values.get(key) for key in LEGACY_KEYS):
         return
@@ -716,7 +725,7 @@ def check_settings(root, contract, code_root=None, report_unknown=True, check_li
     for row in rows:
         row['severity'] = setting_severity(row)
     rows.extend(notification_settings_rows(root, code_root or root, contract, values))
-    if contract.get('notification_registry'):
+    if contract.get('notification_registry') and 'notification_channels' in values:
         errors.extend(notification_secret_errors(root, legacy=False))
     rows.sort(key=lambda entry: entry['key'])
     return {

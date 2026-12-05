@@ -15,8 +15,6 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'artifacts/script-library/lib/python'))
-from notify_channels import smtp_connection, smtp_session  # noqa: E402
-from notify_config import ConfigurationError, ntfy_url, resolve, validate_channel  # noqa: E402
 
 
 class ProbeError(Exception):
@@ -201,6 +199,73 @@ def artifact_check(root, values, api, runner=subprocess.run):
         return {'id': row['id'], 'status': 'PAKETMETADATEN_NICHT_LESBAR'}
 
 
+def notification_probes(values, offline, timeout, call, progress, count_request):
+    try:
+        from notify_config import ConfigurationError, ntfy_url, resolve, validate_channel
+    except ModuleNotFoundError as error:
+        if error.name != 'notify_config':
+            raise
+        return []
+    from notify_channels import smtp_connection, smtp_session
+
+    rows = []
+    try:
+        notifications = resolve(values)
+    except ConfigurationError as error:
+        notifications = {'notification_channels': {}, 'tls_validate_certs': {}}
+        rows.append({'id': 'notification_configuration', 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
+                     'field': str(error), 'message_sent': False})
+    flags = notifications['tls_validate_certs']
+    for name, settings in notifications['notification_channels'].items():
+        if not settings['enabled']:
+            continue
+        row = {'id': 'telegram_getme' if name == 'telegram' else f'notification_{name}',
+               'status': 'OK', 'message_sent': False}
+        warnings = []
+        try:
+            validate_channel(name, settings)
+            if name == 'telegram':
+                token = settings['bot_token']
+                row['tls_validate_certs'] = flags.get('telegram_update_check', True)
+                response = call('Telegram-Authentifizierung', 'https://api.telegram.org/bot' + token + '/getMe',
+                                {}, row['tls_validate_certs'])
+                if response.get('ok') is not True:
+                    raise ProbeError('TELEGRAM_AUTHENTIFIZIERUNG_FEHLGESCHLAGEN')
+            elif name == 'ntfy':
+                server = ntfy_url(settings)
+                if not settings.get('token'):
+                    warnings.append('NOTIFICATION_NTFY_ANONYMOUS')
+                if server.startswith('http://'):
+                    warnings.append('NOTIFICATION_NTFY_HTTP')
+                row['tls_validate_certs'] = flags.get('ntfy_notification', True)
+                if not row['tls_validate_certs']:
+                    warnings.append('NOTIFICATION_NTFY_TLS_DISABLED')
+                if call('ntfy health', server + '/v1/health', {}, row['tls_validate_certs']).get('healthy') is not True:
+                    raise ProbeError('NOTIFICATION_PROBE_FAILED')
+            elif settings.get('smtp'):
+                if offline:
+                    raise ProbeError('SKIP_OFFLINE')
+                if progress:
+                    progress('SMTP')
+                count_request()
+                client, context = smtp_connection(settings['smtp'], timeout)
+                with client:
+                    client.ehlo()
+                    smtp_session(client, context, settings['smtp'])
+            elif not (shutil.which('mail') or shutil.which('mailx')):
+                raise ProbeError('NOTIFICATION_PROBE_FAILED')
+        except ConfigurationError as error:
+            row.update(status='NOTIFICATION_CONFIGURATION_INCOMPLETE', field=str(error))
+        except ProbeError as error:
+            row['status'] = str(error)
+        except Exception:
+            row['status'] = 'NOTIFICATION_PROBE_FAILED'
+        if warnings:
+            row['issues'] = [{'status': warning, 'path': ''} for warning in warnings]
+        rows.append(row)
+    return rows
+
+
 def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, active_files=None):
     values, _ = api.global_settings(root)
     features = values.get('features', {})
@@ -214,13 +279,16 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
     rows.append(artifact_check(root, values, api))
     requests = 0
 
-    def call(label, url, headers, validate):
+    def count_request():
         nonlocal requests
+        requests += 1
+
+    def call(label, url, headers, validate):
         if offline:
             raise ProbeError('SKIP_OFFLINE')
         if progress:
             progress(label)
-        requests += 1
+        count_request()
         return getter(url, headers, validate, timeout)
 
     def required(*keys):
@@ -340,60 +408,7 @@ def run(root, api, offline=False, timeout=8, getter=get_json, progress=None, act
             )
     else:
         rows.append({'id': 'proxmox_api', 'status': 'SKIP_FEATURE_AUS'})
-    try:
-        notifications = resolve(values)
-    except ConfigurationError as error:
-        notifications = {'notification_channels': {}, 'tls_validate_certs': {}}
-        rows.append({'id': 'notification_configuration', 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
-                     'field': str(error), 'message_sent': False})
-    flags = notifications['tls_validate_certs']
-    for name, settings in notifications['notification_channels'].items():
-        if not settings['enabled']:
-            continue
-        row = {'id': 'telegram_getme' if name == 'telegram' else f'notification_{name}',
-               'status': 'OK', 'message_sent': False}
-        warnings = []
-        try:
-            validate_channel(name, settings)
-            if name == 'telegram':
-                token = settings['bot_token']
-                row['tls_validate_certs'] = flags.get('telegram_update_check', True)
-                response = call('Telegram-Authentifizierung', 'https://api.telegram.org/bot' + token + '/getMe',
-                                {}, row['tls_validate_certs'])
-                if response.get('ok') is not True:
-                    raise ProbeError('TELEGRAM_AUTHENTIFIZIERUNG_FEHLGESCHLAGEN')
-            elif name == 'ntfy':
-                server = ntfy_url(settings)
-                if not settings.get('token'):
-                    warnings.append('NOTIFICATION_NTFY_ANONYMOUS')
-                if server.startswith('http://'):
-                    warnings.append('NOTIFICATION_NTFY_HTTP')
-                row['tls_validate_certs'] = flags.get('ntfy_notification', True)
-                if not row['tls_validate_certs']:
-                    warnings.append('NOTIFICATION_NTFY_TLS_DISABLED')
-                if call('ntfy health', server + '/v1/health', {}, row['tls_validate_certs']).get('healthy') is not True:
-                    raise ProbeError('NOTIFICATION_PROBE_FAILED')
-            elif settings.get('smtp'):
-                if offline:
-                    raise ProbeError('SKIP_OFFLINE')
-                if progress:
-                    progress('SMTP')
-                requests += 1
-                client, context = smtp_connection(settings['smtp'], timeout)
-                with client:
-                    client.ehlo()
-                    smtp_session(client, context, settings['smtp'])
-            elif not (shutil.which('mail') or shutil.which('mailx')):
-                raise ProbeError('NOTIFICATION_PROBE_FAILED')
-        except ConfigurationError as error:
-            row.update(status='NOTIFICATION_CONFIGURATION_INCOMPLETE', field=str(error))
-        except ProbeError as error:
-            row['status'] = str(error)
-        except Exception:
-            row['status'] = 'NOTIFICATION_PROBE_FAILED'
-        if warnings:
-            row['issues'] = [{'status': warning, 'path': ''} for warning in warnings]
-        rows.append(row)
+    rows.extend(notification_probes(values, offline, timeout, call, progress, count_request))
     return {
         'configuration_and_api_checks': rows,
         'network_requests': requests,

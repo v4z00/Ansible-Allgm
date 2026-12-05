@@ -1,5 +1,6 @@
 """Refresh release metadata from staged code bytes before sealing the Git package."""
 
+import argparse
 from functools import lru_cache
 import hashlib
 import json
@@ -48,7 +49,7 @@ def serialized(data):
     return json.dumps(data, ensure_ascii=False, indent=2).encode() + b'\n'
 
 
-def refresh(entries, changed, prefix='', additions=()):
+def refresh(entries, changed, prefix='', additions=(), read=index_blob):
     entries = dict(entries)
     for path in additions:
         if prefix + path in changed:
@@ -56,16 +57,16 @@ def refresh(entries, changed, prefix='', additions=()):
     for name in entries:
         path = prefix + name
         if path in changed:
-            entries[name] = hashlib.sha256(index_blob(path)).hexdigest()
+            entries[name] = hashlib.sha256(read(path)).hexdigest()
     return entries
 
 
-def refresh_json(path, key, changed, prefix='', additions=()):
+def refresh_json(path, key, changed, prefix='', additions=(), read=index_blob):
     original = index_blob(path)
     data = json.loads(original)
     if key not in data:
         return False
-    updated = refresh(data[key], changed, prefix, additions)
+    updated = refresh(data[key], changed, prefix, additions, read)
     if updated == data[key]:
         return False
     data[key] = updated
@@ -73,7 +74,7 @@ def refresh_json(path, key, changed, prefix='', additions=()):
     return True
 
 
-def refresh_description(path, changed):
+def refresh_description(path, changed, read):
     original = index_blob(path)
     text = original.decode()
     match = FENCE.search(text)
@@ -84,7 +85,7 @@ def refresh_description(path, changed):
         return
     # A newly documented command may reference sources committed in an earlier change.
     missing = set(data['sources']) - data['source_hashes'].keys() if path in changed else set()
-    updated = refresh(data['source_hashes'], changed | missing, additions=data['sources'])
+    updated = refresh(data['source_hashes'], changed | missing, additions=data['sources'], read=read)
     if updated == data['source_hashes']:
         return
     data['source_hashes'] = updated
@@ -93,24 +94,37 @@ def refresh_description(path, changed):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--base', type=Path, help='Sibling Allgm checkout for profile metadata')
+    args = parser.parse_args()
     tracked = set(git('ls-files', '-z').decode().strip('\0').split('\0'))
     changed = set(git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z').decode().strip('\0').split('\0'))
+    if args.base:
+        base_changed = set(git('-C', str(args.base), 'diff', '--diff-filter=ACMRT', '--name-only', '-z',
+                               'origin/staging', 'HEAD').decode().strip('\0').split('\0'))
+        changed.update(base_changed - tracked)
+
+    def read(path):
+        if not args.base or path in tracked:
+            return index_blob(path)
+        return git('-C', str(args.base), 'show', 'HEAD:' + path)
+
     touched = set(changed)
     for path in sorted(tracked):
         if path.startswith(HERE + 'manifests/') and path.endswith('.json'):
             additions = NEW_COMPONENT_FILES.get(Path(path).stem, ())
             if Path(path).stem == 'script_jobs':
                 additions += tuple(name for name in tracked if name.startswith('roles/notification_channels/'))
-            if refresh_json(path, 'files', changed, additions=additions):
+            if refresh_json(path, 'files', changed, additions=additions, read=read):
                 touched.add(path)
         elif path.startswith('descriptions/') and path.endswith('.md'):
-            refresh_description(path, changed)
+            refresh_description(path, changed, read)
     catalog = HERE + 'settings_catalog.json'
-    if catalog in tracked and refresh_json(catalog, 'example_sources', changed):
+    if catalog in tracked and refresh_json(catalog, 'example_sources', changed, read=read):
         touched.add(catalog)
     seal = HERE + 'integrity.json'
     if seal in tracked:
-        refresh_json(seal, 'files', touched, prefix=HERE)
+        refresh_json(seal, 'files', touched, prefix=HERE, read=read)
 
 
 if __name__ == '__main__':

@@ -32,6 +32,6 @@ function Send-SecurityAlertQueue {
         $now = ConvertTo-JobSqlLiteral (Get-JobTimestamp)
         $null = Invoke-JobSql -Store $Store -Sql "UPDATE deliveries SET status='$state',lease_until=0,updated=$now WHERE report_id=$id AND channel=$channel;"
     }
-    $count = @(Invoke-JobSql -Store $Store -Sql "SELECT COUNT(*) AS pending FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE $pendingFilter;")
+    $count = @(Invoke-JobSql -Store $Store -Sql "SELECT COUNT(*) AS pending FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE $activeFilter;")
     return @{ pending = [int]$count[0].pending; failed = $failed }
 }
