@@ -29,7 +29,7 @@
     "artifacts/script-library/lib/data/mail-translations.json": "096a0b685ea912fe192d7550114a200d7f42f7bcf94105c110d6f82bfb1125ac",
     "artifacts/script-library/lib/load.sh": "d45e870aa6f25af539353e4e488ea70d88dbccb3d4cdcc7075f11fa68dd86b90",
     "artifacts/script-library/lib/python/job_expectations.py": "2c82dbd809bdabb2e948c41a2be8cae60f64566cec102f189b03c1a19b6786b6",
-    "artifacts/script-library/lib/python/job_notify.py": "e732fdd31058273c99658c0417315034c8911cd81d99e12b8d3ae4a49fcbdf71",
+    "artifacts/script-library/lib/python/job_notify.py": "02c7c07eebee2bd8d093197de42353a5314bd1c3ad084f8b4151b40cad53ad33",
     "artifacts/script-library/lib/python/job_report.py": "2111d163044c3de7301ff7ef95828e38c880efc9905a5a28fbb7119f74738dbc",
     "artifacts/script-library/lib/python/job_security.py": "b5176e83566b46b7b35fcd9ad8c0a2f4080eebf148f262dfbc57365e69ef0919",
     "artifacts/script-library/lib/python/job_store.py": "b34eef9460962202a5f9ed298d2db4845684377890ebbae82f0518e576703c0d",
@@ -110,7 +110,10 @@
     "tools/job_tests/test_security_alerts.py": "d86ea00a4119963426a3b1eb5bef990d1eabe9000a0217b7b6e78db42ebba026",
     "tools/job_tests/test_summary.py": "58007a54b1fc734be40a8a45942afc194fa152c2b4f9af42a8d35de4b8f10982",
     "tools/job_tests/test_systemd_discovery.py": "4141b1172280f4f7d1a1bc5c6ef90d028c152fc554538bae24d3bae4f84122cb",
-    "tools/job_tests/test_systemd_status.py": "128e11b2efb53fa1987900074ee3b08bfb42d9fb4e02688c250cbd546935862b"
+    "tools/job_tests/test_systemd_status.py": "128e11b2efb53fa1987900074ee3b08bfb42d9fb4e02688c250cbd546935862b",
+    "artifacts/script-library/lib/data/notification-channels.tsv": "1cd2c44ba2f7ae07b36b9f0143bdd00938e177651ceb278e04445d030d5b45c2",
+    "artifacts/script-library/lib/python/notify_channels.py": "e0f7e9ecddfc98b996df62a5b7c9ac445774ac5a3e40bbb7515917ed139756a1",
+    "artifacts/script-library/lib/python/notify_config.py": "a4682111c384cb63784cba776d0e754464b8a7dc4b657c04356b202944f9f9ca"
   },
   "scope": "Neutrale Library und generische Jobverwaltung; keine produktiven Skripte oder Hostwerte",
   "version_files": [],

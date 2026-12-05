@@ -28,7 +28,7 @@
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
     "update_check/probes.py": "e9cc4f218859eb8fdc042db3606424f0e37451e48e8a1ba375817a88866cef15",
     "update_check/rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
-    "update_check/staging_manifest.py": "7d5c1ee1b3cc86afe9f39e177fa8b1422aaa39c5af5f46f552e290366dec7884",
+    "update_check/staging_manifest.py": "6ac68d327d0a5dd052baed6eba36470a830ee273c9f4107883933a5d3cf678b5",
     "update_check/tests/test_addons.py": "9ac408c0eb5f2ef693a4d58b288d3de0f198dc579ff4549ee91285d87389df3c",
     "update_check/tests/test_apache_certificate_paths.py": "5bac37dda55f98b240e211886633d2e9750c3cb0fd28f19f858ca510a58f2434",
     "update_check/tests/test_branches.py": "61444b619e873a628a8a5eb72ac072a1d00ed9f87c7b74c40cacfad805e711be",

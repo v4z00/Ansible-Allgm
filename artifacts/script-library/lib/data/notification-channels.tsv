@@ -1,0 +1,9 @@
+channel	mail	true
+channel	ntfy	false
+channel	telegram	false
+route	job_summary	mail
+route	job_alert	mail
+route	job_liveness	mail
+route	security_alert	mail
+route	update_notice	mail
+route	backup	mail

@@ -246,7 +246,7 @@
     "tools/pipe_install.py": "257d2885d8dee0b9896add14173bde56b7aa5a5803a18573761924b5e4ce2358",
     "tools/set-controller-language.py": "bb5e0f34ccbef1d2d4270cb069fd6c0b34ac599b37830651b0f6d371ff024cb2",
     "update_check/rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
-    "update_check/staging_manifest.py": "7d5c1ee1b3cc86afe9f39e177fa8b1422aaa39c5af5f46f552e290366dec7884"
+    "update_check/staging_manifest.py": "6ac68d327d0a5dd052baed6eba36470a830ee273c9f4107883933a5d3cf678b5"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [
