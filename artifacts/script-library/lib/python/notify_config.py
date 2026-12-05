@@ -189,6 +189,8 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
             effective[name] = validate_channel(name, effective[name], windows)
 
     legacy_order = [name for name, cfg in configured.items() if cfg['enabled'] and name not in explicit]
+    legacy_operations = [route for route in values.get('notification_legacy_operations', ())
+                         if route in ('update_notice', 'backup')]
     resolved_routes = {}
     for route in routes:
         if route not in ROUTE_DEFAULTS:
@@ -200,6 +202,8 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
         elif legacy_order:
             if route in ('update_notice', 'backup') and 'telegram' in legacy_order:
                 selected = ['telegram']
+                if route not in route_config and route not in legacy_operations:
+                    legacy_operations.append(route)
             elif route == 'security_alert' and host_security and 'telegram' in legacy_order and windows:
                 selected = ['telegram']
             else:
@@ -212,7 +216,10 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
             fail('notification_routes.' + route)
         resolved_routes[route] = ready
 
-    return {'notification_channels': effective, 'notification_routes': resolved_routes, 'tls_validate_certs': tls_flags(values)}
+    return {
+        'notification_channels': effective, 'notification_routes': resolved_routes,
+        'tls_validate_certs': tls_flags(values), 'notification_legacy_operations': legacy_operations,
+    }
 
 
 def legacy_notice_configured(values):

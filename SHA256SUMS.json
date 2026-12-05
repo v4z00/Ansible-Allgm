@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "06a1d2a0cbc74db385fca1cce6da93995c375d9fdda27ac1bb5d967aec7821dc",
+      "sha256": "aa55b99b45298fdce2520f63a8973b16882398d944c1eb52e1c1b72ceb04492e",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -139,7 +139,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_config.py": {
-      "sha256": "6084fb9e036e46c54561b9889c0ddd70cf829699a7639626540ca7a79a71ff3e",
+      "sha256": "2ad5281c59e1943f79ad257cf1caa831244e8105d9ab3f6d6498ad935508b4ed",
       "mode": "0644"
     },
     "artifacts/script-library/windows/bin/checkmk-jobs.ps1": {
@@ -1127,7 +1127,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "db070dd56d043e23cd446fddb7e6218681683bcd11baa10c64be0b7cc3055ced",
+      "sha256": "c8ab3c7f7bb18907803a5ebbb07aaff9767cac9459c3e7a7b61e3c61130c2c71",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1143,7 +1143,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "0c831ef759d53f2b39ef0272a13e5ff43eaf570e34bc21eadf2152cfdf4f4fdf",
+      "sha256": "f33940ce7c1b9545c6f82a929f813979bf07526cbdce69e382534934d3de516f",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -2567,7 +2567,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_notification_channels.py": {
-      "sha256": "1b35577f8af1f91d8860733663704d471ed6c3065cbab069cd9e4ae4a6b87b8f",
+      "sha256": "954f0f8b17f748057b21ff6e3caabe08e35be39fad7b2f05c83cbc0c583d8c3e",
       "mode": "0644"
     },
     "tools/job_tests/test_profile_deployment.py": {
@@ -2723,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "b31bffdeeafe5a683e0b32ef58cbd918ce7bbeabd05ee949c524dd4253037bae",
+      "sha256": "84889573982278e994cc91fde17e56c79205d0d424779cbaa6bc0231e83a8006",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2751,7 +2751,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "2ec697bc83ab9c55d47ae5ce4d551ce5905dfa1a582d02cafd966a0f1cf52e93",
+      "sha256": "ae9f72537934e82d474fe8d2dec80b81bb93f24d5695524035aee9559f52d134",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

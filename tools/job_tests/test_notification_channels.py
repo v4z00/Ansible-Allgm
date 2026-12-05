@@ -53,6 +53,8 @@ def test_legacy_channels_keep_platform_and_operation_behavior():
                          windows=windows, host_security=True)
         assert result['notification_routes'] == {'job_summary': ['mail', 'telegram'], 'security_alert': expected,
                                                   'update_notice': ['telegram'], 'backup': ['telegram']}
+        normalized = resolve(result, ['update_notice', 'backup'])
+        assert normalized['notification_legacy_operations'] == ['update_notice', 'backup']
     assert resolve({**cfg, 'script_security_channels': ['mail']}, ['security_alert'], windows=True)[
         'notification_routes']['security_alert'] == ['mail']
 

@@ -4,7 +4,7 @@
   "version": "0.6.9",
   "files": {
     "artifacts/script-library/bin/job-status": "48e59321a3f8cd7e907205e00fbf48fa4a4c42d4ffa6c0165f3243fdf202bbf0",
-    "artifacts/script-library/bin/script-jobs": "06a1d2a0cbc74db385fca1cce6da93995c375d9fdda27ac1bb5d967aec7821dc",
+    "artifacts/script-library/bin/script-jobs": "aa55b99b45298fdce2520f63a8973b16882398d944c1eb52e1c1b72ceb04492e",
     "artifacts/script-library/lib/common/hm_check_mount.sh": "cba2e85dd764ccc9700ca29d49d2c66257c8d8f25f7a1e20fc1f59520ded752d",
     "artifacts/script-library/lib/common/hm_gpg_encrypt.sh": "f38be7f05ddd5c3aa4eea9271f979f8e2d10795e7ea64f9c0f9abb708e553417",
     "artifacts/script-library/lib/common/hm_job_event.sh": "c4a0201b7336835a221969054d6a17f588b2f6b3941231292dea2a00695a8aa1",
@@ -113,7 +113,7 @@
     "tools/job_tests/test_systemd_status.py": "128e11b2efb53fa1987900074ee3b08bfb42d9fb4e02688c250cbd546935862b",
     "artifacts/script-library/lib/data/notification-channels.tsv": "1cd2c44ba2f7ae07b36b9f0143bdd00938e177651ceb278e04445d030d5b45c2",
     "artifacts/script-library/lib/python/notify_channels.py": "e0f7e9ecddfc98b996df62a5b7c9ac445774ac5a3e40bbb7515917ed139756a1",
-    "artifacts/script-library/lib/python/notify_config.py": "6084fb9e036e46c54561b9889c0ddd70cf829699a7639626540ca7a79a71ff3e",
+    "artifacts/script-library/lib/python/notify_config.py": "2ad5281c59e1943f79ad257cf1caa831244e8105d9ab3f6d6498ad935508b4ed",
     "artifacts/script-library/lib/common/send_notification.sh": "6f1fd6f1d5b2b71d102840ee44ec5d6587d902d0984380c45bec4fb941cc1106",
     "roles/notification_channels/defaults/main.yml": "8eddc5215363e87c2d1ea111443afc29258879398297f21c893628d74a6def4b",
     "roles/notification_channels/tasks/operation.yml": "04250c9965db952fbb33fa9617482b00c1e348534443042ce336d2c352a61570",

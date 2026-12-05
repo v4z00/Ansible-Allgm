@@ -96,14 +96,15 @@ def operation_notification(store, args):
         with open(args.message, encoding='utf-8') as stream:
             raw = stream.read(65537)
         heading, _, remainder = raw.partition('\n')
+        legacy = args.route in cfg['notification_legacy_operations']
         severity = 'critical' if 'FEHLER' in raw or '❌' in raw else 'warning' if '⚠' in raw else 'info'
         payload = {
             'title': safe_text(heading, 240) or 'Notification',
-            'body': safe_text(remainder, 65536),
+            'body': safe_text(raw if legacy else remainder, 65537),
             'source': safe_text(store.host, 160),
             'severity': severity,
             'route': args.route,
-            'structured': True,
+            'structured': not legacy,
             'timestamp': datetime.now(timezone.utc).isoformat(timespec='seconds'),
         }
         store.queue_notification(args.route, payload, cfg['notification_routes'][args.route])
