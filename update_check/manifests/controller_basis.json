@@ -124,7 +124,7 @@
     "config/bashrc": "71c142457b955dabf4196aa78839e68cb09004f2c9d668d82c6db8d1b6e7308a",
     "config/shell_aliases.sh": "61176778d865b5ff8c3a303c81f68dc193e1365e25e7e50f259b31f970d50535",
     "controller-base.json": "439d7176387f1e1d41f95d0b0cb7d29122a60c573376a61f8b56a7f988f96d14",
-    "descriptions/playbooks/playbooks__scripts__stage_library.md": "6a33004113f58987624d33d5d3522e0fefbfdfddb62379be7d6e254a7a263812",
+    "descriptions/playbooks/playbooks__scripts__stage_library.md": "7d41759fba6255edbe32e952f1f3c1d30e775708575928d9fa09e09a989789b8",
     "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602",
     "lib/control/i18n.sh": "920fb9fde9ec3fcde1c86bc1578d6cf5aef3520491d50ea5b02db7a0c5727a53",
     "lib/controller_environment.sh": "27e410fa59e9af5f70a35e72cf5b76f8913ab25ae7ac57fc995495ae0b8dd22f",

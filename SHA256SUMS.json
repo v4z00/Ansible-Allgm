@@ -2631,7 +2631,7 @@
       "mode": "0644"
     },
     "tools/update_check/seal_index.py": {
-      "sha256": "f1184d72c9b0dc056bfd5cd3dc1a9bdfff28cc7c3834963fd6686023b4af9420",
+      "sha256": "1b9f84ff311bd2a100d3a51907451d51235c7655c5e582c8131edf473892957b",
       "mode": "0644"
     },
     "tools/windows_tests/Send-Notification.Tests.ps1": {
@@ -2723,7 +2723,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "41ed4a2258958ff4cced78801886c3d83511fb89b4f3d8861719077e5d186e18",
+      "sha256": "7fea071d44be4601a758ccd71dd73351bf843205d1492deb9238edb8206ae474",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2743,15 +2743,15 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "1a36e153d23c1a0e29838a1312cb9ab0a4d131f597ee82b686d98d1481b7f4c1",
+      "sha256": "de20cfb645ffc39cb7de5c21361efce5e262dc8a3ccf0152ccc922b6b92a8369",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
-      "sha256": "6f50bedcd36bd5cf988a2b08f2fefd15ed1dd391b0cbb34794053a88c4d66891",
+      "sha256": "f8dc3316655b246238c9d0b398ad4fafc42be18ccbe064b2145447830e3ae289",
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "0470d44c5a0a82b45a2ab33c6f39351cebd0db96f78463bc387b0fa92d65fa89",
+      "sha256": "78b59dbf324e1ee9038131e795100963ff1d9144c6a501bdfe21a2a90d589078",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2763,7 +2763,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "8eac24e090adcaf2e4fbff43f874891889f151af753d4afd51f463032e729977",
+      "sha256": "32335b9d84ddffae78eae146c3931e79510ee22e21e451274da0da8b8da02e63",
       "mode": "0644"
     },
     "update_check/probes.py": {

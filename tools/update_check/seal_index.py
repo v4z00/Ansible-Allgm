@@ -4,6 +4,7 @@ import argparse
 from functools import lru_cache
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -91,6 +92,7 @@ def refresh_description(path, changed, read):
     data['source_hashes'] = updated
     body = serialized(data).decode().rstrip('\n')
     stage(path, original, (text[:match.start(2)] + body + text[match.end(2):]).encode())
+    return True
 
 
 def main():
@@ -98,7 +100,10 @@ def main():
     parser.add_argument('--base', type=Path, help='Sibling Allgm checkout for profile metadata')
     args = parser.parse_args()
     tracked = set(git('ls-files', '-z').decode().strip('\0').split('\0'))
-    changed = set(git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z').decode().strip('\0').split('\0'))
+    since = os.environ.get('CONTROLLER_RESEAL_FROM')
+    revisions = (since,) if since else ()
+    changed = set(git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z', *revisions, '--')
+                  .decode().strip('\0').split('\0'))
     if args.base:
         base_changed = set(git('-C', str(args.base), 'diff', '--diff-filter=ACMRT', '--name-only', '-z',
                                'origin/staging', 'HEAD').decode().strip('\0').split('\0'))
@@ -109,19 +114,23 @@ def main():
             return index_blob(path)
         return git('-C', str(args.base), 'show', 'HEAD:' + path)
 
-    touched = set(changed)
+    # Refresh the metadata in dependency order. A refreshed description or catalog
+    # can also be listed as a component file.
     for path in sorted(tracked):
-        if path.startswith(HERE + 'manifests/') and path.endswith('.json'):
-            additions = NEW_COMPONENT_FILES.get(Path(path).stem, ())
-            if Path(path).stem == 'script_jobs':
-                additions += tuple(name for name in tracked if name.startswith('roles/notification_channels/'))
-            if refresh_json(path, 'files', changed, additions=additions, read=read):
-                touched.add(path)
-        elif path.startswith('descriptions/') and path.endswith('.md'):
-            refresh_description(path, changed, read)
+        if path.startswith('descriptions/') and path.endswith('.md') and refresh_description(path, changed, read):
+            changed.add(path)
     catalog = HERE + 'settings_catalog.json'
     if catalog in tracked and refresh_json(catalog, 'example_sources', changed, read=read):
-        touched.add(catalog)
+        changed.add(catalog)
+    touched = set(changed)
+    for path in sorted(tracked):
+        if not path.startswith(HERE + 'manifests/') or not path.endswith('.json'):
+            continue
+        additions = NEW_COMPONENT_FILES.get(Path(path).stem, ())
+        if Path(path).stem == 'script_jobs':
+            additions += tuple(name for name in sorted(tracked) if name.startswith('roles/notification_channels/'))
+        if refresh_json(path, 'files', changed, additions=additions, read=read):
+            touched.add(path)
     seal = HERE + 'integrity.json'
     if seal in tracked:
         refresh_json(seal, 'files', touched, prefix=HERE, read=read)
