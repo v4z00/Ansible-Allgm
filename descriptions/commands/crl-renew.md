@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/crl-renew.json": "d483fac387438dfc42088d876438488349689f8a2c990f906cb818d68a5b9bcf",
     "bin/control.d/crl-renew.sh": "effc1d32585179d37cddf47be375511985be0cfbf41930c9d4e2a5da95fa391a",
-    "lib/control/helpers.sh": "3fe74b07fd5adca3749f315e7cf12c117a6b0c5723186c863166fbb05c5848e9"
+    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602"
   },
   "i18n": {
     "de": {

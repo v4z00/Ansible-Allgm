@@ -119,7 +119,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/telegraf.json": "b1c2b77c83bccc94e72e80ee17b0d7556c90faa32b1f4c87b1882a4f0aae3032",
     "bin/control.d/telegraf.sh": "f7a44c0006fcd0cd893e48d576aeb318f0ba914b8a1caca64c1f0555cb2b2203",
-    "lib/control/helpers.sh": "3fe74b07fd5adca3749f315e7cf12c117a6b0c5723186c863166fbb05c5848e9"
+    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602"
   },
   "i18n": {
     "de": {

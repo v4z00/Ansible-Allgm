@@ -1,0 +1,12 @@
+---
+notification_validate_routes: []
+notification_validate_windows: false
+notification_host_security: false
+notification_legacy_settings:
+  script_jobs_mail_to: "{{ script_jobs_mail_to | default('') }}"
+  script_jobs_smtp: "{{ script_jobs_smtp | default({}) }}"
+  telegram_bot_token: "{{ telegram_bot_token | default('') }}"
+  telegram_chat_id: "{{ telegram_chat_id | default('') }}"
+  script_security_channels: "{{ script_security_channels | default(none) }}"
+  tls_validate_certs: "{{ tls_validate_certs | default({}) }}"
+notification_inputs: {}

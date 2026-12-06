@@ -42,6 +42,13 @@ run_playbook_logged() {
   ANSIBLE_LOG_PATH="${log_file}" run_playbook_with_jobs "${playbook}" "$@"
 }
 
+operation_notification_enabled() {
+  [[ ! -f config/script_jobs_controller.json ]] ||
+    python3 -c 'import json,sys
+with open("config/script_jobs_controller.json", encoding="utf-8") as settings:
+    sys.exit(0 if json.load(settings).get("notify_operations") is True else 1)'
+}
+
 run_playbook_notified() {
   local category=$1
   local label=$2
@@ -63,7 +70,7 @@ run_playbook_notified() {
   fi
 
   printf '%s\nStatus: %s\nLog: %s\n' "${label}" "${result}" "${log_file}" > "${notification_file}"
-  if [[ ! -f config/script_jobs_controller.json && -f playbooks/maintenance/notify.yml ]] && ! ansible-playbook playbooks/maintenance/notify.yml \
+  if operation_notification_enabled && [[ -f playbooks/maintenance/notify.yml ]] && ! ansible-playbook playbooks/maintenance/notify.yml \
       -e "notification_file=${notification_file}"; then
     [[ ${status} -ne 0 ]] || status=1
   fi

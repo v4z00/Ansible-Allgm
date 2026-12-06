@@ -19,18 +19,21 @@ windows_firewall_rules: []
 
 # Ordinary jobs remain centrally summarized. Enable host alarms deliberately.
 script_security_enabled: false
-script_security_channels: [mail, telegram]
-# Reuse existing telegram_bot_token / telegram_chat_id / script_jobs_mail_to.
-script_jobs_smtp:
-  host: ''
-  port: 587
-  sender: ''
-  tls: starttls
-  auth: none
-  username: ''
-  password: ''
-# For the designated plaintext internal relay choose tls: none and its explicit port.
-# Windows SMTP supports none/starttls; no silent encryption downgrade.
+notification_channels:
+  mail:
+    enabled: true
+    to: admin@example.invalid
+    smtp:
+      host: smtp.example.invalid
+      sender: jobs@example.invalid
+      port: 587
+      tls: starttls
+      auth: none
+  # ntfy: {enabled: true, server_url: 'https://ntfy.example.invalid', topic: windows, token: ''}
+  # telegram: {enabled: true, bot_token: '', chat_id: ''}
+# notification_routes:
+#   security_alert: [mail]
+# Windows uses starttls or an explicitly configured plaintext internal relay.
 script_jobs_checkmk_jobs: []
 script_jobs_checkmk_security_outbox: false
 

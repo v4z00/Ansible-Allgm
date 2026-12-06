@@ -115,7 +115,7 @@ als Vorgabe, sofern nicht ausdrücklich Kerberos gewählt wird.
     "templates/windows/access.yml.example": "0e9db5160d2796c76ce605d70b87e3296b72f51f66c6f99d14d60cb9591fb823",
     "templates/windows/requirements-kerberos.txt": "4d6075d5b2ff9af7834e20ad662f4c3d5b782e8c3e1934b1b7a8e17136edf90f",
     "templates/windows/secrets.yml.example": "db8877b6d3ae05c1960d336cc4de380f1811f400a4d58453fa1d6f257f3b3478",
-    "templates/windows/settings.example.yml": "b6c034e14124ac5cebabd7744adfc2d51d36c6819f557a8ff0941e140a2ef262"
+    "templates/windows/settings.example.yml": "7720f953118e2478d6acc794155a550b4b435be7cee5fa3e720eaa6c3bb6cb02"
   },
   "i18n": {
     "en": {

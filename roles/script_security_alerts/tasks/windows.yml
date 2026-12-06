@@ -6,7 +6,7 @@
 - name: Resolve the Windows logoff delivery channels
   ansible.builtin.set_fact:
     security_windows_logoff_channels: >-
-      {{ script_security_channels | script_security_logoff_channels(
+      {{ security_runtime_config.notification_routes.security_alert | script_security_logoff_channels(
         script_security_windows_logoff_channels, script_security_windows_logoff_enabled) }}
 
 - name: Verify that Windows is auditing successful session logoffs

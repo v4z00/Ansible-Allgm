@@ -71,3 +71,5 @@ I use AI to help write and maintain this project. I do little of the implementat
 Start with the Windows access setup and the read-only connection check. Windows roles support signed PowerShell and SQLite job tracking, Checkmk, Windows Update and Telegraf. Direct security alerts use the host outbox. Informational Windows logoff notices have their own delivery settings. [Windows access](descriptions/commands/windows-setup.md) · [Connection check](descriptions/commands/windows-check.md) · [Security alerts](descriptions/configurations/security-alerts.md)
 
 Preview grouped GPO hardening to review its managed registry settings and backups. Set GPO links separately in Group Policy Management. [GPO hardening](descriptions/commands/windows-gpo.md)
+
+Configure shared delivery for mail, ntfy and Telegram. [Notification settings](descriptions/configurations/notifications.md)

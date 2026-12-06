@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "notify-test",
+      "description": "Ausgewählten Benachrichtigungskanal testen",
+      "handler": "bin/control.d/notify-test.sh",
+      "requires": ["scripts/control_notify.py", "artifacts/script-library/lib/data/notification-channels.tsv"],
+      "aliases": [{"name": "notify-test", "args": []}],
+      "menu": {"target": false}
+    }
+  ]
+}

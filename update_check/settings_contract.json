@@ -765,6 +765,36 @@
       "required": false
     },
     {
+      "key": "notification_channels",
+      "type": "mapping",
+      "required": false
+    },
+    {
+      "key": "notification_routes",
+      "type": "mapping",
+      "required": false
+    },
+    {
+      "key": "tls_validate_certs.ntfy_notification",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "key": "script_jobs_mail_to",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "script_jobs_smtp",
+      "type": "mapping",
+      "required": false
+    },
+    {
+      "key": "script_security_channels",
+      "type": "list",
+      "required": false
+    },
+    {
       "key": "telegram_bot_token",
       "type": "string",
       "required": false
@@ -1075,6 +1105,7 @@
       "required": false
     }
   ],
+  "notification_registry": "artifacts/script-library/lib/data/notification-channels.tsv",
   "tls_tasks": [
     "checkmk_folders",
     "checkmk_manual_host",
@@ -1099,6 +1130,7 @@
     "checkmk_reconcile_attributes_activation",
     "wan_check",
     "telegram_notification",
+    "ntfy_notification",
     "telegraf_repository_key",
     "checkmk_agent_download",
     "checkmk_plugin_download",

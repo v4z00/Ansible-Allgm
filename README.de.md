@@ -70,3 +70,5 @@ Ich programmiere nur selten selbst und entwickle das Projekt mit KI-Unterstützu
 Mit dem Windows-Zugang und dem lesenden Verbindungscheck beginnen. Die Windows-Rollen unterstützen signierte PowerShell-Skripte, SQLite-Jobstatus, Checkmk, Windows Update und Telegraf. Sicherheitsalarme versendet der Host direkt. Windows-Abmeldemeldungen haben eigene Versandoptionen. [Windows-Zugang](descriptions/commands/windows-setup.md) · [Verbindungscheck](descriptions/commands/windows-check.md) · [Sicherheitsalarme](descriptions/configurations/security-alerts.md)
 
 Registry-Einstellungen und Sicherungen für das GPO-Basishardening lassen sich in der Vorschau prüfen. GPO-Verknüpfungen werden in der Gruppenrichtlinienverwaltung gesetzt. Windows-Core-DC ist ein eigenständiges Add-on mit eigener Updatequelle. [GPO-Hardening](descriptions/commands/windows-gpo.md) · [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC)
+
+Gemeinsame Zustellung für Mail, ntfy und Telegram einrichten. [Benachrichtigungseinstellungen](descriptions/configurations/notifications.md)

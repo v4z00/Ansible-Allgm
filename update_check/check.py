@@ -4,13 +4,16 @@
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
+import stat
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "artifacts/script-library/lib/python"))
 import local_extensions  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
@@ -590,6 +593,61 @@ def _missing_setting_status(rule, scoped, root):
         return 'FEHLT'
 
 
+def notification_secret_errors(root, *, legacy=True):
+    """Report source permissions by relative path, never by configuration value."""
+    from notify_config import LEGACY_KEYS, private_values
+
+    base = variable_base(root) / 'all'
+    for source in sorted(base.glob('*.y*ml')):
+        if not source.is_file() or source.is_symlink() or source.suffix not in ('.yml', '.yaml'):
+            continue
+        try:
+            values = read_yaml(source)
+            keys = ('notification_channels', *LEGACY_KEYS) if legacy else ('notification_channels',)
+            selected = {key: values[key] for key in keys if key in values}
+            if list(private_values(selected)) and stat.S_IMODE(source.stat().st_mode) != 0o600:
+                yield {'path': str(source.relative_to(root)), 'status': 'NOTIFICATION_PRIVATE_FILE_REQUIRED'}
+        except (AuditError, OSError):
+            continue
+
+
+def notification_settings_rows(root, code_root, contract, values):
+    relative = contract.get('notification_registry')
+    if not relative:
+        return []
+    if not any(key in values for key in ('notification_channels', 'notification_routes')):
+        return []
+    from notify_config import ConfigurationError, registry, resolve
+
+    try:
+        _, routes = registry(guarded(code_root, relative))
+        resolve(values, routes)
+    except ConfigurationError as error:
+        return [{'key': str(error), 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE', 'severity': 'error',
+                 'expected_type': 'notification', 'required': True}]
+    return []
+
+
+def show_legacy_notification_notice(root):
+    try:
+        from notify_config import LEGACY_KEYS
+    except ModuleNotFoundError as error:
+        if error.name != 'notify_config':
+            raise
+        return
+    values, _ = global_settings(root)
+    if not any(values.get(key) for key in LEGACY_KEYS):
+        return
+    try:
+        parent = guarded(root, '.local/notifications')
+        parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        descriptor = os.open(parent / 'legacy-notice-v1', os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        os.close(descriptor)
+    except (OSError, AuditError):
+        return
+    print(tr('notification.legacy_notice'), file=sys.stderr)
+
+
 def check_settings(root, contract, code_root=None, report_unknown=True, check_links=True):
     values, errors = global_settings(root)
     rows = []
@@ -666,6 +724,9 @@ def check_settings(root, contract, code_root=None, report_unknown=True, check_li
                 errors.append({'path': rel, 'status': 'ZWEITE_VARIABLENABLAGE'})
     for row in rows:
         row['severity'] = setting_severity(row)
+    rows.extend(notification_settings_rows(root, code_root or root, contract, values))
+    if contract.get('notification_registry') and 'notification_channels' in values:
+        errors.extend(notification_secret_errors(root, legacy=False))
     rows.sort(key=lambda entry: entry['key'])
     return {
         'fields': rows,
@@ -1240,6 +1301,8 @@ def main():
                 for row in report['extended_checks']['configuration_and_api_checks']
             ):
                 report['status'] = 'PRUEFBEDARF'
+        if not args.json and not args.offline:
+            show_legacy_notification_notice(root)
         if args.json:
             print(json.dumps(machine_report(report), ensure_ascii=False, indent=2))
         else:

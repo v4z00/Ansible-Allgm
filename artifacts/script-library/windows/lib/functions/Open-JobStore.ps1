@@ -12,7 +12,7 @@ function Open-JobStore {
     foreach ($row in @(Invoke-JobSql -Store $store -Sql 'SELECT key,value FROM meta;')) {
         $metadata[$row.key] = $row.value
     }
-    if ($metadata['schema'] -ne '1' -or -not $metadata['epoch'] -or -not $metadata['host']) {
+    if ($metadata['schema'] -notin @('1','2') -or -not $metadata['epoch'] -or -not $metadata['host']) {
         throw 'The existing job database metadata is invalid.'
     }
     $store.Source = $metadata['host']

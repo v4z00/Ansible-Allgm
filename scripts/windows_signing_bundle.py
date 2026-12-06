@@ -60,7 +60,7 @@ def code_files(root):
 
 
 def source_files(library):
-    """Only the public Windows code tree and two declared shared data files."""
+    """Only the public Windows code tree and declared shared data files."""
     result = []
     for source in sorted((library / 'windows').rglob('*')):
         if source.is_file():
@@ -68,7 +68,7 @@ def source_files(library):
             if source.suffix.lower() not in ('.ps1', '.psm1', '.psd1', '.ps1xml'):
                 raise ValueError('Non-PowerShell source in Windows code tree')
             result.append({'source': str(source), 'path': path})
-    for name in ('job-schema.sql', 'mail-translations.json'):
+    for name in ('job-schema.sql', 'mail-translations.json', 'notification-channels.tsv'):
         result.append({'source': str(library / 'lib/data' / name), 'path': 'lib/data/' + name})
     return result
 
@@ -150,6 +150,7 @@ def prepare(entries, certificate, cache, timestamp_server=''):
         if source.suffix.lower() not in ('.ps1', '.psm1', '.psd1', '.ps1xml') and path not in (
             'lib/data/job-schema.sql',
             'lib/data/mail-translations.json',
+            'lib/data/notification-channels.tsv',
         ):
             raise ValueError('Only code and declared shared library data enter signing batches')
         data = source.read_bytes()

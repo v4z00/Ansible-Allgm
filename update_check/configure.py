@@ -166,12 +166,14 @@ def sort_settings(text, catalog, loader):
 
 
 def _sensitive(key, value=None):
-    if re.search(r'password|secret|credentials|private_key|telegram_bot_token', key, re.I):
+    if re.search(r'password|secret|credentials|private_key|token|notification_channels', key, re.I):
         return True
     if isinstance(value, str) and re.match(r'^[a-zA-Z]+://[^/\s]*:[^/\s]*@', value):
         return True
     if isinstance(value, dict):
         return any(_sensitive(str(k), v) for k, v in value.items())
+    if isinstance(value, list):
+        return any(_sensitive(key, item) for item in value)
     return False
 
 
