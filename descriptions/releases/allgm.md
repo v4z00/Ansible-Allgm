@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.6 – 2026-12-06
+
+Daily reports use the latest completed result for backups and updates. Configured frequent checks are green when at least three of their last five measured runs succeeded. Individual alerts and missed schedules are still reported separately.
+
+Tagesberichte verwenden für Backups und Updates den letzten abgeschlossenen Lauf. Häufige Prüfungen sind bei mindestens drei erfolgreichen Läufen unter den letzten fünf Messungen grün. Einzelalarme und ausgebliebene Läufe werden weiterhin separat ausgewertet.
+
 ## 1.1.5 – 2026-12-06
 
 Pin and verify controller dependencies, require signed installer provenance, and deliver queued notices in parallel.
