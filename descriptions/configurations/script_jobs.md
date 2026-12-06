@@ -89,9 +89,9 @@ Die PowerShell-API verwendet dasselbe Schema-1-Ereignisprotokoll. Windows benöt
     "artifacts/script-library/lib/python/job_expectations.py"
   ],
   "source_hashes": {
-    "artifacts/script-library/bin/script-jobs": "84f61c7511740c1a02fa0d0bc3d6976237895a58d929ab4fd388ceb619c6e850",
-    "artifacts/script-library/lib/python/job_store.py": "1d9a3c0abe879b0d01458af4526c7504ae2e16c20264c05e89b6fae91d1c879c",
-    "artifacts/script-library/lib/python/job_notify.py": "02c7c07eebee2bd8d093197de42353a5314bd1c3ad084f8b4151b40cad53ad33",
+    "artifacts/script-library/bin/script-jobs": "f79402ce845d8a2ded3637fabd86cd88ef7dd76b8dccc62e8350464c8a63a707",
+    "artifacts/script-library/lib/python/job_store.py": "36f99d538172342005a9d03f02e89013f5fc6d608751b41e528b42dc231cdc5d",
+    "artifacts/script-library/lib/python/job_notify.py": "c0b3006b6080a60c8fb7620487c9aba27fbd6e40fb99dca1764a1c2d53d54a9a",
     "artifacts/script-library/lib/python/job_expectations.py": "2c82dbd809bdabb2e948c41a2be8cae60f64566cec102f189b03c1a19b6786b6"
   },
   "i18n": {

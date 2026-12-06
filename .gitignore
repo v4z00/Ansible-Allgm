@@ -94,6 +94,8 @@ collections/
 !/artifacts/script-library/lib/python/job_security.py
 !/artifacts/script-library/lib/python/notify_config.py
 !/artifacts/script-library/lib/python/notify_channels.py
+!/artifacts/script-library/lib/python/notification_delivery.py
+!/artifacts/script-library/lib/python/notify_shell.py
 
 # Portable Windows source only. Executables and private configs stay outside Git.
 !/artifacts/script-library/windows/

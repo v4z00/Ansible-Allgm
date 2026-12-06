@@ -42,6 +42,11 @@ if ((ConvertTo-JobUserLogoff -Event $rdp).key -ne $good[0].key) {
 
     $scannedEvents = $Events
     $transport = @{ Available = $false; Messages = [Collections.Generic.List[string]]::new() }
+    # Dispatch in process so the fake transport stays visible to the workers.
+    function Invoke-SecurityAlertWorkers {
+        param($Store, $Config, $Rows, $Channels, [switch]$HealthNotice)
+        Send-SecurityAlertDeliveries -Store $Store -Config $Config -Rows $Rows -Channels $Channels -HealthNotice:$HealthNotice
+    }
     function Get-JobUserLogoffEvents { param($From,$Until) $scannedEvents }
     function Send-JobNotification {
         param($Channel, $Body, $Config)

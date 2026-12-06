@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – Notification delivery / Benachrichtigungszustellung
+
+Independent workers deliver in parallel. The private queue reports prolonged channel outages and recovery. Telegram retries resume with the first unacknowledged part. Mail remains the default.
+
+Unabhängige Worker versenden parallel. Die private Warteschlange meldet längere Kanalausfälle und die Wiederherstellung. Telegram beginnt Wiederholungen mit dem ersten unbestätigten Teil. Mail bleibt Standard.
+
 ## 2026-12-06 – CI and dependencies / CI und Abhängigkeiten
 
 CI checks repository Ruff settings and formatting. Weekly grouped dependency updates target staging.

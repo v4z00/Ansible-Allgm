@@ -1,10 +1,15 @@
 """Exercise notification formats, rollout validation and retry without external services."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
+from email.message import Message as Headers
 import importlib.util
 import json
 from pathlib import Path
 import sqlite3
 import sys
+from threading import Event
+import urllib.error
 import urllib.parse
 from unittest.mock import MagicMock, patch
 
@@ -16,6 +21,9 @@ sys.path.insert(0, str(LIBRARY / 'lib/python'))
 from job_store import Store  # noqa: E402
 from notify_channels import MailChannel, Message, NtfyChannel, TelegramChannel  # noqa: E402
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
+from notification_delivery import dispatch, observe  # noqa: E402
+from notify_channels import retry  # noqa: E402
+from job_notify import deliver  # noqa: E402
 
 
 MAIL = {'enabled': True, 'to': 'ops@example.invalid'}
@@ -164,9 +172,14 @@ def test_retry_dispatch_retries_only_the_failed_channel(tmp_path):
         private.chmod(0o600)
         cfg = resolve(cli.config([private]), ['backup'])
         identifier = store.queue_notification('backup', {'body': 'report'}, ['mail', 'ntfy', 'telegram'])
-        with patch('job_notify.deliver', side_effect=[None, OSError('synthetic'), None]) as deliver:
+
+        def send(channel, *args):
+            if channel == 'ntfy':
+                raise OSError('synthetic')
+
+        with patch('job_notify.deliver', side_effect=send) as sender:
             assert cli.dispatch(store, store.pending_notifications('backup'), cfg) == 1
-            assert [call.args[0] for call in deliver.call_args_list] == ['mail', 'ntfy', 'telegram']
+            assert {call.args[0] for call in sender.call_args_list} == {'mail', 'ntfy', 'telegram'}
         assert store.pending_channels(identifier) == ['ntfy']
         with patch('job_notify.deliver') as deliver:
             assert cli.dispatch(store, store.pending_notifications('backup'), cfg) == 0
@@ -267,3 +280,131 @@ def test_old_pending_summary_does_not_block_delivery_of_new_runs(tmp_path):
         )
     finally:
         store.close()
+
+
+def test_mail_finishes_while_ntfy_waits_for_its_timeout(tmp_path):
+    started = Event()
+    release = Event()
+    path = tmp_path / 'jobs.sqlite3'
+
+    def sender(channel, *args):
+        if channel == 'ntfy':
+            started.set()
+            assert release.wait(5)
+            raise TimeoutError
+
+    with closing(Store(path)) as store:
+        report_id = store.queue_notification('backup', {'body': 'report'}, ['mail', 'ntfy'])
+
+    def run():
+        with closing(Store(path)) as store:
+            item = {'id': report_id, 'body': 'report', 'route': 'backup'}
+            cfg = {'notification_routes': {'backup': ['mail', 'ntfy']}}
+            return dispatch(store, [('ntfy', item), ('mail', item)], cfg, ROOT, sender)
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(run)
+        try:
+            assert started.wait(5)
+            # Read receipt while ntfy's transport still waits in a different worker.
+            with closing(Store(path)) as store:
+                import time
+
+                until = time.monotonic() + 3
+                while store.pending_channels(report_id) == ['mail', 'ntfy'] and time.monotonic() < until:
+                    time.sleep(0.01)
+                assert store.pending_channels(report_id) == ['ntfy']
+            assert not future.done()
+        finally:
+            release.set()
+        assert future.result() == 1
+
+
+def test_outage_and_recovery_persist_across_process_runs(tmp_path):
+    path = tmp_path / 'jobs.sqlite3'
+    threshold = 900
+    seen = []
+    cfg = {'notification_routes': {'backup': ['mail', 'ntfy']}}
+    for seconds, ok in [
+        (0, False),
+        (899, False),
+        (900, False),
+        (901, False),
+        (22499, False),
+        (22500, False),
+        (22501, True),
+        (22502, True),
+    ]:
+        with closing(Store(path)) as store:
+            observe(store, 'ntfy', ok, ['mail', 'ntfy'], threshold, 100000 + seconds)
+            dispatch(store, [], cfg, ROOT, lambda channel, item, *_: seen.append((channel, item['body'])))
+    assert [channel for channel, _ in seen] == ['mail', 'mail', 'mail']
+    assert seen[0][1] == seen[1][1]
+    assert 'gestört seit' in seen[0][1] and 'wieder verfügbar' in seen[2][1]
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+@pytest.mark.parametrize('header, expected', [('97', 30), ('7', 7), ('garbage', 1)])
+def test_retry_after_429_is_honored_and_capped(header, expected):
+    headers = Headers()
+    headers['Retry-After'] = header
+    response = urllib.error.HTTPError('https://example.invalid/', 429, 'rate limited', headers, None)
+    operation = MagicMock(side_effect=[response, 'ok'])
+    with patch('notify_channels.time.sleep') as delay:
+        assert retry(operation) == 'ok'
+        delay.assert_called_once_with(expected)
+
+
+def test_telegram_does_not_repeat_acknowledged_parts(tmp_path):
+    path = tmp_path / 'jobs.sqlite3'
+    cfg = resolve(
+        {'notification_channels': {'telegram': TELEGRAM}, 'notification_routes': {'backup': ['telegram']}}, ['backup']
+    )
+    body = 'a' * 1800 + 'b' * 1800 + 'c'
+    response = MagicMock()
+    response.__enter__.return_value.read.return_value = b'{"ok":true}'
+    with closing(Store(path)) as store:
+        identifier = store.queue_notification('backup', {'body': body}, ['telegram'])
+        report = {'id': identifier, 'body': body, 'route': 'backup'}
+        with patch('notify_channels.urllib.request.urlopen', side_effect=[response, ValueError('fixture')]) as sender:
+            assert dispatch(store, [('telegram', report)], cfg, LIBRARY, deliver) == 1
+            assert sender.call_count == 2
+
+    with closing(Store(path)) as store:
+        with patch('notify_channels.urllib.request.urlopen', return_value=response) as sender:
+            assert dispatch(store, [('telegram', report)], cfg, LIBRARY, deliver) == 0
+            texts = [urllib.parse.parse_qs(call.args[0].data.decode())['text'][0] for call in sender.call_args_list]
+            assert texts == ['b' * 1800, 'c']
+        assert store.pending_channels(identifier) == []
+
+
+def test_shell_distributor_delivers_through_private_queue(tmp_path):
+    import os
+    import subprocess
+
+    mailbox = tmp_path / 'mailbox'
+    executable = tmp_path / 'mail'
+    executable.write_text('#!/bin/sh\ncat > "$FIXTURE_MAILBOX"\n')
+    executable.chmod(0o700)
+    db = tmp_path / 'notifications.sqlite3'
+    result = subprocess.run(
+        [
+            '/bin/bash',
+            '-c',
+            '. "$HM_LIB_DIR/load.sh"; send_notifications "Fixture" "Payload" warning mail',
+        ],
+        env={
+            'PATH': os.pathsep.join((str(tmp_path), str(Path(sys.executable).parent), '/usr/bin', '/bin')),
+            'HM_LIB_DIR': str(LIBRARY / 'lib'),
+            'NOTIFICATION_STATE_DB': str(db),
+            'FIXTURE_MAILBOX': str(mailbox),
+            'EMAIL': MAIL['to'],
+        },
+        check=False,
+        text=True,
+        capture_output=True,
+        timeout=10,
+    )
+    assert result.returncode == 0, result.stderr
+    assert 'Payload' in mailbox.read_text()
+    assert db.stat().st_mode & 0o777 == 0o600

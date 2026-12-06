@@ -52,14 +52,12 @@ class Store:
     def __init__(self, path, host=None):
         self.path = Path(path).expanduser().absolute()
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        if self.path.is_symlink():
-            raise ValueError('Database symlink refused')
-        if self.path.exists():
-            s = self.path.stat()
-            if not stat.S_ISREG(s.st_mode) or s.st_uid not in (0, os.geteuid()) or stat.S_IMODE(s.st_mode) & 0o077:
-                raise ValueError('Database requires private owner permissions')
+        with suppress(FileExistsError):
+            os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        s = self.path.lstat()
+        if not stat.S_ISREG(s.st_mode) or s.st_uid not in (0, os.geteuid()) or stat.S_IMODE(s.st_mode) & 0o077:
+            raise ValueError('Database requires private owner permissions')
         self.db = sqlite3.connect(str(self.path), timeout=10, isolation_level=None)
-        os.chmod(self.path, 0o600)
         self.db.row_factory = sqlite3.Row
         for attempt in range(20):
             try:
@@ -586,6 +584,18 @@ class Store:
                 if category == 'general' and liveness_jobs and not run_id:
                     prepare_channels(report['id'])
                     return report
+                # Keep the text stable during and after a partial Telegram delivery.
+                if (
+                    self.db.execute(
+                        "SELECT 1 FROM notification_parts WHERE report_id=? LIMIT 1", (report['id'],)
+                    ).fetchone()
+                    or self.db.execute(
+                        "SELECT 1 FROM deliveries WHERE report_id=? AND channel='telegram' "
+                        "AND status='sending' AND lease_until>?",
+                        (report['id'], utc()),
+                    ).fetchone()
+                ):
+                    return report
                 rows = [
                     dict(r)
                     for r in self.db.execute(
@@ -739,10 +749,14 @@ class Store:
             [(identifier, channel, 'pending', utc()) for channel in dict.fromkeys(channels)],
         )
 
-    def queue_notification(self, route, payload, channels):
-        identifier = str(uuid.uuid4())
+    def queue_notification(self, route, payload, channels, *, identifier=None):
+        identifier = 'shell:' + str(uuid.UUID(identifier)) if identifier is not None else str(uuid.uuid4())
         with self.transaction():
-            self.db.execute('INSERT INTO reports VALUES(?,?,?,?)', (identifier, route, utc(), payload['body']))
+            added = self.db.execute(
+                'INSERT OR IGNORE INTO reports VALUES(?,?,?,?)', (identifier, route, utc(), payload['body'])
+            )
+            if not added.rowcount:
+                return identifier
             metadata = {k: v for k, v in payload.items() if k != 'body'}
             self.db.execute('INSERT INTO notification_messages VALUES(?,?)', (identifier, json.dumps(metadata)))
             self.add_deliveries(identifier, channels)
@@ -829,7 +843,10 @@ class Store:
                     self.db.execute("UPDATE runs SET summary='' WHERE (source,epoch,run_id)=(?,?,?)", key)
             self.db.execute(
                 """
-                DELETE FROM reports WHERE category IN ('general','vzdump','job-failure','update_notice','backup')
+                DELETE FROM reports
+                    WHERE category IN (
+                        'general','vzdump','job-failure','update_notice','backup','shell-notification','notification-health'
+                    )
                     AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
                     AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
                     AND NOT EXISTS (SELECT 1 FROM report_runs p WHERE p.report_id=reports.id)

@@ -33,3 +33,9 @@ CREATE INDEX IF NOT EXISTS runs_latest_job ON runs(source,job,started DESC);
 CREATE TABLE IF NOT EXISTS security_alerts(
  event_key TEXT PRIMARY KEY,report_id TEXT NOT NULL UNIQUE,
  FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE CASCADE);
+CREATE TABLE IF NOT EXISTS notification_health(
+ channel TEXT PRIMARY KEY,failed_since REAL NOT NULL,last_notice REAL,checked_at REAL NOT NULL);
+CREATE TABLE IF NOT EXISTS notification_parts(
+ report_id TEXT NOT NULL,channel TEXT NOT NULL,part INTEGER NOT NULL,digest TEXT NOT NULL,
+ PRIMARY KEY(report_id,channel,part),
+ FOREIGN KEY(report_id,channel) REFERENCES deliveries(report_id,channel) ON DELETE CASCADE);

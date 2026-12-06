@@ -4,14 +4,13 @@ log_message() {
     if (( $# > 1 )); then level=$1; message=$2; else message=${1-}; fi
     hm_log "$level" "$message" || return
     if [[ "${LOG_NOTIFY_ERRORS:-false}" == true && ( "$level" == ERROR || "$level" == CRITICAL ) ]]; then
-        local channel
         if [[ -n "${NOTIFICATION_JOB_ALERT_CHANNELS+x}" ]]; then
-            for channel in "${NOTIFICATION_JOB_ALERT_CHANNELS[@]}"; do
-                send_notification "$channel" "${HOSTNAME:-Host} - $level" "$message" critical || true
-            done
+            send_notifications "${HOSTNAME:-Host} - $level" "$message" critical "${NOTIFICATION_JOB_ALERT_CHANNELS[@]}" || true
         else
-            send_telegram_message "$message" || true
+            send_telegram_message "$message" &
+            local telegram_pid=$!
             send_email "${HOSTNAME:-Host} - $level" "$message" || true
+            wait "$telegram_pid" || true
         fi
     fi
 }

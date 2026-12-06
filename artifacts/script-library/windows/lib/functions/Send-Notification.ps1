@@ -14,7 +14,20 @@ function Invoke-NotificationRetry {
                 $transient = $code -eq 429 -or $code -ge 500
             }
             if (-not $transient -or $attempt -eq 2) { throw 'Notification transport failed.' }
-            Start-Sleep -Seconds ([math]::Pow(2, $attempt))
+            $delay = [math]::Pow(2, $attempt)
+            if ($exception.PSObject.Properties['Response'] -and $exception.Response -and
+                [int]$exception.Response.StatusCode -eq 429) {
+                try { $header = [string](@($exception.Response.Headers.GetValues('Retry-After'))[0]) }
+                catch { $header = '' }
+                [long]$seconds = 0
+                $date = [DateTimeOffset]::MinValue
+                if ([long]::TryParse($header, [ref]$seconds)) { $delay = $seconds }
+                elseif ([DateTimeOffset]::TryParse($header, [Globalization.CultureInfo]::InvariantCulture,
+                    [Globalization.DateTimeStyles]::AllowWhiteSpaces, [ref]$date)) {
+                    $delay = [Math]::Ceiling(($date - [DateTimeOffset]::UtcNow).TotalSeconds)
+                }
+            }
+            Start-Sleep -Seconds ([int][Math]::Max(0, [Math]::Min(30, $delay)))
         }
     }
 }
@@ -94,7 +107,9 @@ function Send-Notification {
     param(
         [Parameter(Mandatory)][string]$Channel,
         [Parameter(Mandatory)][hashtable]$Message,
-        [Parameter(Mandatory)][hashtable]$Config
+        [Parameter(Mandatory)][hashtable]$Config,
+        [hashtable]$Store,
+        [string]$ReportId
     )
     $result = @{ channel = $null; ok = $false; code = 'invalid_configuration' }
     try {
@@ -146,19 +161,43 @@ function Send-Notification {
                 if ($settings['bot_token'] -cnotmatch '^[0-9]+:[A-Za-z0-9_-]+$' -or
                     -not $settings['chat_id'] -or [string]$settings['chat_id'] -match '\s') { return $result }
                 $body = Limit-NotificationText $body 65536
-                for ($offset = 0; $offset -lt $body.Length; $offset += $length) {
-                    $length = [Math]::Min(1800, $body.Length - $offset)
-                    if ([char]::IsHighSurrogate($body[$offset + $length - 1])) { $length-- }
-                    $data = @{ chat_id = $settings['chat_id']; text = $body.Substring($offset, $length) }
-                    $request = @{
-                        Method = 'Post'; Uri = 'https://api.telegram.org/bot' + $settings['bot_token'] + '/sendMessage'
-                        Body = [Text.Encoding]::UTF8.GetBytes(($data | ConvertTo-Json -Compress))
-                        ContentType = 'application/json; charset=utf-8'
+                $part = -1
+                $hash = [Security.Cryptography.SHA256]::Create()
+                try {
+                    for ($offset = 0; $offset -lt $body.Length; $offset += $length) {
+                        $part++
+
+                        $length = [Math]::Min(1800, $body.Length - $offset)
+                        if ([char]::IsHighSurrogate($body[$offset + $length - 1])) { $length-- }
+                        $text = $body.Substring($offset, $length)
+                        if ($Store -and $ReportId) {
+                            $report = ConvertTo-JobSqlLiteral $ReportId
+                            $digest = ConvertTo-JobSqlLiteral ([BitConverter]::ToString(
+                                $hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '').ToLowerInvariant())
+                            $done = @(Invoke-JobSql -Store $Store -Sql "SELECT part FROM notification_parts WHERE report_id=$report AND channel='telegram' AND part=$part AND digest=$digest;")
+                            if ($done.Count) { continue }
+                        }
+                        $data = @{ chat_id = $settings['chat_id']; text = $text }
+                        $request = @{
+                            Method = 'Post'; Uri = 'https://api.telegram.org/bot' + $settings['bot_token'] + '/sendMessage'
+                            Body = [Text.Encoding]::UTF8.GetBytes(($data | ConvertTo-Json -Compress))
+                            ContentType = 'application/json; charset=utf-8'
+                        }
+                        $answer = Invoke-NotificationHttp -Request $request -Validate (
+                            $tls['telegram_notification'] -ne $false -and $Config['TELEGRAM_VALIDATE_CERTS'] -ne $false)
+                        if ($answer.ok -ne $true) { throw 'Notification rejected.' }
+                        if ($Store -and $ReportId) {
+                            $now = ConvertTo-JobSqlLiteral (Get-JobTimestamp)
+                            $null = Invoke-JobSql -Store $Store -Sql @"
+BEGIN IMMEDIATE;
+INSERT OR REPLACE INTO notification_parts VALUES($report,'telegram',$part,$digest);
+UPDATE deliveries SET lease_until=$now+300,updated=$now WHERE report_id=$report AND channel='telegram' AND status='sending';
+COMMIT;
+"@
+                        }
                     }
-                    $answer = Invoke-NotificationHttp -Request $request -Validate (
-                        $tls['telegram_notification'] -ne $false -and $Config['TELEGRAM_VALIDATE_CERTS'] -ne $false)
-                    if ($answer.ok -ne $true) { throw 'Notification rejected.' }
                 }
+                finally { $hash.Dispose() }
             }
         }
         $result.ok = $true

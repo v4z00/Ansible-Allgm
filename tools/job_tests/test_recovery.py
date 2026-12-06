@@ -48,21 +48,31 @@ class Recovery(unittest.TestCase):
     def test_crash_after_first_ack_keeps_other_channel_pending(self):
         self.finish()
         sent = []
-        acknowledge = self.store.delivered
+        acknowledged = threading.Event()
+        acknowledge = Store.delivered
 
-        def crash_after_mail(report, channel, ok):
-            acknowledge(report, channel, ok)
+        def record_ack(store, report, channel, ok):
+            acknowledge(store, report, channel, ok)
             if channel == 'mail':
-                raise KeyboardInterrupt('simulated process termination after mail ACK')
+                acknowledged.set()
 
+        def crash(channel, *args):
+            if channel == 'telegram':
+                assert acknowledged.wait(5)
+                raise KeyboardInterrupt('simulated termination of the Telegram worker')
+            sent.append(channel)
+
+        with (
+            patch.object(job_notify, 'deliver', side_effect=crash),
+            patch.object(Store, 'delivered', record_ack),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            notify(self.store, 'general', [str(self.config)])
+        pending = self.store.report()
+        self.assertIsNotNone(pending, 'Telegram must remain pending after the mail ACK')
+        self.assertEqual(self.store.pending_channels(pending['id']), ['telegram'])
+        self.store.db.execute("UPDATE deliveries SET lease_until=0 WHERE channel='telegram'")
         with patch.object(job_notify, 'deliver', side_effect=lambda channel, *args: sent.append(channel)):
-            with (
-                patch.object(self.store, 'delivered', side_effect=crash_after_mail),
-                self.assertRaises(KeyboardInterrupt),
-            ):
-                notify(self.store, 'general', [str(self.config)])
-            pending = self.store.report()
-            self.assertIsNotNone(pending, 'Telegram must remain pending after the mail ACK')
             self.assertEqual(notify(self.store, 'general', [str(self.config)]), 0)
         self.assertEqual(sent, ['mail', 'telegram'])
         self.assertEqual(self.store.db.execute('SELECT count(*) FROM reports').fetchone()[0], 1)

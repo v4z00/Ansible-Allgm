@@ -1054,6 +1054,11 @@
       "description": "Zustellkanäle für jede Nachrichtenart.",
       "source": "descriptions/configurations/notifications.md"
     },
+    "notification_outage_seconds": {
+      "description": "Sekunden bis zur ersten Meldung über einen gestörten Benachrichtigungskanal.",
+      "source": "descriptions/configurations/notifications.md",
+      "default": 900
+    },
     "tls_validate_certs.ntfy_notification": {
       "description": "ntfy-Zertifikate prüfen.",
       "source": "examples/tls/settings.example.yml",

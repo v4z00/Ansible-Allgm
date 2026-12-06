@@ -14,7 +14,7 @@
     "artifacts/script-library/lib/common/hm_retention.sh": "f8b3be38a79437cc62e0aa03e4c5776081da3db65c390e47a1c071483b784e69",
     "artifacts/script-library/lib/common/hm_send_mail.sh": "58541e7b1daefcc595d7acc475ec5db3eae7759f1b3e553d1bcd8335335d0fb1",
     "artifacts/script-library/lib/common/hm_send_telegram.sh": "11539ceb7ff386021a21fd6d164a466cd588f815bc581dae0d2ea83939f0686f",
-    "artifacts/script-library/lib/common/log_message.sh": "ff341b21fb1293244f8bae05a5553e3a01685c0496669b44487dc026c9042694",
+    "artifacts/script-library/lib/common/log_message.sh": "6e12b234eae054712013660372b5fe1967a7452bb978270e97218ea8cd292a11",
     "artifacts/script-library/lib/common/mail.sh": "14aad2f3afe6f1a0e2c6597680cd4c97b332dce3409c8f5449c266aef8881f9e",
     "artifacts/script-library/lib/common/mailx.sh": "2202d07ad3e3ec1b3705218d6655ba7d1a2c9aa2f83e6e30181f997cea1a76ee",
     "artifacts/script-library/lib/common/send_email.sh": "80214cc9ae3542b5f0612ec83091492b760503b639c68bd24026f36c3c6310ad",
@@ -246,7 +246,7 @@
     "tools/pipe_install.py": "257d2885d8dee0b9896add14173bde56b7aa5a5803a18573761924b5e4ce2358",
     "tools/set-controller-language.py": "bb5e0f34ccbef1d2d4270cb069fd6c0b34ac599b37830651b0f6d371ff024cb2",
     "update_check/rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
-    "update_check/staging_manifest.py": "39f180fba326d17de42c490cc458fed380c47f8c8fac401119d42c62ef91f1c7",
+    "update_check/staging_manifest.py": "3ea1a49bee89770d96ce84635b340dd394e05353d0f18acee000773d1e0a5cb8",
     "bin/control.d/notify-test.json": "5d2a13fa53bc230fc180e12d996f134dfdf0e29bc028d2ca6aed30a4a344a67f",
     "bin/control.d/notify-test.sh": "97acac0dfe66db135eef11efb3844d7273050d26e738ae57756dc3ed08b4f9da",
     "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df"

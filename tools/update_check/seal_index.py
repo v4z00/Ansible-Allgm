@@ -20,12 +20,17 @@ NEW_COMPONENT_FILES = {
         'artifacts/script-library/lib/data/notification-channels.tsv',
         'artifacts/script-library/lib/python/notify_channels.py',
         'artifacts/script-library/lib/python/notify_config.py',
+        'artifacts/script-library/lib/python/notification_delivery.py',
+        'artifacts/script-library/lib/python/notify_shell.py',
     ),
     'windows_foundation': (
         'artifacts/script-library/lib/data/notification-channels.tsv',
         'artifacts/script-library/windows/lib/functions/Get-NotificationRegistry.ps1',
         'artifacts/script-library/windows/lib/functions/Get-NotificationSettings.ps1',
         'artifacts/script-library/windows/lib/functions/Send-Notification.ps1',
+        'artifacts/script-library/windows/lib/functions/Invoke-SecurityAlertWorkers.ps1',
+        'artifacts/script-library/windows/lib/functions/Save-NotificationOutcome.ps1',
+        'artifacts/script-library/windows/lib/functions/Send-SecurityAlertDeliveries.ps1',
     ),
 }
 

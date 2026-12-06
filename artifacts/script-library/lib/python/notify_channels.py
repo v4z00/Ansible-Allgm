@@ -2,8 +2,9 @@
 
 import base64
 from dataclasses import dataclass, field, replace
-from datetime import datetime, UTC
+from datetime import UTC, datetime
 from email.message import EmailMessage
+from email.utils import parsedate_to_datetime
 import json
 from pathlib import Path
 import re
@@ -99,6 +100,21 @@ def transient(exc):
     return isinstance(exc, (TimeoutError, ConnectionError, smtplib.SMTPServerDisconnected, subprocess.TimeoutExpired))
 
 
+def retry_after(exc, fallback):
+    if not isinstance(exc, urllib.error.HTTPError) or exc.code != 429 or not exc.headers:
+        return fallback
+    value = exc.headers.get('Retry-After', '').strip()
+    try:
+        seconds = (
+            int(value)
+            if value.isascii() and value.isdecimal()
+            else parsedate_to_datetime(value).timestamp() - time.time()
+        )
+    except (ValueError, TypeError, OverflowError, OSError):
+        return fallback
+    return max(0, min(seconds, 30))
+
+
 def retry(operation):
     for delay in (1, 2, None):
         try:
@@ -108,14 +124,15 @@ def retry(operation):
                 exc.close()
             if delay is None or not transient(exc):
                 raise
-            time.sleep(delay)
+            time.sleep(retry_after(exc, delay))
 
 
 class Channel:
-    def __init__(self, config, tls=None, root=LIBRARY):
+    def __init__(self, config, tls=None, root=LIBRARY, checkpoint=None):
         self.config = config
         self.tls = tls or {}
         self.root = root
+        self.checkpoint = checkpoint
 
     def send(self, message):
         if self.config.get('enabled', True) is False:
@@ -255,9 +272,12 @@ class TelegramChannel(Channel):
         verify = self.tls.get('telegram_notification', True)
         context = certificate_context(verify)
         body = clipped(message.body(), 65536)
-        for start in range(0, len(body), 1800):
+        for part, start in enumerate(range(0, len(body), 1800)):
+            text = body[start : start + 1800]
+            if self.checkpoint and self.checkpoint(part, text):
+                continue
             # Keep the existing plain-text wire format and conservative Unicode chunks.
-            data = urllib.parse.urlencode({'chat_id': settings['chat_id'], 'text': body[start : start + 1800]}).encode()
+            data = urllib.parse.urlencode({'chat_id': settings['chat_id'], 'text': text}).encode()
             request = urllib.request.Request(
                 'https://api.telegram.org/bot' + settings['bot_token'] + '/sendMessage', data=data, method='POST'
             )
@@ -269,6 +289,8 @@ class TelegramChannel(Channel):
                         raise ValueError('Notification rejected')
 
             retry(publish)
+            if self.checkpoint:
+                self.checkpoint(part, text, sent=True)
 
 
 SENDERS = {channel.name: channel for channel in (MailChannel, NtfyChannel, TelegramChannel)}

@@ -28,7 +28,8 @@ def deliver(channel, report, cfg, root):
     flags = tls_flags(cfg)
     if report.get('route') == 'backup' and 'backup_telegram_notification' in flags:
         flags['telegram_notification'] = flags['backup_telegram_notification']
-    result = sender(settings[channel], flags, root).send(message)
+    options = {'checkpoint': report['_part_checkpoint']} if '_part_checkpoint' in report else {}
+    result = sender(settings[channel], flags, root, **options).send(message)
     if result.code == 'delivery_failed':
         raise OSError(result.code)
     if not result.ok:

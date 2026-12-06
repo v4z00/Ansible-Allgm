@@ -105,7 +105,7 @@ def load(path):
 def public_library(name):
     return (
         re.fullmatch(
-            r"artifacts/script-library/(?:lib/(?:load\.sh|common/[a-z][a-z0-9_]*\.sh|data/(?:mail-translations\.json|job-schema\.sql|notification-channels\.tsv)|python/(?:job_store|job_notify|job_expectations|job_report|job_security|notify_channels|notify_config)\.py)|bin/(?:script-jobs|job-status))",
+            r"artifacts/script-library/(?:lib/(?:load\.sh|common/[a-z][a-z0-9_]*\.sh|data/(?:mail-translations\.json|job-schema\.sql|notification-channels\.tsv)|python/(?:job_store|job_notify|job_expectations|job_report|job_security|notify_channels|notify_config|notification_delivery|notify_shell)\.py)|bin/(?:script-jobs|job-status))",
             name,
         )
         is not None

@@ -245,7 +245,11 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
             fail('notification_routes.' + route)
         resolved_routes[route] = ready
 
+    outage_seconds = values.get('notification_outage_seconds', 900)
+    if type(outage_seconds) is not int or not 1 <= outage_seconds <= 86400:
+        fail('notification_outage_seconds')
     return {
+        'notification_outage_seconds': outage_seconds,
         'notification_channels': effective,
         'notification_routes': resolved_routes,
         'tls_validate_certs': tls_flags(values),

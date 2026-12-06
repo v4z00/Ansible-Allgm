@@ -178,3 +178,35 @@ send_notification() (
     printf '%s\n' 'Notification delivery failed / Benachrichtigung fehlgeschlagen' >&2
     return 1
 )
+
+# Send one message over the selected channels. All fields, including credentials,
+# travel through stdin to the same protected queue used by script-jobs.
+send_notifications() (
+    case $- in *x*) set +x ;; esac
+    [[ "${HM_JOB_MANAGED:-0}" != 1 ]] || return 0
+    local title=${1-} text=${2-} severity=${3:-info}
+    shift 3 || return 64
+    local channel mail=false ntfy=false telegram=false enabled
+    for channel in "$@"; do
+        case "$channel" in
+            mail) enabled=${ENABLE_EMAIL_NOTIFICATION:-yes} ;;
+            ntfy) enabled=${ENABLE_NTFY_NOTIFICATION:-no} ;;
+            telegram) enabled=${ENABLE_TELEGRAM_NOTIFICATION:-no} ;;
+            *) return 64 ;;
+        esac
+        case "$enabled" in yes|true|1) printf -v "$channel" '%s' true ;; no|false|0) ;; *) return 78 ;; esac
+    done
+    [[ "$mail" == true || "$ntfy" == true || "$telegram" == true ]] || return 0
+    local database=${NOTIFICATION_STATE_DB:-${XDG_STATE_HOME:-${HOME:?}/.local/state}/script-jobs/notifications.sqlite3}
+    local -a args=(--db "$database" notify-shell)
+    if [[ -n "${NOTIFICATION_MESSAGE_ID:-}" ]]; then args+=(--message-id "$NOTIFICATION_MESSAGE_ID"); fi
+    printf '%s\0' "$title" "$text" "$severity" "${HOSTNAME:-}" '' '' \
+        "$mail" "${NOTIFICATION_MAIL_TO:-${EMAIL:-${MAIL_TO:-}}}" "${SMTP_HOST:-}" "${SMTP_FROM:-}" \
+        "${SMTP_PORT:-}" "${SMTP_TLS:-starttls}" "${SMTP_AUTH:-none}" "${SMTP_USERNAME:-}" "${SMTP_PASSWORD:-}" "${SMTP_CA_FILE:-}" \
+        "$telegram" "${BOT_TOKEN:-${TELEGRAM_BOT_TOKEN:-${TELEGRAM_TOKEN:-}}}" "${CHAT_ID:-${TELEGRAM_CHAT_ID:-}}" \
+        "${TELEGRAM_VALIDATE_CERTS:-true}" \
+        "$ntfy" "${NTFY_SERVER_URL:-}" "${NTFY_TOPIC:-}" "${NTFY_TOKEN:-}" "${NTFY_ALLOW_HTTP:-false}" \
+        "${NTFY_ALLOW_ANONYMOUS:-false}" "${NTFY_VALIDATE_CERTS:-true}" "${NTFY_PRIORITY_INFO:-3}" \
+        "${NTFY_PRIORITY_WARNING:-4}" "${NTFY_PRIORITY_CRITICAL:-5}" "${NOTIFICATION_OUTAGE_SECONDS:-900}" |
+        "${HM_LIB_DIR:?}/../bin/script-jobs" "${args[@]}"
+)

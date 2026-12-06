@@ -38,26 +38,15 @@ def config(paths):
 def dispatch(store, reports, cfg):
     from job_notify import deliver
 
-    failed = False
-    attempted = False
-    progress = False
-    for report in reports:
-        for channel in store.pending_channels(report['id']):
-            settings = cfg['notification_channels'].get(channel, {})
-            if not settings.get('enabled'):
-                continue
-            attempted = True
-            if not store.claim(report['id'], channel):
-                continue
-            progress = True
-            try:
-                deliver(channel, report, cfg, ROOT)
-            except Exception:
-                store.delivered(report['id'], channel, False)
-                failed = True
-            else:
-                store.delivered(report['id'], channel, True)
-    return 1 if failed else 0 if progress or not attempted else 75
+    from notification_delivery import dispatch as dispatch_deliveries
+
+    deliveries = [
+        (channel, report)
+        for report in reports
+        for channel in store.pending_channels(report['id'])
+        if cfg['notification_channels'].get(channel, {}).get('enabled')
+    ]
+    return dispatch_deliveries(store, deliveries, cfg, ROOT, deliver)
 
 
 def notify(store, category, paths, run=None, preview=False, prune_queue=False):
@@ -87,6 +76,7 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
         report['route'] = route
         report['severity'] = 'critical' if '❌' in report['body'] else 'warning' if '⚠' in report['body'] else 'info'
         report['source'] = store.host
+    # Poll the configured route even when there are no new results.
     status = dispatch(store, reports, resolved)
     if prune_queue:
         store.prune_report_queue()
@@ -322,6 +312,8 @@ def main():
     s.add_argument('--preview', action='store_true')
     s.add_argument('--prune-queue', action='store_true')
     s.add_argument('--config', action='append', default=[])
+    s = sub.add_parser('notify-shell')
+    s.add_argument('--message-id')
     s = sub.add_parser('notify-operation')
     s.add_argument(
         '--route', choices=[route for route in ROUTE_DEFAULTS if route in ('update_notice', 'backup')], required=True
@@ -377,6 +369,18 @@ def main():
             result = retry(store, cfg, ROOT, report=identifier)
             print(json.dumps(result))
             return 1 if result['pending'] else 0
+        if a.command == 'notify-shell':
+            from notify_shell import shell_message
+
+            cfg, selected, message = shell_message(sys.stdin)
+            if not selected:
+                return 0
+            if not message['timestamp']:
+                message['timestamp'] = datetime.now(UTC).isoformat(timespec='seconds')
+            identifier = store.queue_notification('shell-notification', message, selected, identifier=a.message_id)
+            status = dispatch(store, store.pending_notifications('shell-notification', prioritize=identifier), cfg)
+            store.prune_report_queue()
+            return status
         if a.command == 'notify-operation':
             return operation_notification(store, a)
         if a.command == 'init':

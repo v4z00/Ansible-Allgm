@@ -9,6 +9,7 @@ private variables. Keep each file containing a password or token at mode
 `0600`. Windows host deployments use private ACLs. The default route is
 `[mail]` for every message type. A channel can be disabled independently.
 A deployment requires at least one configured channel for each route it uses.
+The following example enables mail and ntfy in parallel for every route.
 
 ```yaml
 notification_channels:
@@ -21,22 +22,45 @@ notification_channels:
       tls: starttls
       auth: none
   ntfy:
-    enabled: false
+    enabled: true
     server_url: https://ntfy.example.invalid
     topic: controller-alerts
     allow_anonymous: false
+    token: 'tk_REPLACE_WITH_PRIVATE_TOKEN'
   telegram:
     enabled: false
     bot_token: ''
     chat_id: ''
 notification_routes:
-  job_summary: [mail]
-  job_alert: [mail]
-  job_liveness: [mail]
-  security_alert: [mail]
-  update_notice: [mail]
-  backup: [mail]
+  job_summary: [ntfy, mail]
+  job_alert: [ntfy, mail]
+  job_liveness: [ntfy, mail]
+  security_alert: [ntfy, mail]
+  update_notice: [ntfy, mail]
+  backup: [ntfy, mail]
+notification_outage_seconds: 900
 ```
+
+With the queued distributor, each channel runs independently and keeps its
+own deliveries. A channel that stays down for 900 seconds, or the configured
+`notification_outage_seconds`, produces an alert on the other channels of that
+route. The queue checks health on each attempt and sends a reminder at most
+every six hours. A successful retry clears the incident and queues a recovery
+message. Health notices do not trigger more health notices. The Linux state
+database uses mode `0600`. Windows uses the job store's private ACLs. The
+first alert depends on the next scheduled retry. HTTP 429 honors
+`Retry-After` up to 30 seconds. Telegram resumes from the first unacknowledged
+part. An ambiguous timeout or interruption between provider acceptance and
+the local receipt can still repeat the affected part.
+
+Shell scripts can call `send_notifications TITLE TEXT SEVERITY ntfy mail`.
+The private queue uses `NOTIFICATION_STATE_DB` or
+`$XDG_STATE_HOME/script-jobs/notifications.sqlite3`, with
+`$HOME/.local/state` as the fallback. Set `NOTIFICATION_OUTAGE_SECONDS` to
+override the threshold for that shell entry point. Set
+`NOTIFICATION_MESSAGE_ID` to a stable UUID while retrying the same message
+explicitly. A retry or subsequent invocation processes pending deliveries.
+The legacy single-channel helpers remain available.
 
 - **Mail.** Set the recipient and relay sender. For relay authentication use
   `auth: password` and provide `username` and `password`. Use `starttls`,
@@ -91,6 +115,29 @@ Modus `0600`. Ausgerollte Windows-Dateien verwenden private ACLs. Für jede
 Nachrichtenart ist `[mail]` Standard. Jeder Kanal ist einzeln abschaltbar.
 Für jede beim Rollout benötigte Route muss mindestens ein Kanal fertig
 eingerichtet sein. Das YAML-Beispiel steht im englischen Abschnitt.
+
+Der Verteiler verarbeitet jeden Kanal unabhängig und merkt sich die
+Zustellung je Kanal. Bleibt ein Kanal 900 Sekunden gestört, meldet der
+Verteiler den Ausfall über die anderen Kanäle der Route. Die Schwelle lässt
+sich mit `notification_outage_seconds` ändern. Der Status wird bei jedem
+Versuch geprüft. Eine Erinnerung folgt frühestens nach sechs Stunden. Nach
+der ersten erfolgreichen Zustellung endet die Störung und der Verteiler
+reiht die Entwarnung ein. Statusmeldungen lösen keine weiteren
+Statusmeldungen aus. Die Linux-Datenbank hat Modus `0600`. Windows nutzt
+die privaten ACLs der Job-Datenbank. Die erste Meldung hängt vom nächsten
+geplanten Versuch ab. Bei HTTP 429 wird `Retry-After` bis zu 30 Sekunden
+berücksichtigt. Telegram setzt beim ersten unbestätigten Teil fort. Bei
+einem Timeout mit unklarem Ausgang oder einem Abbruch zwischen Annahme
+und lokaler Bestätigung kann sich der betroffene Teil wiederholen.
+
+Shell-Skripte verwenden `send_notifications TITEL TEXT SCHWEREGRAD ntfy mail`.
+Die private Warteschlange liegt in `NOTIFICATION_STATE_DB` oder unter
+`$XDG_STATE_HOME/script-jobs/notifications.sqlite3`. Ohne `XDG_STATE_HOME`
+gilt `$HOME/.local/state`. Für diesen Shell-Einstieg steuert
+`NOTIFICATION_OUTAGE_SECONDS` die Schwelle. Beim gezielten Wiederholen
+derselben Nachricht kann `NOTIFICATION_MESSAGE_ID` eine feste UUID
+enthalten. Erneute Aufrufe arbeiten noch offene Zustellungen ab. Die
+bisherigen Einzelkanal-Helfer sind weiter verwendbar.
 
 - **Mail.** Empfänger und beim SMTP-Relay auch Absender eintragen.
   `auth: password` benötigt `username` und `password`. Linux unterstützt

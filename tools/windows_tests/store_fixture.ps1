@@ -41,6 +41,11 @@ elseif ($Case -eq 'security') {
     $config = @{ SECURITY_CHANNELS = @('mail','telegram') }
     $module = Get-Module ScriptLibrary
     & $module {
+        # Dispatch in process so the fake transport stays visible to the workers.
+        function script:Invoke-SecurityAlertWorkers {
+            param($Store, $Config, $Rows, $Channels, [switch]$HealthNotice)
+            Send-SecurityAlertDeliveries -Store $Store -Config $Config -Rows $Rows -Channels $Channels -HealthNotice:$HealthNotice
+        }
         $script:sent = @()
         $script:telegramFails = $true
         function script:Send-JobNotification {

@@ -6,6 +6,7 @@ import uuid
 from job_store import safe_text, utc
 from job_notify import deliver
 from notify_config import CHANNELS, resolve
+from notification_delivery import dispatch
 
 
 def channels(cfg):
@@ -55,6 +56,7 @@ def retry(store, cfg, root, limit=100, report=None):
         selected = cfg['notification_routes']['security_alert']
     elif 'SECURITY_CHANNELS' in cfg:
         selected = channels(cfg)
+        cfg = {**cfg, 'notification_routes': {'security_alert': selected}}
     rows = store.db.execute(
         (
             "SELECT p.id,p.body,d.channel FROM reports p JOIN deliveries d ON d.report_id=p.id WHERE "
@@ -63,22 +65,15 @@ def retry(store, cfg, root, limit=100, report=None):
         ),
         (utc(), report, report, min(max(int(limit), 1), 1000)),
     ).fetchall()
-    failed = False
-    for row in rows:
-        if selected is not None and row['channel'] not in selected:
-            continue
-        if not store.claim(row['id'], row['channel']):
-            continue
-        try:
-            deliver(row['channel'], {**row, 'severity': 'critical', 'route': 'security_alert'}, cfg, root)
-        except Exception:
-            store.delivered(row['id'], row['channel'], False)
-            failed = True
-        else:
-            store.delivered(row['id'], row['channel'], True)
+    items = [
+        (row['channel'], {**row, 'severity': 'critical', 'route': 'security_alert'})
+        for row in rows
+        if selected is None or row['channel'] in selected
+    ]
+    status = dispatch(store, items, cfg, root, deliver)
     queued = store.db.execute(
         "SELECT d.channel, COUNT(*) FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE p.category='security' "
         "AND d.status!='sent' GROUP BY d.channel"
     )
     pending = sum(count for channel, count in queued if selected is None or channel in selected)
-    return {'pending': pending, 'failed': failed}
+    return {'pending': pending, 'failed': status == 1}

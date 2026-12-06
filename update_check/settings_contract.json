@@ -775,6 +775,11 @@
       "required": false
     },
     {
+      "key": "notification_outage_seconds",
+      "type": "integer",
+      "required": false
+    },
+    {
       "key": "tls_validate_certs.ntfy_notification",
       "type": "boolean",
       "required": false

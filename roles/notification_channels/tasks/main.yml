@@ -4,7 +4,9 @@
     notification_validation_result: >-
       {{ (notification_legacy_settings | combine(notification_inputs)
            | combine({'notification_channels': notification_channels} if notification_channels is defined else {})
-           | combine({'notification_routes': notification_routes} if notification_routes is defined else {}))
+           | combine({'notification_routes': notification_routes} if notification_routes is defined else {})
+           | combine({'notification_outage_seconds': notification_outage_seconds}
+                     if notification_outage_seconds is defined else {}))
          | notification_validation(notification_validate_routes, notification_validate_windows | bool,
                                     notification_host_security | bool, controller_lang | default(none)) }}
   no_log: true
