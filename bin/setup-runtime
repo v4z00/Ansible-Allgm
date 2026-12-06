@@ -45,10 +45,14 @@ if [[ ! -x .venv/bin/python3 ]] || ! .venv/bin/python3 -m pip --version >/dev/nu
     exit 2
   fi
 fi
-.venv/bin/python3 -m pip --disable-pip-version-check install -r requirements-controller.txt
+pip_install=(.venv/bin/python3 -m pip --disable-pip-version-check install --require-hashes)
+"${pip_install[@]}" --only-binary=:all: -r requirements-controller.txt
 if [[ "$windows_kerberos" == true ]]; then
-  .venv/bin/python3 -m pip --disable-pip-version-check install -r templates/windows/requirements-kerberos.txt
+  "${pip_install[@]}" --only-binary=:all: -r templates/windows/requirements-kerberos-build.txt
+  "${pip_install[@]}" --only-binary=:all: --no-binary=pykerberos --no-build-isolation \
+    -r templates/windows/requirements-kerberos.txt
 fi
 export ANSIBLE_CONFIG="$ROOT_DIR/ansible.cfg"
-.venv/bin/ansible-galaxy collection install --no-deps -r requirements-extra.yml -p "$ROOT_DIR/collections"
+.venv/bin/python3 tools/collection_lock.py install --galaxy "$ROOT_DIR/.venv/bin/ansible-galaxy" \
+  --destination "$ROOT_DIR/collections"
 .venv/bin/ansible-playbook --version

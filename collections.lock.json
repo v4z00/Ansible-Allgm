@@ -1,0 +1,9 @@
+{
+  "collections": {
+    "checkmk.general": {
+      "sha256": "ff10c40f6e61c6d8606b6a63eb9b561d03911a5b1496c538dc6092f6322bb36a",
+      "version": "8.5.1"
+    }
+  },
+  "schema": 1
+}

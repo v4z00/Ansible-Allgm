@@ -47,6 +47,7 @@ BASE_FILES = {
     "controller-base.json",
     "controller-addons-v1.json",
     "requirements-controller.txt",
+    "collections.lock.json",
     "requirements.yml",
     "requirements-extra.yml",
 }

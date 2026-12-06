@@ -779,8 +779,12 @@
       "mode": "0755"
     },
     "bin/setup-runtime": {
-      "sha256": "5c487e9c67b12773b4681a0e1d1a301ce546b579c837e1a0422d572d172e0d93",
+      "sha256": "37af4c7edef38979d84b5c94438cdc3497a64bf8399803146ed0f6dc94f20f2f",
       "mode": "0755"
+    },
+    "collections.lock.json": {
+      "sha256": "61737bd4c71cf550d87a8a8a894177c1c6fab10098e4871ac4be222eb20fe11b",
+      "mode": "0644"
     },
     "config/bashrc": {
       "sha256": "71c142457b955dabf4196aa78839e68cb09004f2c9d668d82c6db8d1b6e7308a",
@@ -1019,7 +1023,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "efe96320161aa604b3af58a95bb8db538d7805aad92bc1a472c2055071a2adf6",
+      "sha256": "2e832c7f8fe4a4d62a901221fb196285c1cbc4141ea4fac5189b7e71f813f675",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1051,7 +1055,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
-      "sha256": "3b1a6ea0b5ca560e2c46d508e34c934444aad6f439bd003b365d35cc57c8f754",
+      "sha256": "f413e6bfded8d19ac27fbfca14856bb79f0dd11edb21371a1c85d92b0264e695",
       "mode": "0644"
     },
     "descriptions/commands/windows-updates.md": {
@@ -1076,6 +1080,10 @@
     },
     "descriptions/configurations/job-local-checks.md": {
       "sha256": "0ffa33b697a809f8e2249924462c79bf0f6abf5a4319bd9af8eea834329d86cd",
+      "mode": "0644"
+    },
+    "descriptions/configurations/runtime-locks.md": {
+      "sha256": "85e6c711f06e50aa4129d64500c34d0c55d17b56d3578bd4d2fdeacb2e784486",
       "mode": "0644"
     },
     "descriptions/configurations/script-library.md": {
@@ -1811,7 +1819,7 @@
       "mode": "0644"
     },
     "requirements-controller.txt": {
-      "sha256": "b5db7c608dc12450bc175c93de01c54e3c614010c00e3c4b0df6acdd2473ad43",
+      "sha256": "b646f7cf1ba98fff2cc217412a9346e67d03ae9d486ec3adfee904504d6514c1",
       "mode": "0644"
     },
     "requirements-extra.yml": {
@@ -2434,8 +2442,20 @@
       "sha256": "0e9db5160d2796c76ce605d70b87e3296b72f51f66c6f99d14d60cb9591fb823",
       "mode": "0644"
     },
-    "templates/windows/requirements-kerberos.txt": {
+    "templates/windows/requirements-kerberos-build.in": {
+      "sha256": "904c5c4bb4a05090a5c022f2aabe54fc3554862652a6b6e03681780de83411e3",
+      "mode": "0644"
+    },
+    "templates/windows/requirements-kerberos-build.txt": {
+      "sha256": "0986ebfc05413d49e64064755bf6fe7a02651e156ceb65ff3c27238aa36ddf1e",
+      "mode": "0644"
+    },
+    "templates/windows/requirements-kerberos.in": {
       "sha256": "c4dd61709f3d0676371b1d9e09b688fe993e598a522d07acacf2a3681bd68171",
+      "mode": "0644"
+    },
+    "templates/windows/requirements-kerberos.txt": {
+      "sha256": "4d6075d5b2ff9af7834e20ad662f4c3d5b782e8c3e1934b1b7a8e17136edf90f",
       "mode": "0644"
     },
     "templates/windows/secrets.yml.example": {
@@ -2448,6 +2468,10 @@
     },
     "tools/callbacks/script_job_results.py": {
       "sha256": "e07f79d20c6add1034dccb9089186ff8654208499080dbe8388f390c6b11ac43",
+      "mode": "0644"
+    },
+    "tools/collection_lock.py": {
+      "sha256": "40ace983c213134fbe7a91680458acca9d0563a03bfab7938cc68e0ea7b7ec5f",
       "mode": "0644"
     },
     "tools/controller_addons.py": {
@@ -2471,7 +2495,7 @@
       "mode": "0644"
     },
     "tools/install_controller.py": {
-      "sha256": "d80891f08f200a43ea7ebdf2afad61d5b19df9ff23ae55f78a1fedb2679224ed",
+      "sha256": "8ea0918438bcd3e4b29b173b0f6eba396f8a44274e8def3cd98a92d2ccdbf7dc",
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
@@ -2715,7 +2739,7 @@
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
-      "sha256": "7d5c1ee1b3cc86afe9f39e177fa8b1422aaa39c5af5f46f552e290366dec7884",
+      "sha256": "c4c3190d3b8d7e96ee00581d533fa097f5a1f4e951be0c7bf01874c11e7b8026",
       "mode": "0644"
     },
     "update_check/tests/release_fixture.py": {
@@ -2744,6 +2768,10 @@
     },
     "update_check/tests/test_cli_languages.py": {
       "sha256": "2341392a6974a973bba26736d7dfa41a6554e520774c0dcba17cdca827d6099c",
+      "mode": "0644"
+    },
+    "update_check/tests/test_collection_lock.py": {
+      "sha256": "6e497339864f17b9c67075cd288d6a39656d425158e777f0110a1e9ab68e2b7c",
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {

@@ -30,6 +30,7 @@ CODE_FILES = {
     "configure_server_BASE.sh",
     "controller-base.json",
     "requirements-controller.txt",
+    "collections.lock.json",
     "requirements.yml",
     "requirements-extra.yml",
     "VERSION.txt",
@@ -39,6 +40,7 @@ CODE_FILES = {
     "install.sh",
 }
 REPO_FILES = CODE_FILES | {
+    "requirements-controller.in",
     ".gitignore",
     "LICENSE",
     "README.md",
@@ -258,6 +260,37 @@ def digest_objects(root, tree):
     }
 
 
+def refresh_catalog_hashes(root):
+    """Refresh catalog references to staged, locally owned command sources."""
+    changed = set(git(root, "diff", "--cached", "--name-only", "-z").decode().split("\0"))
+    if not changed - {""}:
+        return
+    tree = repo_tree(root, ":index")
+    for name in tree:
+        if not (name.startswith("descriptions/commands/") and name.endswith(".md")):
+            continue
+        staged = git(root, "show", f":{name}").decode()
+        match = re.search(r'^  "source_hashes": \{\n(.*?)^  \}', staged, re.M | re.S)
+        if not match:
+            continue
+        references = json.loads("{" + match[1] + "}")
+        touched = {rel: tree[rel] for rel in references.keys() & changed & tree.keys()}
+        if not touched:
+            continue
+        hashes = digest_objects(root, touched)
+        block = match[1]
+        for rel, item in hashes.items():
+            previous = json.dumps(rel) + ": " + json.dumps(references[rel])
+            block = block.replace(previous, json.dumps(rel) + ": " + json.dumps(item["sha256"]))
+        if block == match[1]:
+            continue
+        path = root / name
+        if path.read_text(encoding="utf-8") != staged:
+            raise ValueError(f"Stage or stash unstaged catalog edits before refreshing {name}.")
+        path.write_text(staged[: match.start(1)] + block + staged[match.end(1) :], encoding="utf-8")
+        git(root, "add", "--", name)
+
+
 def create(root, profile, ref):
     paths = {name: value for name, value in repo_tree(root, ref).items() if ship(name)}
     return {"schema": 1, "profile": profile, "files": digest_objects(root, paths)}
@@ -302,6 +335,8 @@ def main():
     try:
         if args.action in ("index", "addon-index"):
             build = create_addon if args.action == "addon-index" else create
+            if args.action == "index" and args.profile.casefold() == "allgm":
+                refresh_catalog_hashes(root)
             data = build(root, args.profile, ":index")
             target = root / MANIFEST
             mode = 0o600
