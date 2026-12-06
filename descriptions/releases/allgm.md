@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.5 – 2026-12-06
+
+Pin and verify controller dependencies, require signed installer provenance, and deliver queued notices in parallel.
+
+Prüft festgeschriebene Controller-Abhängigkeiten, verlangt einen signierten Installationsnachweis und stellt Nachrichten aus der Warteschlange parallel zu.
+
 ## 2026-12-06 – Team and customer operations / Betrieb im Team und für Kunden
 
 The deployment guide covers customer isolation, notification approval, recovery exercises and branch protection.
