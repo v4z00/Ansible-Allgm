@@ -127,7 +127,9 @@ def build(package, template, home):
         if key in data:
             value, source = data[key]
             info['source'] = source
-            sensitive = bool(re.search(r'password|secret|credential|private_key|token|notification_channels', key, re.I))
+            sensitive = bool(
+                re.search(r'password|secret|credential|private_key|token|notification_channels', key, re.I)
+            )
             if not sensitive:
                 info['example'] = value
                 placeholder = isinstance(value, str) and (

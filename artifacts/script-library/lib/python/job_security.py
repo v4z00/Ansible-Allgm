@@ -12,7 +12,6 @@ def channels(cfg):
     return resolve(cfg, ['security_alert'])['notification_routes']['security_alert']
 
 
-
 def record(store, event_key, job, summary, details, selected):
     """Commit the alert and intended deliveries before contacting any service."""
     if not isinstance(event_key, str) or not 1 <= len(event_key) <= 256 or any(ord(c) < 32 for c in event_key):

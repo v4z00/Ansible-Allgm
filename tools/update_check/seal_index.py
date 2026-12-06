@@ -1,7 +1,7 @@
 """Refresh release metadata from staged code bytes before sealing the Git package."""
 
 import argparse
-from functools import lru_cache
+from functools import cache
 import hashlib
 import json
 import os
@@ -15,22 +15,26 @@ HERE = 'update_check/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
     'controller_basis': ('bin/control.d/notify-test.json', 'bin/control.d/notify-test.sh', 'scripts/control_notify.py'),
-    'script_jobs': ('artifacts/script-library/lib/common/send_notification.sh',
-                    'artifacts/script-library/lib/data/notification-channels.tsv',
-                    'artifacts/script-library/lib/python/notify_channels.py',
-                    'artifacts/script-library/lib/python/notify_config.py'),
-    'windows_foundation': ('artifacts/script-library/lib/data/notification-channels.tsv',
-                           'artifacts/script-library/windows/lib/functions/Get-NotificationRegistry.ps1',
-                           'artifacts/script-library/windows/lib/functions/Get-NotificationSettings.ps1',
-                           'artifacts/script-library/windows/lib/functions/Send-Notification.ps1'),
+    'script_jobs': (
+        'artifacts/script-library/lib/common/send_notification.sh',
+        'artifacts/script-library/lib/data/notification-channels.tsv',
+        'artifacts/script-library/lib/python/notify_channels.py',
+        'artifacts/script-library/lib/python/notify_config.py',
+    ),
+    'windows_foundation': (
+        'artifacts/script-library/lib/data/notification-channels.tsv',
+        'artifacts/script-library/windows/lib/functions/Get-NotificationRegistry.ps1',
+        'artifacts/script-library/windows/lib/functions/Get-NotificationSettings.ps1',
+        'artifacts/script-library/windows/lib/functions/Send-Notification.ps1',
+    ),
 }
 
 
 def git(*args):
-    return subprocess.check_output(['git', *args])
+    return subprocess.check_output(['/usr/bin/git', *args])  # noqa: S603 - Fixed Git executable and argument vector.
 
 
-@lru_cache(maxsize=None)
+@cache
 def index_blob(path):
     return git('show', ':' + path)
 
@@ -91,7 +95,7 @@ def refresh_description(path, changed, read):
         return
     data['source_hashes'] = updated
     body = serialized(data).decode().rstrip('\n')
-    stage(path, original, (text[:match.start(2)] + body + text[match.end(2):]).encode())
+    stage(path, original, (text[: match.start(2)] + body + text[match.end(2) :]).encode())
     return True
 
 
@@ -102,11 +106,19 @@ def main():
     tracked = set(git('ls-files', '-z').decode().strip('\0').split('\0'))
     since = os.environ.get('CONTROLLER_RESEAL_FROM')
     revisions = (since,) if since else ()
-    changed = set(git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z', *revisions, '--')
-                  .decode().strip('\0').split('\0'))
+    changed = set(
+        git('diff', '--cached', '--diff-filter=ACMRT', '--name-only', '-z', *revisions, '--')
+        .decode()
+        .strip('\0')
+        .split('\0')
+    )
     if args.base:
-        base_changed = set(git('-C', str(args.base), 'diff', '--diff-filter=ACMRT', '--name-only', '-z',
-                               'origin/staging', 'HEAD').decode().strip('\0').split('\0'))
+        base_changed = set(
+            git('-C', str(args.base), 'diff', '--diff-filter=ACMRT', '--name-only', '-z', 'origin/staging', 'HEAD')
+            .decode()
+            .strip('\0')
+            .split('\0')
+        )
         changed.update(base_changed - tracked)
 
     def read(path):

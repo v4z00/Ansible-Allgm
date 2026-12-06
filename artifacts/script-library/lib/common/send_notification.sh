@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # send_notification CHANNEL TITLE TEXT [SEVERITY [SOURCE [TIMESTAMP [LINK]]]]
 # Standalone settings come from the existing private host configuration loader.
 hm_notification_registry() {

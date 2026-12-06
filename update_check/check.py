@@ -623,8 +623,15 @@ def notification_settings_rows(root, code_root, contract, values):
         _, routes = registry(guarded(code_root, relative))
         resolve(values, routes)
     except ConfigurationError as error:
-        return [{'key': str(error), 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE', 'severity': 'error',
-                 'expected_type': 'notification', 'required': True}]
+        return [
+            {
+                'key': str(error),
+                'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
+                'severity': 'error',
+                'expected_type': 'notification',
+                'required': True,
+            }
+        ]
     return []
 
 

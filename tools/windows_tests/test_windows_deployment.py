@@ -92,47 +92,82 @@ class WindowsDeployment(unittest.TestCase):
         defaults = yaml.safe_load((role / 'defaults/main.yml').read_text())
         defaults.pop('script_security_config')
         tasks = yaml.safe_load((role / 'tasks/main.yml').read_text())[:4]
-        tasks.append({
-            'ansible.builtin.assert': {
-                'that': [
-                    'security_runtime_config.notification_routes.security_alert == expected_channels',
-                    "(security_runtime_config.notification_channels.mail.to is defined) == ('mail' in expected_channels)",
-                    "(security_runtime_config.notification_channels.telegram.bot_token is defined) == "
-                    "('telegram' in expected_channels)",
-                ],
-            },
-        })
+        tasks.append(
+            {
+                'ansible.builtin.assert': {
+                    'that': [
+                        'security_runtime_config.notification_routes.security_alert == expected_channels',
+                        "(security_runtime_config.notification_channels.mail.to is defined) == "
+                        "('mail' in expected_channels)",
+                        "(security_runtime_config.notification_channels.telegram.bot_token is defined) == "
+                        "('telegram' in expected_channels)",
+                    ],
+                },
+            }
+        )
         legacy = {
             'MAIL_TO': 'recipient@example.invalid',
             'BOT_TOKEN': '12345:synthetic-token',
             'CHAT_ID': '-12345',
         }
         mail = {
-            'enabled': True, 'to': 'recipient@example.invalid',
+            'enabled': True,
+            'to': 'recipient@example.invalid',
             'smtp': {'host': 'relay.example.invalid', 'sender': 'reports@example.invalid'},
         }
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             inventory = root / 'inventory.yml'
-            inventory.write_text(yaml.safe_dump({
-                'all': {'children': {
-                    'all_windows_systems': {'hosts': {
-                        'windows_legacy': {'script_security_config': legacy, 'expected_channels': ['telegram']},
-                        'windows_mail': {'script_security_config': {}, 'notification_channels': {'mail': mail},
-                                         'expected_channels': ['mail']},
-                    }},
-                    'all_linux_systems': {'hosts': {
-                        'linux_legacy': {'script_security_config': legacy, 'expected_channels': ['mail', 'telegram']},
-                        'linux_mail': {'script_security_config': {}, 'notification_channels': {'mail': mail},
-                                       'expected_channels': ['mail']},
-                    }},
-                }},
-            }))
+            inventory.write_text(
+                yaml.safe_dump(
+                    {
+                        'all': {
+                            'children': {
+                                'all_windows_systems': {
+                                    'hosts': {
+                                        'windows_legacy': {
+                                            'script_security_config': legacy,
+                                            'expected_channels': ['telegram'],
+                                        },
+                                        'windows_mail': {
+                                            'script_security_config': {},
+                                            'notification_channels': {'mail': mail},
+                                            'expected_channels': ['mail'],
+                                        },
+                                    }
+                                },
+                                'all_linux_systems': {
+                                    'hosts': {
+                                        'linux_legacy': {
+                                            'script_security_config': legacy,
+                                            'expected_channels': ['mail', 'telegram'],
+                                        },
+                                        'linux_mail': {
+                                            'script_security_config': {},
+                                            'notification_channels': {'mail': mail},
+                                            'expected_channels': ['mail'],
+                                        },
+                                    }
+                                },
+                            }
+                        },
+                    }
+                )
+            )
             playbook = root / 'playbook.yml'
-            playbook.write_text(yaml.safe_dump([{
-                'hosts': 'all', 'connection': 'local', 'gather_facts': False,
-                'vars': {**defaults, 'script_security_enabled': True}, 'tasks': tasks,
-            }]))
+            playbook.write_text(
+                yaml.safe_dump(
+                    [
+                        {
+                            'hosts': 'all',
+                            'connection': 'local',
+                            'gather_facts': False,
+                            'vars': {**defaults, 'script_security_enabled': True},
+                            'tasks': tasks,
+                        }
+                    ]
+                )
+            )
             environment = {
                 **os.environ,
                 'ANSIBLE_LOCAL_TEMP': str(root / 'tmp'),
@@ -140,7 +175,9 @@ class WindowsDeployment(unittest.TestCase):
             }
             result = subprocess.run(
                 [str(binary), '-i', str(inventory), '--limit', 'all', str(playbook)],
-                env=environment, capture_output=True, text=True,
+                env=environment,
+                capture_output=True,
+                text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertNotIn('synthetic-token', result.stdout + result.stderr)

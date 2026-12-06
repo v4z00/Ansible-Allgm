@@ -3,7 +3,7 @@
 
 from contextlib import suppress
 import argparse
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 import fcntl
 import json
 import os
@@ -113,7 +113,7 @@ def operation_notification(store, args):
             'severity': severity,
             'route': args.route,
             'structured': not legacy,
-            'timestamp': datetime.now(timezone.utc).isoformat(timespec='seconds'),
+            'timestamp': datetime.now(UTC).isoformat(timespec='seconds'),
         }
         identifier = store.queue_notification(args.route, payload, cfg['notification_routes'][args.route])
     status = dispatch(store, store.pending_notifications(args.route, prioritize=identifier), cfg)
@@ -323,8 +323,9 @@ def main():
     s.add_argument('--prune-queue', action='store_true')
     s.add_argument('--config', action='append', default=[])
     s = sub.add_parser('notify-operation')
-    s.add_argument('--route', choices=[route for route in ROUTE_DEFAULTS if route in ('update_notice', 'backup')],
-                   required=True)
+    s.add_argument(
+        '--route', choices=[route for route in ROUTE_DEFAULTS if route in ('update_notice', 'backup')], required=True
+    )
     s.add_argument('--message')
     s.add_argument('--config', action='append', required=True)
     s.add_argument('--prune-queue', action='store_true')

@@ -526,9 +526,9 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
   "source_hashes": {
     "bin/control.d/update-check.json": "1be036e964a6af82332e7af7cd86f5b05712f9b712d6ee1c296f8b92e42f1119",
     "bin/control.d/update-check.sh": "7cc1fc9287cff92e352ad038519366d7dfd04d4efe99d1c70d980de0c62ac807",
-    "update_check/check.py": "9efb6c935184d281365f897f8573d112cf9798e732367630faba89cab75b8d62",
+    "update_check/check.py": "c4578dcca0e118d44e498383ea1041f6305ed837dbebf5a22204fe642b4ca1da",
     "update_check/configure.py": "69aff95022fa9b2d417e065ad5f3c5cdebe92bb7cb0f1eecce0c08d2c5266338",
-    "update_check/probes.py": "1bf9156779bad785462b5c770370d604e39b9fb77130cdd142a93de9c58b227c",
+    "update_check/probes.py": "4e10a29d886c33c054024fd3c584c4573eb2d8cfde8fa36ddf8a1d2ddf5d79cd",
     "update_check/cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",
     "update_check/rollout.py": "6973ca9dc04a6f712bc9d18746cbef85c9877aef6344f417866ed1d41c67f64d",
     "tools/github_https.py": "d94b51309f1c85e4e6fc6f1b2b28da77b5672ad8e50e084601458ea52ad9a085",
@@ -536,7 +536,7 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
     "tools/migrate_local_extensions.py": "9ccc68c09fc510a38db990499c64b0ba452b8e619b6279614748984e469b3bec",
     "tools/local_extension.py": "c3805742c1e33243937942412826894c86b5fb6cf68b26a93a85cf41fa36480f",
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
-    "tools/release_trust.py": "281ea426925551882cb2228de7943e502a6f448b039d0d095e8632bbf312fd54",
+    "tools/release_trust.py": "9aff77acb868bede8753cfa97e5b02226261e743e1dd23f6f8c78838b42d08ef",
     "update_check/login_update.py": "4f45d4eb138ef481e424ad80201cfdc5845081d7f5b81ec013e507ab859990c9",
     "update_check/check.sh": "a46a8ad58accaab9b74e5cd4bc24884d77cc37649258669d8ef782e79cb82d83"
   },

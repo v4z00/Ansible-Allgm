@@ -572,9 +572,10 @@ class Store:
 
         def prepare_channels(identifier):
             # Old reports may predate channel reservation. Once assigned, keep their original recipients.
-            if reserve and not self.db.execute(
-                'SELECT 1 FROM deliveries WHERE report_id=? LIMIT 1', (identifier,)
-            ).fetchone():
+            if (
+                reserve
+                and not self.db.execute('SELECT 1 FROM deliveries WHERE report_id=? LIMIT 1', (identifier,)).fetchone()
+            ):
                 self.add_deliveries(identifier, channels or ())
 
         cats = ('general', 'ansible') if category == 'general' else (category,)
@@ -752,16 +753,20 @@ class Store:
             {'id': row['id'], 'body': row['body'], **json.loads(row['payload'])}
             for row in self.db.execute(
                 'SELECT p.id,p.body,n.payload FROM reports p JOIN notification_messages n ON n.report_id=p.id '
-                "WHERE p.category=? AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent') "
+                "WHERE p.category=? AND EXISTS ("
+                "SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent') "
                 'ORDER BY (p.id=?) DESC,p.created LIMIT 100',
                 (route, prioritize),
             )
         ]
 
     def pending_channels(self, identifier):
-        return [row[0] for row in self.db.execute(
-            "SELECT channel FROM deliveries WHERE report_id=? AND status!='sent' ORDER BY channel", (identifier,)
-        )]
+        return [
+            row[0]
+            for row in self.db.execute(
+                "SELECT channel FROM deliveries WHERE report_id=? AND status!='sent' ORDER BY channel", (identifier,)
+            )
+        ]
 
     def claim(self, report, channel):
         with self.transaction():
@@ -832,7 +837,8 @@ class Store:
             )
             self.db.execute(
                 """
-                UPDATE reports SET body='' WHERE category IN ('general','vzdump','job-failure','update_notice','backup') AND body!=''
+                UPDATE reports SET body=''
+                    WHERE category IN ('general','vzdump','job-failure','update_notice','backup') AND body!=''
                     AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
                     AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
                 """

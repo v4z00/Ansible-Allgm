@@ -21,11 +21,21 @@ def registry(path=None):
 CHANNEL_DEFAULTS, ROUTE_DEFAULTS = registry()
 CHANNELS = frozenset(CHANNEL_DEFAULTS)
 LEGACY_KEYS = (
-    'telegram_bot_token', 'telegram_chat_id', 'script_jobs_mail_to', 'script_jobs_smtp', 'script_security_channels'
+    'telegram_bot_token',
+    'telegram_chat_id',
+    'script_jobs_mail_to',
+    'script_jobs_smtp',
+    'script_security_channels',
 )
 SMTP_KEYS = {
-    'host': 'HOST', 'port': 'PORT', 'tls': 'TLS', 'auth': 'AUTH', 'sender': 'FROM',
-    'username': 'USERNAME', 'password': 'PASSWORD', 'ca_file': 'CA_FILE',
+    'host': 'HOST',
+    'port': 'PORT',
+    'tls': 'TLS',
+    'auth': 'AUTH',
+    'sender': 'FROM',
+    'username': 'USERNAME',
+    'password': 'PASSWORD',
+    'ca_file': 'CA_FILE',
 }
 
 
@@ -45,7 +55,8 @@ def checked_mapping(value, key):
 
 def checked_list(value, key):
     if (
-        not isinstance(value, list) or not all(isinstance(item, str) and item in CHANNELS for item in value)
+        not isinstance(value, list)
+        or not all(isinstance(item, str) and item in CHANNELS for item in value)
         or len(set(value)) != len(value)
     ):
         fail(key)
@@ -83,12 +94,17 @@ def ntfy_url(settings):
         fail('notification_channels.ntfy.server_url')
     try:
         url = urlsplit(server)
-        url.port
+        url.port  # noqa: B018 - Access raises ValueError for an invalid port.
     except ValueError:
         fail('notification_channels.ntfy.server_url')
     if (
-        not url.hostname or url.username is not None or url.password is not None or url.query or url.fragment
-        or url.scheme not in ('http', 'https') or '\\' in server
+        not url.hostname
+        or url.username is not None
+        or url.password is not None
+        or url.query
+        or url.fragment
+        or url.scheme not in ('http', 'https')
+        or '\\' in server
         or (url.scheme == 'http' and settings.get('allow_http') is not True)
     ):
         fail('notification_channels.ntfy.server_url/allow_http')
@@ -112,12 +128,15 @@ def validate_channel(name, settings, windows=False):
         if not isinstance(topic, str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', topic):
             fail('notification_channels.ntfy.topic')
         token = settings.get('token')
-        if token or settings.get('allow_anonymous') is not True:
-            if not isinstance(token, str) or not re.fullmatch(r'tk_[A-Za-z0-9_-]+', token):
-                fail('notification_channels.ntfy.token/allow_anonymous')
+        if (token or settings.get('allow_anonymous') is not True) and (
+            not isinstance(token, str) or not re.fullmatch(r'tk_[A-Za-z0-9_-]+', token)
+        ):
+            fail('notification_channels.ntfy.token/allow_anonymous')
         priority = checked_mapping(settings.get('priority_map', {}), 'notification_channels.ntfy.priority_map')
-        if any(k not in ('info', 'warning', 'critical') or type(v) is not int or v not in range(1, 6)
-               for k, v in priority.items()):
+        if any(
+            k not in ('info', 'warning', 'critical') or type(v) is not int or v not in range(1, 6)
+            for k, v in priority.items()
+        ):
             fail('notification_channels.ntfy.priority_map')
     elif name == 'telegram':
         token = settings.get('bot_token')
@@ -132,20 +151,29 @@ def validate_channel(name, settings, windows=False):
 
 
 def legacy_channels(values):
-    smtp = {key: values['SMTP_' + flat] for key, flat in SMTP_KEYS.items()
-            if values.get('SMTP_' + flat) not in (None, '')}
+    smtp = {
+        key: values['SMTP_' + flat] for key, flat in SMTP_KEYS.items() if values.get('SMTP_' + flat) not in (None, '')
+    }
     if not smtp.get('host'):
         smtp = {}
     if values.get('script_jobs_smtp'):
         smtp = {'port': 587, **checked_mapping(values['script_jobs_smtp'], 'notification_channels.mail.smtp')}
     to = values.get('script_jobs_mail_to') or values.get('EMAIL') or values.get('MAIL_TO') or ''
-    token = (values.get('telegram_bot_token') or values.get('BOT_TOKEN') or values.get('TELEGRAM_BOT_TOKEN')
-             or values.get('TELEGRAM_TOKEN') or '')
+    token = (
+        values.get('telegram_bot_token')
+        or values.get('BOT_TOKEN')
+        or values.get('TELEGRAM_BOT_TOKEN')
+        or values.get('TELEGRAM_TOKEN')
+        or ''
+    )
     chat = values.get('telegram_chat_id') or values.get('CHAT_ID') or values.get('TELEGRAM_CHAT_ID') or ''
     return {
         'mail': {'enabled': bool(to) and values.get('ENABLE_EMAIL_NOTIFICATION') is not False, 'to': to, 'smtp': smtp},
-        'telegram': {'enabled': bool(token or chat) and values.get('ENABLE_TELEGRAM_NOTIFICATION') is not False,
-                     'bot_token': token, 'chat_id': chat},
+        'telegram': {
+            'enabled': bool(token or chat) and values.get('ENABLE_TELEGRAM_NOTIFICATION') is not False,
+            'bot_token': token,
+            'chat_id': chat,
+        },
     }
 
 
@@ -189,8 +217,9 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
             effective[name] = validate_channel(name, effective[name], windows)
 
     legacy_order = [name for name, cfg in configured.items() if cfg['enabled'] and name not in explicit]
-    legacy_operations = [route for route in values.get('notification_legacy_operations', ())
-                         if route in ('update_notice', 'backup')]
+    legacy_operations = [
+        route for route in values.get('notification_legacy_operations', ()) if route in ('update_notice', 'backup')
+    ]
     resolved_routes = {}
     for route in routes:
         if route not in ROUTE_DEFAULTS:
@@ -217,8 +246,10 @@ def resolve(values, routes=(), *, windows=False, host_security=False, preview=Fa
         resolved_routes[route] = ready
 
     return {
-        'notification_channels': effective, 'notification_routes': resolved_routes,
-        'tls_validate_certs': tls_flags(values), 'notification_legacy_operations': legacy_operations,
+        'notification_channels': effective,
+        'notification_routes': resolved_routes,
+        'tls_validate_certs': tls_flags(values),
+        'notification_legacy_operations': legacy_operations,
     }
 
 
@@ -230,7 +261,11 @@ def private_values(value):
     """Identify secrets in nested settings and legacy flat JSON."""
     if isinstance(value, Mapping):
         for key, child in value.items():
-            if isinstance(child, str) and child and re.search(r'password|passphrase|secret|token|api_key', str(key), re.I):
+            if (
+                isinstance(child, str)
+                and child
+                and re.search(r'password|passphrase|secret|token|api_key', str(key), re.I)
+            ):
                 yield child
             elif isinstance(child, (Mapping, list)):
                 yield from private_values(child)

@@ -213,22 +213,35 @@ def notification_probes(values, offline, timeout, call, progress, count_request)
         notifications = resolve(values)
     except ConfigurationError as error:
         notifications = {'notification_channels': {}, 'tls_validate_certs': {}}
-        rows.append({'id': 'notification_configuration', 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
-                     'field': str(error), 'message_sent': False})
+        rows.append(
+            {
+                'id': 'notification_configuration',
+                'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
+                'field': str(error),
+                'message_sent': False,
+            }
+        )
     flags = notifications['tls_validate_certs']
     for name, settings in notifications['notification_channels'].items():
         if not settings['enabled']:
             continue
-        row = {'id': 'telegram_getme' if name == 'telegram' else f'notification_{name}',
-               'status': 'OK', 'message_sent': False}
+        row = {
+            'id': 'telegram_getme' if name == 'telegram' else f'notification_{name}',
+            'status': 'OK',
+            'message_sent': False,
+        }
         warnings = []
         try:
             validate_channel(name, settings)
             if name == 'telegram':
                 token = settings['bot_token']
                 row['tls_validate_certs'] = flags.get('telegram_update_check', True)
-                response = call('Telegram-Authentifizierung', 'https://api.telegram.org/bot' + token + '/getMe',
-                                {}, row['tls_validate_certs'])
+                response = call(
+                    'Telegram-Authentifizierung',
+                    'https://api.telegram.org/bot' + token + '/getMe',
+                    {},
+                    row['tls_validate_certs'],
+                )
                 if response.get('ok') is not True:
                     raise ProbeError('TELEGRAM_AUTHENTIFIZIERUNG_FEHLGESCHLAGEN')
             elif name == 'ntfy':

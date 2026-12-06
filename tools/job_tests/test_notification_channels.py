@@ -33,11 +33,15 @@ def test_mail_default_and_incomplete_routes(windows):
         resolve({'notification_channels': {'mail': {'enabled': False}}}, ['security_alert'], windows=windows)
 
 
-@pytest.mark.parametrize('change, field', [
-    ({'topic': ''}, 'topic'), ({'token': ''}, 'token/allow_anonymous'),
-    ({'server_url': 'http://ntfy.example.invalid'}, 'server_url/allow_http'),
-    ({'server_url': 'https://bad:secret@ntfy.example.invalid'}, 'server_url/allow_http'),
-])
+@pytest.mark.parametrize(
+    'change, field',
+    [
+        ({'topic': ''}, 'topic'),
+        ({'token': ''}, 'token/allow_anonymous'),
+        ({'server_url': 'http://ntfy.example.invalid'}, 'server_url/allow_http'),
+        ({'server_url': 'https://bad:secret@ntfy.example.invalid'}, 'server_url/allow_http'),
+    ],
+)
 def test_incomplete_enabled_ntfy(change, field):
     with pytest.raises(ConfigurationError, match=field) as error:
         resolve({'notification_channels': {'ntfy': {**NTFY, **change}}})
@@ -46,17 +50,27 @@ def test_incomplete_enabled_ntfy(change, field):
 
 
 def test_legacy_channels_keep_platform_and_operation_behavior():
-    cfg = {'script_jobs_mail_to': MAIL['to'], 'script_jobs_smtp': SMTP,
-           'telegram_bot_token': TELEGRAM['bot_token'], 'telegram_chat_id': TELEGRAM['chat_id']}
+    cfg = {
+        'script_jobs_mail_to': MAIL['to'],
+        'script_jobs_smtp': SMTP,
+        'telegram_bot_token': TELEGRAM['bot_token'],
+        'telegram_chat_id': TELEGRAM['chat_id'],
+    }
     for windows, expected in ((False, ['mail', 'telegram']), (True, ['telegram'])):
-        result = resolve(cfg, ['job_summary', 'security_alert', 'update_notice', 'backup'],
-                         windows=windows, host_security=True)
-        assert result['notification_routes'] == {'job_summary': ['mail', 'telegram'], 'security_alert': expected,
-                                                  'update_notice': ['telegram'], 'backup': ['telegram']}
+        result = resolve(
+            cfg, ['job_summary', 'security_alert', 'update_notice', 'backup'], windows=windows, host_security=True
+        )
+        assert result['notification_routes'] == {
+            'job_summary': ['mail', 'telegram'],
+            'security_alert': expected,
+            'update_notice': ['telegram'],
+            'backup': ['telegram'],
+        }
         normalized = resolve(result, ['update_notice', 'backup'])
         assert normalized['notification_legacy_operations'] == ['update_notice', 'backup']
     assert resolve({**cfg, 'script_security_channels': ['mail']}, ['security_alert'], windows=True)[
-        'notification_routes']['security_alert'] == ['mail']
+        'notification_routes'
+    ]['security_alert'] == ['mail']
 
 
 def test_mail_header_checks_and_legacy_ascii():
@@ -122,7 +136,8 @@ def test_schema_one_migration_keeps_pending_and_acknowledged_deliveries(tmp_path
     with Store(path).db as conn:
         assert conn.execute("SELECT value FROM meta WHERE key='schema'").fetchone()[0] == '2'
         assert tuple(conn.execute('SELECT channel,status FROM deliveries ORDER BY channel').fetchall()[1]) == (
-            'telegram', 'pending'
+            'telegram',
+            'pending',
         )
         assert conn.execute('SELECT COUNT(*) FROM notification_messages').fetchone()[0] == 0
     with sqlite3.connect(path) as database:
@@ -133,12 +148,16 @@ def test_retry_dispatch_retries_only_the_failed_channel(tmp_path):
     from importlib.machinery import SourceFileLoader
 
     cli_path = LIBRARY / 'bin/script-jobs'
-    spec = importlib.util.spec_from_loader('notification_script_jobs_test', SourceFileLoader('notification_script_jobs_test', str(cli_path)))
+    spec = importlib.util.spec_from_loader(
+        'notification_script_jobs_test', SourceFileLoader('notification_script_jobs_test', str(cli_path))
+    )
     cli = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cli)
     store = Store(tmp_path / 'jobs.sqlite3')
-    settings = {'notification_channels': {'mail': MAIL, 'ntfy': NTFY, 'telegram': TELEGRAM},
-                'notification_routes': {'backup': ['mail', 'ntfy', 'telegram']}}
+    settings = {
+        'notification_channels': {'mail': MAIL, 'ntfy': NTFY, 'telegram': TELEGRAM},
+        'notification_routes': {'backup': ['mail', 'ntfy', 'telegram']},
+    }
     try:
         private = tmp_path / 'private.json'
         private.write_text(json.dumps(settings))
@@ -163,14 +182,16 @@ def test_ntfy_probe_validation_never_publishes(bad_topic, tmp_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     api = MagicMock()
-    api.global_settings.return_value = (
-        {'notification_channels': {'ntfy': {**NTFY, 'topic': bad_topic}}}, []
-    )
+    api.global_settings.return_value = ({'notification_channels': {'ntfy': {**NTFY, 'topic': bad_topic}}}, [])
     api.guarded.side_effect = lambda root, rel: root / rel
     getter = MagicMock()
     rows = module.run(tmp_path, api, getter=getter)['configuration_and_api_checks']
-    assert {'id': 'notification_configuration', 'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
-            'field': 'notification_channels.ntfy.topic', 'message_sent': False} in rows
+    assert {
+        'id': 'notification_configuration',
+        'status': 'NOTIFICATION_CONFIGURATION_INCOMPLETE',
+        'field': 'notification_channels.ntfy.topic',
+        'message_sent': False,
+    } in rows
     getter.assert_not_called()
 
 
@@ -180,9 +201,19 @@ def test_ntfy_probe_health_and_explicit_insecure_modes(tmp_path):
     spec.loader.exec_module(module)
     api = MagicMock()
     api.global_settings.return_value = (
-        {'notification_channels': {'ntfy': {**NTFY, 'server_url': 'http://ntfy.example.invalid', 'token': '',
-                                          'allow_anonymous': True, 'allow_http': True}},
-         'tls_validate_certs': {'ntfy_notification': False}}, []
+        {
+            'notification_channels': {
+                'ntfy': {
+                    **NTFY,
+                    'server_url': 'http://ntfy.example.invalid',
+                    'token': '',
+                    'allow_anonymous': True,
+                    'allow_http': True,
+                }
+            },
+            'tls_validate_certs': {'ntfy_notification': False},
+        },
+        [],
     )
     api.guarded.side_effect = lambda root, rel: root / rel
     getter = MagicMock(return_value={'healthy': True})
@@ -191,7 +222,9 @@ def test_ntfy_probe_health_and_explicit_insecure_modes(tmp_path):
     row = next(item for item in result['configuration_and_api_checks'] if item['id'] == 'notification_ntfy')
     assert not result['messages_sent']
     assert {issue['status'] for issue in row['issues']} == {
-        'NOTIFICATION_NTFY_ANONYMOUS', 'NOTIFICATION_NTFY_HTTP', 'NOTIFICATION_NTFY_TLS_DISABLED',
+        'NOTIFICATION_NTFY_ANONYMOUS',
+        'NOTIFICATION_NTFY_HTTP',
+        'NOTIFICATION_NTFY_TLS_DISABLED',
     }
 
 
@@ -205,10 +238,14 @@ def test_old_pending_summary_does_not_block_delivery_of_new_runs(tmp_path):
     spec.loader.exec_module(cli)
     store = Store(tmp_path / 'jobs.sqlite3')
     settings = tmp_path / 'notifications.json'
-    settings.write_text(json.dumps({
-        'notification_channels': {'mail': MAIL, 'ntfy': NTFY},
-        'notification_routes': {'job_summary': ['mail', 'ntfy']},
-    }))
+    settings.write_text(
+        json.dumps(
+            {
+                'notification_channels': {'mail': MAIL, 'ntfy': NTFY},
+                'notification_routes': {'job_summary': ['mail', 'ntfy']},
+            }
+        )
+    )
     settings.chmod(0o600)
 
     def send(channel, report, config, root):
@@ -224,6 +261,9 @@ def test_old_pending_summary_does_not_block_delivery_of_new_runs(tmp_path):
                 mail = [call.args[1] for call in delivery.call_args_list if call.args[0] == 'mail']
                 assert len(mail) == 1
                 assert name.title() in mail[0]['body']
-        assert store.db.execute("SELECT COUNT(*) FROM deliveries WHERE channel='ntfy' AND status='pending'").fetchone()[0] == 2
+        assert (
+            store.db.execute("SELECT COUNT(*) FROM deliveries WHERE channel='ntfy' AND status='pending'").fetchone()[0]
+            == 2
+        )
     finally:
         store.close()

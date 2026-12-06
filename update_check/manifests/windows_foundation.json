@@ -137,7 +137,7 @@
     "tools/windows_tests/store_fixture.ps1": "c19f8344f36262632a776c91678b2209f4d7a963ad8042a3ccbf13cb79163784",
     "tools/windows_tests/test_gpo_tasks.py": "5b4f817f816cd4a29e38943921e89c03646329a5833e25c7e2883fae5364a1a1",
     "tools/windows_tests/test_windows_connection.py": "4c2e3a9c2bf5e35616d01c82fabd76f66ed2191c727d7cba6cdbe8988b6cf2a7",
-    "tools/windows_tests/test_windows_deployment.py": "522fd424e07a936a1d57427a616e680076662feb3ca11e31e94816c6f53a94e3",
+    "tools/windows_tests/test_windows_deployment.py": "1f93ec0fac423e709382bd5b4dfb5ba81f8a4438dbb76abe1f3d535beb536ad3",
     "tools/windows_tests/test_windows_signing.py": "4dfe4fa637d7313c0606caec7ba2b3883f36659ab877ccccb7d7b17d0a99a5d7",
     "tools/windows_tests/test_windows_store.py": "80c0497d3c2e2ec409eef111eeb72b9409bd110f149ff3b4461ebf99b2e6ac37",
     "artifacts/script-library/lib/data/notification-channels.tsv": "1cd2c44ba2f7ae07b36b9f0143bdd00938e177651ceb278e04445d030d5b45c2",

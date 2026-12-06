@@ -191,7 +191,7 @@ class Policy:
     def warns_about_unsigned(self):
         value = self.data.get("unsigned_preview_until")
         try:
-            today = datetime.now(timezone.utc).date()  # noqa: UP017 - The checkout installer supports Python 3.10.
+            today = datetime.now(timezone.utc).date()  # noqa: UP017 - Bootstrap can run before the Python 3.11+ runtime is installed.
             return bool(value and today <= date.fromisoformat(value))
         except (ValueError, TypeError):
             return False

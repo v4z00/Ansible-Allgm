@@ -2,7 +2,7 @@
 
 import base64
 from dataclasses import dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import datetime, UTC
 from email.message import EmailMessage
 import json
 from pathlib import Path
@@ -39,7 +39,7 @@ def clipped(text, maximum, encoding='utf-8'):
     if len(data) <= maximum:
         return text
     suffix = TRUNCATED if encoding == 'utf-8' else '\n[gekuerzt / truncated]'
-    return data[:maximum - len(suffix.encode(encoding))].decode(encoding, errors='ignore') + suffix
+    return data[: maximum - len(suffix.encode(encoding))].decode(encoding, errors='ignore') + suffix
 
 
 def ascii_mail(text, root):
@@ -58,7 +58,7 @@ class Message:
     text: str
     severity: str = 'info'
     source: str = ''
-    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat(timespec='seconds'))
+    timestamp: str = field(default_factory=lambda: datetime.now(UTC).isoformat(timespec='seconds'))
     link: str = ''
     legacy_body: bool = False
 
@@ -67,14 +67,19 @@ class Message:
             raise ValueError('Invalid notification title')
         if self.severity not in SEVERITIES:
             raise ValueError('Invalid notification severity')
-        result = {key: safe_text(getattr(self, key), secrets) for key in ('title', 'text', 'source', 'timestamp', 'link')}
+        result = {
+            key: safe_text(getattr(self, key), secrets) for key in ('title', 'text', 'source', 'timestamp', 'link')
+        }
         return replace(self, **result)
 
     def body(self):
         if self.legacy_body:
             return self.text
-        return '\n'.join(part for part in (self.title, ' / '.join(filter(None, (self.source, self.timestamp))),
-                                          self.text, self.link) if part)
+        return '\n'.join(
+            part
+            for part in (self.title, ' / '.join(filter(None, (self.source, self.timestamp))), self.text, self.link)
+            if part
+        )
 
 
 @dataclass(frozen=True)
@@ -171,10 +176,16 @@ class MailChannel(Channel):
         binary = shutil.which('mail') or shutil.which('mailx')
         if not binary:
             raise ValueError('Local mail transport unavailable')
-        retry(lambda: subprocess.run(  # noqa: S603 - resolved local mail command and checked recipient
-            [binary, '-s', subject, recipient], input=body.encode('ascii'), check=True,
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
-        ))
+        retry(
+            lambda: subprocess.run(  # noqa: S603 - resolved local mail command and checked recipient
+                [binary, '-s', subject, recipient],
+                input=body.encode('ascii'),
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            )
+        )
 
 
 def certificate_context(verify):
@@ -214,8 +225,12 @@ class NtfyChannel(Channel):
         opener = urllib.request.build_opener(NoRedirect(), urllib.request.HTTPSHandler(context=context))
         url = ntfy_url(settings) + '/' + urllib.parse.quote(settings['topic'], safe='')
         priority = settings.get('priority_map', {}).get(message.severity, SEVERITIES[message.severity])
-        headers = {'Title': ntfy_header(message.title[:200]), 'Priority': str(priority),
-                   'Tags': message.severity, 'Content-Type': 'text/plain; charset=utf-8'}
+        headers = {
+            'Title': ntfy_header(message.title[:200]),
+            'Priority': str(priority),
+            'Tags': message.severity,
+            'Content-Type': 'text/plain; charset=utf-8',
+        }
         if settings.get('token'):
             headers['Authorization'] = 'Bearer ' + settings['token']
         text = message.text
@@ -228,6 +243,7 @@ class NtfyChannel(Channel):
             with opener.open(request, timeout=30) as response:
                 if not 200 <= response.status < 300:
                     raise ValueError('Notification rejected')
+
         retry(publish)
 
 
@@ -241,15 +257,17 @@ class TelegramChannel(Channel):
         body = clipped(message.body(), 65536)
         for start in range(0, len(body), 1800):
             # Keep the existing plain-text wire format and conservative Unicode chunks.
-            data = urllib.parse.urlencode({'chat_id': settings['chat_id'], 'text': body[start:start + 1800]}).encode()
-            request = urllib.request.Request('https://api.telegram.org/bot' + settings['bot_token'] + '/sendMessage',
-                                             data=data, method='POST')
+            data = urllib.parse.urlencode({'chat_id': settings['chat_id'], 'text': body[start : start + 1800]}).encode()
+            request = urllib.request.Request(
+                'https://api.telegram.org/bot' + settings['bot_token'] + '/sendMessage', data=data, method='POST'
+            )
 
             def publish():
-                with urllib.request.urlopen(request, timeout=30, context=context) as response:  # noqa: S310
+                with urllib.request.urlopen(request, timeout=30, context=context) as response:  # noqa: B023,S310 - Retry invokes this closure synchronously.
                     result = json.loads(response.read(65536))
                     if result.get('ok') is not True:
                         raise ValueError('Notification rejected')
+
             retry(publish)
 
 
