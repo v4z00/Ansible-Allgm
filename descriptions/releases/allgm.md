@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – Team and customer operations / Betrieb im Team und für Kunden
+
+The deployment guide covers customer isolation, notification approval, recovery exercises and branch protection.
+
+Die Betriebsdoku deckt Kundentrennung, Freigabe von Benachrichtigungen, Wiederherstellungsübungen und Branch-Schutz ab.
+
 ## 2026-12-06 – Notification delivery / Benachrichtigungszustellung
 
 Independent workers deliver in parallel. The private queue reports prolonged channel outages and recovery. Telegram retries resume with the first unacknowledged part. Mail remains the default.

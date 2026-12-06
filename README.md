@@ -21,6 +21,8 @@ Use `bin/control menu` if you want to choose an action first.
 
 This is the base I use for repeatable maintenance across a fleet. It fits internal IT teams, service providers and larger Proxmox or Docker homelabs where someone needs to see what ran, which version is installed and how to undo a rollout. For three Raspberry Pis, a single role or a few shell functions will usually be easier to run on their own. [Roles](roles/) · [Script library](artifacts/script-library/) · [Standalone SSS recovery kit](https://github.com/v4z00/Ansible-SSS)
 
+[Team and customer operations](descriptions/configurations/team-und-kunden.md)
+
 ## A first look at the controller
 
 Suppose you want to patch a group of Debian guests. Start in the controller directory and inspect what it knows. These commands can be run before choosing a target:

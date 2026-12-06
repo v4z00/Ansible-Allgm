@@ -1178,6 +1178,10 @@
       "sha256": "418f25048a2a6cfbdfedac1933dfbf8a5c5f9716d4925175c953d840577fd849",
       "mode": "0644"
     },
+    "descriptions/configurations/team-und-kunden.md": {
+      "sha256": "ed1f5d005f40c187bcac2c30fc5488ce22701fc9f386e4fd0da9525a228e1cdd",
+      "mode": "0644"
+    },
     "descriptions/configurations/windows-code-signing.md": {
       "sha256": "e793bd53e7b1ad927b05e9802764a635ab6b5b2920fae4ae1eced25d3c8a8ca8",
       "mode": "0644"
@@ -1411,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "25dc955c9af3036a32a1ba989d73c39ff55d1a4709d97107be964a1dc2595bc3",
+      "sha256": "bc4760bb866f64a63831f7e9b7072e009cce81a57b24456122439aea79230574",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {

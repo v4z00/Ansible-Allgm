@@ -15,6 +15,8 @@ nach Inventory-Gruppe. DC-GPO-Hardening bleibt ein
 
 Ich nutze die Basis für wiederkehrende Wartung auf mehreren Hosts. Sie passt zu IT-Dienstleistern, internen IT-Teams und größeren Proxmox- oder Docker-Homelabs, wenn man wissen will, welcher Stand läuft, was ein Job gemacht hat und wie man ein Update zurücknimmt. Für drei Raspberry Pis ist der ganze Controller meist zu groß. Einzelne Rollen, die Bash-Bibliothek und der SSS-Notfallkoffer lassen sich auch für sich nutzen. [Rollen](roles/) · [Skriptbibliothek](artifacts/script-library/) · [SSS-Notfallkoffer](https://github.com/v4z00/Ansible-SSS)
 
+[Betrieb im Team und für Kunden](descriptions/configurations/team-und-kunden.md)
+
 ## Ein erster Blick auf den Controller
 
 `my-help` zeigt die Befehle. Mit `my-help base` oder `bin/control base`
