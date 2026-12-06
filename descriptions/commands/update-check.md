@@ -1,3 +1,5 @@
+> **Controller 1.0.x and earlier need a manual migration.** Their updater fetches unsigned code from `main`. Disable the scheduled `bin/control update-check --auto` invocation before it runs again. Provision the independent trust policy and bootstrap, then run `release_bootstrap.py --update`. Review the plan and repeat with `--update --apply PLAN_SHA256`. Re-enable the schedule after confirming the signed migration.
+
 Check controller profiles, file hashes and optional cleanup. `--remote` previews signed stable releases, and `--apply` installs them. Available updates appear in red at interactive login with both commands. `--auto` is available for an explicitly configured cron job. `versions.txt` stores each module version, HTTPS origin and optional external token file with mode 0600.
 
 ## Switch between main and staging
@@ -144,6 +146,8 @@ An update or rollback target without declared internal-layout support is blocked
 
 <details>
 <summary>Deutsch</summary>
+
+> **Controller bis einschließlich 1.0.x manuell migrieren.** Ihr Update-Checker bezieht unsignierten Code aus `main`. Den geplanten Aufruf `bin/control update-check --auto` vor dem nächsten Cronlauf deaktivieren. Die unabhängige Vertrauensrichtlinie und den Bootstrap bereitstellen, dann `release_bootstrap.py --update` aufrufen. Den Plan prüfen und mit `--update --apply PLAN_SHA256` übernehmen. Den Zeitplan erst nach bestätigter signierter Migration wieder aktivieren.
 
 Controllerprüfung für Profile, Datei-SHA und optionale Bereinigung. `--remote` zeigt signierte stabile Releases an, `--apply` übernimmt sie. Beim interaktiven Login erscheinen verfügbare Updates kurz in Rot mit beiden Befehlen. `--auto` steht für einen separat eingerichteten Cronjob zur Verfügung. In `versions.txt` stehen Modulversion, HTTPS-Quelle und gegebenenfalls eine externe Token-Datei mit Modus 0600.
 

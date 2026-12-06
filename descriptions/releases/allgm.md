@@ -1,5 +1,11 @@
 # Changelog
 
+## s1.1.4 – Signed migration for legacy controllers
+
+**English.** Controllers through 1.0.x fetch unsigned updates from `main`. Disable the scheduled `--auto` invocation before it runs again. Provision the trusted bootstrap and migrate with `release_bootstrap.py --update`. Follow the [update guide](../commands/update-check.md).
+
+**Deutsch.** Controller bis einschließlich 1.0.x beziehen unsignierte Updates von `main`. Den geplanten `--auto`-Aufruf vor dem nächsten Lauf deaktivieren. Den vertrauenswürdigen Bootstrap bereitstellen und mit `release_bootstrap.py --update` migrieren. Details stehen in der [Update-Anleitung](../commands/update-check.md).
+
 ## 1.1.3 – Daily job heartbeat and direct alerts
 
 An optional daily report lists selected scripts and whether they finished
