@@ -238,13 +238,66 @@ class AddonTests(unittest.TestCase):
         return result.stdout
 
     def install(self, *names, profile=False, success=True):
-        args = [self.repos["Allgm"] / "bin/install-controller", "--target", self.target, "--skip-runtime"]
+        args = [
+            self.repos["Allgm"] / "bin/install-controller",
+            "--target",
+            self.target,
+            "--skip-runtime",
+            "--unverified-local-checkout",
+        ]
         for name in names:
             args.extend(["--addon", self.repos[name], "--addon-url", name + "=" + URLS[name]])
         env = self.env.copy()
         if profile:
             env.update(ANSIBLE_STAGING_SOURCE=str(self.repos["Homelab"]), ANSIBLE_STAGING_OVERLAY="Homelab")
         return self.invoke(args, env=env, success=success)
+
+    def test_requires_provenance_by_default(self):
+        result = subprocess.run(
+            [self.repos["Allgm"] / "bin/install-controller", "--target", self.target, "--skip-runtime", "--lang", "en"],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("release_bootstrap.py", result.stderr)
+        self.assertFalse(self.target.exists())
+
+    def test_development_install_warns_and_records_unverified(self):
+        result = subprocess.run(
+            [
+                self.repos["Allgm"] / "bin/install-controller",
+                "--target",
+                self.target,
+                "--skip-runtime",
+                "--unverified-local-checkout",
+                "--lang",
+                "en",
+            ],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("unverified local checkout", result.stderr)
+        self.assertEqual(json.loads(self.receipt.read_text())["verification"], "unverified")
+        check = subprocess.run(
+            [self.target / "bin/control", "--lang", "en", "update-check", "--versions"],
+            cwd=self.target,
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=25,
+        )
+        self.assertEqual(check.returncode, 0, check.stderr)
+        self.assertIn("unverified local checkout", check.stderr)
+
+    def test_export_code_needs_no_install_provenance(self):
+        self.invoke([self.repos["Allgm"] / "bin/install-controller", "--target", self.target, "--export-code"])
+        self.assertTrue((self.target / "bin/control").is_file())
+        self.assertFalse(self.receipt.exists())
 
     def register(self, name):
         with self.marker.open("a") as stream:
@@ -292,7 +345,7 @@ class AddonTests(unittest.TestCase):
         def code_only(argv, *positional, **kwargs):
             # Skip the OS/venv preparation on the machine running this test.
             if argv[0] == str(self.repos["Allgm"] / "bin/install-controller"):
-                argv = [*argv, "--skip-runtime"]
+                argv = [*argv, "--skip-runtime", "--unverified-local-checkout"]
             return launch(argv, *positional, **kwargs)
 
         with (
@@ -421,7 +474,7 @@ class AddonTests(unittest.TestCase):
         )
         before = snapshot(self.target), snapshot(local)
         repo = self.repos["Allgm"]
-        cmd = [repo / "bin/install-controller", "--target", self.target]
+        cmd = [repo / "bin/install-controller", "--target", self.target, "--unverified-local-checkout"]
         for option in ("--skip-runtime", "--update"):
             self.invoke([*cmd, option], success=False)
             self.assertEqual((snapshot(self.target), snapshot(local)), before)
@@ -616,6 +669,7 @@ class AddonTests(unittest.TestCase):
                 "--target",
                 self.target,
                 "--skip-runtime",
+                "--unverified-local-checkout",
                 "--addon",
                 sss,
                 "--addon-url",

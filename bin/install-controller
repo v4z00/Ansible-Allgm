@@ -5,7 +5,7 @@ ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 # Maintenance, overlays on existing controllers and code-only runs skip APT.
 prepare_fresh_debian() {
   [[ -r /etc/os-release ]] || return 0
-  local ID='' VERSION_ID='' target='' package status
+  local ID='' VERSION_ID='' target='' package status allow_local=false
   local -a missing=() contents=()
   . /etc/os-release
   [[ "$ID" == debian && "$VERSION_ID" =~ ^(12|13)$ ]] || return 0
@@ -16,6 +16,7 @@ prepare_fresh_debian() {
       --target=*) target=${1#*=}; shift ;;
       --lang) [[ $# -ge 2 && ( $2 == de || $2 == en ) ]] || return 0; shift 2 ;;
       --lang=de|--lang=en) shift ;;
+      --unverified-local-checkout) allow_local=true; shift ;;
       --addon|--addon-url|--addon-token-file) [[ $# -ge 2 ]] || return 0; shift 2 ;;
       --addon=*|--addon-url=*|--addon-token-file=*) shift ;;
       --token-file) [[ $# -ge 2 && -n "${ANSIBLE_STAGING_OVERLAY:-}" && "${ANSIBLE_STAGING_OVERLAY}" != Homelab ]] || return 0; shift 2 ;;
@@ -23,6 +24,7 @@ prepare_fresh_debian() {
       *) return 0 ;;
     esac
   done
+  [[ -n "${ANSIBLE_VERIFIED_RELEASES:-}" || "$allow_local" == true ]] || return 0
   [[ -n "$target" && ! -L "$target" ]] || return 0
   if [[ -e "$target" ]]; then
     [[ -d "$target" && -r "$target" && -x "$target" ]] || return 0

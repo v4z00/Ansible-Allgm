@@ -1109,7 +1109,19 @@ def _show_blocked_extensions(local, as_json):
 
 
 def main():
-    argv = cli_args(sys.argv[1:], Path(__file__).resolve().parents[1])
+    default_root = Path(__file__).resolve().parents[1]
+    argv = cli_args(sys.argv[1:], default_root)
+    root_parser = argparse.ArgumentParser(add_help=False)
+    root_parser.add_argument("--root", type=Path, default=default_root)
+    root = root_parser.parse_known_args(argv)[0].root
+    receipt = root / ".controller-install.json"
+    if receipt.is_file() and not receipt.is_symlink():
+        try:
+            if load_json(receipt).get("verification") == "unverified":
+                print(tr("release.unverified_checkout"), file=sys.stderr)
+        except (AttributeError, OSError, ValueError):
+            pass  # The selected command handles malformed receipts.
+
     if "--versions" in argv:
         from rollout import show_versions
 

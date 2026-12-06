@@ -366,6 +366,8 @@ def write_receipt(root, profile, hashes, source=None, layout=None):
         receipt.update(schema=2, modules=layout["modules"], owners={p: layout["owners"][p] for p in receipt["files"]})
     if source:
         receipt["source"] = source
+    if layout and layout.get("verification") == "unverified":
+        receipt["verification"] = "unverified"
     (root / RECEIPT).write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
 
 
@@ -424,9 +426,13 @@ def local_sources(overlay, name, addons):
     return files, sources, {"owners": owners, "modules": addon.module_info(sources, addons, version_for)}
 
 
-def verified_releases(target, layout, sources):
+def verified_releases(target, layout, sources, *, allow_unverified=False):
     provenance = os.environ.get("ANSIBLE_VERIFIED_RELEASES")
     if not provenance:
+        if not allow_unverified:
+            raise release_trust.ReleaseError("release.install")
+        layout["verification"] = "unverified"
+        print(tr("release.unverified_checkout"), file=sys.stderr)
         return None, (), None
     policy = release_trust.Policy()
     history = release_trust.History(policy, target)
@@ -505,6 +511,8 @@ def existing_install(dest, files, layout, profile, previous, baseline, retired, 
         "owners": {p: n for p, n in layout["owners"].items() if p in candidates},
         "modules": layout["modules"],
     }
+    if "verification" in layout:
+        updated_layout["verification"] = layout["verification"]
     plan, token = update_plan(dest, candidates, profile, retired, updated_layout)
     previous_owners = {p: n for p, n in previous.get("owners", {}).items() if p in candidates}
     if (
@@ -866,6 +874,7 @@ def main():
     action.add_argument("--export-code", action="store_true", help="Nur Code für einen Offline-Releasebaum ausgeben")
     action.add_argument("--update", action="store_true", help="Bestehenden Controller prüfen und Update planen")
     action.add_argument("--rollback", metavar="BACKUP", help="Einen bestätigten Codewechsel zurücksetzen")
+    parser.add_argument("--unverified-local-checkout", action="store_true", help=tr("release.local_checkout_help"))
     parser.add_argument("--apply", metavar="PLAN_SHA256", help="Den exakt geprüften Updateplan einspielen")
     parser.add_argument("--addon", action="append", type=Path, default=[], metavar="CHECKOUT")
     parser.add_argument("--addon-url", action="append", default=[], metavar="NAME=HTTPS_URL")
@@ -879,6 +888,13 @@ def main():
         parser.error("--apply setzt --update voraus")
     os.umask(0o077)
     try:
+        if not (
+            args.export_code
+            or args.rollback
+            or args.unverified_local_checkout
+            or os.environ.get("ANSIBLE_VERIFIED_RELEASES")
+        ):
+            raise release_trust.ReleaseError("release.install")
         target = args.target.absolute()
         require(target.name and not target.is_symlink(), "Eigenen Zielordner ohne Symlink angeben")
         target = target.resolve()
@@ -920,7 +936,11 @@ def main():
                 "URL or token supplied for undeclared add-on",
             )
             files, sources, layout = local_sources(overlay, name, addons)
-            history, releases, receipt_source = verified_releases(target, layout, sources)
+            history, releases, receipt_source = (None, (), None)
+            if not args.export_code:
+                history, releases, receipt_source = verified_releases(
+                    target, layout, sources, allow_unverified=args.unverified_local_checkout
+                )
             if not args.export_code:
                 descriptor = files.get("controller-base.json")
                 local_extensions.require_compatible(local, read_json(descriptor) if descriptor else {})

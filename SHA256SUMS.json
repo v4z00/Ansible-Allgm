@@ -775,7 +775,7 @@
       "mode": "0755"
     },
     "bin/install-controller": {
-      "sha256": "269f296443e55d89b3ff4930f22143965984252d541502519cb087f1efb3a03a",
+      "sha256": "2b0ebd5f9a9f0721a2139a3ed327e907938983a442783337bf1d4703a5d737f6",
       "mode": "0755"
     },
     "bin/setup-runtime": {
@@ -1023,7 +1023,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "2e832c7f8fe4a4d62a901221fb196285c1cbc4141ea4fac5189b7e71f813f675",
+      "sha256": "2c8737a979036d6ffb00366f0e580b71b3cf31398328a3995cb73d888530fb17",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1099,7 +1099,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
-      "sha256": "023115a0ff6f373d9fcc442cd68fe1609f34456da7fd72daed27863d5afe1cca",
+      "sha256": "ac4ac602ed3870ae2683c8017b6b4ad181654463976589f29ac37070d363e2b3",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-deployment.md": {
@@ -1463,7 +1463,7 @@
       "mode": "0644"
     },
     "lib/i18n/de/releases.json": {
-      "sha256": "5322adce7c20c36313628c431518d4be0f87f1f350891d1137c388efe95708a8",
+      "sha256": "220eaf139999dccff0b61338b2631f403bdb93eb3b09a0904b951b76d7b3e604",
       "mode": "0644"
     },
     "lib/i18n/en.json": {
@@ -1487,7 +1487,7 @@
       "mode": "0644"
     },
     "lib/i18n/en/releases.json": {
-      "sha256": "7a1885a00ced45c1e2529cad479283659830bf90b8d2b721f8dc67579099aabd",
+      "sha256": "7bd386282e901913172df35c7e20ffd2db622a4554a285b6f462762290639dfa",
       "mode": "0644"
     },
     "lib/i18n/status_codes.json": {
@@ -2495,7 +2495,7 @@
       "mode": "0644"
     },
     "tools/install_controller.py": {
-      "sha256": "8ea0918438bcd3e4b29b173b0f6eba396f8a44274e8def3cd98a92d2ccdbf7dc",
+      "sha256": "1c73cc7d8f6db0464421deb4af24b4cd62b1592d056f0e300cb3fcbfc1930de5",
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
@@ -2651,7 +2651,7 @@
       "mode": "0644"
     },
     "update_check/check.py": {
-      "sha256": "af9347dcf7293c1b9e997f0029d6ef2a4a3c914d0600aa271fb914791acb3a86",
+      "sha256": "68e7826b0d1457db3fe07dd54ece13c2e0492bdf23e9a81fd1d54b64f7ccb8b0",
       "mode": "0644"
     },
     "update_check/check.sh": {
@@ -2747,7 +2747,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
-      "sha256": "df094c476ed63cbdac2b2305a65320f73fe44fdea8eeb9d88f1e34eb6cdd9a1e",
+      "sha256": "c90eac453ee48997000c22c0c8e18556cb55f80d6e565e0e01697d4d7370252c",
       "mode": "0644"
     },
     "update_check/tests/test_apache_certificate_paths.py": {

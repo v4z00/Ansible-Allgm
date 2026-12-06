@@ -54,3 +54,18 @@ Signiere den geprüften Commit mit `git tag -s`, `gpg.format=ssh` und einem eige
 Stelle Bootstrap, öffentliche Schlüssel und Richtlinie unabhängig vom GitHub-Checkout bereit. Unter `/etc/ansible-controller/release-trust/` erhält jede Quelle ihre eigene Zuordnung aus Modul, Kanal, Schlüsseldatei und Mindestversion. GitHub liefert zuerst nur Tag-Referenz und Tag-Metadaten. Der Prüfer fordert die Update-Dateien erst an, wenn Tag-ID und SSH-Signatur gültig sind. Beim Login genügt die Prüfung der Metadaten. Bei Rotation beide Schlüssel kurzfristig zulassen und anschließend die Richtliniengeneration erhöhen. Verwende bei einem Widerruf die Sperrliste und verteile die überarbeitete Richtlinie, bevor vorhandene Cronjobs wieder Updates übernehmen.
 
 Starte den bereitgestellten Bootstrap als root, für Homelab mit `--profile Homelab`. Ein Bestandscontroller verwendet zuerst `--update` und anschließend `--update --apply PLAN_SHA256` mit der geprüften Vorschau. Ein eigenes Add-on benötigt vorher seine lokale Vertrauensregel. Beim Login erscheinen verfügbare Updates kurz in Rot. `bin/control update-check --remote` zeigt die Vorschau, `bin/control update-check --apply` übernimmt. Ein Cronjob bleibt optional.
+
+## Local development checkout / Lokaler Entwicklungs-Checkout
+
+**English.** Normal installation requires provenance supplied by
+`release_bootstrap.py`. For an isolated development controller, explicitly pass
+`--unverified-local-checkout` to `bin/install-controller`. The receipt records the
+unverified state and `bin/control update-check` displays it until a signed
+migration succeeds. `--export-code` remains available for preparing offline release trees.
+
+**Deutsch.** Die reguläre Installation benötigt den Nachweis von
+`release_bootstrap.py`. Für einen separaten Entwicklungscontroller lässt
+`bin/install-controller --unverified-local-checkout` einen lokalen Checkout zu.
+Im Installationsnachweis steht der ungeprüfte Status. `bin/control update-check`
+zeigt ihn bis zur erfolgreichen signierten Migration an. `--export-code` bleibt
+für Offline-Releasebäume verfügbar.
