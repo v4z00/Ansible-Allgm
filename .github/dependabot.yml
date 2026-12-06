@@ -1,0 +1,26 @@
+# For pip PRs, review the compiled hashes in both requirements locks.
+# For collection bumps, update collections.lock.json with tools/collection_lock.py.
+# Bei pip-PRs die Hashes beider Requirements-Locks prüfen.
+# Bei Collection-Updates collections.lock.json mit tools/collection_lock.py aktualisieren.
+version: 2
+updates:
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+  target-branch: staging
+  groups:
+    github-actions-updates:
+      patterns:
+      - '*'
+- package-ecosystem: pip
+  directories:
+  - /
+  - /templates/windows
+  schedule:
+    interval: weekly
+  target-branch: staging
+  groups:
+    pip-review-hashes-and-locks:
+      patterns:
+      - '*'

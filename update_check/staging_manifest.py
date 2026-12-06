@@ -13,7 +13,7 @@ import sys
 import tempfile
 
 MANIFEST = "SHA256SUMS.json"
-CI_FILES = {".github/workflows/ci.yml", ".ansible-lint", "SECURITY.md"}
+CI_FILES = {".github/CODEOWNERS", ".github/dependabot.yml", ".github/workflows/ci.yml", ".ansible-lint", "SECURITY.md"}
 CODE_DIRS = {
     "bin",
     "config",

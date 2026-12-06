@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-06 – CI and dependencies / CI und Abhängigkeiten
+
+CI checks repository Ruff settings and formatting. Weekly grouped dependency updates target staging.
+
+CI prüft die Ruff-Regeln des Repositories und die Formatierung. Wöchentlich gruppierte Abhängigkeitsupdates zielen auf staging.
+
 ## s1.1.4 – Signed migration for legacy controllers
 
 **English.** Controllers through 1.0.x fetch unsigned updates from `main`. Disable the scheduled `--auto` invocation before it runs again. Provision the trusted bootstrap and migrate with `release_bootstrap.py --update`. Follow the [update guide](../commands/update-check.md).

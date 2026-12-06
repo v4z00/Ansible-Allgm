@@ -1391,7 +1391,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "edc0d5fbd6f75f3e96a49b7c1fb7be85c3142a1d128ed48ce64bf06f634bb014",
+      "sha256": "4cd5fb512812a0837a7373d5352f8a97ef8e5611b9dd08faf072864d84e468d6",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2747,7 +2747,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "51c80dbaf85f1da2e6e8bda62c3435b3f56d20c67130a8b36f3a69b54a349609",
+      "sha256": "17f30be90a7dc10c1c97abb11ff1ccd1b3f39ae58ff1783908c5262c6594db50",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2767,7 +2767,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "5cf6040d8285cd48f3edcb7ff89f769d9f09e639bef99bf46b88ae024c1c3389",
+      "sha256": "c0f50bb859f2f4d84ea8c9fbe763e4a86bf8048cce3f3c7fe869cbab20f46dd4",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2783,7 +2783,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "55e741ca902fbe4c57e0ab6a63c6af8e92d0caebe80118d9333332301710bc01",
+      "sha256": "6cb9de79d8252985227635f7690993de019799eb5344309236c41ca9c3c92af0",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2815,7 +2815,7 @@
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
-      "sha256": "b4731712a5301b2a50756dabee4f1258a48d317b95f26c66b506f4a30384279b",
+      "sha256": "39f180fba326d17de42c490cc458fed380c47f8c8fac401119d42c62ef91f1c7",
       "mode": "0644"
     },
     "update_check/tests/release_fixture.py": {
