@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "f79402ce845d8a2ded3637fabd86cd88ef7dd76b8dccc62e8350464c8a63a707",
+      "sha256": "9a58040a1e01414f58c8d576174ea73663f694fc2edca9dd3a1274264cbbd851",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -123,7 +123,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_report.py": {
-      "sha256": "9ba741c2ddca7089402b55cb1bf1a24d1bdb7a87d15dbd5b53b099da6517deef",
+      "sha256": "e84212126c2cd283f0d9ab6b523a4e1df87ac241ef7819209892c9dae88703a9",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_security.py": {
@@ -131,7 +131,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "36f99d538172342005a9d03f02e89013f5fc6d608751b41e528b42dc231cdc5d",
+      "sha256": "a70ad356a2bc67369a2e8fa9afa5012f19eedd4784540b04ddfc3e2ce97fc3a3",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notification_delivery.py": {
@@ -991,7 +991,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "fdd6f0e57a8939893084e546942118282b81e9b6b145d06640e89ca4d395812f",
+      "sha256": "6a75b18fd1af3bbab8e9186a7c5e1bf643ef2efefbe42b32d5088bb96ed5d540",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1155,7 +1155,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "461c7cc3fa7470a99b640ee2428831bc81350ccd47070f009ae2fb584813ff20",
+      "sha256": "abc469bfb5fcbde7d6533eb22c341386c8b398a924c621c41b16d512ed5910b3",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "c03eb31c365d4fb37e575840f6f4b22317f493c15d87932bb9e4996bc32d4f58",
+      "sha256": "40b3874870f471ada066c0faf17850652339167d912a364893d9ed1c84a930fa",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1383,7 +1383,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__scripts__summary_jobs.md": {
-      "sha256": "cd010ff842be32768b75c499b97263446941c01c831cdb3c8dc586298430e27d",
+      "sha256": "170ed493415298b12ba6b3ac4fc4339390b94b5ca7d5178140e253d41fdf656b",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__security__proxmox_stack_hardening.md": {
@@ -1479,7 +1479,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "d85a9dfe035c0ede235ac1957386b764dbc6ab8af55cf5425ead7423c65e1bd6",
+      "sha256": "e8ed61b44b620588ec14184998f2e72c77e59ca9b3867be59194afe4f2f4099b",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -1815,7 +1815,7 @@
       "mode": "0644"
     },
     "playbooks/scripts/summary_jobs.yml": {
-      "sha256": "18b342c5c3506dd56e90362983ba0fdc43933e9c4cca5353b2e2322d7db96987",
+      "sha256": "5f379b3f9a6059b5123bc16d646f5e4c0d41d346a25bc1fbb42ab7a5d71c9726",
       "mode": "0644"
     },
     "playbooks/security/proxmox_stack_hardening.yml": {
@@ -2607,7 +2607,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_jobs.py": {
-      "sha256": "df38f9fa33dc94c2f4a778d41e79af9530a38e5bf7c5469f8f2ceae60e17ceca",
+      "sha256": "6a7ed16c7d668ce8e393cf8364d11627e244154374f2d5e11f2c14867ba2b84b",
       "mode": "0644"
     },
     "tools/job_tests/test_local_checks.py": {
@@ -2631,7 +2631,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_summary.py": {
-      "sha256": "a9cdf4d7e2c719612661a699c9c32ee2b5a541b247477aecb0f34b0ebab92546",
+      "sha256": "e67c3f7c7e8ed1be8c8d5f8796bf3bf531de16b9f671cdb3b169a105ab2f54b7",
       "mode": "0644"
     },
     "tools/job_tests/test_systemd_discovery.py": {
@@ -2771,7 +2771,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "52b0a3b341c80a903bf2b01999bd44a0d4067b205a60b5f381945c1a7863f8ca",
+      "sha256": "7dcf15769d0bb90e853a60108d3095102e6d28794e0f2a2d2f4c16fe1a2b5dd1",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2799,7 +2799,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "dd67d0483b322e76a242011b693ebc86938c7acd4ed1686411396754e1f60ee1",
+      "sha256": "698c66314f62f68e78648a4d672849f39859daf62dc081e04af13f7efab287eb",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

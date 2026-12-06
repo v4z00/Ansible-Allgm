@@ -101,8 +101,8 @@ class Jobs(unittest.TestCase):
             self.store.update(run, status, 'detail', exit_code=0 if status == 'success' else 1)
             return run
 
-        old_success = finish('backup', 'success')
-        latest_success = finish('backup', 'success')
+        healthy = [finish('backup', 'success') for _ in range(6)]
+        old_success, latest_success = healthy[0], healthy[-1]
         expired = finish('expired', 'failed')
         recent = finish('recent', 'failed')
         with closing(Store(self.root / 'controller.db', 'controller')) as controller:
@@ -111,14 +111,14 @@ class Jobs(unittest.TestCase):
             report = controller.report(channels=['mail', 'telegram'])
             controller.delivered(report['id'], 'telegram', True)
             controller.prune_report_queue()
-            self.assertEqual(len(controller.runs()), 4)
+            self.assertEqual(len(controller.runs()), 8)
             self.assertIn('detail', controller.report()['body'])
 
             controller.delivered(report['id'], 'mail', True)
             controller.prune_report_queue()
             controller.prune_report_queue()
             rows = {row['run_id']: row for row in controller.runs()}
-            self.assertEqual(set(rows), {latest_success, recent})
+            self.assertEqual(set(rows), {*healthy[1:], recent})
             self.assertEqual(rows[latest_success]['summary'], '')
             self.assertEqual(controller.details(latest_success)[0]['items'], [])
             self.assertEqual(controller.details(recent)[0]['items'][0]['message'], 'detail')

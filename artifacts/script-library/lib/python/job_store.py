@@ -550,6 +550,53 @@ class Store:
             (category,),
         ).fetchone()
 
+    def _summary_runs(self, rows, rolling_jobs, separate_failures):
+        """Use current completed results for the jobs touched by this collection batch."""
+        from job_report import outcome
+
+        selected = []
+        groups = {}
+        for row in rows:
+            if row['service_observation']:
+                selected.append(row)
+            else:
+                groups[row['source'], row['job'], row['category']] = row
+        for key in groups:
+            rolling = key[2] == 'general' and key[1] in rolling_jobs
+            history = [
+                dict(result)
+                for result in self.db.execute(
+                    """
+                    SELECT r.* FROM runs r WHERE (source,job,category)=(?,?,?)
+                        AND finished IS NOT NULL AND status!='running' AND (?=0 OR status!='skipped')
+                        AND (?=0 OR status!='failed')
+                        AND NOT EXISTS(SELECT 1 FROM run_observations o WHERE o.source=r.source
+                            AND o.epoch=r.epoch AND o.run_id=r.run_id AND o.kind='systemd')
+                    ORDER BY finished DESC,started DESC,run_id DESC LIMIT ?
+                    """,
+                    (*key, rolling, key[2] == 'general' and key[1] in separate_failures, 5 if rolling else 1),
+                )
+            ]
+            if len(history) == 5:
+                outcomes = [outcome(run['status'], self._report_items(run)) for run in history]
+                if outcomes.count('success') >= 3:
+                    selected.append(history[outcomes.index('success')])
+                else:
+                    status = 'failed' if 'failed' in outcomes else 'warning'
+                    selected.append(history[outcomes.index(status)])
+            else:
+                selected.append(history[0] if history else groups[key])
+        return selected
+
+    def _report_items(self, row):
+        return [
+            dict(item)
+            for item in self.db.execute(
+                'SELECT item_id,status,message FROM items WHERE source=? AND epoch=? AND run_id=?',
+                (row['source'], row['epoch'], row['run_id']),
+            )
+        ]
+
     def report(
         self,
         category='general',
@@ -560,8 +607,9 @@ class Store:
         separate_failures=(),
         liveness_jobs=None,
         include_pending=True,
+        rolling_jobs=(),
     ):
-        from job_report import format_report, legacy_health, clean_legacy_body, format_liveness
+        from job_report import format_report, legacy_health, clean_legacy_body, format_liveness, title
 
         if channels is not None and (
             not isinstance(channels, (list, tuple)) or any(channel not in CHANNELS for channel in channels)
@@ -582,6 +630,9 @@ class Store:
             if pending:
                 report = dict(pending)
                 if category == 'general' and liveness_jobs and not run_id:
+                    prepare_channels(report['id'])
+                    return report
+                if report['body'].startswith(title(category) + '\n\n'):
                     prepare_channels(report['id'])
                     return report
                 # Keep the text stable during and after a partial Telegram delivery.
@@ -683,7 +734,9 @@ class Store:
                 dict(r)
                 for r in self.db.execute(
                     # Query clauses are fixed and data values are bound separately.
-                    'SELECT r.* FROM runs r WHERE '  # noqa: S608
+                    "SELECT r.*, EXISTS(SELECT 1 FROM run_observations o WHERE o.source=r.source "  # noqa: S608
+                    "AND o.epoch=r.epoch AND o.run_id=r.run_id AND o.kind='systemd') AS service_observation "
+                    "FROM runs r WHERE "
                     + where
                     + (
                         ' AND NOT EXISTS(SELECT 1 FROM report_runs p WHERE p.source=r.source AND p.epoch=r.epoch AND '
@@ -718,16 +771,11 @@ class Store:
             if reserve:
                 self.db.execute('INSERT OR REPLACE INTO meta VALUES(?,?)', (health_key, fingerprint))
             identifier = str(uuid.uuid4())
-            items = {}
-            for row in rows:
-                key = (row['source'], row['epoch'], row['run_id'])
-                items[key] = [
-                    dict(r)
-                    for r in self.db.execute(
-                        'SELECT item_id,status,message FROM items WHERE source=? AND epoch=? AND run_id=?', key
-                    )
-                ]
-            body = format_report(rows, items, health, category, labels)
+            display_rows = (
+                rows if run_id else self._summary_runs(rows, self._failure_job_names(rolling_jobs), separate_failures)
+            )
+            items = {(row['source'], row['epoch'], row['run_id']): self._report_items(row) for row in display_rows}
+            body = format_report(display_rows, items, health, category, labels)
             if not reserve:
                 return {'id': identifier, 'body': body}
             self.db.execute('INSERT INTO reports VALUES(?,?,?,?)', (identifier, category, utc(), body))
@@ -802,7 +850,7 @@ class Store:
             )
 
     def prune_report_queue(self):
-        """Retire delivered controller results while keeping the latest healthy state per job."""
+        """Retire delivered controller results while keeping five compact results per job."""
         cutoff = utc() - 21 * 86400
         with self.transaction():
             rows = self.db.execute(
@@ -815,7 +863,9 @@ class Store:
                     EXISTS (
                         SELECT 1 FROM runs newer WHERE newer.source=r.source AND newer.job=r.job
                         AND newer.category=r.category AND newer.finished IS NOT NULL
-                        AND (newer.started,newer.run_id)>(r.started,r.run_id)
+                        AND (newer.status='skipped')=(r.status='skipped')
+                        AND (newer.finished,newer.started,newer.run_id)>(r.finished,r.started,r.run_id)
+                        LIMIT 1 OFFSET 4
                     ) AS superseded,
                     r.finished
                 FROM runs r JOIN report_runs p USING (source,epoch,run_id)

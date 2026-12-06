@@ -25,7 +25,7 @@
     "local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
     "tests/test_local_extensions.py": "3f276dc226688cd0d3b34d1c0705b98a09b59c2a446d22b8cfd58c389a96cdae",
     "tests/test_docker_update.py": "cfdabdeb2cbe41fc561b51541dea425d54e2d6d7de9d37f713dbbf8ca146f632",
-    "manifests/script_jobs.json": "dd67d0483b322e76a242011b693ebc86938c7acd4ed1686411396754e1f60ee1",
+    "manifests/script_jobs.json": "698c66314f62f68e78648a4d672849f39859daf62dc081e04af13f7efab287eb",
     "tests/test_branches.py": "61444b619e873a628a8a5eb72ac072a1d00ed9f87c7b74c40cacfad805e711be",
     "rollout.py": "66ab9f40ea925b3d20c22c18afef8c9279afaa9fd63357838688a02188ea3c0f",
     "staging_manifest.py": "3ea1a49bee89770d96ce84635b340dd394e05353d0f18acee000773d1e0a5cb8",

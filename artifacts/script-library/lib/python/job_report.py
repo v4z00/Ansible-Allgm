@@ -94,6 +94,11 @@ def detail(message, exit_code=None):
     return text
 
 
+def outcome(status, items):
+    states = {status, *(item['status'] for item in items)}
+    return 'failed' if 'failed' in states else 'warning' if 'warning' in states else status
+
+
 def format_report(rows, items, health, category='general', labels=None):
     """One line per host/job, worst unreported outcome; details only for problems."""
     labels = labels or {}

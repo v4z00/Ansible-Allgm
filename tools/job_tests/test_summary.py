@@ -38,15 +38,44 @@ class Summary(unittest.TestCase):
         self.assertNotIn(run, report['body'])
         self.assertNotRegex(report['body'], r'✅\s+\d|Bericht:|success')
 
-    def test_one_line_per_job_keeps_an_unreported_failure_visible(self):
+    def test_latest_backup_state_is_green_after_recovery(self):
         run = self.store.begin('dockerbackup')
         self.store.update(run, 'failed', 'Shell operation failed at line 20 (exit 124)', item='shell')
         self.store.update(run, 'failed', exit_code=124)
         self.finish()
         body = self.store.report(reserve=False)['body']
         self.assertEqual(body.count('Docker01 Backup'), 1)
-        self.assertIn('Docker01 Backup ❌\n  Zeitlimit erreicht (Exitcode 124).', body)
-        self.assertNotIn('line 20', body)
+        self.assertIn('Docker01 Backup ✅', body)
+        self.assertNotIn('Zeitlimit', body)
+        self.assertEqual(self.store.details(run)[0]['status'], 'failed')
+
+    def test_latest_update_failure_is_not_smoothed(self):
+        for _ in range(4):
+            self.finish('ansible:update.yml', category='ansible')
+        self.finish('ansible:update.yml', 'failed', 'ansible', 'Update fehlgeschlagen')
+        report = self.store.report(reserve=False, rolling_jobs=['ansible:update.yml'])
+        self.assertIn('Docker01 Ansible Update ❌\n  Update fehlgeschlagen', report['body'])
+
+    def test_frequent_job_uses_majority_including_consecutive_failures(self):
+        for status in ('success', 'success', 'success', 'failed', 'failed', 'skipped'):
+            self.finish('audit', status)
+        rolling = {'rolling_jobs': ['audit'], 'include_pending': False}
+        first = self.store.report(channels=['mail', 'ntfy'], **rolling)
+        self.assertIn('Docker01 Audit ✅', first['body'])
+        self.store.delivered(first['id'], 'mail', True)
+        self.finish('audit', 'failed', summary='Audit failed')
+        self.assertEqual(self.store.report(rolling_jobs=['audit']), first)
+        second = self.store.report(reserve=False, **rolling)
+        self.assertIn('Docker01 Audit ❌\n  Audit failed', second['body'])
+
+    def test_newest_backup_state_wins_even_outside_queue_batch(self):
+        self.finish('backup', 'failed')
+        for _ in range(2000):
+            self.finish('other-check')
+        self.finish('backup')
+        report = self.store.report(reserve=False)
+        self.assertIn('Docker01 Backup ✅', report['body'])
+        self.assertIn('Weitere gespeicherte Ergebnisse', report['body'])
 
     def test_selected_failures_are_independent_of_daily_success_and_each_other(self):
         names = ['ptr-dns-sync']

@@ -61,7 +61,12 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
         reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
     else:
         had_backlog = not preview and store.pending_report(category) is not None
-        report_options = {**options, 'separate_failures': jobs, 'liveness_jobs': liveness}
+        report_options = {
+            **options,
+            'separate_failures': jobs,
+            'liveness_jobs': liveness,
+            'rolling_jobs': cfg.get('ROLLING_STATUS_JOBS', []),
+        }
         report = store.report(category, run, **report_options)
         reports = [report] if report else []
         if had_backlog:

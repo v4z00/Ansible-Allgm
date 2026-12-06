@@ -48,7 +48,8 @@
                 'REPORT_LABELS': script_jobs_report_labels | default(job_controller.labels | default({})),
                 'SEPARATE_FAILURE_JOBS': job_controller.separate_failure_jobs | default([]),
                 'ALERT_JOBS': job_controller.alert_jobs | default({}),
-                'LIVENESS_JOBS': job_controller.liveness_jobs | default({})
+                'LIVENESS_JOBS': job_controller.liveness_jobs | default({}),
+                'ROLLING_STATUS_JOBS': script_jobs_rolling_status_jobs | default([])
               }) | to_json }}
             dest: "{{ job_notify_file.path }}"
             mode: '0600'
