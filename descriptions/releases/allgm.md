@@ -24,7 +24,7 @@ CI prüft die Ruff-Regeln des Repositories und die Formatierung. Wöchentlich gr
 
 **Deutsch.** Controller bis einschließlich 1.0.x beziehen unsignierte Updates von `main`. Den geplanten `--auto`-Aufruf vor dem nächsten Lauf deaktivieren. Den vertrauenswürdigen Bootstrap bereitstellen und mit `release_bootstrap.py --update` migrieren. Details stehen in der [Update-Anleitung](../commands/update-check.md).
 
-## s1.1.4 – Notification channels / Benachrichtigungskanäle
+## 1.1.4 – Notification channels / Benachrichtigungskanäle
 
 Configure mail, ntfy and Telegram per route with the shared notification
 settings. New security alerts default to mail on Linux and Windows.
