@@ -1,66 +1,72 @@
-# Refresh the Proxmox inventory
+# Refresh dynamic inventory
 
-Refresh the Proxmox inventory
+Run `bin/control inventory` (alias `inv-update`) to refresh the configured
+sources. Use `bin/control inventory-check` or `bin/control inventory --check`
+for the preview. Proxmox keeps its existing `inventory_mode: proxmox` setting.
 
-Run: `bin/control inventory [options]`.
+## Hyper-V (WIP)
 
-Aliases: `inv-update`, `inventory`.
+List the Hyper-V hosts already in `inventory/10_static.yml` and
+`all_windows_systems` in the private `inventory_config.yml`. The existing
+WinRM account and verified HTTPS connection are used by default. An optional
+`account` refers to an entry with `user` and `password` under
+`hyperv_inventory_accounts` in private `group_vars/all/secrets.yml`.
 
-Feature: proxmox. Control checks availability at runtime.
+```yaml
+hyperv_sources:
+  hv01: {}
+  hv02:
+    account: hyperv_reader
+```
 
-No structured parameter list is available. Use the existing terminal workflow and its help.
+Each host reads its own `C:\ansible\hyperv-inventory.ini`. To keep one mapping
+for migrating guests, set `hyperv_mapping_host` to the inventory name of the
+static Windows host that serves the mapping. The mapping is read over its
+existing WinRM connection. Use a section for each VM GUID and comma-separated
+inventory group names.
 
-Registry prerequisites:
-- `lib/control/helpers.sh`
-- `scripts/update_inventory.sh`
+```ini
+[b1c460ee-4bc4-4ea6-9e41-9efa685df13e]
+name = guest01
+dns = guest01.example.invalid
+groups = all_windows_systems, windows_servers
+```
 
-## Parameters
-
-The listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.
-
-## Sources and maintenance
-
-- `bin/control.d/inventory.json`
-- `bin/control.d/inventory.sh`
-
-Maintain this description and its source hashes together when the code changes. The database stores a cache.
-
-When calling the script directly, `--root` or `ANSIBLE_PROJECT_ROOT` selects the project. The generator publishes the inventory and `x/reports/inventory_report.yml` together inside that directory. It saves backups in `x/backups`.
+The inventory read uses `Get-VM` and reads the INI. Each mapped guest goes in
+`hyperv_guests` and the explicitly assigned groups. Unmapped guests appear in
+the report. Static host values win over INI values. Duplicate identities and
+failed source reads stop publication. The generator validates the inventory,
+backs up existing files, and writes `inventory/25_hyperv.yml` and
+`x/reports/inventory_report.yml`. `hyperv_sources: {}` clears the generated
+Hyper-V inventory on the next apply. Live Hyper-V acceptance is pending.
 
 <details>
 <summary>Deutsch</summary>
 
-# Proxmox-Inventory aktualisieren
+# Dynamische Inventory-Quellen aktualisieren
 
-Proxmox-Inventory aktualisieren
+Mit `bin/control inventory` oder `inv-update` die konfigurierten Quellen
+aktualisieren. `bin/control inventory-check` und `bin/control inventory --check`
+zeigen die Vorschau. Proxmox verwendet weiterhin `inventory_mode: proxmox`.
 
-Aufruf: `bin/control inventory [Optionen]`.
+## Hyper-V (WIP)
 
-Vorhandene Kurzformen: `inv-update`, `inventory`.
+`hyperv_sources` nennt statische Windows-Inventarhosts aus
+`inventory/10_static.yml` und `all_windows_systems`. Standardmäßig wird der
+vorhandene WinRM-Zugang mit HTTPS-Zertifikatsprüfung verwendet. `account`
+verweist optional auf `user` und `password` unter `hyperv_inventory_accounts`
+in der privaten `group_vars/all/secrets.yml`.
 
-Feature: proxmox. Die aktuelle Aktivierung prueft weiterhin Control.
+Die Datei `C:\ansible\hyperv-inventory.ini` auf den Hosts enthält je VM-GUID
+`name`, `dns` und die durch Komma getrennten `groups`. `hyperv_mapping_host`
+wählt bei Bedarf einen statischen Windows-Host mit gemeinsamer INI. Die
+Ansible-Gruppen stammen aus der Zuordnung, ergänzt um `hyperv_guests`.
 
-Keine vollstaendige strukturierte Parameterbeschreibung im Bestand. Den bestehenden Terminalablauf und dessen Hilfe verwenden; keine Optionen erfinden.
-
-Voraussetzungen laut Registry:
-- `lib/control/helpers.sh`
-- `scripts/update_inventory.sh`
-
-## Parameter und maschinenlesbarer Vertrag
-
-Die Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind
-als solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.
-Vertrauliche Werte werden nicht dokumentiert.
-
-## Quellen und Pflege
-
-- `bin/control.d/inventory.json`
-- `bin/control.d/inventory.sh`
-
-Diese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen
-Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
-
-Bei direktem Skriptaufruf wählt `--root` oder `ANSIBLE_PROJECT_ROOT` das Projekt. Der Generator veröffentlicht Inventory und `x/reports/inventory_report.yml` als zusammengehörige Aktualisierung innerhalb dieses Verzeichnisses. Die Sicherungen liegen unter `x/backups`.
+`Get-VM` und der Dateizugriff lesen den Standortbestand. Fehler und Dubletten
+stoppen die Veröffentlichung. Nicht zugeordnete Gäste stehen im Bericht.
+Statische Hostwerte haben Vorrang. Die Dateien werden validiert und vor dem
+Ersetzen gesichert. `hyperv_sources: {}` leert beim nächsten Update den
+Hyper-V-Bestand in `inventory/25_hyperv.yml`. Hyper-V-Live-Abnahme offen.
 
 </details>
 
@@ -72,7 +78,7 @@ Bei direktem Skriptaufruf wählt `--root` oder `ANSIBLE_PROJECT_ROOT` das Projek
   "schema_version": 1,
   "kind": "command",
   "ref": "inventory",
-  "title": "Proxmox-Inventory aktualisieren",
+  "title": "Dynamische Inventory-Quellen aktualisieren",
   "documented": false,
   "fields": [],
   "constraints": [],
@@ -81,18 +87,18 @@ Bei direktem Skriptaufruf wählt `--root` oder `ANSIBLE_PROJECT_ROOT` das Projek
     "bin/control.d/inventory.sh"
   ],
   "source_hashes": {
-    "bin/control.d/inventory.json": "d33e58681706cca9a75b435e29d9120b3167500e7c4b39943f0cb379b894f79f",
+    "bin/control.d/inventory.json": "82923afe9290143ea01a2d7f23c7516bc9e96c2f70e1c754ae78ca55a9070bb4",
     "bin/control.d/inventory.sh": "bc6a7e095f3c2a5cb164a82a1655d8c352ee26e703cf7854445305fa462756c4"
   },
   "i18n": {
     "de": {
-      "title": "Proxmox-Inventory aktualisieren",
-      "description": "# Proxmox-Inventory aktualisieren\n\nProxmox-Inventory aktualisieren\n\nAufruf: `bin/control inventory [Optionen]`.\n\nVorhandene Kurzformen: `inv-update`, `inventory`.\n\nFeature: proxmox. Die aktuelle Aktivierung prueft weiterhin Control.\n\nKeine vollstaendige strukturierte Parameterbeschreibung im Bestand. Den bestehenden Terminalablauf und dessen Hilfe verwenden; keine Optionen erfinden.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `scripts/update_inventory.sh`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/inventory.json`\n- `bin/control.d/inventory.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.\n\nBei direktem Skriptaufruf wählt `--root` oder `ANSIBLE_PROJECT_ROOT` das Projekt. Der Generator veröffentlicht Inventory und `x/reports/inventory_report.yml` als zusammengehörige Aktualisierung innerhalb dieses Verzeichnisses. Die Sicherungen liegen unter `x/backups`.",
+      "title": "Dynamische Inventory-Quellen aktualisieren",
+      "description": "# Dynamische Inventory-Quellen aktualisieren\n\nMit `bin/control inventory` oder `inv-update` die konfigurierten Quellen\naktualisieren. `bin/control inventory-check` und `bin/control inventory --check`\nzeigen die Vorschau. Proxmox verwendet weiterhin `inventory_mode: proxmox`.\n\n## Hyper-V (WIP)\n\n`hyperv_sources` nennt statische Windows-Inventarhosts aus\n`inventory/10_static.yml` und `all_windows_systems`. Standardmäßig wird der\nvorhandene WinRM-Zugang mit HTTPS-Zertifikatsprüfung verwendet. `account`\nverweist optional auf `user` und `password` unter `hyperv_inventory_accounts`\nin der privaten `group_vars/all/secrets.yml`.\n\nDie Datei `C:\\ansible\\hyperv-inventory.ini` auf den Hosts enthält je VM-GUID\n`name`, `dns` und die durch Komma getrennten `groups`. `hyperv_mapping_host`\nwählt bei Bedarf einen statischen Windows-Host mit gemeinsamer INI. Die\nAnsible-Gruppen stammen aus der Zuordnung, ergänzt um `hyperv_guests`.\n\n`Get-VM` und der Dateizugriff lesen den Standortbestand. Fehler und Dubletten\nstoppen die Veröffentlichung. Nicht zugeordnete Gäste stehen im Bericht.\nStatische Hostwerte haben Vorrang. Die Dateien werden validiert und vor dem\nErsetzen gesichert. `hyperv_sources: {}` leert beim nächsten Update den\nHyper-V-Bestand in `inventory/25_hyperv.yml`. Hyper-V-Live-Abnahme offen.",
       "fields": {}
     },
     "en": {
-      "title": "Refresh the Proxmox inventory",
-      "description": "# Refresh the Proxmox inventory\n\nRefresh the Proxmox inventory\n\nRun: `bin/control inventory [options]`.\n\nAliases: `inv-update`, `inventory`.\n\nFeature: proxmox. Control checks availability at runtime.\n\nNo structured parameter list is available. Use the existing terminal workflow and its help.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `scripts/update_inventory.sh`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/inventory.json`\n- `bin/control.d/inventory.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.\n\nWhen calling the script directly, `--root` or `ANSIBLE_PROJECT_ROOT` selects the project. The generator publishes the inventory and `x/reports/inventory_report.yml` together inside that directory. It saves backups in `x/backups`.",
+      "title": "Refresh dynamic inventory",
+      "description": "# Refresh dynamic inventory\n\nRun `bin/control inventory` (alias `inv-update`) to refresh the configured\nsources. Use `bin/control inventory-check` or `bin/control inventory --check`\nfor the preview. Proxmox keeps its existing `inventory_mode: proxmox` setting.\n\n## Hyper-V (WIP)\n\nList the Hyper-V hosts already in `inventory/10_static.yml` and\n`all_windows_systems` in the private `inventory_config.yml`. The existing\nWinRM account and verified HTTPS connection are used by default. An optional\n`account` refers to an entry with `user` and `password` under\n`hyperv_inventory_accounts` in private `group_vars/all/secrets.yml`.\n\n```yaml\nhyperv_sources:\n  hv01: {}\n  hv02:\n    account: hyperv_reader\n```\n\nEach host reads its own `C:\\ansible\\hyperv-inventory.ini`. To keep one mapping\nfor migrating guests, set `hyperv_mapping_host` to the inventory name of the\nstatic Windows host that serves the mapping. The mapping is read over its\nexisting WinRM connection. Use a section for each VM GUID and comma-separated\ninventory group names.\n\n```ini\n[b1c460ee-4bc4-4ea6-9e41-9efa685df13e]\nname = guest01\ndns = guest01.example.invalid\ngroups = all_windows_systems, windows_servers\n```\n\nThe inventory read uses `Get-VM` and reads the INI. Each mapped guest goes in\n`hyperv_guests` and the explicitly assigned groups. Unmapped guests appear in\nthe report. Static host values win over INI values. Duplicate identities and\nfailed source reads stop publication. The generator validates the inventory,\nbacks up existing files, and writes `inventory/25_hyperv.yml` and\n`x/reports/inventory_report.yml`. `hyperv_sources: {}` clears the generated\nHyper-V inventory on the next apply. Live Hyper-V acceptance is pending.",
       "fields": {}
     }
   }

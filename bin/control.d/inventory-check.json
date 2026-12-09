@@ -3,7 +3,7 @@
   "commands": [
     {
       "name": "inventory-check",
-      "description": "Statisches oder konfiguriertes Proxmox-Inventory prüfen",
+      "description": "Statisches oder dynamisches Inventory prüfen",
       "handler": "bin/control.d/inventory-check.sh",
       "feature": null,
       "requires": [

@@ -1,0 +1,67 @@
+---
+- name: Read configured Hyper-V inventory sources
+  hosts: all_windows_systems
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Read only configured inventory endpoints
+      when: inventory_hostname in hyperv_inventory_endpoints
+      vars:
+        hyperv_account: '{{ hyperv_inventory_endpoints[inventory_hostname].account }}'
+      block:
+        - name: Require a complete optional credential override
+          ansible.builtin.assert:
+            that:
+              - hyperv_inventory_accounts[hyperv_account].user | length > 0
+              - hyperv_inventory_accounts[hyperv_account].password | length > 0
+          when: hyperv_account | length > 0
+          no_log: true
+
+        - name: Select credentials for this read-only job
+          ansible.builtin.set_fact:
+            ansible_user: '{{ hyperv_inventory_accounts[hyperv_account].user }}'
+            ansible_password: '{{ hyperv_inventory_accounts[hyperv_account].password }}'
+            ansible_winrm_kinit_mode: managed
+          when: hyperv_account | length > 0
+          no_log: true
+
+        - name: Require verified HTTPS for inventory reads
+          ansible.builtin.assert:
+            that: ansible_winrm_server_cert_validation | default('validate') == 'validate'
+
+        - name: Verify the configured Windows authentication policy
+          ansible.builtin.include_role:
+            name: windows_connection_guard
+
+        - name: Read VM identities and the configured INI
+          ansible.windows.win_powershell:
+            error_action: stop
+            script: |
+              param([bool]$ReadVms, [bool]$ReadMapping)
+              $Ansible.Changed = $false
+              $Ansible.Result = @{}
+              if ($ReadVms) {
+                  $Ansible.Result.vms = @(Get-VM | ForEach-Object {
+                      @{ id = $_.Id.ToString(); name = $_.Name; state = $_.State.ToString() }
+                  })
+              }
+              if ($ReadMapping) {
+                  $Ansible.Result.ini = [IO.File]::ReadAllText('C:\ansible\hyperv-inventory.ini')
+              }
+            parameters:
+              ReadVms: '{{ hyperv_inventory_endpoints[inventory_hostname].read_vms }}'
+              ReadMapping: '{{ hyperv_inventory_endpoints[inventory_hostname].read_mapping }}'
+          register: hyperv_inventory_read
+          no_log: true
+
+        - name: Return data to the private inventory generation directory
+          ansible.builtin.copy:
+            dest: '{{ hyperv_inventory_output_dir }}/{{ inventory_hostname }}.json'
+            content: '{{ hyperv_inventory_read.result | to_json }}'
+            mode: '0600'
+          delegate_to: localhost
+          vars:
+            ansible_connection: local
+            ansible_shell_type: sh
+            ansible_become: false
+          no_log: true

@@ -535,7 +535,7 @@
       "mode": "0755"
     },
     "bin/control.d/inventory-check.json": {
-      "sha256": "acefdb2b385ea55783f2a46d875c9f5fb71a11e1c77c73f652678007eebd13ff",
+      "sha256": "b3f421c0ed6746a040a8f078f19bd9a9009a603171ec11d4f96d01a3877acc4d",
       "mode": "0644"
     },
     "bin/control.d/inventory-check.sh": {
@@ -543,7 +543,7 @@
       "mode": "0755"
     },
     "bin/control.d/inventory.json": {
-      "sha256": "d33e58681706cca9a75b435e29d9120b3167500e7c4b39943f0cb379b894f79f",
+      "sha256": "82923afe9290143ea01a2d7f23c7516bc9e96c2f70e1c754ae78ca55a9070bb4",
       "mode": "0644"
     },
     "bin/control.d/inventory.sh": {
@@ -975,11 +975,11 @@
       "mode": "0644"
     },
     "descriptions/commands/inventory-check.md": {
-      "sha256": "daf0a5b0fe17aed969e4327ebdec6fa8d056952c1ed3bfbd37c8e0ae23f39e7f",
+      "sha256": "b56db6dbcbb41ed060b6e86a53c6e88a895c209ca19aa1f2af13f07a051b92e0",
       "mode": "0644"
     },
     "descriptions/commands/inventory.md": {
-      "sha256": "1f8453046611a4844b7f022ef0ac68b4f252452a07338eaaf93993caba122018",
+      "sha256": "16bd1c21b36df869bf01fa99db31536ebc25ad7f422df093ed75046f20d34c9c",
       "mode": "0644"
     },
     "descriptions/commands/jobs-last.md": {
@@ -1139,7 +1139,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/job-local-checks.md": {
-      "sha256": "0ffa33b697a809f8e2249924462c79bf0f6abf5a4319bd9af8eea834329d86cd",
+      "sha256": "2d0bff72bb38a00cff1e172357e82f3d77633ba5849aae5b1780e3b80ffc695b",
       "mode": "0644"
     },
     "descriptions/configurations/notifications.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a0105d146808fab5b4b61fc3381e5ab767af94d378715afa805edad7720dd49c",
+      "sha256": "18dbbaefea2e5b41ca208c0b86f7fed69b991de0c995af112f309399e48efde3",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1872,6 +1872,10 @@
     },
     "playbooks/windows/laps_ad.yml": {
       "sha256": "6d4a6d90c99812204df97d6b9135ba8a2dd1827eaf4d2023a867c7261d738e85",
+      "mode": "0644"
+    },
+    "playbooks/windows/read_hyperv_inventory.yml": {
+      "sha256": "003509c4357bd24e6f53732ee94b7fba27fd243e316ae7be8f8d0dfc9ccb7096",
       "mode": "0644"
     },
     "playbooks/windows/setup_signing.yml": {
@@ -2471,11 +2475,15 @@
       "mode": "0644"
     },
     "scripts/generate_inventory.py": {
-      "sha256": "887b78200852c68b13b410cbcbbc5645b0c84d8e027631d304e8cddb69ad6b55",
+      "sha256": "f75c879af97fd5084c832df4e8b6e540405c8f94488d218f222812c7947b82b2",
       "mode": "0644"
     },
     "scripts/get_systemd_scripts.py": {
       "sha256": "d8d46de76051c874b1bf63c3e0653c42f2a45e6461a31dfd291062bf15818e72",
+      "mode": "0644"
+    },
+    "scripts/hyperv_inventory.py": {
+      "sha256": "89de0c8c2a028ad58d565b86f4c53671e6cba5638a487b93c35786871c938f80",
       "mode": "0644"
     },
     "scripts/job_console.py": {
@@ -2707,7 +2715,7 @@
       "mode": "0644"
     },
     "tools/update_check/seal_index.py": {
-      "sha256": "fc600c8f81513883db95c46384ffef76ba3cfca81ecc9b73ecf4fe6c0d0ace3f",
+      "sha256": "ff0dceb6d3f023313f571c157f006271f78dbcaf1af8e7b66db27468ad02f741",
       "mode": "0644"
     },
     "tools/windows_tests/Send-Notification.Tests.ps1": {
@@ -2799,7 +2807,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "686e06cee5c95b1dba50f683459a126998463c8ac3692c4b4dc12350e7e934e7",
+      "sha256": "6a2563feaf65219f0b23fe82a8389413579d30d7c6984e724d02bb3136c4ad6d",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2819,7 +2827,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "56a35b15ccf99d60363e583de5f2c3b8d2926ecf1b30c96456337bb482791903",
+      "sha256": "d9d1957c8f09dcbc4fe7eeb06a18bd6201af4a4974d05d9e0f09529c431a2b09",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2827,7 +2835,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "698c66314f62f68e78648a4d672849f39859daf62dc081e04af13f7efab287eb",
+      "sha256": "847d3a270feba603544f8425be1b581757c702da328d181c51acb156d74d011f",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

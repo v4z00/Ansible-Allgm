@@ -97,7 +97,7 @@ aktivieren. Die Agentrolle trennt Windows-MSI/Service von Linux-apt/systemd.
     "roles/script_jobs_checkmk/templates/script_jobs.ps1.j2": "607417cde68fc33d578bb5fbd929d5c95efb20b78cae4b918a669c75464adaad",
     "roles/windows_script_library/tasks/checkmk_readiness.yml": "5e0ae47ad69aef04711a6cb4949a6f767856a4bf7fea5c0525533cee65223343",
     "scripts/download_checkmk_artifacts.sh": "d8e84ccf2ca1f4a235e9081de370884d8e4bb624aa18914ac88014a3585da1c7",
-    "scripts/generate_inventory.py": "887b78200852c68b13b410cbcbbc5645b0c84d8e027631d304e8cddb69ad6b55",
+    "scripts/generate_inventory.py": "f75c879af97fd5084c832df4e8b6e540405c8f94488d218f222812c7947b82b2",
     "scripts/job_local_check.py": "e3e74a651455ecf9affd462db3214b1b2cb9aff076537d50ec0b31828dc3c710"
   },
   "i18n": {

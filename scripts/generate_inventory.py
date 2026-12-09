@@ -21,6 +21,9 @@ from datetime import UTC, datetime
 
 import yaml
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hyperv_inventory  # noqa: E402 - Also resolve the adjacent source when imported by repo tooling.
+
 
 class InventoryError(Exception):
     pass
@@ -647,7 +650,10 @@ def run(args):
     root = Path(args.root).resolve()
     config_path = Path(args.config or root / 'inventory_config.yml').resolve()
     cfg = read_yaml(config_path)
-    if cfg.get('inventory_mode', 'static') != 'proxmox':
+    use_proxmox = cfg.get('inventory_mode', 'static') == 'proxmox'
+    hyperv_path = 'inventory/25_hyperv.yml'
+    use_hyperv = 'hyperv_sources' in cfg or (root / hyperv_path).is_file()
+    if not use_proxmox and not use_hyperv:
         print(
             json.dumps(
                 {
@@ -661,13 +667,13 @@ def run(args):
         )
         return
     secrets_path = root / 'group_vars/all/secrets.yml'
-    secrets = read_yaml(secrets_path) if secrets_path.is_file() else {}
+    secrets = read_yaml(secrets_path) if use_proxmox and secrets_path.is_file() else {}
     static_inventory = read_yaml(root / 'inventory/10_static.yml')
     static = static_hosts(static_inventory)
     with open(root / '.inventory-update.lock', 'a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         hosts, notes, skipped, selected_overrides = {}, [], [], {}
-        for source in proxmox_sources(cfg, secrets):
+        for source in proxmox_sources(cfg, secrets) if use_proxmox else ():
             source_hosts, source_notes, source_skipped, source_overrides = collect(
                 API(source), cfg, static, source['name'], interactive=args.interactive
             )
@@ -681,7 +687,7 @@ def run(args):
                 if name in selected_overrides and selected_overrides[name] != address:
                     raise InventoryError('Widerspruechliche interaktive IP-Auswahl fuer %s' % name)
                 selected_overrides[name] = address
-        if not hosts and not cfg.get('allow_empty_generated', False):
+        if use_proxmox and not hosts and not cfg.get('allow_empty_generated', False):
             raise InventoryError(
                 'Kein API-Host mit eindeutiger IPv4 ermittelt; kein Inventory ersetzt. '
                 + json.dumps(skipped, ensure_ascii=False)
@@ -690,7 +696,22 @@ def run(args):
             overrides = cfg.setdefault('host_overrides', {})
             for name, address in selected_overrides.items():
                 overrides.setdefault(name, {})['ansible_host'] = address
-        generated = make_inventory(copy.deepcopy(hosts), cfg, [])
+        documents = []
+        if use_proxmox:
+            generated = make_inventory(copy.deepcopy(hosts), cfg, [])
+            documents.append(('inventory/20_proxmox.yml', generated))
+        if use_hyperv:
+            guests, groups, unmapped = hyperv_inventory.collect(root, cfg, static)
+            existing_names = {name.casefold() for name in hosts}
+            duplicates = sorted(name for name in guests if name.casefold() in existing_names)
+            if duplicates:
+                raise InventoryError('Duplicate Proxmox and Hyper-V inventory hosts: ' + ', '.join(duplicates))
+            overrides = cfg.get('host_overrides', {})
+            for name, guest in guests.items():
+                guests[name] = merge(merge(guest, overrides.get(name, {})), static.get(name, {}))
+            documents.append((hyperv_path, {'all': {'hosts': dict(sorted(guests.items())), 'children': groups}}))
+            hosts.update(guests)
+            skipped.extend(unmapped)
         merged_hosts = merge(hosts, static)
         report = {
             'generated_hosts': len(hosts),
@@ -708,12 +729,16 @@ def run(args):
                         'checkmk_target_folder',
                         'checkmk_device_type',
                         'checkmk_exclude',
+                        'hyperv_source',
+                        'hyperv_vm_id',
+                        'hyperv_vm_state',
                     )
+                    if k in v or not k.startswith('hyperv_')
                 }
                 for n, v in sorted(merged_hosts.items())
             },
         }
-        documents = [('inventory/20_proxmox.yml', generated), ('x/reports/inventory_report.yml', report)]
+        documents.append(('x/reports/inventory_report.yml', report))
         if selected_overrides:
             try:
                 config_relative = config_path.relative_to(root)

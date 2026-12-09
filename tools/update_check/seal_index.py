@@ -14,7 +14,13 @@ import sys
 HERE = 'update_check/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
-    'controller_basis': ('bin/control.d/notify-test.json', 'bin/control.d/notify-test.sh', 'scripts/control_notify.py'),
+    'controller_basis': (
+        'bin/control.d/notify-test.json',
+        'bin/control.d/notify-test.sh',
+        'playbooks/windows/read_hyperv_inventory.yml',
+        'scripts/control_notify.py',
+        'scripts/hyperv_inventory.py',
+    ),
     'script_jobs': (
         'artifacts/script-library/lib/common/send_notification.sh',
         'artifacts/script-library/lib/data/notification-channels.tsv',

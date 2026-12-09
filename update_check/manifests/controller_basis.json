@@ -73,9 +73,9 @@
     "bin/control.d/fstab-audit.sh": "40acea74522a3fe7802a4e953b5efbcc55e9d0925c9b6f7e098dd97948517a40",
     "bin/control.d/graph.json": "1c160e39f83f8ff851f600300df11ff09a210df28178895c943ae628f3399fff",
     "bin/control.d/graph.sh": "e96aaf7fd15f6f01d3b4262975f31a55d0210edb5a4119f46eb7d5c04633a5fb",
-    "bin/control.d/inventory-check.json": "acefdb2b385ea55783f2a46d875c9f5fb71a11e1c77c73f652678007eebd13ff",
+    "bin/control.d/inventory-check.json": "b3f421c0ed6746a040a8f078f19bd9a9009a603171ec11d4f96d01a3877acc4d",
     "bin/control.d/inventory-check.sh": "44d1d81bad4b4fede338786a46b81c0ff7ebbe1addc0dcb0dbfcf79b94b8e95e",
-    "bin/control.d/inventory.json": "d33e58681706cca9a75b435e29d9120b3167500e7c4b39943f0cb379b894f79f",
+    "bin/control.d/inventory.json": "82923afe9290143ea01a2d7f23c7516bc9e96c2f70e1c754ae78ca55a9070bb4",
     "bin/control.d/inventory.sh": "bc6a7e095f3c2a5cb164a82a1655d8c352ee26e703cf7854445305fa462756c4",
     "bin/control.d/keytabs.json": "b6a59eb863c1146ee5e8beb58a97c4bfabbd3e3286a94cf95134dc84930caa66",
     "bin/control.d/keytabs.sh": "d2669a58df867fb66f8e55e2724ec4b9240e92af7a90f765568d0d66456f447d",
@@ -231,7 +231,7 @@
     "scripts/export_docker_users.py": "7f56213c48c6bbabeff9724b552fe6cfbff3b82d83eecff6be3926009ff434e1",
     "scripts/feature_audit.py": "ea5a891a7bd897e8fda0ac467737ad2854450472d133199ac92db019479543db",
     "scripts/feature_catalog.json": "c0fe8a8f3479e331fa75c9c447f81e8bd57cba24a277e0892e7d0b7bac7efaee",
-    "scripts/generate_inventory.py": "887b78200852c68b13b410cbcbbc5645b0c84d8e027631d304e8cddb69ad6b55",
+    "scripts/generate_inventory.py": "f75c879af97fd5084c832df4e8b6e540405c8f94488d218f222812c7947b82b2",
     "scripts/run_docker_update.sh": "7c3254fbc27b478e0b794eacc4ff1dfe97e5b1787e39dc099882d42a7147b606",
     "scripts/update_inventory.sh": "bd39b44766a96c970dd50ef2f90c4fa59243ff3b4dba1b9da845911e997357ad",
     "templates/lynis_summary.j2": "84f883ec672667db44fba0e38ea6a69a8ce60837fcdb185d9c1506b0f6a97d10",
@@ -249,7 +249,9 @@
     "update_check/staging_manifest.py": "3ea1a49bee89770d96ce84635b340dd394e05353d0f18acee000773d1e0a5cb8",
     "bin/control.d/notify-test.json": "5d2a13fa53bc230fc180e12d996f134dfdf0e29bc028d2ca6aed30a4a344a67f",
     "bin/control.d/notify-test.sh": "97acac0dfe66db135eef11efb3844d7273050d26e738ae57756dc3ed08b4f9da",
-    "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df"
+    "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df",
+    "playbooks/windows/read_hyperv_inventory.yml": "003509c4357bd24e6f53732ee94b7fba27fd243e316ae7be8f8d0dfc9ccb7096",
+    "scripts/hyperv_inventory.py": "89de0c8c2a028ad58d565b86f4c53671e6cba5638a487b93c35786871c938f80"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [

@@ -6,6 +6,10 @@ Windows Base can provision the WinRM HTTPS certificate template, publish it on t
 
 Windows Base kann die WinRM-HTTPS-Zertifikatvorlage anlegen, auf der konfigurierten CA veröffentlichen und die GPO samt signiertem Listener-Skript vorbereiten. Verwaltungshost, CA, Signierung und Controller-Quellen konfigurieren. Die GPO nach Prüfung in GPMC verknüpfen.
 
+Hyper-V inventory is WIP. It uses the configured WinRM account or an optional override with VM mappings under `C:\ansible`. Live acceptance is pending.
+
+Das Hyper-V-Inventory ist WIP. Es verwendet das vorhandene WinRM-Konto oder ein optional abweichendes Konto. Die VM-Zuordnungen liegen unter `C:\ansible`. Die Live-Abnahme steht aus.
+
 ## 1.1.6 – 2026-12-06
 
 Daily reports use the latest completed result for backups and updates. Configured frequent checks are green when at least three of their last five measured runs succeeded. Individual alerts and missed schedules are still reported separately.

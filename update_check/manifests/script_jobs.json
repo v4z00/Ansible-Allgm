@@ -53,7 +53,7 @@
     "bin/control.d/scripts-deploy.sh": "82b9a8923f18eefb6112f69ee67d70b33e39289bf33cf484c62f2cec91ed3b15",
     "descriptions/commands/jobs-setup.md": "2469a550a2acb32c72147cc5f1f30d6e22c1889c8ebbbce1f9f7c9e237e4a8ca",
     "descriptions/commands/scripts-deploy.md": "b376a7ae442c3b6c6a442ec52582173a9a4b7a9eb319dd83c942ea44d91b027e",
-    "descriptions/configurations/job-local-checks.md": "0ffa33b697a809f8e2249924462c79bf0f6abf5a4319bd9af8eea834329d86cd",
+    "descriptions/configurations/job-local-checks.md": "2d0bff72bb38a00cff1e172357e82f3d77633ba5849aae5b1780e3b80ffc695b",
     "descriptions/configurations/security-alerts.md": "481d0c0387f1ddf8f9b00c21bd3ad3d7592204f901de4771eb9dfffa07f0a39e",
     "descriptions/configurations/systemd-job-deployment.md": "0078e12137b7de65e66681ca649b4e42b4525b7c06d58b20e552337d6359cbcf",
     "descriptions/configurations/systemd-job-status.md": "40b3874870f471ada066c0faf17850652339167d912a364893d9ed1c84a930fa",
