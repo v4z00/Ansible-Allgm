@@ -2399,7 +2399,7 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": {
-      "sha256": "1e6f9629c899d7a519ce8618a888c166c6716dc56dd73b2d1f705dc3300579f0",
+      "sha256": "ab32fdabc578641442cf8ccf81ffab56230108e50560bccc40340b027e29541d",
       "mode": "0644"
     },
     "roles/winrm_https_gpo/files/Set-WinRMCertificateTemplate.ps1": {
@@ -2807,7 +2807,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "17f0821eab145c6a15179e0d6a633e4a99ae8b9b7e432eee0060a5c63149da5b",
+      "sha256": "6fac708db32e1f86483c589f37c5943a73dbb60ef5ac42cf72181fe9512d9f84",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2847,7 +2847,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "28a9cd52ec68463e1ed1da4bace3354ae41eddc0d9238f1361f74ddc7a505f30",
+      "sha256": "8c787efc123df6075ef935317b4b3769bde689f8b3a1584f85d1ac88f0ef5969",
       "mode": "0644"
     },
     "update_check/probes.py": {
