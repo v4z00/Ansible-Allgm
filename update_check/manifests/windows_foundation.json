@@ -150,10 +150,10 @@
     "roles/winrm_https_gpo/defaults/main.yml": "b41a56bc17a428ba6c5fea194707643cf3226e0587bf12d695a5d6e2b9d6c32a",
     "roles/winrm_https_gpo/files/Set-WinRMHttpsGpo.ps1": "c84a009179e160d1cb41e50f53b645efdb7981db208ccd17101bac909d5c86c1",
     "roles/winrm_https_gpo/tasks/main.yml": "e453621ffa0d303d80ac3ed5c6dfa72a19b506d220d0c4e293cbfb96fede5259",
-    "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": "b3bdf98ac1a74a5746b7684c6d272f3fec796c74cd98336307099fba3833f293",
+    "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": "7f2c324926ebe5ba47cbdc07f9d1279859017f80cd8a4966a756b41cccb5b587",
     "roles/winrm_https_gpo/files/Set-WinRMCertificateTemplate.ps1": "21ecc6e3558731c9ab4c4320f86a6d1be4deb608b87caf4eb465a50e39ef571c",
     "roles/winrm_https_gpo/files/sysvol/Sync-WinRMHttpsListener.ps1": "4651759d33d40b0642cf9faf232980c7ece4e0db21a86bbf5ea297d6f50abc90",
-    "roles/winrm_https_gpo/tasks/certificate.yml": "f082445b5afa2c3ca1f9b41069043edbac5af3ce1cbd203cd5bf5f31cfabf978"
+    "roles/winrm_https_gpo/tasks/certificate.yml": "c0cb3c1665908346064f292ac79f5539f0c79e563480c48796f9866431e277f1"
   },
   "scope": "Generic Windows foundation; authenticated Windows pilot and private script migration pending",
   "version_files": [],
