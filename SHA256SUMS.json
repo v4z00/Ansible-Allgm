@@ -1099,7 +1099,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-base.md": {
-      "sha256": "ba9184f68c00cc23c8ec5e6687aca5f510211048f1f6b4c26952594bf0848f92",
+      "sha256": "c7ec36d45fce0d610c16e30e6f08065f224c411c43ee90f45cabfacecc92dfd1",
       "mode": "0644"
     },
     "descriptions/commands/windows-check.md": {
@@ -2415,11 +2415,11 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/tasks/certificate.yml": {
-      "sha256": "38f2185c1f4843ee89df1c99bd03109d2caa29e0b4ccac99c31a4f6b638e8e49",
+      "sha256": "44cf1c45e1e767028a630ff2c731f2bf2c26e86b298e02dbc2c2b26c22f59895",
       "mode": "0644"
     },
     "roles/winrm_https_gpo/tasks/main.yml": {
-      "sha256": "c699bda4e2addfdc160b5428369702b9a59b97a08826530cf2c8b3e57e2c7391",
+      "sha256": "43bbabf5c749effc849b12a8a524975734437d4601a259b5afac0e2c1231a79c",
       "mode": "0644"
     },
     "scripts/apache_certificate_files.py": {
@@ -2807,7 +2807,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "b82bd545e73edcb81e584f6fc7410f738ca620e4a2c6f63aaf21338fb8a6c055",
+      "sha256": "17f0821eab145c6a15179e0d6a633e4a99ae8b9b7e432eee0060a5c63149da5b",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2847,7 +2847,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "2b05acf437d673bc9d0020a0113993eeccf2f38931c51cfa7542bd2ac9a55624",
+      "sha256": "28a9cd52ec68463e1ed1da4bace3354ae41eddc0d9238f1361f74ddc7a505f30",
       "mode": "0644"
     },
     "update_check/probes.py": {

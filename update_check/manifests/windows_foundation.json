@@ -52,7 +52,7 @@
     "bin/control.d/windows-setup.sh": "e836be47701c88a7ec783ac09c1886fc50234a89022cdfbfbb2102722fca3949",
     "descriptions/commands/base-all.md": "f8346668cc6b735f14f7ba4b48bb71c2c70fcefac62bea8e2b49c0044b7917e6",
     "descriptions/commands/windows-admx.md": "2a44b8d37d3ea99d59ab81c369fc452381d982616130baa88bc3c770f1e0e29d",
-    "descriptions/commands/windows-base.md": "ba9184f68c00cc23c8ec5e6687aca5f510211048f1f6b4c26952594bf0848f92",
+    "descriptions/commands/windows-base.md": "c7ec36d45fce0d610c16e30e6f08065f224c411c43ee90f45cabfacecc92dfd1",
     "descriptions/commands/windows-check.md": "ce666a30b9cc61659193ecebcfec7dc100122e93e3b08e0b3697175bb89498f5",
     "descriptions/commands/windows-gpo-backup.md": "831398c2539ccd2001f8fe4ad4762c630698899b47092de02bd94f21ced640a0",
     "descriptions/commands/windows-gpo.md": "94127d97bcb583611fd6593740c611de286b725bc8abf6f34df9d8f6904aa454",
@@ -149,11 +149,11 @@
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertDeliveries.ps1": "ea87bbdbac82a17a712c970f094068807ca06a8c0c0474b4dd19794209fdbd92",
     "roles/winrm_https_gpo/defaults/main.yml": "b41a56bc17a428ba6c5fea194707643cf3226e0587bf12d695a5d6e2b9d6c32a",
     "roles/winrm_https_gpo/files/Set-WinRMHttpsGpo.ps1": "c84a009179e160d1cb41e50f53b645efdb7981db208ccd17101bac909d5c86c1",
-    "roles/winrm_https_gpo/tasks/main.yml": "c699bda4e2addfdc160b5428369702b9a59b97a08826530cf2c8b3e57e2c7391",
+    "roles/winrm_https_gpo/tasks/main.yml": "43bbabf5c749effc849b12a8a524975734437d4601a259b5afac0e2c1231a79c",
     "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": "1e6f9629c899d7a519ce8618a888c166c6716dc56dd73b2d1f705dc3300579f0",
     "roles/winrm_https_gpo/files/Set-WinRMCertificateTemplate.ps1": "21ecc6e3558731c9ab4c4320f86a6d1be4deb608b87caf4eb465a50e39ef571c",
     "roles/winrm_https_gpo/files/sysvol/Sync-WinRMHttpsListener.ps1": "4651759d33d40b0642cf9faf232980c7ece4e0db21a86bbf5ea297d6f50abc90",
-    "roles/winrm_https_gpo/tasks/certificate.yml": "38f2185c1f4843ee89df1c99bd03109d2caa29e0b4ccac99c31a4f6b638e8e49"
+    "roles/winrm_https_gpo/tasks/certificate.yml": "44cf1c45e1e767028a630ff2c731f2bf2c26e86b298e02dbc2c2b26c22f59895"
   },
   "scope": "Generic Windows foundation; authenticated Windows pilot and private script migration pending",
   "version_files": [],

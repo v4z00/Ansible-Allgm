@@ -65,11 +65,10 @@
       WorkerBase64: '{{ winrm_gpo_worker.content }}'
       WorkerSigner: '{{ (windows_signing_public_info.stdout | from_json).thumbprint }}'
       ManagedCertificateTemplate: '{{ winrm_gpo_manage_certificate_template }}'
-  become: true
-  become_method: ansible.builtin.runas
-  become_user: '{{ ansible_user }}'
   vars:
     ansible_become: true
+    ansible_become_method: runas
+    ansible_become_user: '{{ ansible_user }}'
     ansible_become_password: '{{ ansible_password }}'
   register: winrm_gpo_result
 

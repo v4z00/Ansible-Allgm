@@ -12,11 +12,10 @@
     parameters:
       Domain: '{{ winrm_gpo_domain }}'
       Name: '{{ winrm_gpo_certificate_template }}'
-  become: true
-  become_method: ansible.builtin.runas
-  become_user: '{{ ansible_user }}'
   vars:
     ansible_become: true
+    ansible_become_method: runas
+    ansible_become_user: '{{ ansible_user }}'
     ansible_become_password: '{{ ansible_password }}'
 
 - name: Publish the dedicated template on the configured issuing CA
@@ -27,11 +26,10 @@
       Domain: '{{ winrm_gpo_domain }}'
       Name: '{{ winrm_gpo_certificate_template }}'
   delegate_to: '{{ winrm_gpo_ca_host }}'
-  become: true
-  become_method: ansible.builtin.runas
-  become_user: '{{ hostvars[winrm_gpo_ca_host].ansible_user }}'
   vars:
     ansible_become: true
+    ansible_become_method: runas
+    ansible_become_user: '{{ hostvars[winrm_gpo_ca_host].ansible_user }}'
     ansible_winrm_host: "{{ hostvars[winrm_gpo_ca_host].ansible_winrm_host | default(hostvars[winrm_gpo_ca_host].ansible_host | default(winrm_gpo_ca_host)) }}"
     ansible_winrm_server_cert_validation: validate
     ansible_become_password: '{{ hostvars[winrm_gpo_ca_host].ansible_password }}'
