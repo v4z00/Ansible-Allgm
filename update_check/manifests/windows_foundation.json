@@ -153,7 +153,7 @@
     "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": "7f2c324926ebe5ba47cbdc07f9d1279859017f80cd8a4966a756b41cccb5b587",
     "roles/winrm_https_gpo/files/Set-WinRMCertificateTemplate.ps1": "21ecc6e3558731c9ab4c4320f86a6d1be4deb608b87caf4eb465a50e39ef571c",
     "roles/winrm_https_gpo/files/sysvol/Sync-WinRMHttpsListener.ps1": "4651759d33d40b0642cf9faf232980c7ece4e0db21a86bbf5ea297d6f50abc90",
-    "roles/winrm_https_gpo/tasks/certificate.yml": "c0cb3c1665908346064f292ac79f5539f0c79e563480c48796f9866431e277f1"
+    "roles/winrm_https_gpo/tasks/certificate.yml": "1af4298883ee6abc4336fc4dbdf747489b6987b0a2b65d8f57ebd267d3c5e9ca"
   },
   "scope": "Generic Windows foundation; authenticated Windows pilot and private script migration pending",
   "version_files": [],

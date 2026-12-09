@@ -2235,7 +2235,7 @@
       "mode": "0644"
     },
     "roles/windows_code_signing/tasks/sign_on_host.yml": {
-      "sha256": "299f967b731795fdea3dc1c54306b948ff83ad9776d0de564eb0e66c1e5f38e8",
+      "sha256": "9243f13d53d3a92d4550964b783b0a82d45a760db754bd30aa3a9b64ae0cba37",
       "mode": "0644"
     },
     "roles/windows_code_signing/tasks/trust.yml": {
@@ -2411,7 +2411,7 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/tasks/certificate.yml": {
-      "sha256": "c0cb3c1665908346064f292ac79f5539f0c79e563480c48796f9866431e277f1",
+      "sha256": "1af4298883ee6abc4336fc4dbdf747489b6987b0a2b65d8f57ebd267d3c5e9ca",
       "mode": "0644"
     },
     "roles/winrm_https_gpo/tasks/main.yml": {
@@ -2799,7 +2799,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "37ef0ac9131a7ef99ab4636da02e0dd5ece17095f9fbe4655e6bd9f084313f88",
+      "sha256": "686e06cee5c95b1dba50f683459a126998463c8ac3692c4b4dc12350e7e934e7",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2839,7 +2839,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "e3e8e80ad386b029e57c2e163d1ea8b9ed5a2e43d1e42d98befe6bbaca10b61a",
+      "sha256": "7f92529ae2cdcaed4140ddb34908ac110addc8a1c323c5d19715175d7d329877",
       "mode": "0644"
     },
     "update_check/probes.py": {

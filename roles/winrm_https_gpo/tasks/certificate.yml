@@ -30,4 +30,6 @@
   become_method: ansible.builtin.runas
   become_user: '{{ hostvars[winrm_gpo_ca_host].ansible_user }}'
   vars:
+    ansible_winrm_host: "{{ hostvars[winrm_gpo_ca_host].ansible_winrm_host | default(hostvars[winrm_gpo_ca_host].ansible_host | default(winrm_gpo_ca_host)) }}"
+    ansible_winrm_server_cert_validation: validate
     ansible_become_password: '{{ hostvars[winrm_gpo_ca_host].ansible_password }}'
