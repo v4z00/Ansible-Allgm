@@ -21,6 +21,31 @@ and artifacts before enabling them:
   the verified SQLite runtime and, where required, configure
   [code signing](../configurations/windows-code-signing.md).
 
+Windows Base manages the WinRM HTTPS GPO when enabled on its designated writer.
+Set these values in that host's private `host_vars` and confirm that it has
+the ActiveDirectory, GroupPolicy and NetSecurity modules. The Windows account
+needs local administrator rights and the required AD and SYSVOL permissions.
+
+```yaml
+winrm_gpo_enabled: true
+winrm_gpo_management_host: windows-gpo-writer
+winrm_gpo_domain: corp.example
+winrm_gpo_name: WinRM HTTPS
+winrm_gpo_certificate_template: WinRMHTTPS
+winrm_gpo_remote_addresses: ['192.0.2.10']
+```
+
+Use a published AD CS template with a matching DNS SAN, Server Authentication
+and computer enrollment and autoenrollment permissions. Preview with
+`bin/control windows-base --limit windows-gpo-writer --tags winrm_https_gpo --check`.
+Run the same selection without `--check` to stage the GPO. Review its settings
+and link it explicitly in GPMC. Base verifies the linked policy and reports
+drift so changes can first be staged in an unlinked GPO. For an existing
+listener with a different certificate or hostname, save its settings first and
+run the distributed script locally with `-AdoptExistingThumbprint` and the
+observed thumbprint. Verify the scheduled task and TLS from the controller
+before disabling the previous WinRM policy or task.
+
 DC Group Policy hardening is a separate [windows-gpo](windows-gpo.md) action.
 Windows Update, LAPS delegation, SYSVOL, and private jobs have their own playbooks.
 
@@ -51,6 +76,21 @@ Ziele und Artefakte zuerst konfigurieren.
 - PowerShell-Bibliothek und lokales SQLite mit `windows_base_script_library`.
   Geprüfte SQLite-Laufzeit bereitstellen und bei Bedarf
   [Codesignatur](../configurations/windows-code-signing.md) einrichten.
+
+Windows Base verwaltet die WinRM-HTTPS-GPO nach Aktivierung auf dem dafür
+bestimmten Verwaltungshost. Die Variablen aus dem Beispiel kommen in dessen
+private `host_vars`. Der Host benötigt ActiveDirectory, GroupPolicy und
+NetSecurity. Das Windows-Konto braucht die erforderlichen Rechte lokal, in AD
+und auf SYSVOL.
+
+Mit `bin/control windows-base --limit windows-gpo-writer --tags winrm_https_gpo --check`
+die unverlinkte GPO prüfen. Ohne `--check` wird sie vorbereitet. Danach die
+Verknüpfungen in GPMC gezielt setzen. Base prüft die verlinkte Richtlinie und
+meldet Abweichungen zur Vorbereitung in einer unverlinkten GPO. Bei einer
+abweichenden Altbindung die Listener-Einstellungen sichern und das verteilte
+Skript lokal mit `-AdoptExistingThumbprint` und dem erfassten Fingerabdruck
+ausführen. Vor dem Abschalten der Altversorgung den Task und HTTPS vom
+Controller aus prüfen.
 
 DC-GPO-Hardening läuft separat über [windows-gpo](windows-gpo.md).
 Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
@@ -101,10 +141,10 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
     "playbooks/windows/base.yml"
   ],
   "source_hashes": {
-    "bin/control.d/windows-base.json": "4dd4eb06fbc48f63349203920b48792343ae362b4ede4677412525358fde4895",
+    "bin/control.d/windows-base.json": "69380b432916ce0570263b73fc14b86f4e071fb6d477deadae15191b729758c8",
     "bin/control.d/windows-base.sh": "2ff507b39535b1dad005713b7d67f0b9e5bbbda882ccbf55bc3d4443ce7b14c8",
     "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602",
-    "playbooks/windows/base.yml": "57f0db0058aebad27372288f96512c4c42126123725ad8822d049ea2878c561f"
+    "playbooks/windows/base.yml": "afc1bbf9f9b19d0017a3bb566628dc60d98a6857889bf98369803c77a7d6b588"
   },
   "i18n": {
     "en": {

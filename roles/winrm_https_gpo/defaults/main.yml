@@ -1,0 +1,8 @@
+---
+winrm_gpo_enabled: false
+winrm_gpo_management_host: ''
+winrm_gpo_domain: ''
+winrm_gpo_name: WinRM HTTPS
+winrm_gpo_id: ''
+winrm_gpo_certificate_template: ''
+winrm_gpo_remote_addresses: []

@@ -31,6 +31,9 @@ NEW_COMPONENT_FILES = {
         'artifacts/script-library/windows/lib/functions/Invoke-SecurityAlertWorkers.ps1',
         'artifacts/script-library/windows/lib/functions/Save-NotificationOutcome.ps1',
         'artifacts/script-library/windows/lib/functions/Send-SecurityAlertDeliveries.ps1',
+        'roles/winrm_https_gpo/defaults/main.yml',
+        'roles/winrm_https_gpo/files/Set-WinRMHttpsGpo.ps1',
+        'roles/winrm_https_gpo/tasks/main.yml',
     ),
 }
 

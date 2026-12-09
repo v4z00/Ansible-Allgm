@@ -9,6 +9,7 @@
       "requires": [
         "lib/control/helpers.sh",
         "playbooks/windows/base.yml",
+        "roles/winrm_https_gpo/tasks/main.yml",
         "roles/windows_bootstrap/tasks/main.yml",
         "roles/windows_fluent_bit/tasks/main.yml",
         "roles/windows_script_library/tasks/main.yml",

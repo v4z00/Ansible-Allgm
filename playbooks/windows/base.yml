@@ -23,6 +23,15 @@
     - role: windows_script_library
       when: windows_base_script_library | default(false) | bool
 
+  tasks:
+    - name: Manage the WinRM HTTPS GPO from its designated writer
+      ansible.builtin.include_role:
+        name: winrm_https_gpo
+        apply:
+          tags: [winrm_https_gpo]
+      when: winrm_gpo_enabled | default(false) | bool
+      tags: [winrm_https_gpo]
+
 - ansible.builtin.import_playbook: ../monitoring/deploy_telegraf_windows.yml
   when:
     - (features | default({})).get('telegraf', false) | bool

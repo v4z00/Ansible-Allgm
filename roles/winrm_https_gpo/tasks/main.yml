@@ -1,0 +1,41 @@
+---
+- name: Require opt-in on the designated writer and scoped HTTPS settings
+  ansible.builtin.assert:
+    that:
+      - winrm_gpo_enabled is boolean and winrm_gpo_enabled
+      - inventory_hostname == winrm_gpo_management_host
+      - ansible_limit | default('') | trim | length > 0
+      - winrm_gpo_certificate_template is match('^[A-Za-z0-9][A-Za-z0-9_-]*$')
+      - winrm_gpo_remote_addresses | type_debug == 'list'
+      - winrm_gpo_remote_addresses | length > 0
+      - "'any' not in (winrm_gpo_remote_addresses | map('trim') | map('lower') | list)"
+      - ansible_winrm_server_cert_validation | default('validate') == 'validate'
+    fail_msg: Opt in on the single designated GPO writer with a published template, explicit firewall sources and TLS certificate validation.
+
+- name: Verify the configured Windows authentication policy
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+    apply:
+      tags: [winrm_https_gpo]
+
+- name: Stage or verify the WinRM HTTPS GPO
+  ansible.windows.win_powershell:
+    executable: powershell.exe
+    path: Set-WinRMHttpsGpo.ps1
+    error_action: stop
+    parameters:
+      Domain: "{{ winrm_gpo_domain | default(omit, true) }}"
+      GpoName: "{{ omit if winrm_gpo_id else winrm_gpo_name }}"
+      GpoId: "{{ winrm_gpo_id | default(omit, true) }}"
+      CertificateTemplate: "{{ winrm_gpo_certificate_template }}"
+      RemoteAddress: "{{ winrm_gpo_remote_addresses }}"
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: '{{ ansible_user }}'
+  vars:
+    ansible_become_password: '{{ ansible_password }}'
+  register: winrm_gpo_result
+
+- name: Show the WinRM HTTPS policy result
+  ansible.builtin.debug:
+    msg: '{{ winrm_gpo_result.output }}'

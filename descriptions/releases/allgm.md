@@ -1,5 +1,11 @@
 # Changelog
 
+## s1.1.7 – 2026-12-09
+
+Windows Base can stage and verify an opt-in WinRM HTTPS GPO with computer certificate autoenrollment, certificate rebinding and a controller-scoped firewall rule. Configure a designated writer, a published AD CS template and the controller source addresses before enabling it.
+
+Windows Base kann optional eine WinRM-HTTPS-GPO mit Computer-Autoenrollment, Zertifikatwechsel und einer auf Controller-Adressen beschränkten Firewallregel bereitstellen und prüfen. Vor der Aktivierung Verwaltungshost, veröffentlichte AD-CS-Vorlage und Controller-Quellen eintragen.
+
 ## 1.1.6 – 2026-12-06
 
 Daily reports use the latest completed result for backups and updates. Configured frequent checks are green when at least three of their last five measured runs succeeded. Individual alerts and missed schedules are still reported separately.
