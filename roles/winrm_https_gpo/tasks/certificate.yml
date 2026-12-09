@@ -16,6 +16,7 @@
   become_method: ansible.builtin.runas
   become_user: '{{ ansible_user }}'
   vars:
+    ansible_become: true
     ansible_become_password: '{{ ansible_password }}'
 
 - name: Publish the dedicated template on the configured issuing CA
@@ -30,6 +31,7 @@
   become_method: ansible.builtin.runas
   become_user: '{{ hostvars[winrm_gpo_ca_host].ansible_user }}'
   vars:
+    ansible_become: true
     ansible_winrm_host: "{{ hostvars[winrm_gpo_ca_host].ansible_winrm_host | default(hostvars[winrm_gpo_ca_host].ansible_host | default(winrm_gpo_ca_host)) }}"
     ansible_winrm_server_cert_validation: validate
     ansible_become_password: '{{ hostvars[winrm_gpo_ca_host].ansible_password }}'

@@ -69,6 +69,7 @@
   become_method: ansible.builtin.runas
   become_user: '{{ ansible_user }}'
   vars:
+    ansible_become: true
     ansible_become_password: '{{ ansible_password }}'
   register: winrm_gpo_result
 

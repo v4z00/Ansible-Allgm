@@ -43,7 +43,7 @@
     "tests/test_controller_paths.py": "35a6398e49c27c22db91bd2783ddc00d080555212e89d3134408342edda4684e",
     "tests/test_docker_deploy.py": "6a76fc6ba61017662d55064318242717dcf9a2fbcb0b204e7da80929d2e02509",
     "tests/test_extending_examples.py": "c4147f933cf564e1595a5565e1c133fa9fc3be3f1da07b7e6ec92167ef7253ec",
-    "manifests/windows_foundation.json": "7f92529ae2cdcaed4140ddb34908ac110addc8a1c323c5d19715175d7d329877"
+    "manifests/windows_foundation.json": "2b05acf437d673bc9d0020a0113993eeccf2f38931c51cfa7542bd2ac9a55624"
   },
   "trust": "Lokale Sollwerte, keine Signatur. Nicht aus veraenderten Live-Dateien automatisch neu erzeugen."
 }
