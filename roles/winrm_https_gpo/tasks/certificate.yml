@@ -1,0 +1,32 @@
+---
+- name: Require the explicit domain and issuing CA inventory host
+  ansible.builtin.assert:
+    that:
+      - winrm_gpo_domain | length > 0
+      - winrm_gpo_ca_host in groups.get('all_windows_systems', [])
+
+- name: Manage only the dedicated WinRM HTTPS certificate template
+  ansible.windows.win_powershell:
+    path: Set-WinRMCertificateTemplate.ps1
+    error_action: stop
+    parameters:
+      Domain: '{{ winrm_gpo_domain }}'
+      Name: '{{ winrm_gpo_certificate_template }}'
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: '{{ ansible_user }}'
+  vars:
+    ansible_become_password: '{{ ansible_password }}'
+
+- name: Publish the dedicated template on the configured issuing CA
+  ansible.windows.win_powershell:
+    path: Publish-WinRMCertificateTemplate.ps1
+    error_action: stop
+    parameters:
+      Name: '{{ winrm_gpo_certificate_template }}'
+  delegate_to: '{{ winrm_gpo_ca_host }}'
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: '{{ hostvars[winrm_gpo_ca_host].ansible_user }}'
+  vars:
+    ansible_become_password: '{{ hostvars[winrm_gpo_ca_host].ansible_password }}'

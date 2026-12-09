@@ -33,13 +33,23 @@ winrm_gpo_domain: corp.example
 winrm_gpo_name: WinRM HTTPS
 winrm_gpo_certificate_template: WinRMHTTPS
 winrm_gpo_remote_addresses: ['192.0.2.10']
+winrm_gpo_manage_certificate_template: true
+winrm_gpo_ca_host: windows-ca
 ```
 
-Use a published AD CS template with a matching DNS SAN, Server Authentication
-and computer enrollment and autoenrollment permissions. Preview with
+Base can create the dedicated AD CS machine template and publish it on the
+configured enterprise CA. Domain Computers and Domain Controllers can enroll
+and autoenroll. Certificates use the DNS subject and SAN from AD, Server
+Authentication and a non-exportable RSA key. Leave template management disabled
+to use an existing compatible and published template.
+
+Configure the [Windows code signer](../configurations/windows-code-signing.md)
+and the publisher trust on target machines. Base places the signed script at
+`\\<domain>\SYSVOL\<domain>\scripts\<script name>\<file.ps1>`. Preview with
 `bin/control windows-base --limit windows-gpo-writer --tags winrm_https_gpo --check`.
 Run the same selection without `--check` to stage the GPO. Review its settings
-and link it explicitly in GPMC. Base verifies the linked policy and reports
+and link it explicitly in GPMC, starting with a test OU. The GPO uses the
+default Authenticated Users filter. Base verifies the linked policy and reports
 drift so changes can first be staged in an unlinked GPO. For an existing
 listener with a different certificate or hostname, save its settings first and
 run the distributed script locally with `-AdoptExistingThumbprint` and the
@@ -81,11 +91,16 @@ Windows Base verwaltet die WinRM-HTTPS-GPO nach Aktivierung auf dem dafür
 bestimmten Verwaltungshost. Die Variablen aus dem Beispiel kommen in dessen
 private `host_vars`. Der Host benötigt ActiveDirectory, GroupPolicy und
 NetSecurity. Das Windows-Konto braucht die erforderlichen Rechte lokal, in AD
-und auf SYSVOL.
+und auf SYSVOL. Mit `winrm_gpo_manage_certificate_template: true` legt Base die
+Computervorlage an und veröffentlicht sie auf `winrm_gpo_ca_host`.
+Domänencomputer und Domänencontroller erhalten Enrollment und Autoenrollment.
+Base legt das signierte Skript unter `\\<Domäne>\SYSVOL\<Domäne>\scripts\<Skriptname>\<Datei.ps1>` ab.
+Signierer und Publisher-Vertrauen auf den Zielcomputern vorab einrichten.
 
 Mit `bin/control windows-base --limit windows-gpo-writer --tags winrm_https_gpo --check`
-die unverlinkte GPO prüfen. Ohne `--check` wird sie vorbereitet. Danach die
-Verknüpfungen in GPMC gezielt setzen. Base prüft die verlinkte Richtlinie und
+die unverlinkte GPO prüfen. Ohne `--check` wird sie vorbereitet. Die Verknüpfung
+in GPMC zuerst an einer Test-OU setzen. Der Standardfilter „Authentifizierte
+Benutzer“ bleibt erhalten. Base prüft die verlinkte Richtlinie und
 meldet Abweichungen zur Vorbereitung in einer unverlinkten GPO. Bei einer
 abweichenden Altbindung die Listener-Einstellungen sichern und das verteilte
 Skript lokal mit `-AdoptExistingThumbprint` und dem erfassten Fingerabdruck

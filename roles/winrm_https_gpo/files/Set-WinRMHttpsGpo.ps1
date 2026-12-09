@@ -1,42 +1,8 @@
 #Requires -Version 5.1
 #Requires -RunAsAdministrator
 #Requires -Modules ActiveDirectory, GroupPolicy, NetSecurity
-<#
-.SYNOPSIS
-Creates or updates an unlinked WinRM HTTPS computer GPO.
-.DESCRIPTION
-Run in 64-bit Windows PowerShell with RSAT and rights to edit AD and SYSVOL.
-The GPO enables computer autoenrollment and allows TCP 5986 in the Domain profile.
-The scheduled task uses RemoteSigned for its own PowerShell process. Group
-Policy takes precedence. If Group Policy requires AllSigned, sign the SYSVOL
-client script before linking the GPO.
-If unlinked after a pilot, remove the local HTTPS listener separately.
-.PARAMETER Domain
-Target AD DNS domain. Defaults to the domain of the computer running this script.
-.PARAMETER GpoName
-Display name for creation or update. Defaults to WinRM HTTPS.
-.PARAMETER GpoId
-Selects an existing GPO managed by this installer by GUID.
-.PARAMETER CertificateTemplate
-Optional AD CS template short name (CN, version 2 or later). By default the task
-uses the eligible trusted certificate with the latest expiry. Certificates must
-have a private key, Server Authentication, and the computer FQDN in the DNS SAN.
-Autoenrollment uses published templates for which the computer has enrollment rights.
-.PARAMETER RemoteAddress
-Windows Firewall source addresses, e.g. IPs, CIDRs or LocalSubnet. Defaults to Any.
-.EXAMPLE
-.\Set-WinRMHttpsGpo.ps1 -GpoName 'WinRM HTTPS' -RemoteAddress LocalSubnet
-.NOTES
-Example Ansible task (ansible.windows 3.1+, one Windows host per domain):
-    - name: Prepare the unlinked WinRM HTTPS GPO
-      ansible.windows.win_powershell:
-        path: Set-WinRMHttpsGpo.ps1
-        parameters:
-          Domain: "{{ winrm_gpo_domain }}"
-          GpoName: "{{ winrm_gpo_name }}"
-          RemoteAddress: "{{ winrm_gpo_remote_addresses | default(['Any']) }}"
-      run_once: true
-#>
+# Stages the unlinked GPO and verifies identical linked policies.
+# The worker is signed and verified before it is written to the domain scripts directory.
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Name')]
 param(
     [ValidateNotNullOrEmpty()]
@@ -50,7 +16,10 @@ param(
     [ValidatePattern('^([A-Za-z0-9][A-Za-z0-9_-]*)?$')]
     [string]$CertificateTemplate = '',
     [ValidateNotNullOrEmpty()]
-    [string[]]$RemoteAddress = @('Any')
+    [string[]]$RemoteAddress = @('Any'),
+    [Parameter(Mandatory)][string]$WorkerBase64,
+    [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$WorkerSigner,
+    [bool]$ManagedCertificateTemplate = $false
 )
 
 $ErrorActionPreference = 'Stop'
@@ -111,118 +80,33 @@ if ($CertificateTemplate) {
 }
 $configDn = (Get-ADRootDSE -Server $dc).configurationNamingContext
 $cas = @(Get-ADObject -Server $dc -SearchBase "CN=Services,$configDn" -LDAPFilter $caFilter)
-if (-not $cas -and $CertificateTemplate) {
+if (-not $cas -and $CertificateTemplate -and -not ($WhatIfPreference -and $ManagedCertificateTemplate)) {
     throw "Template '$CertificateTemplate' is not published by an Enterprise CA visible in AD."
-} elseif (-not $cas) {
+} elseif (-not $cas -and -not $CertificateTemplate) {
     Write-Warning 'No Enterprise CA is visible in AD. Autoenrollment requires a CA and an eligible published template.'
 }
 
-# This payload runs only on computers to which the GPO is subsequently linked.
-$clientScript = @'
-[CmdletBinding()]
-param(
-    [ValidatePattern('^[0-9A-Fa-f]{40}$')]
-    [string]$AdoptExistingThumbprint
-)
-
-$ErrorActionPreference = 'Stop'
-
-$policyJson = (Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\WinRMHttpsGpo' -ErrorAction SilentlyContinue).Settings
-if (-not $policyJson) {
-    return
-}
-$policy = $policyJson | ConvertFrom-Json
-
-$computer = Get-CimInstance -ClassName Win32_ComputerSystem
-if (-not $computer.PartOfDomain -or $computer.Domain -ne $policy.Domain) {
-    throw "This computer is not a member of $($policy.Domain)."
-}
-$dns = [System.Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties()
-$dnsSuffix = if ($dns.DomainName) { $dns.DomainName } else { $computer.Domain }
-$fqdn = "$($computer.DNSHostName).$dnsSuffix"
-
-$templateOid = $null
-if ($policy.CertificateTemplate) {
-    $rootDse = [ADSI]'LDAP://RootDSE'
-    $configDn = $rootDse.Properties['configurationNamingContext'].Value
-    $templateDn = "CN=$($policy.CertificateTemplate),CN=Certificate Templates,CN=Public Key Services,CN=Services,$configDn"
-    $template = [ADSI]"LDAP://$templateDn"
-    $templateOid = $template.Properties['msPKI-Cert-Template-OID'].Value
-    if (-not $templateOid) {
-        throw "Certificate template '$($policy.CertificateTemplate)' is not readable in AD."
-    }
+function Get-WorkerSource([string]$Text) {
+    return (($Text.TrimStart([char]0xfeff) -replace '(?ms)^# SIG # Begin signature block\r?\n.*?\r?\n# SIG # End signature block\s*\z', '') -replace '\r\n', "\n").TrimEnd()
 }
 
-$now = Get-Date
-$serverAuthentication = '1.3.6.1.5.5.7.3.1'
-$candidates = Get-ChildItem -Path 'Cert:\LocalMachine\My' -SSLServerAuthentication |
-    Where-Object {
-        $_.HasPrivateKey -and $_.NotBefore -le $now -and $_.NotAfter -gt $now -and
-        $_.Extensions['2.5.29.17'] -and $_.DnsNameList.Unicode -contains $fqdn -and
-        $_.EnhancedKeyUsageList.ObjectId -contains $serverAuthentication -and $_.Subject -ne $_.Issuer
-    } | Sort-Object -Property NotAfter, Thumbprint -Descending
+$workerBytes = [Convert]::FromBase64String($WorkerBase64)
+$workerSource = Get-WorkerSource ([Text.Encoding]::UTF8.GetString($workerBytes))
+$sha = [Security.Cryptography.SHA256]::Create()
+try { $workerVersion = ([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($workerSource)))).Replace('-', '').Substring(0, 16) }
+finally { $sha.Dispose() }
 
-$certificate = $null
-foreach ($candidate in $candidates) {
-    if ($templateOid) {
-        $extension = $candidate.Extensions['1.3.6.1.4.1.311.21.7']
-        if (-not $extension) { continue }
-        $decodedTemplate = New-Object -ComObject X509Enrollment.CX509ExtensionTemplate
-        # 1 = XCN_CRYPT_STRING_BASE64.
-        $decodedTemplate.InitializeDecode(1, [Convert]::ToBase64String($extension.RawData))
-        if ($decodedTemplate.TemplateOid.Value -ne $templateOid) { continue }
-    }
-    if ($candidate.Verify()) {
-        $certificate = $candidate
-        break
-    }
-}
-if (-not $certificate) {
-    $templateInfo = if ($policy.CertificateTemplate) { " from template '$($policy.CertificateTemplate)'" }
-    throw "No eligible trusted server certificate for $fqdn$templateInfo was found."
-}
-
-Start-Service -Name WinRM
-$resource = 'winrm/config/Listener'
-$selector = @{ Address = '*'; Transport = 'HTTPS' }
-$https = @(Get-WSManInstance -ResourceURI $resource -Enumerate | Where-Object Transport -eq 'HTTPS')
-$statePath = $policy.ListenerStatePath
-$lastThumbprint = (Get-ItemProperty -LiteralPath $statePath -ErrorAction SilentlyContinue).CertificateThumbprint
-
-if ($https.Count -eq 0) {
-    $values = @{ Hostname = $fqdn; Port = '5986'; CertificateThumbprint = $certificate.Thumbprint }
-    New-WSManInstance -ResourceURI $resource -SelectorSet $selector -ValueSet $values | Out-Null
-} else {
-    if ($https.Count -ne 1 -or $https[0].Address -ne '*' -or $https[0].Port -ne '5986' -or
-        $https[0].Enabled -ne 'true') {
-        throw 'Review the existing WinRM HTTPS listeners before applying this configuration.'
-    }
-    $activeThumbprint = $https[0].CertificateThumbprint
-    $explicitAdoption = $AdoptExistingThumbprint -and $activeThumbprint -eq $AdoptExistingThumbprint
-    if ($https[0].Hostname -ne $fqdn -and -not $explicitAdoption) {
-        throw 'The existing WinRM HTTPS listener hostname requires explicit adoption.'
-    }
-    if ($activeThumbprint -ne $certificate.Thumbprint -or $https[0].Hostname -ne $fqdn) {
-        if ($activeThumbprint -ne $lastThumbprint -and -not $explicitAdoption) {
-            throw 'An existing WinRM HTTPS listener is managed outside this policy.'
+if (-not $WhatIfPreference) {
+    $probePath = Join-Path ([IO.Path]::GetTempPath()) ("WinRM-" + [guid]::NewGuid().ToString('N') + '.ps1')
+    try {
+        [IO.File]::WriteAllBytes($probePath, $workerBytes)
+        $signature = Get-AuthenticodeSignature -LiteralPath $probePath
+        if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $WorkerSigner) {
+            throw 'The SYSVOL worker must be validly signed by the configured publisher.'
         }
-        Set-WSManInstance -ResourceURI $resource -SelectorSet $selector `
-            -ValueSet @{ Hostname = $fqdn; CertificateThumbprint = $certificate.Thumbprint } | Out-Null
-    }
+    } finally { Remove-Item -LiteralPath $probePath -ErrorAction SilentlyContinue }
 }
 
-$active = Get-WSManInstance -ResourceURI $resource -SelectorSet $selector
-if ($active.Port -ne '5986' -or $active.Hostname -ne $fqdn -or $active.CertificateThumbprint -ne $certificate.Thumbprint) {
-    throw 'The WinRM HTTPS listener did not adopt the expected port, hostname and thumbprint.'
-}
-if ($lastThumbprint -ne $certificate.Thumbprint) {
-    if (-not (Test-Path -LiteralPath $statePath)) {
-        New-Item -Path $statePath -Force | Out-Null
-    }
-    New-ItemProperty -LiteralPath $statePath -Name CertificateThumbprint -PropertyType String `
-        -Value $certificate.Thumbprint -Force | Out-Null
-}
-'@
 
 $created = $false
 if (-not $gpo) {
@@ -241,9 +125,11 @@ try {
     $gpoDn = "CN=$id,CN=Policies,CN=System,$($adDomain.DistinguishedName)"
     $gpoPath = "\\$dc\SYSVOL\$domainName\Policies\$id"
     $machinePath = Join-Path $gpoPath 'Machine'
-    $sourceScript = "\\$domainName\SYSVOL\$domainName\Policies\$id\Machine\Scripts\$scriptName"
+    $workerFile = "Sync-WinRMHttpsListener-$workerVersion.ps1"
+    $relativeWorker = "scripts\Sync-WinRMHttpsListener\$workerFile"
+    $sourceScript = "\\$domainName\SYSVOL\$domainName\$relativeWorker"
     $localScript = "%SystemRoot%\System32\$scriptName"
-    $workerPath = Join-Path $machinePath "Scripts\$scriptName"
+    $workerPath = "\\$dc\SYSVOL\$domainName\$relativeWorker"
     $filesPath = Join-Path $machinePath 'Preferences\Files\Files.xml'
     $tasksPath = Join-Path $machinePath 'Preferences\ScheduledTasks\ScheduledTasks.xml'
 
@@ -309,7 +195,7 @@ try {
         <Actions Context="Author">
           <Exec>
             <Command>%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe</Command>
-            <Arguments>-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File &quot;$localScript&quot;</Arguments>
+            <Arguments>-NoProfile -NonInteractive -ExecutionPolicy AllSigned -File &quot;$localScript&quot;</Arguments>
           </Exec>
         </Actions>
       </Task>
@@ -327,11 +213,15 @@ try {
     $extensionList = ($extensionList + $filesExtension + $tasksExtension | Sort-Object -Unique) -join ''
     $extensionsChanged = $registered -ne $extensionList
 
-    $existingWorker = if (Test-Path -LiteralPath $workerPath) { [IO.File]::ReadAllText($workerPath) }
-    # Keep an existing Authenticode signature when the underlying script is unchanged.
-    $existingPayload = ($existingWorker -replace '(?ms)^# SIG # Begin signature block\r?\n.*?\r?\n# SIG # End signature block\s*\z', '') -replace '\r\n', "\n"
+    $workerExists = Test-Path -LiteralPath $workerPath -PathType Leaf
+    if ($workerExists) {
+        $existingSignature = Get-AuthenticodeSignature -LiteralPath $workerPath
+        if ((Get-WorkerSource ([IO.File]::ReadAllText($workerPath))) -cne $workerSource -or
+            $existingSignature.Status -ne 'Valid' -or $existingSignature.SignerCertificate.Thumbprint -ne $WorkerSigner) {
+            throw "The existing SYSVOL script '$workerFile' has different content or signing. Review it before deployment."
+        }
+    }
     $artifacts = @(
-        @{ Path = $workerPath; Content = $clientScript; Existing = $existingPayload }
         @{ Path = $filesPath; Content = $filesXml; Existing = $existingFilesXml }
         @{ Path = $tasksPath; Content = $tasksXml; Existing = $existingTasksXml }
     )
@@ -383,7 +273,7 @@ try {
 
     $autoenrollmentChanged = $existingAutoenrollment.Value -ne 7
     $settingsChanged = $existingSettings.Value -cne $settings
-    $changed = $created -or $firewallChanged -or $extensionsChanged -or
+    $changed = $created -or -not $workerExists -or $firewallChanged -or $extensionsChanged -or
         $changedArtifacts.Count -gt 0 -or $autoenrollmentChanged -or $settingsChanged
     if ($null -ne $ansibleContext) { $ansibleContext.Changed = $changed }
 
@@ -395,6 +285,15 @@ try {
             }
         }
         if (-not $created -and -not $PSCmdlet.ShouldProcess("$domainName / $GpoName ($id)", 'Update unlinked GPO')) { return }
+        if (-not $workerExists) {
+            $workerDirectory = Split-Path -Path $workerPath -Parent
+            New-Item -Path $workerDirectory -ItemType Directory -Force | Out-Null
+            $temporaryWorker = Join-Path $workerDirectory ('.' + [guid]::NewGuid().ToString('N') + '.tmp')
+            try {
+                [IO.File]::WriteAllBytes($temporaryWorker, $workerBytes)
+                [IO.File]::Move($temporaryWorker, $workerPath)
+            } finally { Remove-Item -LiteralPath $temporaryWorker -ErrorAction SilentlyContinue }
+        }
         if ($firewallChanged) {
             if (-not $rule) {
                 New-NetFirewallRule @ruleParameters -GPOSession $firewall -DisplayName $displayName | Out-Null
@@ -456,7 +355,7 @@ try {
     }
     [pscustomobject]@{
         GPO = $GpoName
-        ID = $gpo.Id
+        ID = $gpo.Id.ToString()
         Domain = $domainName
         Linked = $linked
         HtmlReportVerified = $true

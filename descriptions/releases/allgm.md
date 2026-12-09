@@ -2,9 +2,9 @@
 
 ## s1.1.7 – 2026-12-09
 
-Windows Base can stage and verify an opt-in WinRM HTTPS GPO with computer certificate autoenrollment, certificate rebinding and a controller-scoped firewall rule. Configure a designated writer, a published AD CS template and the controller source addresses before enabling it.
+Windows Base can provision the WinRM HTTPS certificate template, publish it on the configured CA, and prepare the GPO and signed listener script. Configure a designated writer, CA, signing workflow and controller source addresses. Link the GPO in GPMC after review.
 
-Windows Base kann optional eine WinRM-HTTPS-GPO mit Computer-Autoenrollment, Zertifikatwechsel und einer auf Controller-Adressen beschränkten Firewallregel bereitstellen und prüfen. Vor der Aktivierung Verwaltungshost, veröffentlichte AD-CS-Vorlage und Controller-Quellen eintragen.
+Windows Base kann die WinRM-HTTPS-Zertifikatvorlage anlegen, auf der konfigurierten CA veröffentlichen und die GPO samt signiertem Listener-Skript vorbereiten. Verwaltungshost, CA, Signierung und Controller-Quellen konfigurieren. Die GPO nach Prüfung in GPMC verknüpfen.
 
 ## 1.1.6 – 2026-12-06
 
