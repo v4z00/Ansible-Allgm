@@ -4,8 +4,14 @@
   connection: local
   gather_facts: false
 
-  vars:
-    selected_target: "{{ bootstrap_target | default('all') }}"
+  pre_tasks:
+    - name: Require an explicit bootstrap target
+      ansible.builtin.assert:
+        that:
+          - bootstrap_target is defined and bootstrap_target is string
+          - bootstrap_target | trim | length > 0
+        fail_msg: Set bootstrap_target to a configured profile, or explicitly set it to all.
+      tags: [always]
 
   tasks:
     - name: Require configured bootstrap profiles
@@ -18,9 +24,9 @@
     - name: Require the selected bootstrap profile
       ansible.builtin.assert:
         that: >-
-          selected_target == 'all'
-          or selected_target in (bootstrap_targets | map(attribute='name') | list)
-        fail_msg: "Unbekanntes Bootstrap-Ziel: {{ selected_target }}"
+          bootstrap_target == 'all'
+          or bootstrap_target in (bootstrap_targets | map(attribute='name') | list)
+        fail_msg: "Unbekanntes Bootstrap-Ziel: {{ bootstrap_target }}"
 
     - name: Check the controller key
       ansible.builtin.stat:
@@ -40,7 +46,7 @@
           - item.become_method | default('auto') in ['auto', 'sudo', 'su', 'direct']
         fail_msg: "Inventory-Ziel oder Become-Methode fuer {{ item.name }} ist ungueltig."
       loop: "{{ bootstrap_targets | default([]) }}"
-      when: selected_target == 'all' or item.name == selected_target
+      when: bootstrap_target == 'all' or item.name == bootstrap_target
 
     - name: Prepare root key access or individual bootstrap credentials
       ansible.builtin.include_tasks: tasks/prepare_target.yml
@@ -48,11 +54,22 @@
       loop_control:
         loop_var: bootstrap_entry
         label: "{{ bootstrap_entry.name }}"
-      when: selected_target == 'all' or bootstrap_entry.name == selected_target
+      when: bootstrap_target == 'all' or bootstrap_entry.name == bootstrap_target
 
 - name: Establish root access with sudo or su
   hosts: bootstrap_runtime
   gather_facts: false
+
+  pre_tasks:
+    - name: Require this runtime host to belong to the explicit bootstrap selection
+      ansible.builtin.assert:
+        that:
+          - bootstrap_target is defined and bootstrap_target is string
+          - bootstrap_inventory_name is defined
+          - bootstrap_inventory_name in (bootstrap_targets | default([]) | map(attribute='name') | list)
+          - bootstrap_target == 'all' or bootstrap_inventory_name == bootstrap_target
+        fail_msg: Select bootstrap hosts through control bootstrap or set bootstrap_target explicitly.
+      tags: [always]
 
   tasks:
     - name: Test the initial connection

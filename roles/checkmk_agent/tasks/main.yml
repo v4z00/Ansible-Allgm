@@ -6,26 +6,36 @@
       - checkmk_server | length > 0
       - checkmk_site | length > 0
       - checkmk_registration_user | length > 0
-      - checkmk_registration_password | length > 0
+      - checkmk_api_user | length > 0
+      - checkmk_api_password | length > 0
       - ansible_host is defined
       - checkmk_target_folder | default(checkmk_default_folder) | length > 0
     fail_msg: "CheckMK-Endpunkte, Zielordner und Credentials zentral konfigurieren."
   no_log: true
 
-- name: Check the local Checkmk agent package
-  ansible.builtin.stat:
-    path: "{{ checkmk_windows_agent_package_src if ansible_facts.os_family == 'Windows' else checkmk_agent_package_src }}"
-    checksum_algorithm: sha256
-  delegate_to: localhost
-  become: false
-  register: checkmk_agent_artifact
+- name: Determine the selected Linux plugins
+  ansible.builtin.set_fact:
+    checkmk_selected_plugins: >-
+      {{
+        (checkmk_linux_base_plugins if checkmk_enable_base_plugins | default(true) | bool else [])
+        + (checkmk_docker_plugins if checkmk_enable_docker | default(false) | bool else [])
+        + (checkmk_smart_plugins if checkmk_enable_smart | default(false) | bool else [])
+        + (checkmk_cups_plugins if checkmk_enable_cups | default(false) | bool else [])
+        + (checkmk_webserver_plugins if checkmk_enable_webserver | default(false) | bool else [])
+        + (checkmk_database_plugins if checkmk_enable_database | default(false) | bool else [])
+      }}
+  when: ansible_facts.os_family != 'Windows'
 
-- name: Report a missing Checkmk agent package
-  ansible.builtin.assert:
-    that: checkmk_agent_artifact.stat.exists
-    fail_msg: >-
-      Agentpaket fehlt im konfigurierten lokalen Artefaktpfad.
-      Mit bin/control checkmk-download laden oder manuell ablegen.
+- name: Verify the selected Checkmk artifacts against independent SHA-256 pins
+  ansible.builtin.include_tasks: verify_artifacts.yml
+  vars:
+    checkmk_agent_artifact_name: "{{ 'check_mk_agent.msi' if checkmk_is_windows else 'check-mk-agent.deb' }}"
+    checkmk_agent_artifact_path: "{{ checkmk_windows_agent_package_src if checkmk_is_windows else checkmk_agent_package_src }}"
+    checkmk_plugin_artifact_names: >-
+      {{ checkmk_windows_plugins if checkmk_is_windows else checkmk_selected_plugins | map(attribute='name') | list }}
+    checkmk_plugin_artifact_dir: "{{ checkmk_windows_plugins_src_dir if checkmk_is_windows else checkmk_plugins_src_dir }}"
+    checkmk_plugin_artifact_prefix: "{{ 'windows/plugins/' if checkmk_is_windows else 'plugins/' }}"
+    checkmk_is_windows: "{{ ansible_facts.os_family == 'Windows' }}"
 
 - name: Set the Checkmk hostname
   ansible.builtin.set_fact:

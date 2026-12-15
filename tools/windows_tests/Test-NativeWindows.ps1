@@ -48,6 +48,23 @@ try {
     if (-not (Test-JobSignedBundle -Root $signing -Files $files -Thumbprint $key.Thumbprint)) { throw 'Native Authenticode verification failed.' }
     [IO.File]::AppendAllText($path, "`n# tamper")
     if (Test-JobSignedBundle -Root $signing -Files $files -Thumbprint $key.Thumbprint) { throw 'Tampered signature was accepted.' }
+    # Sign and import a complete library copy under AllSigned in a separate process.
+    $library = Join-Path $directory 'library'
+    $source = Join-Path $Root 'artifacts/script-library'
+    Copy-Item -LiteralPath (Join-Path $source 'windows') -Destination $library -Recurse
+    Copy-Item -LiteralPath (Join-Path $source 'lib/data') -Destination (Join-Path $library 'lib') -Recurse
+    $base = (Get-Item -LiteralPath $library).FullName
+    $files = @(Get-ChildItem -LiteralPath $library -Recurse -File | ForEach-Object {
+        @{ path=$_.FullName.Substring($base.Length + 1).Replace('\','/'); sha256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant() }
+    })
+    $null = Set-JobScriptSignature -Root $library -Files $files -Certificate $key
+    if (-not (Test-JobSignedBundle -Root $library -Files $files -Thumbprint $key.Thumbprint)) { throw 'Native library seal verification failed.' }
+    $import = "`$ErrorActionPreference='Stop'; Import-Module '" + (Join-Path $library 'lib/ScriptLibrary.psm1').Replace("'","''") + "' -DisableNameChecking"
+    & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy AllSigned -Command $import
+    if ($LASTEXITCODE -ne 0) { throw 'Signed library import failed.' }
+    [IO.File]::AppendAllText((Join-Path $library 'signed-manifest.json'), ' ')
+    & powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy AllSigned -Command $import
+    if ($LASTEXITCODE -eq 0) { throw 'Library with a changed receipt was imported.' }
     'NATIVE_WINDOWS_RUNTIME_OK'
 }
 finally {

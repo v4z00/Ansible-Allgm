@@ -72,6 +72,60 @@ fi
         self.assertEqual(len(calls), 1)
         self.assertIn('--list-hosts', calls[0])
 
+    def test_linux_base_all_passes_explicit_limit_to_preview_and_run(self):
+        result = subprocess.run(
+            ['bash', str(ROOT / 'bin/control.d/base.sh'), '--all', '--check'],
+            env=self.env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(
+            self.trace.read_text().splitlines(),
+            [
+                'playbooks/base.yml --check --limit all --list-hosts',
+                'playbooks/base.yml --check --limit all',
+            ],
+        )
+
+
+class BaseConfiguration(unittest.TestCase):
+    def test_bootstrap_uses_controller_selection_and_baseline_passes_ansible_limit(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name in ('bin', 'lib/control', 'group_vars/all'):
+                (root / name).mkdir(parents=True)
+            script = root / 'configure_server_BASE.sh'
+            script.write_bytes((ROOT / script.name).read_bytes())
+            (root / 'lib/controller_environment.sh').touch()
+            (root / 'lib/control/i18n.sh').write_text('controller_tr() { printf "%s" "$1"; }\n')
+            (root / 'group_vars/all/settings.yml').write_text('ansible_auth_mode: key_only\n')
+            (root / 'inventory_config.yml').write_text('inventory_mode: static\n')
+            for name in ('control', 'ansible-playbook', 'ansible-inventory'):
+                fake = root / 'bin' / name
+                fake.write_text('#!/bin/bash\nprintf "%s %s\\n" "${0##*/}" "$*" >> "$TRACE"\n')
+                fake.chmod(0o700)
+            trace = root / 'calls'
+            result = subprocess.run(
+                ['bash', str(script), '--lang=en'],
+                env={**os.environ, 'PATH': str(root / 'bin') + os.pathsep + os.environ['PATH'], 'TRACE': str(trace)},
+                input='group:!excluded\nY\nc\nvv\ns\n2,9\n\n\n',
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(
+                trace.read_text().splitlines(),
+                [
+                    f'ansible-inventory -i {root / "inventory"} --graph',
+                    'control bootstrap --target group:!excluded --check --diff -vv',
+                    f'ansible-playbook -i {root / "inventory"} playbooks/base.yml '
+                    '--limit group:!excluded --ask-become-pass --check --diff -vv',
+                ],
+            )
+
 
 class DirectCommandGuidance(unittest.TestCase):
     @classmethod

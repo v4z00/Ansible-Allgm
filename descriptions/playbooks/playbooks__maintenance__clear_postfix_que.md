@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/clear_postfix_que.yaml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/clear_postfix_que.yaml": "1b46b6b0dfdd8c40c65f81f44f9446236e710a326afc668e05d1e71ae71318c7"
+    "playbooks/maintenance/clear_postfix_que.yaml": "0d721425c97cad842cd67b5c2428983553557597a4818095f4d316c3c447d0da"
   },
   "i18n": {
     "de": {

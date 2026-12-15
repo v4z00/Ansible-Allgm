@@ -47,6 +47,10 @@ For an isolated pilot, add `--staging --target /path/to/test-controller`. The bo
 
 For an existing controller, pause configured update cron jobs, take a backup, then run the provisioned bootstrap with `--update`. Use its reviewed hash with `--update --apply PLAN_SHA256`. To supply signed releases offline, pass one `--bundle NAME=/path/release.bundle` per module. The bootstrap verifies those exact objects and runs the installer from a fresh checkout. After migration, use `bin/control update-check --remote` and `bin/control update-check --apply`. The interactive login notice shows these two commands when a signed update is available. Cron remains a separate operator choice.
 
+### Rollback and automatic updates
+
+The installer checks the minimum version and tag identity again while holding the controller lock. Each rollback blocks the withdrawn tag object for automatic updates, including after another rollback. An explicit apply clears only the selected release's block. Pause automatic updates before restoring an older controller that does not understand multiple blocks. Verify the release history before resuming them.
+
 ## Deutsch
 
 Signiere den geprüften Commit mit `git tag -s`, `gpg.format=ssh` und einem eigenen Ed25519-Schlüssel. Die Tag-Nachricht enthält Quelle, Modul, Kanal und Tagname gemäß dem Beispiel. Stabile Tags verwenden `vX.Y.Z`. Staging benutzt einen getrennten Schlüssel und Tags wie `staging/vX.Y.Z-test.1`.
@@ -54,6 +58,8 @@ Signiere den geprüften Commit mit `git tag -s`, `gpg.format=ssh` und einem eige
 Stelle Bootstrap, öffentliche Schlüssel und Richtlinie unabhängig vom GitHub-Checkout bereit. Unter `/etc/ansible-controller/release-trust/` erhält jede Quelle ihre eigene Zuordnung aus Modul, Kanal, Schlüsseldatei und Mindestversion. GitHub liefert zuerst nur Tag-Referenz und Tag-Metadaten. Der Prüfer fordert die Update-Dateien erst an, wenn Tag-ID und SSH-Signatur gültig sind. Beim Login genügt die Prüfung der Metadaten. Bei Rotation beide Schlüssel kurzfristig zulassen und anschließend die Richtliniengeneration erhöhen. Verwende bei einem Widerruf die Sperrliste und verteile die überarbeitete Richtlinie, bevor vorhandene Cronjobs wieder Updates übernehmen.
 
 Starte den bereitgestellten Bootstrap als root, für Homelab mit `--profile Homelab`. Ein Bestandscontroller verwendet zuerst `--update` und anschließend `--update --apply PLAN_SHA256` mit der geprüften Vorschau. Ein eigenes Add-on benötigt vorher seine lokale Vertrauensregel. Beim Login erscheinen verfügbare Updates kurz in Rot. `bin/control update-check --remote` zeigt die Vorschau, `bin/control update-check --apply` übernimmt. Ein Cronjob bleibt optional.
+
+Der Installer prüft Mindestversion und Tag-Identität erneut unter der Controller-Sperre. Nach mehreren Rollbacks bleiben alle zurückgenommenen Tag-Objekte für automatische Updates gesperrt. Eine ausdrückliche Übernahme entsperrt nur das gewählte Release. Automatische Updates vor der Rückkehr zu älterem Code ohne Mehrfachsperren pausieren und die Historie vor dem Fortsetzen prüfen.
 
 ## Local development checkout / Lokaler Entwicklungs-Checkout
 

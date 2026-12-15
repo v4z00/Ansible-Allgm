@@ -12,7 +12,8 @@ PermitRootLogin {{ 'yes' if ssh_auth_mode == 'password_all' else ('prohibit-pass
 PasswordAuthentication {{ 'no' if ssh_auth_mode == 'key_only' else 'yes' }}
 KbdInteractiveAuthentication no
 PubkeyAuthentication yes
-{% for address in ([ansible_host | default(inventory_hostname)] + (ssh_listen_addresses | default([]))) | unique %}
+{# ansible_host may be a NAT address. ssh_guard.py selects addresses seen on the target. #}
+{% for address in ssh_guard_listen_addresses %}
 ListenAddress {{ address }}
 {% endfor %}
 

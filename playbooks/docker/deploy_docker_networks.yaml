@@ -8,6 +8,12 @@
     host_docker_networks: "{{ docker_networks | default([]) }}"
 
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Validate network definitions before applying changes
       ansible.builtin.import_tasks: tasks/validate_networks.yml
       tags: [docker, docker_networks]

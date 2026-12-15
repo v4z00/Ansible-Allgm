@@ -3,13 +3,19 @@
   hosts: all_linux_systems
   gather_facts: false
   become: true
-  tasks:
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Require selected systemd profiles
       ansible.builtin.assert:
-        that:
-          - ansible_limit | default('') | trim | length > 0
-          - script_jobs_systemd_selected_profiles | default([]) | length > 0
-        fail_msg: Explizite Zielauswahl und Profile pro Host erforderlich.
+        that: script_jobs_systemd_selected_profiles | default([]) | length > 0
+        fail_msg: Explizite Profile pro Host erforderlich.
+
+  tasks:
     - name: Validate all profile definitions and manifests first
       ansible.builtin.include_role:
         name: script_jobs

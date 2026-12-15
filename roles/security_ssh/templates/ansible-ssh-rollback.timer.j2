@@ -1,0 +1,11 @@
+# Managed by Ansible
+# Enabled only while a change is pending, so a reboot starts the countdown again.
+[Unit]
+Description=Roll back an unconfirmed SSH configuration change
+
+[Timer]
+OnActiveSec={{ ssh_rollback_timeout_seconds | int }}s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,6 @@
 # Nachschlagebeispiel: nur gewuenschte Eintraege in bestehende Settings uebernehmen.
 # Ein einziger tls_validate_certs-Block. Explizite Taskwerte schlagen den Standard.
-tls_validate_certs_default: false
+tls_validate_certs_default: true
 tls_validate_certs:
   telegram_notification: true
   ntfy_notification: true

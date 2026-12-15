@@ -1,0 +1,7 @@
+# Managed by Ansible
+[Unit]
+Description=Restore the SSH configuration after an unconfirmed change
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I {{ ssh_guard_path }} rollback

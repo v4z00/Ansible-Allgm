@@ -6,29 +6,42 @@
 
 - name: Stage and install the Checkmk agent package
   when: not ansible_check_mode
+  vars:
+    checkmk_staged_package: "{{ checkmk_install_dir.path }}/{{ checkmk_agent_package_tmp | basename }}"
   block:
+    - name: Create a private agent installation directory
+      ansible.builtin.tempfile:
+        state: directory
+        path: "{{ checkmk_agent_package_tmp | dirname }}"
+        prefix: checkmk-
+      register: checkmk_install_dir
+
     - name: Copy the Checkmk agent package
       ansible.builtin.copy:
         src: "{{ checkmk_agent_package_src }}"
-        dest: "{{ checkmk_agent_package_tmp }}"
+        dest: "{{ checkmk_staged_package }}"
         mode: '0644'
+
+    - name: Read the staged agent package SHA-256
+      ansible.builtin.stat:
+        path: "{{ checkmk_staged_package }}"
+        checksum_algorithm: sha256
+      register: checkmk_staged_agent
+
+    - name: Require the staged agent package to match its configured pin
+      ansible.builtin.assert:
+        that: checkmk_staged_agent.stat.checksum == checkmk_artifact_sha256['check-mk-agent.deb']
 
     - name: Install the Checkmk agent
       ansible.builtin.apt:
-        deb: "{{ checkmk_agent_package_tmp }}"
+        deb: "{{ checkmk_staged_package }}"
         state: present
-
-- name: Determine the Checkmk plugin list
-  ansible.builtin.set_fact:
-    checkmk_selected_plugins: >-
-      {{
-        (checkmk_linux_base_plugins if checkmk_enable_base_plugins | default(true) | bool else [])
-        + (checkmk_docker_plugins if checkmk_enable_docker | default(false) | bool else [])
-        + (checkmk_smart_plugins if checkmk_enable_smart | default(false) | bool else [])
-        + (checkmk_cups_plugins if checkmk_enable_cups | default(false) | bool else [])
-        + (checkmk_webserver_plugins if checkmk_enable_webserver | default(false) | bool else [])
-        + (checkmk_database_plugins if checkmk_enable_database | default(false) | bool else [])
-      }}
+  always:
+    - name: Remove the private agent installation directory
+      ansible.builtin.file:
+        path: "{{ checkmk_install_dir.path }}"
+        state: absent
+      when: checkmk_install_dir.path is defined
 
 - name: Create Checkmk plugin directories
   ansible.builtin.file:
@@ -50,35 +63,6 @@
     mode: '0755'
   loop: "{{ checkmk_selected_plugins }}"
 
-- name: Read the Checkmk TLS status
-  ansible.builtin.command: cmk-agent-ctl status --json
-  register: cmk_agent_status
-  changed_when: false
-  failed_when: false
-  no_log: true
-
-- name: Register the Checkmk agent over TLS
-  ansible.builtin.command:
-    argv:
-      - cmk-agent-ctl
-      - register
-      - --hostname
-      - "{{ cmk_hostname }}"
-      - --server
-      - "{{ checkmk_server }}"
-      - --site
-      - "{{ checkmk_site }}"
-      - --user
-      - "{{ checkmk_registration_user }}"
-      - --password
-      - "{{ checkmk_registration_password }}"
-      - --trust-cert
-  when:
-    - not ansible_check_mode
-    - cmk_hostname not in (cmk_agent_status.stdout | default(''))
-  changed_when: true
-  no_log: true
-
 - name: Enable the Checkmk agent socket
   when: not ansible_check_mode
   ansible.builtin.systemd:
@@ -86,8 +70,18 @@
     state: started
     enabled: true
 
-- name: Remove the temporary agent package
+- name: Read the Linux agent registration state
+  ansible.builtin.command:
+    argv: [cmk-agent-ctl, status, --json]
+  register: checkmk_linux_registration
+  changed_when: false
+  no_log: true
   when: not ansible_check_mode
-  ansible.builtin.file:
-    path: "{{ checkmk_agent_package_tmp }}"
-    state: absent
+
+- name: Verify the Linux agent registration
+  ansible.builtin.include_tasks: verify_registration.yml
+  vars:
+    checkmk_registration_state: "{{ checkmk_linux_registration.stdout | from_json }}"
+    checkmk_registration_site_ids: "{{ checkmk_linux_site_ids }}"
+    checkmk_registration_executable: cmk-agent-ctl
+  when: not ansible_check_mode

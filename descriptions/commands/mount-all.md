@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/mount-all.json": "1aca1ee383679ff2379e85bcfd8abc7d3d88cc6cecfeb27fa9db09232d61760e",
     "bin/control.d/mount-all.sh": "3319014e002b9e5733b05b77486c4dec2ee081dadfad1746e31ab3711fd93d51",
-    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602"
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b"
   },
   "i18n": {
     "de": {

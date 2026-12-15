@@ -1,0 +1,36 @@
+---
+- name: Validate selected Checkmk plugin filenames
+  ansible.builtin.assert:
+    that: item is match(checkmk_plugin_name_pattern)
+  loop: "{{ checkmk_plugin_artifact_names }}"
+  vars:
+    checkmk_plugin_name_pattern: >-
+      {{ '[A-Za-z0-9][A-Za-z0-9_.-]*[.](ps1|exe|cmd|bat|vbs)\Z'
+         if checkmk_is_windows else '[A-Za-z0-9][A-Za-z0-9_.-]*\Z' }}
+
+- name: Read the SHA-256 of each controller artifact
+  ansible.builtin.stat:
+    path: >-
+      {{ checkmk_agent_artifact_path if item == checkmk_agent_artifact_name
+         else checkmk_plugin_artifact_dir ~ '/' ~ (item | basename) }}
+    checksum_algorithm: sha256
+  delegate_to: localhost
+  become: false
+  loop: "{{ [checkmk_agent_artifact_name] + (checkmk_plugin_artifact_names | map('regex_replace', '^', checkmk_plugin_artifact_prefix) | list) }}"
+  register: checkmk_local_artifacts
+
+- name: Require each Checkmk package and plugin to match its configured pin
+  ansible.builtin.assert:
+    that:
+      - checkmk_artifact_sha256 is mapping
+      - checkmk_artifact_sha256.get(item.item, '') is string
+      - checkmk_artifact_sha256.get(item.item, '') is match('[0-9a-f]{64}\Z')
+      - item.stat.isreg | default(false)
+      - item.stat.checksum == checkmk_artifact_sha256[item.item]
+    fail_msg: >-
+      Missing artifact or invalid SHA-256 for {{ item.item }}.
+      Configure its independently trusted hash in checkmk_artifact_sha256
+      and fetch the matching file with bin/control checkmk-download or install it on the controller.
+  loop: "{{ checkmk_local_artifacts.results }}"
+  loop_control:
+    label: "{{ item.item }}"

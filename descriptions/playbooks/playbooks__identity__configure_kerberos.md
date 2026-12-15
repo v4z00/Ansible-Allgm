@@ -63,7 +63,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/identity/configure_kerberos.yml"
   ],
   "source_hashes": {
-    "playbooks/identity/configure_kerberos.yml": "4d577e9c577cd46526e464aadd15e5286bb3120b0f6363cb069a0989ae99b0aa"
+    "playbooks/identity/configure_kerberos.yml": "0c43fbbd3a305389f3f058c8da6b0703a744a6f5d69c51ff33b9580dde077d29"
   },
   "i18n": {
     "de": {

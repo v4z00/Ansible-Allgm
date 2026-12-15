@@ -15,6 +15,17 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.x509.oid import ExtendedKeyUsageOID
 
 
+CODE_SUFFIXES = ('.ps1', '.psm1', '.psd1', '.ps1xml')
+LIBRARY_LOADER = 'lib/ScriptLibrary.psm1'
+LIBRARY_COMMANDS = ('bin/checkmk-jobs.ps1', 'bin/job-status.ps1', 'bin/script-jobs.ps1')
+LIBRARY_DATA = ('lib/data/job-schema.sql', 'lib/data/mail-translations.json', 'lib/data/notification-channels.tsv')
+LIBRARY_BLOCK = re.compile(r'(    # BEGIN LIBRARY MANIFEST\n)(.*?)(    # END LIBRARY MANIFEST\n)', re.S)
+LIBRARY_ENTRY = re.compile(
+    r"    '([0-9a-f]{64})  (lib/(?:functions/[A-Za-z][A-Za-z0-9-]*\.ps1|data/[a-z][a-z0-9-]*\.(?:sql|json|tsv)))'"
+)
+RECEIPT_SEAL = re.compile(rb"\A(?:\xef\xbb\xbf)?@\{ schema = 1; receipt_sha256 = '([0-9a-f]{64})' \}(?:\r?\n|\Z)")
+
+
 def relative(value):
     if not isinstance(value, str):
         raise ValueError('Artifact path must be text')
@@ -23,6 +34,9 @@ def relative(value):
         raise ValueError('Explicit relative artifact path required')
     for part in path.parts:
         if part in ('.', '..') or re.search(r'[\\:*?"<>|\x00-\x1f]', part) or part.rstrip(' .') != part:
+            raise ValueError('Unsafe Windows artifact path')
+        # Device names and 8.3 aliases address something other than the listed file.
+        if re.match(r'(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\.|\Z)', part, re.I) or re.search(r'~[0-9]', part):
             raise ValueError('Unsafe Windows artifact path')
     return value
 
@@ -46,7 +60,7 @@ def code_files(root):
         )
         for name in sorted(files):
             source = current / name
-            if source.suffix.lower() not in ('.ps1', '.psm1', '.psd1', '.ps1xml'):
+            if source.suffix.lower() not in CODE_SUFFIXES:
                 continue
             if source.is_symlink():
                 raise ValueError('Code file symlink refused')
@@ -59,17 +73,62 @@ def code_files(root):
     return sorted(entries, key=lambda row: row['path'])
 
 
+def library_file(library, path):
+    """Locate one library file without following links below the library root."""
+    source = Path(library) / ('' if path in LIBRARY_DATA else 'windows') / relative(path)
+    current = source
+    while current != Path(library):
+        if current.is_symlink():
+            raise ValueError('Library symlink refused')
+        current = current.parent
+    if current.is_symlink() or not source.is_file():
+        raise ValueError('Regular library file required')
+    return source
+
+
+def library_manifest(library):
+    """Read the reviewed function and data hashes pinned inside the library loader."""
+    text = library_file(library, LIBRARY_LOADER).read_bytes().decode('utf-8')
+    blocks = LIBRARY_BLOCK.findall(text)
+    if len(blocks) != 1:
+        raise ValueError('One library manifest required in the loader')
+    result = {}
+    for line in blocks[0][1].splitlines():
+        match = LIBRARY_ENTRY.fullmatch(line)
+        if not match or match[2].casefold() in {path.casefold() for path in result}:
+            raise ValueError('Invalid library manifest entry')
+        result[match[2]] = match[1]
+    if not set(LIBRARY_DATA) <= result.keys() or len(result) == len(LIBRARY_DATA):
+        raise ValueError('Incomplete library manifest')
+    return result
+
+
+def write_library_manifest(library):
+    """Pin the current functions and shared data. Review the resulting diff before release."""
+    loader = library_file(library, LIBRARY_LOADER)
+    functions = sorted((Path(library) / 'windows/lib/functions').glob('*.ps1'), key=lambda item: item.name)
+    paths = ['lib/functions/' + item.name for item in functions] + list(LIBRARY_DATA)
+    lines = [
+        f"    '{hashlib.sha256(library_file(library, path).read_bytes()).hexdigest()}  {path}'\n" for path in paths
+    ]
+    text, count = LIBRARY_BLOCK.subn(
+        lambda match: match[1] + ''.join(lines) + match[3], loader.read_bytes().decode('utf-8')
+    )
+    if count != 1:
+        raise ValueError('One library manifest required in the loader')
+    loader.write_bytes(text.encode('utf-8'))
+
+
 def source_files(library):
-    """Only the public Windows code tree and declared shared data files."""
+    """Select only manifest-listed files; unlisted or stale files never enter a deployment."""
+    pinned = library_manifest(library)
     result = []
-    for source in sorted((library / 'windows').rglob('*')):
-        if source.is_file():
-            path = source.relative_to(library / 'windows').as_posix()
-            if source.suffix.lower() not in ('.ps1', '.psm1', '.psd1', '.ps1xml'):
-                raise ValueError('Non-PowerShell source in Windows code tree')
-            result.append({'source': str(source), 'path': path})
-    for name in ('job-schema.sql', 'mail-translations.json', 'notification-channels.tsv'):
-        result.append({'source': str(library / 'lib/data' / name), 'path': 'lib/data/' + name})
+    for path in sorted([*pinned, LIBRARY_LOADER, *LIBRARY_COMMANDS]):
+        source = library_file(library, path)
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        if pinned.get(path, digest) != digest:
+            raise ValueError('Library file differs from its reviewed manifest')
+        result.append({'source': str(source), 'path': path, 'sha256': digest})
     return result
 
 
@@ -147,11 +206,7 @@ def prepare(entries, certificate, cache, timestamp_server=''):
             raise ValueError('Regular source files required')
         if source.stat().st_size > 8 * 1024 * 1024:
             raise ValueError('Signing source file too large')
-        if source.suffix.lower() not in ('.ps1', '.psm1', '.psd1', '.ps1xml') and path not in (
-            'lib/data/job-schema.sql',
-            'lib/data/mail-translations.json',
-            'lib/data/notification-channels.tsv',
-        ):
+        if source.suffix.lower() not in CODE_SUFFIXES and path not in LIBRARY_DATA:
             raise ValueError('Only code and declared shared library data enter signing batches')
         data = source.read_bytes()
         digest = hashlib.sha256(data).hexdigest()
@@ -183,18 +238,24 @@ def prepare(entries, certificate, cache, timestamp_server=''):
 
 
 def verify(directory, expected):
-    directory = Path(directory)
+    directory = Path(directory).absolute()
     receipt_path = directory / 'signed-manifest.json'
-    if receipt_path.is_symlink():
+    seal_path = directory / 'signed-manifest.psd1'
+    if receipt_path.is_symlink() or seal_path.is_symlink():
         raise ValueError('Signing receipt symlink refused')
-    receipt = json.loads(receipt_path.read_text())
+    receipt_data = receipt_path.read_bytes()
+    if seal_path.exists() or any(source['path'] == LIBRARY_LOADER for source in expected['files']):
+        seal = RECEIPT_SEAL.match(seal_path.read_bytes())
+        if not seal or seal[1].decode('ascii') != hashlib.sha256(receipt_data).hexdigest():
+            raise ValueError('Signing receipt does not match its seal')
+    receipt = json.loads(receipt_data)
     if receipt.get('schema') != 1 or receipt.get('certificate_thumbprint') != expected['certificate_thumbprint']:
         raise ValueError('Signing receipt identity mismatch')
     rows = receipt.get('files', [])
     if not isinstance(rows, list) or len(rows) != len(expected['files']):
         raise ValueError('Signing receipt file set mismatch')
     indexed = {relative(row['path']): row for row in rows}
-    if len(indexed) != len(rows):
+    if len({path.casefold() for path in indexed}) != len(rows):
         raise ValueError('Duplicate signed artifact')
     for source in expected['files']:
         row = indexed.get(source['path'])
@@ -228,6 +289,9 @@ def main():
     cert_args.add_argument('--path', type=Path, required=True)
     inventory_args = sub.add_parser('inventory')
     inventory_args.add_argument('--code-root', type=Path, required=True)
+    library_args = sub.add_parser('library-manifest')
+    library_args.add_argument('--library', type=Path, required=True)
+    library_args.add_argument('--write', action='store_true')
     args = parser.parse_args()
     os.umask(0o077)
     if args.command == 'prepare':
@@ -242,6 +306,10 @@ def main():
     elif args.command == 'verify':
         verify(args.directory, json.loads(args.expected.read_text()))
         print('{"verified":true}')
+    elif args.command == 'library-manifest':
+        if args.write:
+            write_library_manifest(args.library)
+        print(json.dumps({'files': source_files(args.library)}))
     elif args.command == 'inventory':
         print(json.dumps(code_files(args.code_root)))
     else:

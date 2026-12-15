@@ -28,6 +28,19 @@
     that: windows_script_execution_policy.result != 'AllSigned' or windows_signing_effective.enabled
     fail_msg: AllSigned requires an enabled, configured signing environment. The execution policy is never disabled.
 
+- name: Verify the controller library against its reviewed manifest
+  ansible.builtin.command:
+    argv: ["{{ ansible_playbook_python }}", "{{ role_path }}/../../scripts/windows_signing_bundle.py", library-manifest, --library, "{{ role_path }}/../../artifacts/script-library"]
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_become: false
+    ansible_shell_type: sh
+  register: windows_library_inventory
+  changed_when: false
+  check_mode: false
+
 - name: Prepare signed library bytes through the configured signer
   ansible.builtin.include_role:
     name: windows_code_signing
@@ -55,13 +68,11 @@
       - "{{ windows_state_root }}\\logs"
       - "{{ windows_state_root }}\\locks"
 
-- name: Deploy every shared PowerShell function
+- name: Deploy only the manifest-listed PowerShell functions
   ansible.windows.win_copy:
-    src: "{{ item }}"
-    dest: "{{ windows_script_root }}\\lib\\functions\\{{ item | basename }}"
-  loop: "{{ lookup('ansible.builtin.fileglob', windows_library_effective_root ~ '/lib/functions/*.ps1', wantlist=True) }}"
-  loop_control:
-    label: "{{ item | basename }}"
+    src: "{{ windows_library_effective_root }}/lib/functions/{{ item }}"
+    dest: "{{ windows_script_root }}\\lib\\functions\\{{ item }}"
+  loop: "{{ (windows_library_inventory.stdout | from_json).files | map(attribute='path') | select('match', 'lib/functions/') | map('basename') | list }}"
 
 - name: Deploy the relative module loader
   ansible.windows.win_copy:
@@ -80,11 +91,19 @@
     dest: "{{ windows_script_root }}\\bin\\{{ item }}"
   loop: [script-jobs.ps1, job-status.ps1, checkmk-jobs.ps1]
 
-- name: Deploy the source-to-signature receipt without key material
+- name: Deploy the source-to-signature receipt and its signed seal without key material
   ansible.windows.win_copy:
-    src: "{{ windows_library_signed_root }}/signed-manifest.json"
-    dest: "{{ windows_script_root }}\\signed-manifest.json"
+    src: "{{ windows_library_signed_root }}/{{ item }}"
+    dest: "{{ windows_script_root }}\\{{ item }}"
+  loop: [signed-manifest.json, signed-manifest.psd1]
   when: windows_signing_effective.enabled and not ansible_check_mode
+
+- name: Remove a receipt that no longer describes the unsigned library
+  ansible.windows.win_file:
+    path: "{{ windows_script_root }}\\{{ item }}"
+    state: absent
+  loop: [signed-manifest.json, signed-manifest.psd1]
+  when: not windows_signing_effective.enabled
 
 - name: Verify signed bytes on the execution host before importing code
   ansible.windows.win_powershell:

@@ -3,6 +3,15 @@
   hosts: all_windows_systems
   gather_facts: false
   become: false
+  pre_tasks:
+    - name: Require explicitly configured Hyper-V inventory endpoints
+      ansible.builtin.assert:
+        that:
+          - hyperv_inventory_endpoints is defined and hyperv_inventory_endpoints is mapping
+          - hyperv_inventory_endpoints | length > 0
+        fail_msg: Set hyperv_inventory_endpoints to the inventory hosts to read.
+      tags: [always]
+
   tasks:
     - name: Read only configured inventory endpoints
       when: inventory_hostname in hyperv_inventory_endpoints

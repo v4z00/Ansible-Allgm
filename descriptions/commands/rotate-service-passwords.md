@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/rotate-service-passwords.json": "2dee1ebbbff4723f096ec69670834845771dcdd361bc29a67d0afdfb03572ddf",
     "bin/control.d/rotate-service-passwords.sh": "939e4f7a1db86e445de5358e740d992ed0f0d7f36c276379de4ef37ad8a68f0e",
-    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602"
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b"
   },
   "i18n": {
     "de": {

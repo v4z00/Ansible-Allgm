@@ -160,7 +160,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "playbooks/checkmk/migrate_hosts.yml"
   ],
   "source_hashes": {
-    "playbooks/checkmk/migrate_hosts.yml": "3ba3d4f0087e8aa340c0de5712453aff5b4fba104f4d89db426e19a39ad01a6a"
+    "playbooks/checkmk/migrate_hosts.yml": "2176074384679031ec705c4dcaf1a59abd689115bc48a45f751834c161b82157"
   },
   "i18n": {
     "de": {

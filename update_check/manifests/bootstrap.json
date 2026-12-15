@@ -6,7 +6,7 @@
     "bin/control.d/bootstrap.json": "1282ad2c0e9e4618a7c81f2113b0d680eb43061ef18c9c24a149f29d20436d1f",
     "bin/control.d/bootstrap.sh": "cdd6bdc25caa2802e4c1ad5f360c98329ca18fbfae16375e2f67c76000cb2067",
     "playbooks/bootstrap.yml": "871d520b4dd81e93c450714e99afaaa48b1a7d1d4f53f3b418820d807372cbf7",
-    "playbooks/bootstrap/root_access.yml": "0faf4c088e0f676e2974cb50734b70f6f60bfc37ca464a5be89925997ab41e32",
+    "playbooks/bootstrap/root_access.yml": "0efb649ddda1fa0892039441c33abca58c9ff30f6183caebc9d3a6b7a491e044",
     "playbooks/bootstrap/tasks/prepare_target.yml": "2aa203c91abf438d5db671e64b39c6f9b2b8887e2c927c4d2a22bcad7ccb420e",
     "roles/bootstrap_ssh/defaults/main.yml": "ea2e0ef76b455a623e9609948662247fb3dc0e7bda7c8dbe34bfb888a2ec4915",
     "roles/bootstrap_ssh/handlers/main.yml": "873766115e1175bc4a93a7a6af88803d4998e945417b008921b5f4af57bca85a",

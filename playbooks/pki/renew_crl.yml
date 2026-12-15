@@ -2,7 +2,15 @@
 - name: "Step 1: Renew and Convert Root CRL (on the controller)"
   hosts: localhost
   connection: local
+  gather_facts: false
   become: true
+
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Use --limit localhost to renew only, or include distribution hosts to renew and publish.
+      tags: [always]
 
   tasks:
     - name: Require a locally configured CA password
@@ -47,11 +55,19 @@
 
 - name: "Step 2: Deploy CRL to Docker Server"
   hosts: crl_distribution_hosts
+  gather_facts: false
   become: true
   vars:
     local_crl_source: "{{ ca_dir }}/crl/root.crl"
     remote_crl_dir: "{{ crl_docker_target_dir }}"
     container_name: "{{ crl_container_name }}"
+
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit for the selected distribution hosts and include localhost to renew the CRL.
+      tags: [always]
 
   tasks:
     - name: Ensure destination directory exists

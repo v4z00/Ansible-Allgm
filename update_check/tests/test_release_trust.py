@@ -299,6 +299,135 @@ class ReleaseTrustTest(unittest.TestCase):
         history.clear_rollback_hold([installed])
         self.assertFalse(release.History(policy, controller, state).blocks_auto([installed]))
 
+    def history(self):
+        return release.History(release.Policy(self.trust), self.root / "controller", self.root / "state")
+
+    @staticmethod
+    def candidate(tag, digit, module="Allgm", channel="stable"):
+        return release.Release(module, channel, ORIGIN, tag, digit * 40, digit * 40, "SHA256:fixture")
+
+    def test_sequential_rollbacks_keep_every_withdrawn_release_blocked(self):
+        newest, middle = self.candidate("v1.3.0", "3"), self.candidate("v1.2.0", "2")
+        self.history().store([newest])
+        self.history().hold_rollback([newest])
+        self.history().hold_rollback([middle])
+        history = self.history()
+        self.assertTrue(history.blocks_auto([newest]))
+        self.assertTrue(history.blocks_auto([middle]))
+        self.assertFalse(history.blocks_auto([self.candidate("v1.4.0", "4")]))
+        # An older checker compares only this value with the newest published release.
+        self.assertEqual({"Allgm": newest.tag_oid}, history.data["rollback"])
+
+    def test_rollback_of_another_module_keeps_existing_blocks(self):
+        first, second = self.candidate("v1.3.0", "3"), self.candidate("v2.0.0", "5", module="Extra")
+        self.history().hold_rollback([first])
+        self.history().hold_rollback([second])
+        self.assertTrue(self.history().blocks_auto([first]))
+        self.assertTrue(self.history().blocks_auto([second]))
+
+    def test_legacy_rollback_state_is_honored_and_extended(self):
+        newest, middle = self.candidate("v1.3.0", "3"), self.candidate("v1.2.0", "2")
+        self.history().store([newest])
+        path = self.history().path
+        state = json.loads(path.read_text()) | {"rollback": {"Allgm": newest.tag_oid}}
+        release.write_json(path, state)
+        self.assertTrue(self.history().blocks_auto([newest]))
+        self.history().hold_rollback([middle])
+        self.assertTrue(self.history().blocks_auto([newest]))
+        # An older checker replaces its own field, while retaining unknown fields.
+        state = json.loads(path.read_text()) | {"rollback": {"Allgm": middle.tag_oid}}
+        release.write_json(path, state)
+        self.assertTrue(self.history().blocks_auto([newest]))
+
+    def test_manual_apply_lifts_only_the_applied_release(self):
+        newest, middle = self.candidate("v1.3.0", "3"), self.candidate("v1.2.0", "2")
+        self.history().store([newest])
+        self.history().hold_rollback([newest])
+        self.history().hold_rollback([middle])
+        preview = self.candidate("staging/v1.4.0-test.1", "6", channel="staging")
+        self.history().clear_rollback_hold([preview])
+        self.assertTrue(self.history().blocks_auto([newest]))
+        self.history().clear_rollback_hold([newest])
+        self.assertFalse(self.history().blocks_auto([newest]))
+        self.assertTrue(self.history().blocks_auto([middle]))
+        self.history().clear_rollback_hold([middle])
+        self.assertEqual(({}, {}), tuple(self.history().data[key] for key in ("rollback", "rollback_blocks")))
+
+    def test_damaged_rollback_state_is_rejected(self):
+        self.history().store([self.candidate("v1.3.0", "3")])
+        path = self.history().path
+        original = json.loads(path.read_text())
+        for damage in (
+            {"rollback": []},
+            {"rollback": {"Allgm": 1}},
+            {"rollback_blocks": {"Allgm": "3" * 40}},
+            {"rollback_blocks": {"Allgm": ["invalid"]}},
+        ):
+            with self.subTest(damage=damage):
+                release.write_json(path, original | damage)
+                with self.assertRaisesRegex(release.ReleaseError, "release.policy"):
+                    self.history()
+
+    def verify_provenance(self, candidate):
+        """Run the installer check which follows acquisition of the controller lock."""
+        install = login_update.install
+        provenance = self.root / "provenance.json"
+        release.write_json(provenance, {"generation": 1, "modules": {"Allgm": candidate.record()}})
+        layout = {"modules": {"Allgm": {"kind": "base", "version": "1.2.3"}}}
+        with (
+            patch.dict(install.os.environ, ANSIBLE_VERIFIED_RELEASES=str(provenance)),
+            patch.object(release, "Policy", return_value=release.Policy(self.trust)),
+            patch.object(release, "History", return_value=self.history()),
+        ):
+            return install.verified_releases(self.root / "controller", layout, {"Allgm": self.root / "target"})
+
+    def test_installer_rechecks_history_changed_after_bootstrap(self):
+        self.sign()
+        candidate = self.fetch()
+        self.verify_provenance(candidate)
+        for tag, digit in (("v1.3.0", "3"), (candidate.tag, "4")):
+            with self.subTest(tag=tag):
+                # A concurrent installation finished between the bootstrap check and the lock.
+                self.history().store([self.candidate(tag, digit)])
+                with self.assertRaisesRegex(release.ReleaseError, "release.regression"):
+                    self.verify_provenance(candidate)
+
+    def test_installer_rechecks_policy_floor_and_origin(self):
+        self.sign()
+        candidate = self.fetch()
+        path = self.trust / "policy.json"
+        policy = json.loads(path.read_text())
+        policy["modules"]["Allgm"]["stable"]["minimum"] = "v1.2.4"
+        path.write_text(json.dumps(policy))
+        with self.assertRaisesRegex(release.ReleaseError, "release.regression"):
+            self.verify_provenance(candidate)
+        policy["modules"]["Allgm"]["url"] = "https://github.com/example/other.git"
+        path.write_text(json.dumps(policy))
+        with self.assertRaisesRegex(release.ReleaseError, "release.policy"):
+            self.verify_provenance(candidate)
+
+    def test_installer_rollback_blocks_the_withdrawn_release(self):
+        install = login_update.install
+        newest, older = self.candidate("v1.3.0", "3"), self.candidate("v1.2.0", "2")
+        controller = self.root / "controller"
+        controller.mkdir()
+        receipt = controller / install.RECEIPT
+
+        def record(candidate):
+            module = {"kind": "base", "version": candidate.tag[1:], "release": candidate.record()}
+            release.write_json(receipt, {"schema": 2, "files": {}, "owners": {}, "modules": {"Allgm": module}})
+
+        record(newest)
+        with (
+            patch.object(release, "Policy", return_value=release.Policy(self.trust)),
+            patch.object(release, "History", return_value=self.history()),
+            patch.object(install, "rollback_controller", side_effect=lambda *_: record(older)),
+        ):
+            install.rollback_release(controller, "backup")
+        self.assertTrue(self.history().blocks_auto([newest]))
+        self.assertFalse(self.history().blocks_auto([older]))
+        self.assertEqual(newest.record(), self.history().previous("stable", "Allgm"))
+
     def test_existing_large_receipt_recovers_signed_history(self):
         self.sign()
         verified = self.fetch()
@@ -356,6 +485,40 @@ class ReleaseTrustTest(unittest.TestCase):
         with patch.object(sys.stdin, "isatty", return_value=False), patch.object(release, "Policy") as trust_policy:
             login_update.main()
             trust_policy.assert_not_called()
+
+    def test_bootstrap_stops_at_invalid_overlay_manifest_before_installer(self):
+        url = "https://github.com/v4z00/ansible-homelab.git"
+        path = self.trust / "policy.json"
+        policy = json.loads(path.read_text())
+        policy["modules"]["Homelab"] = policy["modules"]["Allgm"] | {"url": url}
+        path.write_text(json.dumps(policy))
+        releases = {
+            "Allgm": self.candidate("v1.3.0", "3"),
+            "Homelab": self.candidate("v2.0.0", "5", module="Homelab"),
+        }
+        args = SimpleNamespace(
+            profile="Homelab", staging=False, addon_url=[], addon_token_file=[], token_file="", bundle=[]
+        )
+        calls = []
+
+        def run(argv, **kwargs):
+            calls.append((argv, kwargs["cwd"]))
+            if "Homelab" in argv:
+                raise subprocess.CalledProcessError(2, argv)
+
+        with (
+            patch.object(release, "fetch_release", side_effect=lambda _policy, name, *_, **__: releases[name]),
+            patch.object(release_bootstrap.subprocess, "run", run),
+            self.assertRaises(subprocess.CalledProcessError),
+        ):
+            release_bootstrap.invoke_installer(
+                args, release.Policy(self.trust), self.history(), self.root / "controller", self.root
+            )
+        verifier = str(self.root / "Allgm/update_check/staging_manifest.py")
+        self.assertEqual(
+            [(["verify", name, item.commit], self.root / name, verifier) for name, item in releases.items()],
+            [(argv[-3:], cwd, argv[-4]) for argv, cwd in calls],
+        )
 
     def test_bad_addon_stops_bootstrap_before_any_payload_program(self):
         self.sign()

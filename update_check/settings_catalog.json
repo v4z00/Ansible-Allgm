@@ -1423,13 +1423,13 @@
     }
   },
   "example_sources": {
-    "examples/settings/all_settings.example.yml": "de813875024c9a4a77bbe7cd827533bc7b8d429c9a3ba8747f0b42b49dfcba9d",
-    "examples/checkmk/settings.example.yml": "9a7e32e0c13537df34ae3297ba1ecf11563385f85eb5ae6edcf3526c6fa6671b",
+    "examples/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
+    "examples/checkmk/settings.example.yml": "a9440eb3a50e1bda8a79a807e922f161151f299bb471754f47cbb71714a2802f",
     "examples/checkmk/plugins.example.yml": "76ca07a6b7cbc1e0af93cc4a3392f59265f8ca63a964c24b4378c4038cb9ca81",
     "examples/access/host_access.example.yml": "f205017617d3b7dd346ddb972a6618a36fa35d89ccb0359f8658432e0e889243",
     "examples/access/credentials.example.yml": "8d8306f1b8aaad5f1805478edd993ffd18bd7f8ff6d294bbe6b9c00ad1889ad6",
     "examples/bootstrap/settings.example.yml": "068720677b7512eabcd223e1cf0b51856a86ce48a27e2791e1eeb933f7845e70",
-    "examples/tls/settings.example.yml": "085f5b4cf105e2bdcbb105638e10fa19792be1ef16106bb17a168c539c278439",
+    "examples/tls/settings.example.yml": "c3a892752c06ecc00868a8a9d62b0da3b6bc2a355049e6bc265f509599ca138b",
     "examples/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
   },
   "top_level_order": [

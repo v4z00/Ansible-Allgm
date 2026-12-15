@@ -71,7 +71,7 @@ der Windows-Einstieg. DC-GPO-Hardening läuft über [windows-gpo](windows-gpo.md
   "source_hashes": {
     "bin/control.d/base-all.json": "424d224b41496176907a196e852f5402e712186862cc16c1a04ea78f74ab5a0a",
     "bin/control.d/base-all.sh": "c1d4d9b7fe331384990d1f3e4ca8c2381a89f825eabc9678863e92248fa4947c",
-    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602",
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b",
     "playbooks/base_all.yml": "3bcb54eef73c3772d0c3a2744cca8bb1a11474d69b25466c9829b95c1494e6a6"
   },
   "i18n": {

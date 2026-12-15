@@ -1309,7 +1309,7 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
     "examples/settings/controller_paths.example.yml"
   ],
   "source_hashes": {
-    "examples/settings/all_settings.example.yml": "de813875024c9a4a77bbe7cd827533bc7b8d429c9a3ba8747f0b42b49dfcba9d",
+    "examples/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
     "examples/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
   },
   "i18n": {

@@ -158,7 +158,7 @@ labels=(
 )
 playbooks=(
   '__ping__'
-  'playbooks/bootstrap.yml'
+  '__bootstrap__'
   'playbooks/base.yml'
   'playbooks/base.yml'
   'playbooks/base.yml'
@@ -236,6 +236,12 @@ for index in "${selected[@]}"; do
     command=(ansible all_linux_systems -i "${INVENTORY_DIR}" --limit "${target_hosts}" -m ansible.builtin.ping)
     for option in "${common_options[@]}"; do
       [[ "${option}" == '--check' || "${option}" == '--diff' || "${option}" == '--ask-become-pass' ]] || command+=("${option}")
+    done
+  elif [[ "${playbook}" == '__bootstrap__' ]]; then
+    command=("${ROOT_DIR}/bin/control" bootstrap --target "${target_hosts}")
+    for option in "${common_options[@]}"; do
+      # Bootstrap prompts for each selected host's initial access separately.
+      [[ "${option}" == '--ask-pass' || "${option}" == '--ask-become-pass' ]] || command+=("${option}")
     done
   else
     command=(ansible-playbook -i "${INVENTORY_DIR}" "${playbook}" --limit "${target_hosts}")

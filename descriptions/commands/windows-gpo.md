@@ -249,8 +249,8 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
   "source_hashes": {
     "bin/control.d/windows-gpo.json": "cc86ecd7c202c714aed8f5d645fae211fdf0a0a7fc04c4d499dba218e82ab322",
     "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
-    "playbooks/windows/gpo.yml": "9dceb81219751dc0f58e542cd03a5ea3b98ffd2d68a22116c587e00d5c4e22e1",
-    "playbooks/windows/hardening_local.yml": "aa8cb8299390f1d17a570d2c701bde8b74f1c151557158d0dae7e473db07a4d5",
+    "playbooks/windows/gpo.yml": "f5c6ad1c40ada7b6cb4e4089bdbc81fc787817ac874a3da39a2370e2147c0982",
+    "playbooks/windows/hardening_local.yml": "dc69fbf10c7a61e2653b646c065a6f403d5ecf4c868b38cf7bfe6a5faa4ffb47",
     "roles/windows_gpo/defaults/main.yml": "39a53bb48b93c7c527c46c37cc34f01b0972f97ac230e956a26da3822996749c",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",

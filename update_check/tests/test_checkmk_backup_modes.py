@@ -230,6 +230,8 @@ class CheckmkBackupModes(unittest.TestCase):
         self.settings["checkmk_backup_mode"] = "unknown"
         self.assertEqual(self.run_play(success=False), [])
         self.settings["checkmk_backup_mode"] = "native"
+        self.assertEqual(self.run_play("--limit", ", ,", success=False), [])
+        self.assertEqual(self.run_play("--limit", " : : ", success=False), [])
         self.assertEqual(self.run_play("--limit", "localhost,bystander", success=False), [])
         self.assertEqual(self.run_play("--limit", "backup", success=False), [])
         self.settings["checkmk_backup_target_host"] = "all"

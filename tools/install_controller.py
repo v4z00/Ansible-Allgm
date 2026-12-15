@@ -20,6 +20,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BASE / name) for name in ("tools", "update_check", "scripts")]
 # Resolve checkout-local imports after setting up the module search path.
 from controller_i18n import configure, preload_for_update, release_error_text, tr  # noqa: E402
+import staging_manifest  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 import controller_addons as addon  # noqa: E402
 import controller_login  # noqa: E402
@@ -279,6 +280,25 @@ def code_files(checkout, overlay=False):
     return files
 
 
+def verify_checkout(repo, name):
+    """Compare a base or overlay working tree with its sealed manifest and commit."""
+    entries = staging_manifest.verify(repo, name)
+    # First-run examples are tracked and installed, but are not part of the manifest.
+    tracked = staging_manifest.digest_objects(repo, staging_manifest.repo_tree(repo, "HEAD"))
+    for rel, entry in tracked.items():
+        path = repo / rel
+        require(
+            not any(p.is_symlink() for p in (path, *path.parents) if p.is_relative_to(repo))
+            and path.is_file()
+            and sha(path) == entry["sha256"]
+            and bool(path.stat().st_mode & stat.S_IXUSR) == (entry["mode"] == "0755"),
+            tr("update.checkout_hash", module=name, path=rel),
+        )
+    untracked = code_files(repo, overlay=name.casefold() != "allgm").keys() - tracked.keys()
+    require(not untracked, tr("update.checkout_hash", module=name, path=", ".join(sorted(untracked))))
+    return entries
+
+
 def merge_overlay(base, extension, meta, name):
     require(
         meta.get("schema") == 1
@@ -412,7 +432,11 @@ def read_json_from_git(root, rel):
     return json.loads(result.stdout)
 
 
-def local_sources(overlay, name, addons):
+def local_sources(overlay, name, addons, *, verified=False):
+    if verified:
+        verify_checkout(BASE, "Allgm")
+        if overlay:
+            verify_checkout(overlay, name)
     files = code_files(BASE)
     owners = dict.fromkeys(files, "Allgm")
     sources = {"Allgm": BASE}
@@ -442,6 +466,8 @@ def verified_releases(target, layout, sources, *, allow_unverified=False):
         tr("release.install"),
     )
     releases = tuple(release_trust.Release.from_record(name, value) for name, value in data["modules"].items())
+    # The bootstrap read the history before this process acquired the controller lock.
+    history.admit(releases)
     channel = {item.channel for item in releases}
     require(len(channel) == 1, tr("release.install"))
     branch = "staging" if "staging" in channel else "main"
@@ -865,6 +891,21 @@ def rollback_controller(dest, name, local=None):
     print(tr("update.roll_back", name=name))
 
 
+def rollback_release(dest, name, local=None):
+    """Roll back and keep every withdrawn signed release away from the cron job."""
+    modules = addon.receipt(dest / RECEIPT).get("modules", {})
+    installed = {module: row["release"] for module, row in modules.items() if "release" in row}
+    history = release_trust.History(release_trust.Policy(), dest) if installed else None
+    rollback_controller(dest, name, local)
+    if history:
+        restored = addon.receipt(dest / RECEIPT).get("modules", {})
+        history.hold_rollback(
+            release_trust.Release.from_record(module, record)
+            for module, record in installed.items()
+            if restored.get(module, {}).get("release") != record
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", type=Path, required=True)
@@ -926,7 +967,7 @@ def main():
             if local and not args.rollback:
                 require(local_extensions.passed(local), local.get("migration_command") or tr("package.local_digest"))
             if args.rollback:
-                rollback_controller(target, args.rollback, local)
+                rollback_release(target, args.rollback, local)
                 return 0
             profile = name.lower() if name else "allgm"
             addons = load_addons(args.addon, profile, target)
@@ -935,7 +976,8 @@ def main():
                 urls.keys() | tokens.keys() <= {n.casefold() for n in addons},
                 "URL or token supplied for undeclared add-on",
             )
-            files, sources, layout = local_sources(overlay, name, addons)
+            verified = not args.export_code and bool(os.environ.get("ANSIBLE_VERIFIED_RELEASES"))
+            files, sources, layout = local_sources(overlay, name, addons, verified=verified)
             history, releases, receipt_source = (None, (), None)
             if not args.export_code:
                 history, releases, receipt_source = verified_releases(
@@ -977,6 +1019,7 @@ def main():
                     update_controller(target, files, profile, args.apply, receipt_source, retired, layout)
                     if args.apply and history:
                         history.store(releases)
+                        history.clear_rollback_hold(releases)
                         controller_login.install(target)
                     return 0
                 existing_install(target, files, layout, profile, previous, baseline, retired, receipt_source)

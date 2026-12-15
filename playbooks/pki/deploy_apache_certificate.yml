@@ -21,6 +21,12 @@
     _pki_key_target: "{{ apache_private_key_target | default(_pki_target_dir ~ '/' ~ _pki_key_target_name) }}"
 
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Require simple file names within the selected directories
       ansible.builtin.assert:
         that:
@@ -32,9 +38,19 @@
 
     - name: Validate the certificate, chain and matching private key on the controller
       ansible.builtin.command:
-        argv: ["{{ ansible_playbook_python }}", "{{ _pki_helper }}", validate, "{{ _pki_cert }}", "{{ _pki_chain }}", "{{ _pki_key }}"]
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ _pki_helper }}"
+          - "{{ 'fingerprint' if ansible_check_mode else 'validate' }}"
+          - "{{ _pki_cert }}"
+          - "{{ _pki_chain }}"
+          - "{{ _pki_key }}"
       delegate_to: localhost
+      vars:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
       become: false
+      register: _pki_source_validation
       changed_when: false
       check_mode: false
 
@@ -46,6 +62,17 @@
       when: ansible_connection | default('ssh') == 'local' or inventory_hostname in ['localhost', '127.0.0.1', '::1']
 
   tasks:
+    - name: Preview the pair using controller fingerprints
+      ansible.builtin.script:
+        cmd: >-
+          {{ _pki_helper | quote }} preview {{ _pki_source_validation.stdout | quote }}
+          {{ _pki_cert_target | quote }} {{ _pki_key_target | quote }}
+        executable: python3
+      register: _pki_preview
+      changed_when: _pki_preview.stdout | trim == 'changed'
+      check_mode: false
+      when: ansible_check_mode
+
     - name: Allocate a private transfer directory
       ansible.builtin.tempfile:
         state: directory
@@ -53,8 +80,10 @@
       register: _pki_transfer
       check_mode: false
       changed_when: false
+      when: not ansible_check_mode
 
     - name: Stage and verify the Apache certificate pair
+      when: not ansible_check_mode
       block:
         - name: Transfer the certificate files into private staging
           ansible.builtin.copy:
@@ -74,7 +103,7 @@
         - name: Install the verified pair and check Apache before restart
           ansible.builtin.script:
             cmd: >-
-              {{ _pki_helper | quote }} install {{ 'check' if ansible_check_mode else 'apply' }}
+              {{ _pki_helper | quote }} install apply
               {{ (_pki_transfer.path ~ '/leaf.pem') | quote }} {{ (_pki_transfer.path ~ '/chain.pem') | quote }}
               {{ (_pki_transfer.path ~ '/key.pem') | quote }} {{ _pki_cert_target | quote }} {{ _pki_key_target | quote }}
             executable: python3

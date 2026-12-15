@@ -3,6 +3,13 @@ checkmk_server_url: "https://checkmk.example.invalid"
 checkmk_site: "example"
 checkmk_agent_version: "2.5.0p20"
 checkmk_download_base_url: "https://checkmk.example.invalid/example/check_mk/agents"
+# Replace the empty strings with independently verified lowercase SHA-256 digests.
+# Include every package and plugin used by the download or deployment.
+checkmk_artifact_sha256:
+  check-mk-agent.deb: ""
+  check_mk_agent.msi: ""
+  plugins/mk_apt: ""
+  # windows/plugins/example.ps1: ""
 checkmk_registration_user: automation
 checkmk_api_user: automation
 checkmk_agent_package_src: "{{ playbook_dir }}/../artifacts/checkmk/check-mk-agent.deb"

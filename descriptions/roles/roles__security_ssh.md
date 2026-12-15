@@ -2,7 +2,9 @@
 
 Role: `roles/security_ssh`.
 
-Task names as written in the role:
+The systemd rollback timer protects SSH configuration changes for `ssh_rollback_timeout_seconds` (default 300, minimum 120). A separate OpenSSH login must succeed before cancellation. Verify local listener addresses and keep console access during the pilot. Without a usable address the role may leave SSH listening on all interfaces.
+
+Workflow:
 
 - Validate additional SSH listen addresses
 - Check that additional SSH listen addresses are assigned locally
@@ -17,8 +19,8 @@ Task names as written in the role:
 - Disable direct root login overrides in sshd_config
 - Deploy the hardened SSH configuration
 - Validate the complete SSH configuration
-- Run SSH handlers now
-- Wait for connectivity after the SSH restart
+- Reload SSH after syntax and effective configuration checks
+- Confirm a fresh connection or restore the previous configuration
 
 The parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.
 
@@ -40,7 +42,9 @@ Maintain this description and its source hashes together when the code changes. 
 
 Rolle: `roles/security_ssh`.
 
-Im Bestand definierte Aufgaben:
+Der systemd-Timer schützt SSH-Konfigurationsänderungen für `ssh_rollback_timeout_seconds` (Standard 300, mindestens 120). Erst eine neue OpenSSH-Anmeldung hebt die Rückfallsicherung auf. Beim Pilotversuch Konsolenzugriff bereithalten und lokale Adressen prüfen. Ohne geeignete Adresse kann SSH auf allen Schnittstellen lauschen.
+
+Ablauf:
 
 - Validate additional SSH listen addresses
 - Check that additional SSH listen addresses are assigned locally
@@ -55,8 +59,8 @@ Im Bestand definierte Aufgaben:
 - Disable direct root login overrides in sshd_config
 - Deploy the hardened SSH configuration
 - Validate the complete SSH configuration
-- Run SSH handlers now
-- Wait for connectivity after the SSH restart
+- SSH nach Syntax- und Konfigurationsprüfung neu laden
+- Neue Anmeldung bestätigen oder die alte Konfiguration wiederherstellen
 
 Die Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.
 
@@ -147,13 +151,13 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "roles/security_ssh/defaults/main.yml"
   ],
   "source_hashes": {
-    "roles/security_ssh/defaults/main.yml": "dbff17c98ddc68e47ce52ad0ad813ad063f484d1bfbcd7b85d59946de0f467e6",
-    "roles/security_ssh/tasks/main.yml": "67f933c96bf495917007e45de03628af5a81bb0b0aeea294e7cb9eee1d4c11c5"
+    "roles/security_ssh/defaults/main.yml": "7b3b94fb25d2ccad3fb74ae67ee08ad6b194cdcc26160595b7d6ced2eed76882",
+    "roles/security_ssh/tasks/main.yml": "0c61a65ce628270cb1f63fceec78c48a8c9867c7b9c5816532a036ab714ab8ac"
   },
   "i18n": {
     "de": {
       "title": "Rolle security_ssh",
-      "description": "# Rolle security_ssh\n\nRolle: `roles/security_ssh`.\n\nIm Bestand definierte Aufgaben:\n\n- Validate additional SSH listen addresses\n- Check that additional SSH listen addresses are assigned locally\n- Validate the SSH authentication mode\n- Validate the break-glass password\n- Create the break-glass user\n- Create the restricted break-glass bin directory\n- Provide only su for break-glass access\n- Install the restricted break-glass profile\n- Create the SSH drop-in directory\n- Ensure sshd includes the drop-in directory\n- Disable direct root login overrides in sshd_config\n- Deploy the hardened SSH configuration\n- Validate the complete SSH configuration\n- Run SSH handlers now\n- Wait for connectivity after the SSH restart\n\nDie Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.\n\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `roles/security_ssh/tasks/main.yml`\n- `roles/security_ssh/defaults/main.yml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "description": "# Rolle security_ssh\n\nRolle: `roles/security_ssh`.\n\nDer systemd-Timer schützt SSH-Konfigurationsänderungen für `ssh_rollback_timeout_seconds` (Standard 300, mindestens 120). Erst eine neue OpenSSH-Anmeldung hebt die Rückfallsicherung auf. Beim Pilotversuch Konsolenzugriff bereithalten und lokale Adressen prüfen. Ohne geeignete Adresse kann SSH auf allen Schnittstellen lauschen.\n\nAblauf:\n\n- Validate additional SSH listen addresses\n- Check that additional SSH listen addresses are assigned locally\n- Validate the SSH authentication mode\n- Validate the break-glass password\n- Create the break-glass user\n- Create the restricted break-glass bin directory\n- Provide only su for break-glass access\n- Install the restricted break-glass profile\n- Create the SSH drop-in directory\n- Ensure sshd includes the drop-in directory\n- Disable direct root login overrides in sshd_config\n- Deploy the hardened SSH configuration\n- Validate the complete SSH configuration\n- SSH nach Syntax- und Konfigurationsprüfung neu laden\n- Neue Anmeldung bestätigen oder die alte Konfiguration wiederherstellen\n\nDie Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.\n\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `roles/security_ssh/tasks/main.yml`\n- `roles/security_ssh/defaults/main.yml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "ssh_breakglass_enabled": {
           "label": "ssh_breakglass_enabled",
@@ -183,7 +187,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     },
     "en": {
       "title": "Role security_ssh",
-      "description": "# Role security_ssh\n\nRole: `roles/security_ssh`.\n\nTask names as written in the role:\n\n- Validate additional SSH listen addresses\n- Check that additional SSH listen addresses are assigned locally\n- Validate the SSH authentication mode\n- Validate the break-glass password\n- Create the break-glass user\n- Create the restricted break-glass bin directory\n- Provide only su for break-glass access\n- Install the restricted break-glass profile\n- Create the SSH drop-in directory\n- Ensure sshd includes the drop-in directory\n- Disable direct root login overrides in sshd_config\n- Deploy the hardened SSH configuration\n- Validate the complete SSH configuration\n- Run SSH handlers now\n- Wait for connectivity after the SSH restart\n\nThe parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `roles/security_ssh/tasks/main.yml`\n- `roles/security_ssh/defaults/main.yml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "description": "# Role security_ssh\n\nRole: `roles/security_ssh`.\n\nThe systemd rollback timer protects SSH configuration changes for `ssh_rollback_timeout_seconds` (default 300, minimum 120). A separate OpenSSH login must succeed before cancellation. Verify local listener addresses and keep console access during the pilot. Without a usable address the role may leave SSH listening on all interfaces.\n\nWorkflow:\n\n- Validate additional SSH listen addresses\n- Check that additional SSH listen addresses are assigned locally\n- Validate the SSH authentication mode\n- Validate the break-glass password\n- Create the break-glass user\n- Create the restricted break-glass bin directory\n- Provide only su for break-glass access\n- Install the restricted break-glass profile\n- Create the SSH drop-in directory\n- Ensure sshd includes the drop-in directory\n- Disable direct root login overrides in sshd_config\n- Deploy the hardened SSH configuration\n- Validate the complete SSH configuration\n- Reload SSH after syntax and effective configuration checks\n- Confirm a fresh connection or restore the previous configuration\n\nThe parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `roles/security_ssh/tasks/main.yml`\n- `roles/security_ssh/defaults/main.yml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "ssh_breakglass_enabled": {
           "label": "ssh_breakglass_enabled",

@@ -40,8 +40,8 @@ class ApacheCertificatePathsTests(unittest.TestCase):
                 'if test -f "$APACHE_TEST_FAIL/${0##*/}"; then rm "$APACHE_TEST_FAIL/${0##*/}"; exit 1; fi\n'
             )
             fake.chmod(0o755)
-        self.fail = self.tmp / "fail"
-        self.fail.mkdir()
+        self.fail_dir = self.tmp / "fail"
+        self.fail_dir.mkdir()
         self.config = self.tmp / "ansible.cfg"
         self.config.write_text("[defaults]\nretry_files_enabled=False\n")
         clean_env = {key: value for key, value in os.environ.items() if not key.startswith(("ANSIBLE_", "APACHE_"))}
@@ -55,7 +55,7 @@ class ApacheCertificatePathsTests(unittest.TestCase):
             ANSIBLE_REMOTE_TEMP=str(self.tmp / "ansible-remote-tmp"),
             ANSIBLE_NOCOLOR="1",
             APACHE_TEST_CALLS=str(self.traces),
-            APACHE_TEST_FAIL=str(self.fail),
+            APACHE_TEST_FAIL=str(self.fail_dir),
         )
 
     def source_pair(self, cert, key):
@@ -93,8 +93,9 @@ class ApacheCertificatePathsTests(unittest.TestCase):
             start_new_session=True,
         )
         report = result.stdout + result.stderr
-        for line in self.key.read_text().splitlines():
-            self.assertNotIn(line, report)
+        if self.key.is_file():
+            for line in self.key.read_text().splitlines():
+                self.assertNotIn(line, report)
         self.assertEqual(result.returncode == 0, ok, report)
         return report
 
@@ -120,7 +121,7 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         self.run_pair(dst, key_dst)
         old = dst.read_bytes(), key_dst.read_bytes()
         self.source_pair(self.cert, self.key)
-        (self.fail / "service").touch()
+        (self.fail_dir / "service").touch()
         self.run_pair(dst, key_dst, ok=False)
         self.assertEqual((dst.read_bytes(), key_dst.read_bytes()), old)
         self.assertEqual(key_dst.stat().st_mode & 0o777, 0o600)
@@ -134,10 +135,27 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         dst, key_dst = self.target / "leaf.pem", self.target / "key.pem"
         self.assertEqual(self.run_pair(dst, key_dst, check=True).strip(), "changed")
         self.assertFalse(self.target.exists())
-        (self.fail / "apache2ctl").touch()
+        (self.fail_dir / "apache2ctl").touch()
         self.run_pair(dst, key_dst, ok=False)
         self.assertEqual(list(self.target.iterdir()), [])
         self.assertEqual(self.traces.read_text().splitlines(), ["apache2ctl configtest"])
+
+    def test_apply_is_idempotent_when_destination_inherits_another_group(self):
+        inherited_group = next((gid for gid in os.getgroups() if gid != os.getegid()), None)
+        if inherited_group is None:
+            self.skipTest("An alternate group is required to exercise group inheritance")
+        self.target.mkdir()
+        os.chown(self.target, -1, inherited_group)
+        self.target.chmod(0o2755)
+        probe = self.target / "probe"
+        probe.touch()
+        if probe.stat().st_gid != inherited_group:
+            self.skipTest("The filesystem does not inherit the directory group")
+        dst, key_dst = self.target / "leaf.pem", self.target / "key.pem"
+        self.assertEqual(self.run_pair(dst, key_dst).strip(), "changed")
+        self.assertEqual(key_dst.stat().st_gid, os.getegid())
+        self.assertEqual(self.run_pair(dst, key_dst).strip(), "ok")
+        self.assertEqual(self.traces.read_text().splitlines(), ["apache2ctl configtest", "service apache2 restart"])
 
     def test_invalid_source_or_alias_target_cannot_change_any_target(self):
         self.target.mkdir()
@@ -199,8 +217,40 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         self.key.unlink()
         env["APACHE_CERTIFICATE_SOURCE_DIRECTORY"] = str(self.source)
         env["APACHE_ENCRYPTED_KEY_SOURCE"] = str(encrypted)
-        self.assertNotIn(test_password, self.invoke(entry, env=env, stdin=test_password + "\n"))
+        self.assertNotIn(test_password, self.invoke([*entry, "-lweb"], env=env, stdin=test_password + "\n"))
         self.assertEqual(self.key.stat().st_mode & 0o777, 0o600)
+
+    def test_selector_rejects_missing_limit_before_prompt_or_key_changes(self):
+        helper = [sys.executable, HELPER, "select", PLAY]
+        encrypted = self.source / "sealed key.pem"
+        shutil.copy2(self.key, encrypted)
+        env = dict(
+            self.env,
+            APACHE_CERTIFICATE_ROOT=str(self.source.parent),
+            APACHE_CERTIFICATE_FILENAME=self.cert.name,
+            APACHE_INTERMEDIATE_FILENAME=self.chain.name,
+            APACHE_ENCRYPTED_KEY_FILENAME=encrypted.name,
+            APACHE_PRIVATE_KEY_FILENAME=self.key.name,
+        )
+        self.key.chmod(0o640)
+        for options in (
+            [],
+            ["-l"],
+            ["--limit", "--check"],
+            ["--limit", " "],
+            ["--limit=, ,"],
+            ["--limit=web", "-l="],
+            ["--", "--limit", "web"],
+        ):
+            with self.subTest(options=options):
+                report = self.invoke([*helper, *options], env=env, stdin="", ok=False)
+                self.assertIn("Specify --limit", report)
+                self.assertNotIn("certificate set:", report)
+                self.assertEqual(self.key.stat().st_mode & 0o777, 0o640)
+        self.key.unlink()
+        env["APACHE_CERTIFICATE_SOURCE_DIRECTORY"] = str(self.source)
+        self.assertIn("Specify --limit", self.invoke(helper, env=env, stdin="", ok=False))
+        self.assertFalse(self.key.exists())
 
     @unittest.skipUnless(shutil.which("ansible-playbook"), "ansible-playbook required")
     def test_real_local_play_inventory_paths_check_apply_repeat_and_mismatch(self):
@@ -220,12 +270,29 @@ class ApacheCertificatePathsTests(unittest.TestCase):
             "apache_certificate_target_filename": "bundle.pem",
             "apache_private_key_target_filename": "priv.pem",
         }
-        inventory.write_text(
-            json.dumps({"all": {"children": {"checkmk_webserver_hosts": {"hosts": {"localweb": variables}}}}})
-        )
+        excluded = self.tmp / "excluded"
+        hosts = {
+            "localweb": variables,
+            "excluded": dict(
+                variables,
+                apache_certificate_directory=str(excluded),
+                apache_private_key_source=str(self.tmp / "missing.pem"),
+            ),
+        }
+        inventory.write_text(json.dumps({"all": {"children": {"checkmk_webserver_hosts": {"hosts": hosts}}}}))
         play = ["ansible-playbook", "-i", inventory, PLAY]
-        self.invoke([*play, "--check", "--diff"])
+        self.assertIn("Specify --limit", self.invoke(play, ok=False))
         self.assertFalse(self.target.exists())
+        self.assertEqual(self.traces.read_text(), "")
+        play.extend(["--limit", "localweb"])
+        preview_env = dict(self.env, ANSIBLE_DISPLAY_SKIPPED_HOSTS="false")
+        preview = self.invoke([*play, "--check", "--diff"], env=preview_env)
+        self.assertIn("changed=1", preview)
+        self.assertNotIn("Allocate a private transfer directory", preview)
+        self.assertNotIn("Transfer the certificate files into private staging", preview)
+        self.assertNotIn("excluded", preview)
+        self.assertFalse(self.target.exists())
+        self.assertFalse(excluded.exists())
         self.assertEqual(self.traces.read_text(), "")
         self.invoke([*play, "--diff"])
         cert, key = self.target / "bundle.pem", self.target / "priv.pem"
@@ -233,8 +300,14 @@ class ApacheCertificatePathsTests(unittest.TestCase):
         self.assertEqual(key.read_bytes(), self.key.read_bytes())
         self.assertEqual(key.stat().st_mode & 0o777, 0o600)
         self.assertIn("changed=0", self.invoke(play))
+        self.assertIn("changed=0", self.invoke([*play, "--check", "--diff"]))
+        key.chmod(0o640)
+        self.assertIn("changed=1", self.invoke([*play, "--check"]))
+        self.assertEqual(key.stat().st_mode & 0o777, 0o640)
+        key.chmod(0o600)
         old = cert.read_bytes(), key.read_bytes()
         self.source_pair(self.source / "another.crt", self.key)
+        self.assertIn("Certificate and private key do not match", self.invoke([*play, "--check"], ok=False))
         self.invoke([*play, "--diff"], ok=False)
         self.assertEqual((cert.read_bytes(), key.read_bytes()), old)
         self.assertEqual(self.traces.read_text().splitlines(), ["apache2ctl configtest", "service apache2 restart"])
@@ -253,6 +326,8 @@ class ApacheCertificatePathsTests(unittest.TestCase):
                 "-i",
                 "checkmk_webserver_hosts,",
                 PLAY,
+                "--limit",
+                "checkmk_webserver_hosts",
                 "-e",
                 json.dumps(
                     {

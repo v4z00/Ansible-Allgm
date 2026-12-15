@@ -84,45 +84,213 @@
     - ssh_breakglass_enabled | bool
     - inventory_hostname not in ssh_breakglass_excluded_hosts
 
-- name: Create the SSH drop-in directory
-  ansible.builtin.file:
-    path: /etc/ssh/sshd_config.d
-    state: directory
+- name: Validate the SSH rollback settings
+  ansible.builtin.assert:
+    that:
+      - ansible_connection | default('ssh') in ['ssh', 'ansible.builtin.ssh', 'smart']
+      - ssh_rollback_timeout_seconds | int >= 120
+    fail_msg: >-
+      SSH-Aenderungen brauchen eine OpenSSH-Verbindung fuer den unabhaengigen
+      Verbindungstest und ssh_rollback_timeout_seconds von mindestens 120.
+
+- name: Read the management connection as seen by the target
+  ansible.builtin.raw: printf '%s\n' "$SSH_CONNECTION"; id -un
+  become: false
+  changed_when: false
+  check_mode: false
+  register: ssh_guard_before
+
+- name: Remember the management connection
+  ansible.builtin.set_fact:
+    ssh_guard_connection: "{{ ssh_guard_before.stdout_lines[0] | default('') | trim }}"
+    ssh_guard_user: "{{ ssh_guard_before.stdout_lines[1] | default('') | trim }}"
+    ssh_guard_extra_args: "{{ ansible_ssh_extra_args | default('') }}"
+
+- name: Install the SSH rollback helper
+  ansible.builtin.copy:
+    src: ssh_guard.py
+    dest: "{{ ssh_guard_path }}"
     owner: root
     group: root
     mode: '0755'
 
-- name: Ensure sshd includes the drop-in directory
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: '^Include\s+/etc/ssh/sshd_config\.d/\*\.conf$'
-    line: 'Include /etc/ssh/sshd_config.d/*.conf'
-    insertbefore: BOF
-
-- name: Disable direct root login overrides in sshd_config
-  ansible.builtin.replace:
-    path: /etc/ssh/sshd_config
-    regexp: '^([ \t]*)(PermitRootLogin[ \t]+.*)$'
-    replace: '\1# \2'
-  notify: Restart SSH
-
-- name: Deploy the hardened SSH configuration
+- name: Install the SSH rollback units
   ansible.builtin.template:
-    src: 00-managed-hardening.conf.j2
-    dest: /etc/ssh/sshd_config.d/00-managed-hardening.conf
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
     owner: root
     group: root
-    mode: '0600'
-    backup: true
-  notify: Restart SSH
+    mode: '0644'
+  loop:
+    - ansible-ssh-rollback.service
+    - ansible-ssh-rollback.timer
 
-- name: Validate the complete SSH configuration
-  ansible.builtin.command: /usr/sbin/sshd -t
+- name: Load the SSH rollback units
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Select listen addresses that exist on the target
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -I
+      - "{{ ssh_guard_path }}"
+      - plan
+      - --connection
+      - "{{ ssh_guard_connection }}"
+      - --extra
+      - "{{ ssh_listen_addresses | default([]) | to_json }}"
+      - --local
+      - "{{ ssh_guard_local_addresses | to_json }}"
   changed_when: false
+  register: ssh_guard_plan
 
-- name: Run SSH handlers now
-  ansible.builtin.meta: flush_handlers
+- name: Set the listen addresses
+  ansible.builtin.set_fact:
+    ssh_guard_listen_addresses: "{{ (ssh_guard_plan.stdout | default('[]', true)) | from_json }}"
 
-- name: Wait for connectivity after the SSH restart
-  ansible.builtin.wait_for_connection:
-    timeout: 30
+- name: Report that SSH listens on all addresses
+  ansible.builtin.debug:
+    msg: "Kein ListenAddress durch diese Rolle: SSH lauscht auf allen lokalen Adressen, sofern nicht anderweitig begrenzt."
+  when:
+    - not ansible_check_mode
+    - ssh_guard_listen_addresses | length == 0
+
+- name: Arm the SSH rollback timer before the first change
+  ansible.builtin.command:
+    argv:
+      - /usr/bin/python3
+      - -I
+      - "{{ ssh_guard_path }}"
+      - arm
+      - --connection
+      - "{{ ssh_guard_connection }}"
+  changed_when: false
+  register: ssh_guard_arm
+
+- name: Change SSH while the rollback timer is running
+  block:
+    - name: Create the SSH drop-in directory
+      ansible.builtin.file:
+        path: /etc/ssh/sshd_config.d
+        state: directory
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Ensure sshd includes the drop-in directory
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config
+        regexp: '^Include\s+/etc/ssh/sshd_config\.d/\*\.conf$'
+        line: 'Include /etc/ssh/sshd_config.d/*.conf'
+        insertbefore: BOF
+      register: ssh_guard_include
+
+    - name: Disable direct root login overrides in sshd_config
+      ansible.builtin.replace:
+        path: /etc/ssh/sshd_config
+        regexp: '^([ \t]*)(PermitRootLogin[ \t]+.*)$'
+        replace: '\1# \2'
+      register: ssh_guard_root_login
+
+    - name: Deploy the hardened SSH configuration
+      ansible.builtin.template:
+        src: 00-managed-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/00-managed-hardening.conf
+        owner: root
+        group: root
+        mode: '0600'
+        backup: true
+      register: ssh_guard_dropin
+
+    - name: Validate the effective SSH configuration before the reload
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -I
+          - "{{ ssh_guard_path }}"
+          - verify
+          - --id
+          - "{{ ssh_guard_arm.stdout | default('') }}"
+          - --connection
+          - "{{ ssh_guard_connection }}"
+          - --user
+          - "{{ ssh_guard_user }}"
+          - --local
+          - "{{ ssh_guard_local_addresses | to_json }}"
+          - --expect
+          - "{{ ssh_guard_expected | to_json }}"
+      changed_when: false
+
+    # A handler flush here would also run pending handlers of other roles.
+    - name: Reload SSH and keep active sessions
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -I
+          - "{{ ssh_guard_path }}"
+          - reload
+          - --id
+          - "{{ ssh_guard_arm.stdout | default('') }}"
+          - --connection
+          - "{{ ssh_guard_connection }}"
+      changed_when: true
+      when: ssh_guard_include is changed or ssh_guard_root_login is changed or ssh_guard_dropin is changed
+
+    - name: Read the regular connection again after the reload
+      ansible.builtin.raw: printf '%s\n' "$SSH_CONNECTION"
+      become: false
+      changed_when: false
+      register: ssh_guard_after
+
+    # Keeps the existing master connection open for an immediate rollback.
+    - name: Log in through a separate SSH connection
+      ansible.builtin.raw: printf '%s\n' "$SSH_CONNECTION"
+      become: false
+      changed_when: false
+      ignore_unreachable: true
+      vars:
+        ansible_ssh_extra_args: "{{ ssh_guard_extra_args }} -o ControlMaster=no -o ControlPath=none"
+      register: ssh_guard_independent
+
+    - name: Require the separate SSH login
+      ansible.builtin.assert:
+        that:
+          - not (ssh_guard_independent.unreachable | default(false))
+          - ssh_guard_independent.rc | default(1) == 0
+        fail_msg: "Die unabhaengige SSH-Anmeldung ist fehlgeschlagen. Die vorherige Konfiguration wird wiederhergestellt."
+      when: not ansible_check_mode
+
+    - name: Disarm the rollback timer after the verified reconnect
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -I
+          - "{{ ssh_guard_path }}"
+          - commit
+          - --id
+          - "{{ ssh_guard_arm.stdout | default('') }}"
+          - --connection
+          - "{{ ssh_guard_connection }}"
+          - --after
+          - "{{ ssh_guard_after.stdout | default('') | trim }}"
+          - --independent
+          - "{{ ssh_guard_independent.stdout | default('') | trim }}"
+      changed_when: false
+
+  rescue:
+    # If the host is unreachable, the timer on the target performs this rollback.
+    - name: Restore the previous SSH configuration
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/python3
+          - -I
+          - "{{ ssh_guard_path }}"
+          - rollback
+          - --id
+          - "{{ ssh_guard_arm.stdout | default('') }}"
+      changed_when: true
+
+    - name: Report the rejected SSH change
+      ansible.builtin.fail:
+        msg: "SSH-Aenderung auf {{ inventory_hostname }} verworfen, vorherige Konfiguration wiederhergestellt."

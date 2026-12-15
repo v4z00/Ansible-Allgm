@@ -141,7 +141,7 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
     "artifacts/script-library/windows/lib/functions/Save-SecurityAlert.ps1": "c270099d5597f021461a9685f93315b75788b750de8960b689b816824793178a",
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "b26be0fc7d125bd0fb5021591de3aba5a27e1373499f226400955c295d16fd84",
     "artifacts/script-library/windows/lib/functions/Update-JobUserLogoffs.ps1": "861b68eccb2e2341238af11bfc7083a4581123169f97e4291a4d29390e9c1615",
-    "playbooks/scripts/security_alerts.yml": "6a4826a77dbb4f8c6b05997f9ae8c44b5da14b65f30afba5a0451b8059f65a08",
+    "playbooks/scripts/security_alerts.yml": "c538718d1ef7860c7252be3dc9e8c703ef03b37500ed3d6081889634d787f9c2",
     "roles/script_security_alerts/defaults/main.yml": "cfffe23ee6ccad5d606e02362f21cb3007453d1e9372eb975a24ca990611286a",
     "roles/script_security_alerts/filter_plugins/security_config.py": "86bb0c51ae633f56e4a160d2daa6a101460721ccaa067ff0cd9e25e7fb2f1dd2",
     "roles/script_security_alerts/tasks/linux.yml": "16befe4c45e6d877e1572bf249f47442a19172df900cb1fe8b662bed0804ee97",

@@ -123,8 +123,7 @@ run_base() {
     return 2
   fi
 
-  if [[ "${explicit_all}" == true && "${category}" != base ]]; then
-    # Existing Windows roles require an explicit Ansible limit.
+  if [[ "${explicit_all}" == true ]]; then
     playbook_args+=(--limit all)
   fi
 

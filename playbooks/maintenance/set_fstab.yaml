@@ -8,6 +8,12 @@
     storage_vars_path: "{{ playbook_dir }}/../../host_vars/{{ inventory_hostname }}/storage.yml"
 
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Find the storage definition for this host
       ansible.builtin.stat:
         path: "{{ storage_vars_path }}"

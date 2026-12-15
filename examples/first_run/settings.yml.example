@@ -101,6 +101,8 @@ rsyslog_target_host: ''
 rsyslog_target_port: 514
 postfix_relay_host: ''
 postfix_relay_port: 587
+# postfix_relay_tls_name: mail.example.invalid  # Defaults to the relay hostname.
+# postfix_relay_ca_src: /absolute/path/to/relay-ca.pem  # Private CA; required for an IP-authorized relay.
 postfix_mail_domain: example.invalid
 postfix_sender_aliases: {}
 victoriametrics_url: ''
@@ -137,6 +139,8 @@ checkmk_registration_user: automation
 checkmk_api_user: automation
 checkmk_agent_download_url: ''
 checkmk_agent_package_src: '{{ inventory_dir }}/../artifacts/checkmk/check-mk-agent.deb'
+# Populate with independently verified SHA-256 pins; see examples/checkmk/settings.example.yml.
+checkmk_artifact_sha256: {}
 checkmk_plugins_src_dir: '{{ inventory_dir }}/../artifacts/checkmk/plugins'
 checkmk_default_folder: /managed/unassigned
 checkmk_enable_base_plugins: true

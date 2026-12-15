@@ -6,8 +6,9 @@
   - name: Require an explicit target
     ansible.builtin.assert:
       that:
-      - ansible_limit | default('') | length > 0
+      - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
       fail_msg: Mit --limit HOST oder GRUPPE starten.
+    tags: [always]
   tasks:
   - name: Configure the local CA source
     ansible.builtin.assert:

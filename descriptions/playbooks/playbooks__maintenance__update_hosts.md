@@ -105,7 +105,7 @@ Fuer diese Extra-Variable besteht kein geprueftes Formularbinding.
     "playbooks/maintenance/update_hosts.yaml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/update_hosts.yaml": "16c0376541ddf0882f68ed062119c7f89b22827d7154b94b6c17f8f6d213ea0d"
+    "playbooks/maintenance/update_hosts.yaml": "2ce60529f8f7b6fc3f581c7482d597d94662a98f8c5f1f451532c4e96086c111"
   },
   "i18n": {
     "de": {

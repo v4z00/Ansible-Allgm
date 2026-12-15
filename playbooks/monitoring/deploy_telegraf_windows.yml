@@ -13,11 +13,16 @@
     telegraf_state_dir: "{{ windows_telegraf_state_dir | default(telegraf_default_state_dir) }}"
     telegraf_conf: "{{ telegraf_state_dir }}\\telegraf.conf"
   pre_tasks:
-    - name: Require the Telegraf feature and an explicit Windows limit
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
+    - name: Require the Telegraf feature and validate its management switch
       ansible.builtin.assert:
         that:
           - features.telegraf | default(false) | bool
-          - ansible_limit | default('') | trim | length > 0
           - telegraf_manage is boolean
     - name: Verify Windows authentication prerequisites
       ansible.builtin.include_role:

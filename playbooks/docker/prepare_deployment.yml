@@ -1,16 +1,44 @@
 ---
+- name: Resolve Docker hosts selected for deployment
+  hosts: docker_deployment_hosts
+  gather_facts: false
+  any_errors_fatal: true
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (include localhost to prepare local directories).
+      tags: [always]
+
+  tasks:
+    - name: Record the selected Docker hosts on the controller
+      ansible.builtin.set_fact:
+        _docker_prepare_hosts: "{{ ansible_play_hosts_all }}"
+      delegate_to: localhost
+      delegate_facts: true
+      run_once: true
+      tags: [always]
+
 - name: Prepare local Docker deployment directories
   hosts: localhost
   vars_files: [vars/paths.yml]
   connection: local
   gather_facts: false
   become: true
-  tasks:
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit with the Docker hosts and localhost.
+      tags: [always]
+
     - name: Require at least one Docker deployment target
       ansible.builtin.assert:
-        that: groups.get('docker_deployment_hosts', []) | length > 0
-        fail_msg: "Kein Host mit Tag docker ohne deployment-exclude im Inventory."
+        that: _docker_prepare_hosts | default([]) | length > 0
+        fail_msg: The limit must select at least one host in docker_deployment_hosts.
+      tags: [always]
 
+  tasks:
     - name: Create the local base directory
       ansible.builtin.file:
         path: "{{ _docker_local_config_dir }}"
@@ -26,13 +54,20 @@
         owner: root
         group: root
         mode: '0700'
-      loop: "{{ groups.get('docker_deployment_hosts', []) }}"
+      loop: "{{ _docker_prepare_hosts }}"
 
 - name: Prepare remote Docker deployment directories
   hosts: docker_deployment_hosts
   vars_files: [vars/paths.yml]
   become: true
   gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
   tasks:
     - name: Create the remote base directory
       ansible.builtin.file:

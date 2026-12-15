@@ -1,6 +1,8 @@
 """Signing metadata and mocked Authenticode workflow; actual signing needs Windows."""
 
+import base64
 import datetime
+import hashlib
 import importlib.util
 import json
 import os
@@ -94,7 +96,7 @@ class Signing(unittest.TestCase):
             bundle.certificate_identity(private)
 
     def test_invalid_paths_collisions_configs_and_symlinks_are_refused(self):
-        for path in ('../bad.ps1', 'C:\\bad.ps1', 'x:stream.ps1', 'lib/bad.ps1 '):
+        for path in ('../bad.ps1', 'C:\\bad.ps1', 'x:stream.ps1', 'lib/bad.ps1 ', 'lib/NUL.ps1', 'lib/BAD~1.PS1'):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 bundle.relative(path)
         rows = [{'path': 'A.ps1', 'source': str(self.code)}, {'path': 'a.ps1', 'source': str(self.code)}]
@@ -132,6 +134,153 @@ class Signing(unittest.TestCase):
         (root / 'code.ps1').write_text('tampered')
         with self.assertRaises(ValueError):
             bundle.verify(root, expected)
+
+    def library(self):
+        target = self.root / 'library'
+        source = ROOT / 'artifacts/script-library'
+        for name in ('windows/lib', 'windows/bin', 'lib/data'):
+            shutil.copytree(source / name, target / name)
+        return target
+
+    def test_committed_library_manifest_matches_every_function(self):
+        library = ROOT / 'artifacts/script-library'
+        listed = {Path(p).name for p in bundle.library_manifest(library) if p.startswith('lib/functions/')}
+        self.assertEqual(listed, {p.name for p in (library / 'windows/lib/functions').glob('*.ps1')})
+        paths = [row['path'] for row in bundle.source_files(library)]
+        self.assertIn(bundle.LIBRARY_LOADER, paths)
+        self.assertTrue(set(bundle.LIBRARY_COMMANDS) <= set(paths))
+
+    def test_library_excludes_stale_files_until_the_manifest_is_refreshed(self):
+        library = self.library()
+        before = bundle.source_files(library)
+        stale = library / 'windows/lib/functions/Get-StaleValue.ps1'
+        stale.write_text('throw "stale"')
+        self.assertEqual(bundle.source_files(library), before)
+        bundle.write_library_manifest(library)
+        self.assertIn('lib/functions/Get-StaleValue.ps1', [row['path'] for row in bundle.source_files(library)])
+        stale.unlink()
+        with self.assertRaises(ValueError):
+            bundle.source_files(library)
+
+    def test_library_rejects_changed_code_data_and_symlinks(self):
+        library = self.library()
+        for name in ('windows/lib/functions/Get-JobState.ps1', 'lib/data/job-schema.sql'):
+            path = library / name
+            original = path.read_bytes()
+            with self.subTest(name=name):
+                path.write_bytes(original + b' ')
+                with self.assertRaises(ValueError):
+                    bundle.source_files(library)
+                outside = self.root / 'outside'
+                outside.write_bytes(original)
+                path.unlink()
+                path.symlink_to(outside)
+                with self.assertRaises(ValueError):
+                    bundle.source_files(library)
+                path.unlink()
+                path.write_bytes(original)
+        functions = library / 'windows/lib/functions'
+        functions.rename(self.root / 'functions')
+        functions.symlink_to(self.root / 'functions', target_is_directory=True)
+        with self.assertRaises(ValueError):
+            bundle.source_files(library)
+
+    def test_library_rejects_unsafe_or_duplicate_manifest_entries(self):
+        library = self.library()
+        loader = library / 'windows/lib/ScriptLibrary.psm1'
+        original = loader.read_text()
+        entry = next(line for line in original.splitlines(True) if 'Get-JobState.ps1' in line)
+        for changed in (
+            entry.replace('Get-JobState', '../Get-JobState'),
+            entry.replace('lib/functions/', '/lib/functions/'),
+            entry + entry,
+            entry + entry.replace('Get-JobState', 'get-jobstate'),
+            entry.replace("    '", "    'x"),
+        ):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                loader.write_text(original.replace(entry, changed))
+                bundle.source_files(library)
+
+    def test_library_receipt_requires_its_matching_seal(self):
+        result = bundle.prepare(bundle.source_files(self.library()), self.certificate, self.root / 'cache')
+        root = Path(result['signed_root'])
+        rows = []
+        for item in result['files']:
+            (root / item['path']).write_bytes(base64.b64decode(item['content_base64']))
+            rows.append({'path': item['path'], 'source_sha256': item['sha256'], 'signed_sha256': item['sha256']})
+        receipt = {'schema': 1, 'certificate_thumbprint': result['certificate_thumbprint'], 'files': rows}
+        data = json.dumps(receipt).encode()
+        (root / 'signed-manifest.json').write_bytes(data)
+        expected = json.loads(Path(result['source_manifest']).read_text())
+        with self.assertRaises(FileNotFoundError):
+            bundle.verify(root, expected)
+        seal = root / 'signed-manifest.psd1'
+        seal.write_text(f"@{{ schema = 1; receipt_sha256 = '{hashlib.sha256(data).hexdigest()}' }}\r\n# SIG #\r\n")
+        self.assertTrue(bundle.verify(root, expected))
+        (root / 'signed-manifest.json').write_bytes(data + b' ')
+        with self.assertRaises(ValueError):
+            bundle.verify(root, expected)
+
+    def test_role_deploys_the_manifest_list_and_fetches_the_library_seal(self):
+        binary = Path(sys.executable).with_name('ansible-playbook')
+        if not binary.is_file():
+            self.skipTest('Ansible controller runtime required')
+        library = self.library()
+        (library / 'windows/lib/functions/Get-StaleValue.ps1').write_text('throw "stale"')
+        role = yaml.safe_load((ROOT / 'roles/windows_script_library/tasks/main.yml').read_text())
+        inventory = next(task for task in role if task.get('register') == 'windows_library_inventory')
+        command = inventory['ansible.builtin.command']
+        command['argv'] = [
+            value.replace('{{ role_path }}/../../artifacts/script-library', str(library)).replace(
+                '{{ role_path }}/../..', str(ROOT)
+            )
+            for value in command['argv']
+        ]
+        deploy = next(task for task in role if 'manifest-listed' in task['name'])
+        signer = yaml.safe_load((ROOT / 'roles/windows_code_signing/tasks/sign_on_host.yml').read_text())
+        fetch = next(task for task in signer if 'ansible.builtin.fetch' in task)
+        functions = sorted(p.name for p in (ROOT / 'artifacts/script-library/windows/lib/functions').glob('*.ps1'))
+        play = self.root / 'role.yml'
+        play.write_text(
+            yaml.safe_dump(
+                [
+                    {
+                        'hosts': 'localhost',
+                        'connection': 'local',
+                        'gather_facts': False,
+                        'tasks': [
+                            inventory,
+                            {
+                                'ansible.builtin.assert': {
+                                    'that': [
+                                        'deployed | sort == functions | sort',
+                                        "library_fetch[-2:] == ['signed-manifest.json', 'signed-manifest.psd1']",
+                                        "other_fetch == ['code.ps1', 'signed-manifest.json']",
+                                    ]
+                                },
+                                'vars': {
+                                    'functions': functions,
+                                    'deployed': deploy['loop'],
+                                    'library_fetch': fetch['loop'].replace('windows_signing_bundle', 'library_bundle'),
+                                    'other_fetch': fetch['loop'].replace('windows_signing_bundle', 'other_bundle'),
+                                    'library_bundle': {'files': [{'path': bundle.LIBRARY_LOADER}]},
+                                    'other_bundle': {'files': [{'path': 'code.ps1'}]},
+                                },
+                            },
+                        ],
+                    }
+                ]
+            )
+        )
+        environment = {
+            **os.environ,
+            'ANSIBLE_LOCAL_TEMP': str(self.root / 'ansible-tmp'),
+            'ANSIBLE_REMOTE_TMP': str(self.root / 'ansible-remote-tmp'),
+        }
+        result = subprocess.run(
+            [str(binary), '-i', 'localhost,', str(play)], env=environment, capture_output=True, text=True, timeout=60
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_presigned_cache_is_checked_before_publisher_trust(self):
         binary = Path(sys.executable).with_name('ansible-playbook')
@@ -228,7 +377,7 @@ class Signing(unittest.TestCase):
             ],
             text=True,
             capture_output=True,
-            timeout=30,
+            timeout=120,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 

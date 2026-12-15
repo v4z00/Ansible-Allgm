@@ -11,12 +11,18 @@
 - name: Validate peer verification settings
   ansible.builtin.assert:
     that:
-      - postfix_relay_ca_src is match('^/')
-      - postfix_relay_tls_name is match('^[A-Za-z0-9-]+(?:[.][A-Za-z0-9-]+)+$')
-      - postfix_relay_host is match('^[A-Za-z0-9][A-Za-z0-9.-]*$')
+      - postfix_relay_ca_src | length == 0 or postfix_relay_ca_src is match('^/')
+      - postfix_relay_auth_enabled | bool or postfix_relay_ca_src | length > 0
+      - postfix_relay_tls_name is match(postfix_dns_name_pattern)
+      - postfix_relay_host is match('^[A-Za-z0-9][A-Za-z0-9.-]*\Z')
+      - postfix_relay_port | string is match('^[0-9]+\Z')
       - postfix_relay_port | int >= 1 and postfix_relay_port | int <= 65535
-    fail_msg: A source-address relay requires a trusted CA file and an explicit certificate DNS name.
-  when: not postfix_relay_auth_enabled | bool or postfix_relay_ca_src | length > 0
+    fail_msg: >-
+      Configure a valid relay endpoint and certificate DNS name. A source-address
+      relay also needs the absolute controller path to its trusted public CA.
+  vars:
+    postfix_dns_label: '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
+    postfix_dns_name_pattern: '^(?:{{ postfix_dns_label }}[.])+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\Z'
 
 - name: Verify that the controller trust bundle contains public certificates only
   ansible.builtin.assert:
@@ -29,7 +35,7 @@
 
 - name: Install Postfix packages
   ansible.builtin.apt:
-    name: [postfix, libsasl2-modules, mailutils]
+    name: [postfix, libsasl2-modules, mailutils, ca-certificates]
     state: present
 
 - name: Install the relay CA certificate

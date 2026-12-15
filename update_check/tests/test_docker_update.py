@@ -99,7 +99,11 @@ class DockerStopTest(unittest.TestCase):
                 ANSIBLE_REMOTE_TEMP=str(root / "remote"),
             )
             result = subprocess.run(
-                ["ansible-playbook", "-i", str(inventory), str(play)], cwd=root, env=env, capture_output=True, text=True
+                ["ansible-playbook", "-i", str(inventory), str(play), "--limit", "fixture"],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(

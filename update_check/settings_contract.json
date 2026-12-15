@@ -247,6 +247,12 @@
       "feature": "fail2ban"
     },
     {
+      "key": "ssh_rollback_timeout_seconds",
+      "type": "integer",
+      "required": false,
+      "feature": "ssh_hardening"
+    },
+    {
       "key": "ssh_max_auth_tries",
       "type": "integer",
       "required": true,

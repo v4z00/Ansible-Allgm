@@ -1,0 +1,22 @@
+---
+- name: Match Checkmk registration by exact site ID
+  ansible.builtin.set_fact:
+    checkmk_site_connections: >-
+      {{ checkmk_registration_state.connections
+         | selectattr('site_id', 'in', checkmk_registration_site_ids) | list }}
+
+- name: Require TLS enrollment for the intended Checkmk host and site
+  ansible.builtin.assert:
+    that:
+      - checkmk_site_connections | length == 1
+      - checkmk_site_connections[0].remote.status | default('') == 'Registered'
+      - checkmk_site_connections[0].remote.hostname | default('') == cmk_hostname
+    fail_msg: >-
+      The Checkmk agent does not have a matching registration for {{ cmk_hostname }}
+      at {{ checkmk_server }}/{{ checkmk_site }}. Review any existing connections first.
+      For a new registration, run {{ checkmk_registration_executable }} register
+      interactively as an administrator with hostname {{ cmk_hostname }}, server
+      {{ checkmk_server }}, site {{ checkmk_site }}, and user {{ checkmk_registration_user }}.
+      Verify the receiver certificate against the expected certificate from an independent
+      trusted source before accepting it, and enter the password only at the prompt.
+      Reapply the role after registration. See descriptions/roles/roles__checkmk_agent.md.
