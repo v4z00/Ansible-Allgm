@@ -46,6 +46,8 @@ REPO_FILES = CODE_FILES | {
     "LICENSE",
     "README.md",
     "README.de.md",
+    "INSTALL.md",
+    "install-debian.sh",
     "ARCHITECTURE.md",
     "ARCHITECTURE.de.md",
     "EXTENDING.md",
