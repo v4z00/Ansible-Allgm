@@ -2,6 +2,14 @@
 
 ## s1.1.9 – 2026-12-16
 
+### Update preview / Update-Vorschau
+
+When `--apply` is blocked because the stored preview is outdated, it now names the changed parts and the commands to run next. Review the preview with `--remote` on the same channel before applying.
+
+Wenn `--apply` wegen einer veralteten Vorschau blockiert, nennt es jetzt die geänderten Teile und die nächsten Befehle. Vor der Übernahme die Vorschau mit `--remote` im selben Kanal prüfen.
+
+### Job reports / Job-Berichte
+
 Disabled notification channels no longer hold up later reports or queue cleanup. Their deliveries stay in the history as pending. Slow deliveries keep their reservation, and late results cannot overwrite a newer attempt. The last healthy run remains until a newer healthy run replaces it.
 
 No configuration change is needed. The job database gains one table on first use, so back up the private SQLite file before updating. Before downgrading, let active deliveries finish and review completed reports with pending deliveries on disabled channels.

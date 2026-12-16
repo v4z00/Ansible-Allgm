@@ -327,12 +327,27 @@ class History:
         if changed:
             self.store(())
 
-    def preview_matches(self, channel, plan):
+    def preview_changes(self, channel, plan):
+        """Name the parts which differ from the stored preview, without exposing their values."""
         path = self.preview.with_suffix(f".{channel}.json")
         try:
-            return load_json(path) == plan
+            old = load_json(path)
         except FileNotFoundError:
-            return None
+            return ()
+        except (ValueError, RecursionError):
+            return ("unknown",)
+        if old == plan:
+            return ()
+        if not isinstance(old, dict):
+            return ("unknown",)
+        changes = [
+            key
+            for key in ("plan", "releases", "generation")
+            if type(old.get(key)) is type(plan[key]) and old[key] != plan[key]
+        ]
+        if old.keys() != plan.keys() or any(type(old[key]) is not type(plan[key]) for key in plan):
+            changes.append("unknown")
+        return tuple(changes)
 
     def remember_preview(self, channel, plan):
         self.directory.mkdir(mode=0o700, parents=True, exist_ok=True)
