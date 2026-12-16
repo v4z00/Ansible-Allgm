@@ -1,11 +1,10 @@
 {% set ssh_auth_mode = ansible_auth_mode | default('key_only') %}
-{% set ssh_forwarding_group_member = inventory_hostname in groups.get('ssh_tcp_forwarding', []) %}
 # Managed by Ansible
 MaxAuthTries {{ ssh_max_auth_tries }}
 MaxSessions {{ ssh_max_sessions }}
 LogLevel VERBOSE
 TCPKeepAlive no
-AllowTcpForwarding {{ 'yes' if ssh_forwarding_group_member or inventory_hostname in ssh_tcp_forwarding_hosts or ssh_allow_tcp_forwarding | bool else 'no' }}
+AllowTcpForwarding {{ ssh_guard_expected.allowtcpforwarding }}
 X11Forwarding no
 ClientAliveInterval {{ ssh_client_alive_interval }}
 ClientAliveCountMax {{ ssh_client_alive_count_max }}

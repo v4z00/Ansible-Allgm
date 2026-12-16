@@ -434,7 +434,7 @@ class RoleTest(Fixture):
         ssh.write_text(FAKE_SSH.replace("{python}", sys.executable).replace("{root!r}", repr(str(self.root))))
         ssh.chmod(0o755)
 
-    def play(self, mode="normal", *arguments, **overrides):
+    def play(self, mode="normal", *arguments, inventory="fixture,", **overrides):
         (self.root / "ssh.mode").write_text(mode)
         variables = {
             "ansible_host": "203.0.113.5",
@@ -472,14 +472,23 @@ class RoleTest(Fixture):
             ANSIBLE_ROLES_PATH=str(self.root / "roles"),
             ANSIBLE_NOCOLOR="1",
         )
-        command = ["ansible-playbook", "-i", "fixture,", "play.json", "-e", json.dumps(variables), *arguments]
+        command = ["ansible-playbook", "-i", inventory, "play.json", "-e", json.dumps(variables), *arguments]
         result = subprocess.run(command, cwd=self.root, env=environment, capture_output=True, text=True, timeout=120)
         return result.returncode, result.stdout + result.stderr
+
+    def test_forwarding_group_passes_guard(self):
+        (self.root / "hosts.ini").write_text("[ssh_tcp_forwarding]\nfixture\n")
+        code, output = self.play(inventory="hosts.ini")
+        self.assertEqual(code, 0, output)
+        self.assertIn("\nAllowTcpForwarding yes\n", self.dropin.read_text())
+        self.assertFalse(self.guard.pending.exists())
+        self.assert_no_restart()
 
     def test_nat_host_is_hardened_then_unchanged(self):
         code, output = self.play()
         self.assertEqual(code, 0, output)
         rendered = self.dropin.read_text()
+        self.assertIn("\nAllowTcpForwarding no\n", rendered)
         self.assertIn("ListenAddress %s\n" % LOCAL, rendered)
         self.assertNotIn("203.0.113.5", rendered)
         self.assertIn("separate", (self.root / "ssh.log").read_text())

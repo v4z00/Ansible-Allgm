@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "8414a4909429de50d0910604024967930e386eddc0a320e73817da3bc2820bc1",
+      "sha256": "95a97a5fbe4c1f426be5882b026bd4f89dc2148dc6c62a6b2214dfbb7010038d",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2171,7 +2171,7 @@
       "mode": "0644"
     },
     "roles/security_ssh/templates/00-managed-hardening.conf.j2": {
-      "sha256": "1386420ddd31fe4bf543e6e42856a2a472602bd680c8b3e21d7c68fdf535915c",
+      "sha256": "4e9449c3f50118d469846c6f77d746c5959e7b2c7593d15859048f44fe9e6f1b",
       "mode": "0644"
     },
     "roles/security_ssh/templates/ansible-ssh-rollback.service.j2": {
@@ -2183,7 +2183,7 @@
       "mode": "0644"
     },
     "roles/security_ssh/vars/main.yml": {
-      "sha256": "82a0dbec5ba585bfa2856929884b033ac00354765aa9cad3a06fac24eca847c6",
+      "sha256": "da9fdcc0d7e384c4968bb679f51c365fd47aec368d607297f69b02d2377582cc",
       "mode": "0644"
     },
     "roles/security_tools/tasks/main.yml": {
@@ -2835,7 +2835,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "a592fb2d8d6d052246ece2f4081a36e30813e6d1844ec918b037dd88472feda2",
+      "sha256": "9cb443085ea4e1f558fd8f52d36aacdc5211bc4feeb523db8726e4fb713c81b5",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2855,7 +2855,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "6d66a2bda2f897dbd848b7724aa6e5b2c67434e8c6d19ddabc471fa476a029ae",
+      "sha256": "8e74ab3ab64f61a5e512969c4e5d7220882c48cedcbf8699e74ab31ecfbaed2d",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3011,7 +3011,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_ssh_guard.py": {
-      "sha256": "b6f9dc527798dbbb604c2ec9fad3450287563c46daaac8d3b3cbd095c31c22eb",
+      "sha256": "d2964b71eff1f0eb1e8928b23065454391d5993991bd55c168ae95eaf10af3ad",
       "mode": "0644"
     }
   }

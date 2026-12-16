@@ -7,7 +7,10 @@ ssh_guard_expected:
   maxsessions: "{{ ssh_max_sessions }}"
   loglevel: VERBOSE
   tcpkeepalive: 'no'
-  allowtcpforwarding: "{{ 'yes' if inventory_hostname in ssh_tcp_forwarding_hosts or ssh_allow_tcp_forwarding | bool else 'no' }}"
+  allowtcpforwarding: >-
+    {{ 'yes' if inventory_hostname in groups.get('ssh_tcp_forwarding', [])
+       or inventory_hostname in ssh_tcp_forwarding_hosts
+       or ssh_allow_tcp_forwarding | bool else 'no' }}
   x11forwarding: 'no'
   clientaliveinterval: "{{ ssh_client_alive_interval }}"
   clientalivecountmax: "{{ ssh_client_alive_count_max }}"
