@@ -1,91 +1,113 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "${ROOT_DIR}"
-platform=linux
-if [[ $# -gt 0 ]]; then
-  [[ $# -eq 2 && $1 == --platform ]] || { echo 'Usage: checkmk-download [--platform linux|windows|all]' >&2; exit 2; }
-  platform=$2
-fi
-[[ $platform == linux || $platform == windows || $platform == all ]] || { echo 'Unknown platform.' >&2; exit 2; }
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+exec python3 - "$@" <<'PY'
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import re
+import subprocess
+from tempfile import TemporaryDirectory
+from urllib.parse import urlsplit
 
-read_settings_json() {
-  python3 - <<'PY'
-import json, os, yaml
-with open('group_vars/all/settings.yml', encoding='utf-8') as handle:
-    data = yaml.safe_load(handle)
-tls = data.get('tls_validate_certs', {})
-if not isinstance(tls, dict):
-    raise SystemExit('tls_validate_certs muss eine YAML-Zuordnung sein.')
-for key in ('checkmk_agent_download', 'checkmk_plugin_download'):
-    if key in tls and not isinstance(tls[key], bool):
-        raise SystemExit('tls_validate_certs.' + key + ' muss true oder false sein.')
-default_validate = data.get('tls_validate_certs_default', True)
-if not isinstance(default_validate, bool):
-    raise SystemExit('tls_validate_certs_default muss true oder false sein.')
-legacy = os.environ.get('CHECKMK_DOWNLOAD_INSECURE', '0')
-if legacy not in ('0', '1'):
-    raise SystemExit('CHECKMK_DOWNLOAD_INSECURE muss 0 oder 1 sein.')
-print(json.dumps({
-    'base': data.get('checkmk_download_base_url', '').rstrip('/'),
-    'version': data.get('checkmk_agent_version', ''),
-    'plugins': data.get('checkmk_linux_plugins', []),
-    'windows_plugins': data.get('checkmk_windows_plugins', []),
-    'agent_validate': tls.get('checkmk_agent_download', False if legacy == '1' else default_validate),
-    'plugin_validate': tls.get('checkmk_plugin_download', False if legacy == '1' else default_validate),
-}))
+import yaml
+
+
+def plugin_names(settings, key, pattern):
+    names = settings.get(key, [])
+    if not isinstance(names, list) or not all(
+        isinstance(name, str) and re.fullmatch(pattern, name) for name in names
+    ):
+        raise ValueError(f"{key} must list valid plugin filenames.")
+    if len(set(names)) != len(names):
+        raise ValueError(f"{key} contains repeated plugin filenames.")
+    return names
+
+
+def downloads(settings, platform):
+    artifacts = {}
+    if platform != "windows":
+        version = settings.get("checkmk_agent_version", "")
+        if not isinstance(version, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", version):
+            raise ValueError("checkmk_agent_version must be a non-empty package version.")
+        artifacts["check-mk-agent.deb"] = (f"check-mk-agent_{version}-1_all.deb", 0o600)
+        for name in plugin_names(settings, "checkmk_linux_plugins", r"[A-Za-z0-9][A-Za-z0-9_.-]*"):
+            artifacts[f"plugins/{name}"] = (f"plugins/{name}", 0o755)
+    if platform != "linux":
+        artifacts["check_mk_agent.msi"] = ("windows/check_mk_agent.msi", 0o600)
+        for name in plugin_names(
+            settings, "checkmk_windows_plugins", r"[A-Za-z0-9][A-Za-z0-9_.-]*\.(ps1|exe|cmd|bat|vbs)"
+        ):
+            artifacts[f"windows/plugins/{name}"] = (f"windows/plugins/{name}", 0o600)
+    return artifacts
+
+
+def main(platform):
+    settings = yaml.safe_load(Path("group_vars/all/settings.yml").read_text(encoding="utf-8"))
+    if not isinstance(settings, dict):
+        raise ValueError("group_vars/all/settings.yml must be a YAML mapping.")
+    base = settings.get("checkmk_download_base_url", "")
+    if not isinstance(base, str):
+        raise ValueError("checkmk_download_base_url must be an HTTPS URL.")
+    base = base.rstrip("/")
+    url = urlsplit(base)
+    if (
+        url.scheme != "https" or not url.hostname or url.username is not None
+        or url.query or url.fragment or re.search(r"\s", base)
+    ):
+        raise ValueError("checkmk_download_base_url must be an HTTPS URL without credentials, query or fragment.")
+    tls = settings.get("tls_validate_certs", {})
+    if not isinstance(tls, dict):
+        raise ValueError("tls_validate_certs must be a YAML mapping.")
+    default_verify = settings.get("tls_validate_certs_default", True)
+    if (
+        os.environ.get("CHECKMK_DOWNLOAD_INSECURE", "0") != "0"
+        or any(tls.get(key, default_verify) is not True for key in ("checkmk_agent_download", "checkmk_plugin_download"))
+    ):
+        raise ValueError("Checkmk downloads require TLS certificate verification. Configure a trusted CA.")
+
+    artifacts = downloads(settings, platform)
+    pins = settings.get("checkmk_artifact_sha256", {})
+    if not isinstance(pins, dict):
+        raise ValueError("checkmk_artifact_sha256 must be a YAML mapping.")
+    for name in artifacts:
+        digest = pins.get(name, "")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError(f"Set an independently trusted SHA-256 in checkmk_artifact_sha256 for {name}.")
+
+    destination = Path("artifacts/checkmk")
+    destination.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(prefix=".download-", dir=destination) as workspace:
+        staging = Path(workspace)
+        for name, (source, mode) in artifacts.items():
+            path = staging / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(
+                ["curl", "--disable", "--fail", "--location", "--show-error", "--globoff",
+                 "--proto", "=https", "--proto-redir", "=https", "--output", str(path),
+                 "--url", f"{base}/{source}"],
+                check=True,
+            )
+            checksum = hashlib.sha256()
+            with path.open("rb") as handle:
+                for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                    checksum.update(chunk)
+            if checksum.hexdigest() != pins[name]:
+                raise ValueError(f"Checkmk artifact checksum mismatch: {name}")
+            path.chmod(mode)
+        for name in artifacts:
+            target = destination / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            (staging / name).replace(target)
+    print(f"Verified Checkmk artifacts saved under {destination.resolve()}.")
+
+
+parser = argparse.ArgumentParser(description="Download and verify Checkmk artifacts.")
+parser.add_argument("--platform", choices=("linux", "windows", "all"), default="linux")
+try:
+    main(parser.parse_args().platform)
+except (OSError, ValueError, subprocess.CalledProcessError, yaml.YAMLError) as exc:
+    parser.exit(1, f"{exc}\n")
 PY
-}
-
-settings_json=$(read_settings_json)
-base_url=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["base"])' <<<"${settings_json}")
-version=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["version"])' <<<"${settings_json}")
-
-[[ -n "${base_url}" ]] || { echo 'checkmk_download_base_url fehlt.' >&2; exit 1; }
-[[ $platform == windows || -n "${version}" ]] || { echo 'checkmk_agent_version fehlt.' >&2; exit 1; }
-
-agent_curl_args=(--fail --location --show-error)
-plugin_curl_args=(--fail --location --show-error)
-agent_validate=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["agent_validate"])' <<<"${settings_json}")
-plugin_validate=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["plugin_validate"])' <<<"${settings_json}")
-if [[ "${agent_validate}" == False ]]; then
-  agent_curl_args+=(--insecure)
-  echo 'Hinweis: TLS-Zertifikatspruefung fuer Agent-Download deaktiviert.' >&2
-fi
-if [[ "${plugin_validate}" == False ]]; then
-  plugin_curl_args+=(--insecure)
-  echo 'Hinweis: TLS-Zertifikatspruefung fuer Plugin-Downloads deaktiviert.' >&2
-fi
-
-if [[ $platform != windows ]]; then
-mkdir -p artifacts/checkmk/plugins
-agent_name="check-mk-agent_${version}-1_all.deb"
-curl "${agent_curl_args[@]}" \
-  "${base_url}/${agent_name}" \
-  -o artifacts/checkmk/check-mk-agent.deb
-chmod 0600 artifacts/checkmk/check-mk-agent.deb
-
-while IFS= read -r plugin; do
-  [[ -n "${plugin}" ]] || continue
-  [[ $plugin =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo 'Invalid plugin filename.' >&2; exit 2; }
-  curl "${plugin_curl_args[@]}" \
-    "${base_url}/plugins/${plugin}" \
-    -o "artifacts/checkmk/plugins/${plugin}"
-  chmod 0755 "artifacts/checkmk/plugins/${plugin}"
-done < <(python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)["plugins"]))' <<<"${settings_json}")
-fi
-
-if [[ $platform != linux ]]; then
-  mkdir -p artifacts/checkmk/windows/plugins
-  curl "${agent_curl_args[@]}" "${base_url}/windows/check_mk_agent.msi" -o artifacts/checkmk/check_mk_agent.msi
-  chmod 0600 artifacts/checkmk/check_mk_agent.msi
-  while IFS= read -r plugin; do
-    [[ -n $plugin ]] || continue
-    [[ $plugin =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo 'Invalid Windows plugin filename.' >&2; exit 2; }
-    curl "${plugin_curl_args[@]}" "${base_url}/windows/plugins/${plugin}" -o "artifacts/checkmk/windows/plugins/${plugin}"
-    chmod 0600 "artifacts/checkmk/windows/plugins/${plugin}"
-  done < <(python3 -c 'import json,sys; print("\n".join(json.load(sys.stdin)["windows_plugins"]))' <<<"${settings_json}")
-fi
-
-echo "CheckMK-Agent und Plugins wurden unter ${ROOT_DIR}/artifacts/checkmk gespeichert."

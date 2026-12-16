@@ -1,6 +1,6 @@
 - name: Update Debian packages
   hosts: all_linux_systems
-  gather_facts: true
+  gather_facts: false
   serial: "{{ 1 if (host_updates_reboot | default(false) | bool) else '100%' }}"
   any_errors_fatal: "{{ host_updates_reboot | default(false) | bool }}"
   become: true
@@ -8,8 +8,12 @@
   - name: Require an explicit target
     ansible.builtin.assert:
       that:
-      - ansible_limit | default('') | length > 0
+      - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
       fail_msg: Mit --limit HOST oder GRUPPE starten.
+    tags: [always]
+  - name: Gather host facts
+    ansible.builtin.gather_facts:
+    tags: [always]
   tasks:
   - name: Validate the Debian target
     ansible.builtin.assert:

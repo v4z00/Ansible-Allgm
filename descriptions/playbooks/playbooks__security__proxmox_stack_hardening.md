@@ -77,7 +77,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/security/proxmox_stack_hardening.yml"
   ],
   "source_hashes": {
-    "playbooks/security/proxmox_stack_hardening.yml": "3c4aeefea67c66c75e7851284ab9bc048b727beb839b9e13e33cc306bd004284"
+    "playbooks/security/proxmox_stack_hardening.yml": "b6b86c3a7c44404d45e0b949e3932a9b84e98a61cd140599b4e3f21300489e70"
   },
   "i18n": {
     "de": {

@@ -97,7 +97,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/set_fstab.yaml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/set_fstab.yaml": "51479cf10e35e639396518456487e04b15f41e01ee9b1e19b3b032dc0eab6bf1"
+    "playbooks/maintenance/set_fstab.yaml": "a023c8abbe551f37c9cbd61308c1252e96dddf6e27e5032d48c3a83bcc6ec68e"
   },
   "i18n": {
     "de": {

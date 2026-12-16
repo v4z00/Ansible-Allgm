@@ -3,13 +3,24 @@
   hosts: docker_deployment_hosts
   vars_files: [vars/paths.yml]
   become: yes
-  gather_facts: yes
+  gather_facts: false
 
   vars:
     # Remote configuration directory
     docker_host_config_dir: "{{ _docker_remote_config_dir }}/{{ inventory_hostname }}"
     # Temporary report on the remote server
     summary_file: "/tmp/docker_update_summary.txt"
+
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
+    - name: Gather host facts
+      ansible.builtin.gather_facts:
+      tags: [always]
 
   tasks:
     - name: "Clean Summary File"

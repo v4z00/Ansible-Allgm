@@ -1,13 +1,14 @@
 - name: Uninstall Chrony
   hosts: all_linux_systems
-  gather_facts: true
+  gather_facts: false
   become: true
   pre_tasks:
   - name: Require an explicit target
     ansible.builtin.assert:
       that:
-      - ansible_limit | default('') | length > 0
+      - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
       fail_msg: Mit --limit HOST oder GRUPPE starten.
+    tags: [always]
   - name: Check the feature flag
     ansible.builtin.assert:
       that:

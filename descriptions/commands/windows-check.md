@@ -57,7 +57,7 @@ Firewallregeln oder GPOs.
   "source_hashes": {
     "bin/control.d/windows-check.json": "3abc6c99a99e235c7659eea5186977cfc70a556cd93d4c7ee575f12616a4cf57",
     "bin/control.d/windows-check.sh": "6ee135270ec378cfad418d3eba806d41a9df322be10b8ef48cc2a7e2375e3aae",
-    "playbooks/windows/check.yml": "0850b7e1c9fe01c8166186e5ba42d1372c34b32fa8cd7001cbe805da42a3056b"
+    "playbooks/windows/check.yml": "c8afb8d90c6503b8ec4f74722148e47f80f22cd5499962c1ff89fcb1eb0a6633"
   },
   "i18n": {
     "en": {

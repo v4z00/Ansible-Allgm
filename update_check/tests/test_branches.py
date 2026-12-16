@@ -125,6 +125,27 @@ class BranchTests(unittest.TestCase):
         self.assertEqual(result.returncode, code, result.stderr + result.stdout)
         return result.stdout
 
+    def test_update_accepts_new_repository_metadata_outside_the_manifest(self):
+        self.git("switch", "-q", "staging")
+        for rel in (".github/workflows/new-check.yml", ".yamllint"):
+            (self.remote / rel).parent.mkdir(parents=True, exist_ok=True)
+            self.file(rel, "rules: {}\n")
+        self.git("add", "-A")
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "add release tooling")
+
+        with self.assertRaisesRegex(ValueError, "Git-Pfad"):
+            rollout.manifest.verify(self.remote, "Allgm")
+        self.control("update-check", "--staging", "--apply")
+        self.assertTrue((self.controller / "scripts/staging-only.sh").is_file())
+        self.assertFalse((self.controller / ".github").exists())
+        self.assertFalse((self.controller / ".yamllint").exists())
+
+        self.file("scripts/.private.sh", "secret\n")
+        self.git("add", "-A")
+        self.git("-c", "core.hooksPath=/dev/null", "commit", "-qm", "invalid deployment path")
+        with self.assertRaisesRegex(ValueError, r"scripts/\.private\.sh"):
+            rollout.install.verify_checkout(self.remote, "Allgm")
+
     def test_round_trip_with_same_version_and_rollback(self):
         local = self.controller / "scripts/own.sh"
         local.write_text("private\n")

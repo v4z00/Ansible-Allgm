@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/docker/stop_all_docker.yaml"
   ],
   "source_hashes": {
-    "playbooks/docker/stop_all_docker.yaml": "19bcb6e4617108c304aa3534404c2b2677d59f89a785412fc5eaf690fa60c603"
+    "playbooks/docker/stop_all_docker.yaml": "a181d5ca4f6959f0ca330a141100892b5db9b34f1a928e00d60910b7ab622d99"
   },
   "i18n": {
     "de": {

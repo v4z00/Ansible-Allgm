@@ -71,7 +71,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/test_mail.yaml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/test_mail.yaml": "da672f005c45830fcdfa8376f8928bb9a21f83dcb05003dbbf949b1aac41bd0d"
+    "playbooks/maintenance/test_mail.yaml": "db5c79a8f2abbe8941329de1dd706b1fce6ef3b9b6f9e434b47f6586ecada97b"
   },
   "i18n": {
     "de": {

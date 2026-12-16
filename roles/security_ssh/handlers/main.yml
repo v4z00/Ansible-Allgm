@@ -1,7 +1,7 @@
 ---
+# The name is kept for existing notifications. The action only reloads sshd.
 - name: Restart SSH
   listen: SSH neu starten
   ansible.builtin.systemd:
     name: ssh
-    state: restarted
-
+    state: reloaded

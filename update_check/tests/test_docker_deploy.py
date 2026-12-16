@@ -80,8 +80,32 @@ class DockerDeploymentTests(unittest.TestCase):
             "global_problem_containers": [],
         }
 
-    def command(self, extra=None):
-        return [ANSIBLE, "-i", str(self.inventory), str(self.play), "-e", json.dumps({**self.extra, **(extra or {})})]
+    def command(self, extra=None, *, limit=True):
+        return [
+            ANSIBLE,
+            "-i",
+            str(self.inventory),
+            str(self.play),
+            *(("--limit", "sample,localhost") if limit else ()),
+            "-e",
+            json.dumps({**self.extra, **(extra or {})}),
+        ]
+
+    def test_controller_steps_reject_omitted_limit_before_prompt_or_report(self):
+        report_root = self.work / "chosen reports"
+        result = subprocess.run(
+            self.command({"controller_reports_dir": str(report_root)}, limit=False),
+            input="",
+            cwd=self.plays,
+            env=self.env,
+            text=True,
+            capture_output=True,
+            timeout=25,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Specify --limit", result.stdout + result.stderr)
+        self.assertFalse(self.trace.exists())
+        self.assertFalse(report_root.exists())
 
     def test_unattended_summary_keeps_report_and_never_removes_orphans(self):
         report_root = self.work / "chosen reports"

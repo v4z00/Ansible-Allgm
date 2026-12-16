@@ -77,7 +77,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/checkmk/uninstall_agent.yml"
   ],
   "source_hashes": {
-    "playbooks/checkmk/uninstall_agent.yml": "a9d33363ee79071f3b142331090e5f8c2c483ade87b22de420cea2aef7e7d275"
+    "playbooks/checkmk/uninstall_agent.yml": "5d34ef754bea973027f22622278d45189fedcf7b2211b5943aa04b4850cf55e1"
   },
   "i18n": {
     "de": {

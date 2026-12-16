@@ -7,7 +7,7 @@
   pre_tasks:
     - name: Require an explicit Windows target selection
       ansible.builtin.assert:
-        that: ansible_limit | default('') | trim | length > 0
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
         fail_msg: Use windows-base or base-all with --limit or --all.
       tags: [always]
 

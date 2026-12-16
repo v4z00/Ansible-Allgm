@@ -68,6 +68,19 @@ def tag_version(channel, tag):
     return tuple(map(int, match.groups())) if match else None
 
 
+def check_floor(name, channel, tag, tag_oid, minimum, previous):
+    """Reject releases below the policy or installed version, and replaced tags."""
+    version = tag_version(channel, tag)
+    old = tag_version(channel, previous["tag"]) if previous else None
+    if (
+        version is None
+        or version < minimum
+        or old is not None
+        and (version < old or version == old and tag_oid != previous["tag_oid"])
+    ):
+        raise ReleaseError("release.regression", name, tag)
+
+
 def unique(pairs):
     obj = dict(pairs)
     if len(obj) != len(pairs):
@@ -214,12 +227,38 @@ class History:
                 self.data = load_json(self.path)
             if type(self.data["generation"]) is not int or self.data["generation"] > policy.generation:
                 raise ValueError("Obsolete release policy")
+            self.validate_blocks()
         except (OSError, ValueError, KeyError, TypeError) as error:
             raise ReleaseError("release.policy") from error
         try:
             self.recover_receipt(controller)
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
             raise ReleaseError("release.receipt") from error
+
+    def validate_blocks(self):
+        """Fail closed on damaged rollback state instead of silently lifting a block."""
+        latest, blocks = self.data.get("rollback", {}), self.data.get("rollback_blocks", {})
+        if not isinstance(latest, dict) or not isinstance(blocks, dict):
+            raise ValueError("Invalid rollback state")
+        for oids in ([oid] for oid in latest.values()):
+            self.validate_oids(oids)
+        for oids in blocks.values():
+            self.validate_oids(oids)
+
+    @staticmethod
+    def validate_oids(oids):
+        if not isinstance(oids, list) or not all(
+            isinstance(oid, str) and OID.fullmatch(oid.encode("utf-8")) for oid in oids
+        ):
+            raise ValueError("Invalid rollback state")
+
+    def admit(self, releases):
+        """Repeat the version checks with current state while holding the controller lock."""
+        for item in releases:
+            _, _, minimum = self.policy.rule(item.module, item.url, item.channel)
+            check_floor(
+                item.module, item.channel, item.tag, item.tag_oid, minimum, self.previous(item.channel, item.module)
+            )
 
     def previous(self, channel, name):
         return self.data["installed"].get(channel, {}).get(name)
@@ -248,20 +287,44 @@ class History:
         self.data["generation"] = self.policy.generation
         write_json(self.path, self.data)
 
+    def blocked(self, module):
+        """Return every withdrawn tag object, including one recorded by an older controller."""
+        oids = set(self.data.get("rollback_blocks", {}).get(module, ()))
+        latest = self.data.get("rollback", {}).get(module)
+        return oids | {latest} if latest else oids
+
+    def set_blocked(self, module, oids):
+        latest, blocks = (self.data.setdefault(key, {}) for key in ("rollback", "rollback_blocks"))
+        if not oids:
+            latest.pop(module, None)
+            blocks.pop(module, None)
+            return
+        blocks[module] = sorted(oids)
+        # A rollback can restore a checker which reads only this single tag object.
+        # Give it the stable high-water mark, the oldest release it can still fetch.
+        highest = (self.previous("stable", module) or {}).get("tag_oid")
+        if highest in oids:
+            latest[module] = highest
+        elif latest.get(module) not in oids:
+            latest[module] = blocks[module][0]
+
     def hold_rollback(self, release_records):
-        self.data["rollback"] = {release.module: release.tag_oid for release in release_records}
+        for release in release_records:
+            self.set_blocked(release.module, self.blocked(release.module) | {release.tag_oid})
         self.store(())
 
     def blocks_auto(self, releases):
-        hold = self.data.get("rollback", {})
-        return any(hold.get(item.module) == item.tag_oid for item in releases)
+        return any(item.tag_oid in self.blocked(item.module) for item in releases)
 
     def clear_rollback_hold(self, releases):
-        hold = self.data.get("rollback", {})
-        before = len(hold)
+        """Lift blocks only for the exact releases the operator applied."""
+        changed = False
         for item in releases:
-            hold.pop(item.module, None)
-        if len(hold) != before:
+            oids = self.blocked(item.module)
+            if item.tag_oid in oids:
+                self.set_blocked(item.module, oids - {item.tag_oid})
+                changed = True
+        if changed:
             self.store(())
 
     def preview_matches(self, channel, plan):
@@ -505,13 +568,7 @@ def fetch_release(
         token = release_token(token_file, controller)
         with credential_config(git, url, token) as config:
             version, tag, tag_oid = latest_tag(git, config, url, name, channel, bundle)
-            old = tag_version(channel, previous["tag"]) if previous else None
-            if (
-                version < minimum
-                or old is not None
-                and (version < old or version == old and tag_oid != previous["tag_oid"])
-            ):
-                raise ReleaseError("release.regression", name, tag)
+            check_floor(name, channel, tag, tag_oid, minimum, previous)
             if git.run("init", "--quiet", "--template=", str(destination)).returncode:
                 raise ReleaseError("release.fetch", name, tag)
             if bundle is None:

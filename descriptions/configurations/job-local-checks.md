@@ -83,12 +83,12 @@ aktivieren. Die Agentrolle trennt Windows-MSI/Service von Linux-apt/systemd.
     "scripts/job_local_check.py"
   ],
   "source_hashes": {
-    "playbooks/checkmk.yml": "de3ba3fbc4b5062e096841d927f18c9e7aba041582d249c43b5c8e81d8d9436e",
-    "playbooks/scripts/checkmk_jobs.yml": "d90bc0f376cca1bf9131dbe09299007805f337bdcaae5c2784d2fe03eb8b562c",
-    "roles/checkmk_agent/defaults/main.yml": "f5762b69023e7aa8c9fa0ef9dc4ef3188cd3d895667fb584bb3dd6063519e4e3",
-    "roles/checkmk_agent/tasks/linux.yml": "f3f41512da6a58ac6e05ec6339ac17fd8c73a2684e830ec6f146c4866b0ab6e5",
-    "roles/checkmk_agent/tasks/main.yml": "de2fe6270bda944bea360070650949668ace1dc1aa4e5b67b58909d165ea1319",
-    "roles/checkmk_agent/tasks/windows.yml": "68cb72d0554634d752717169db91b001ad4fd62552a525523c30c71b7e6fdbde",
+    "playbooks/checkmk.yml": "66b3e0034085f9f03a2989f332abc5f5be2f4fc332568d788d460f95951710d3",
+    "playbooks/scripts/checkmk_jobs.yml": "63b4f12a0d7160b644f737ac7b557bfcd55b8517ff4ee78aad6f958715126e05",
+    "roles/checkmk_agent/defaults/main.yml": "3156ea0216cf6ec691e2927b330d74bc0991242fa918c4a1dca4a33e13ca4267",
+    "roles/checkmk_agent/tasks/linux.yml": "72b4fdc279d071acf79cd8bd0560e023280355f7aeac75d5878fba7eb12f01bf",
+    "roles/checkmk_agent/tasks/main.yml": "3483e728a25df01a26912bd13dd27771deaf290e8da9dbc624ab3ba07ce6b9d2",
+    "roles/checkmk_agent/tasks/windows.yml": "3cb14e4049aca19fc82b5758a8e4ee41afaf48df85b9930320335926609a78f7",
     "roles/script_jobs_checkmk/defaults/main.yml": "6bf0bf89ded8a3b5c2445e28750d698a751d8eb09d7f4ecc3248b62d8fff003b",
     "roles/script_jobs_checkmk/filter_plugins/checks.py": "5d10fde35816dec7b53f5941923846e279b771cfea98e675712770672a287593",
     "roles/script_jobs_checkmk/tasks/linux.yml": "1da9580d2d105a26bc8eacf7724794084f0a16dddf843f0fe9dcc7317aeb9d8d",
@@ -96,7 +96,7 @@ aktivieren. Die Agentrolle trennt Windows-MSI/Service von Linux-apt/systemd.
     "roles/script_jobs_checkmk/tasks/windows.yml": "30df2641066c90c8519941226d45faac92a76fdff40778f54bcae745af987f9d",
     "roles/script_jobs_checkmk/templates/script_jobs.ps1.j2": "607417cde68fc33d578bb5fbd929d5c95efb20b78cae4b918a669c75464adaad",
     "roles/windows_script_library/tasks/checkmk_readiness.yml": "5e0ae47ad69aef04711a6cb4949a6f767856a4bf7fea5c0525533cee65223343",
-    "scripts/download_checkmk_artifacts.sh": "d8e84ccf2ca1f4a235e9081de370884d8e4bb624aa18914ac88014a3585da1c7",
+    "scripts/download_checkmk_artifacts.sh": "cfc5be257ec7110ca30c0849b8a8529a73303211b356dbfa350c3f15707011ac",
     "scripts/generate_inventory.py": "f75c879af97fd5084c832df4e8b6e540405c8f94488d218f222812c7947b82b2",
     "scripts/job_local_check.py": "e3e74a651455ecf9affd462db3214b1b2cb9aff076537d50ec0b31828dc3c710"
   },

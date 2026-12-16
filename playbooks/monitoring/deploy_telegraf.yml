@@ -1,8 +1,15 @@
 ---
 - name: Deploy Telegraf
   hosts: all_linux_systems
+  gather_facts: false
   become: true
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Require the Telegraf feature
       ansible.builtin.assert:
         that: features.telegraf | bool

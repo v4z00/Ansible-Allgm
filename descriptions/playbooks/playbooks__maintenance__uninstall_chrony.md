@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/uninstall_chrony.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/uninstall_chrony.yml": "bd856d801653a8e4d77b440e81c01d4ab024628cb734642035b19e38f83e448a"
+    "playbooks/maintenance/uninstall_chrony.yml": "e336249b5e0daffb4d457e0b15f4987e759b64050c9bdcda96132fd74a648123"
   },
   "i18n": {
     "de": {

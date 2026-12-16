@@ -66,21 +66,22 @@ def invoke_installer(args, policy, history, target, scratch):
         GIT_NO_REPLACE_OBJECTS="1",
     )
     # The installer uses the pinned tree and still validates manifests and local paths.
-    subprocess.run(  # noqa: S603 - Fixed interpreter and previously authenticated checkout.
-        [
-            "/usr/bin/python3",
-            "-I",
-            "-B",
-            "update_check/staging_manifest.py",
-            "verify",
-            "Allgm",
-            releases["Allgm"].commit,
-        ],
-        cwd=base,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        check=True,
-    )
+    for module in dict.fromkeys(("Allgm", profile)):
+        subprocess.run(  # noqa: S603 - Fixed interpreter and previously authenticated checkout.
+            [
+                "/usr/bin/python3",
+                "-I",
+                "-B",
+                str(base / "update_check/staging_manifest.py"),
+                "verify",
+                module,
+                releases[module].commit,
+            ],
+            cwd=scratch / module,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            check=True,
+        )
     for module, release in releases.items():
         print(tr("release.verified", module=module, tag=release.tag, fingerprint=release.fingerprint), flush=True)
     provenance = scratch / "verified-releases.json"

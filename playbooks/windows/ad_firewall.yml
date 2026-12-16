@@ -4,5 +4,12 @@
   gather_facts: false
   serial: 1
   any_errors_fatal: true
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
   roles:
     - windows_ad_firewall

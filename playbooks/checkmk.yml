@@ -4,6 +4,13 @@
   connection: local
   gather_facts: false
 
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP and include localhost to create folders.
+      tags: [always]
+
   tasks:
     - name: Validate the Checkmk API settings for folders
       ansible.builtin.assert:
@@ -35,7 +42,18 @@
 - name: Manage Checkmk agents and hosts
   hosts: checkmk_managed_hosts
   become: "{{ ansible_connection | default('ssh') not in ['winrm','psrp'] }}"
-  gather_facts: true
+  gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
+    - name: Gather host facts
+      ansible.builtin.gather_facts:
+      tags: [always]
+
   roles:
     - role: checkmk_agent
       when: features.checkmk | bool
@@ -47,6 +65,12 @@
   gather_facts: false
 
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Validate the API settings and target folder for manual hosts
       ansible.builtin.assert:
         that:

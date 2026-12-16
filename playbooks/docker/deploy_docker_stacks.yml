@@ -7,6 +7,14 @@
   become: yes
   gather_facts: no
 
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (include localhost for controller steps).
+      any_errors_fatal: true
+      tags: [always]
+
   tasks:
     - name: "TASK 1.1: Initialize deployment results"
       ansible.builtin.set_fact:
@@ -116,6 +124,13 @@
   connection: local
 
   any_errors_fatal: true
+  pre_tasks:
+    - name: Require an explicit target limit for controller steps
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (include localhost for controller steps).
+      tags: [always]
+
   tasks:
     - name: "Reject a preset orphan confirmation"
       ansible.builtin.assert:

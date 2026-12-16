@@ -93,7 +93,7 @@ keine Fachaufgabe. SYSVOL, GPOs und ADMX bleiben getrennt.
   "source_hashes": {
     "artifacts/script-library/windows/bin/job-status.ps1": "079b16b49a9465be181c91d9d7dccf104dbffc06435420815297e31fdcf78203",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
-    "artifacts/script-library/windows/lib/ScriptLibrary.psm1": "b6fac57b2fcbb59142b6f6e28d06ca4bf12fc6997ab0f4aa12a6f9f012a6c558",
+    "artifacts/script-library/windows/lib/ScriptLibrary.psm1": "55527d074f5367a2e007696a313876af0ea71e73f1ad6395beefcdc0380fc7c0",
     "artifacts/script-library/windows/lib/functions/Assert-JobPrivatePath.ps1": "d7e169bf3c1f3920259dbbcf28985e1e3b15bbe3b662653a0bf98a1d397670ba",
     "artifacts/script-library/windows/lib/functions/Complete-ScriptJob.ps1": "bc57772e978fd3e5087458a42ecb52e198b301a1be972e6186c1b43b7ee47061",
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobAsciiMail.ps1": "bc02f170c1380984dd85abd57cd508bfbdf061f7c3a9d62d95de4082b292ebe8",
@@ -117,11 +117,11 @@ keine Fachaufgabe. SYSVOL, GPOs und ADMX bleiben getrennt.
     "artifacts/script-library/windows/lib/functions/Send-SecurityAlertQueue.ps1": "b26be0fc7d125bd0fb5021591de3aba5a27e1373499f226400955c295d16fd84",
     "artifacts/script-library/windows/lib/functions/Set-JobItem.ps1": "c30018cf1a93cdbb21a8d9bad9ecb13a79c426b0fb346d03a4d40649590d42a5",
     "artifacts/script-library/windows/lib/functions/Start-ScriptJob.ps1": "fbedfb018f998f38f4453232f5b926d17fcb3752cb6452d571291b4f5cc644ab",
-    "playbooks/windows/stage_library.yml": "1c95dca690bc7a5203140ba695c6c041301baa83764246f2b27bbf4e058238c3",
+    "playbooks/windows/stage_library.yml": "6642327b5783961cdb26d40dff588d39551ccfb8b729c2d7971ceda7dc436026",
     "roles/windows_private_paths/defaults/main.yml": "837dd13bfcadd8e9aa90d307c16f693d50f98c30665bdf007cf28d653713a2a0",
     "roles/windows_private_paths/tasks/main.yml": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a",
     "roles/windows_script_library/defaults/main.yml": "498c646175a7f392295d6cb65a15b36c9326837c1cc5b837d360a90238d933f5",
-    "roles/windows_script_library/tasks/main.yml": "cdda4f8b4e7d111e1bed1b38aad1d2a8895700b491ec70b79d0f1e0f77e889c5",
+    "roles/windows_script_library/tasks/main.yml": "138987aa643778469e4be27ce317b44c10f2a7067a7153330eb938905e6a685c",
     "scripts/download_windows_sqlite.py": "c4eea7582ff0a09eddf7baa21cfaec1e66f7e54fdf2e2d1a900bc84b67753b95"
   },
   "i18n": {

@@ -27,7 +27,7 @@ Aufruf: `ansible-playbook playbooks/scripts/deploy_jobs.yml`. Voraussetzungen un
     "playbooks/scripts/deploy_jobs.yml"
   ],
   "source_hashes": {
-    "playbooks/scripts/deploy_jobs.yml": "2130e09fdf591f239dce5959d61e3f3a5642625dc93e61f0f94e7b0738c5da1c"
+    "playbooks/scripts/deploy_jobs.yml": "edd03410ebe85c1e8bb786784d938f0fc988288b890af940a46b0f29cfd71975"
   },
   "i18n": {
     "de": {

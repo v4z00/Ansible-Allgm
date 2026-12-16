@@ -1,6 +1,6 @@
 ---
 - name: Check the controller is included in the migration limit
-  hosts: "{{ 'all:localhost' if ansible_limit is defined else 'localhost' }}"
+  hosts: "{{ 'all:localhost' if ansible_limit | default(none) is not none else 'localhost' }}"
   gather_facts: false
   become: false
   any_errors_fatal: true
@@ -8,11 +8,13 @@
     - name: Require both the API controller and backup host in a limit
       ansible.builtin.assert:
         that:
+          - ansible_limit | regex_replace('[,:]', '') | trim | length > 0
           - "'localhost' in ansible_play_hosts_all"
           - (hostvars['localhost'].checkmk_backup_target_host | default('')) in ansible_play_hosts_all
         fail_msg: Include localhost and the configured backup host in the migration limit.
       run_once: true
-      when: ansible_limit is defined
+      when: ansible_limit | default(none) is not none
+      tags: [always]
 
 - name: Back up the Checkmk site and apply the saved host migration
   hosts: localhost
@@ -33,9 +35,11 @@
     - name: Validate the backup inventory host
       ansible.builtin.assert:
         that:
-          - checkmk_backup_target_host | default('') | length > 0
+          - checkmk_backup_target_host is defined and checkmk_backup_target_host is string
+          - checkmk_backup_target_host | trim | length > 0
           - checkmk_backup_target_host in hostvars
         fail_msg: Set checkmk_backup_target_host to one inventory host and include it with localhost in any limit.
+      tags: [always]
 
     - name: Validate the backup mode, site and directory
       ansible.builtin.assert:

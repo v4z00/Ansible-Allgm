@@ -15,11 +15,19 @@ HERE = 'update_check/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
     'controller_basis': (
+        'roles/security_ssh/files/ssh_guard.py',
+        'roles/security_ssh/templates/ansible-ssh-rollback.service.j2',
+        'roles/security_ssh/templates/ansible-ssh-rollback.timer.j2',
+        'roles/security_ssh/vars/main.yml',
         'bin/control.d/notify-test.json',
         'bin/control.d/notify-test.sh',
         'playbooks/windows/read_hyperv_inventory.yml',
         'scripts/control_notify.py',
         'scripts/hyperv_inventory.py',
+    ),
+    'tls_tasks': (
+        'roles/checkmk_agent/tasks/verify_artifacts.yml',
+        'roles/checkmk_agent/tasks/verify_registration.yml',
     ),
     'script_jobs': (
         'artifacts/script-library/lib/common/send_notification.sh',

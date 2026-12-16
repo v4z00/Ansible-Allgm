@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/prepare_paths.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/prepare_paths.yml": "2b2cfe18e53d953fa09c1479997ebbbf219799384702b448411523d5979cebfc"
+    "playbooks/maintenance/prepare_paths.yml": "0fa99322e5ce04018218d70854ba1bc615a344c14f2fa663bb404ddfc3f37166"
   },
   "i18n": {
     "de": {

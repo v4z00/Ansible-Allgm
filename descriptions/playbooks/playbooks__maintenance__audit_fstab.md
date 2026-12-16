@@ -67,7 +67,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/audit_fstab.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/audit_fstab.yml": "1f19cb227a93c2b75d9a511185a36fada66c00dca85296d213eca9901ad7f161"
+    "playbooks/maintenance/audit_fstab.yml": "1fe0a192805d1e504dac183e6f285ae8f5c0f385ebbb8ef70118a3c0f21cca7d"
   },
   "i18n": {
     "de": {

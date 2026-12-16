@@ -63,7 +63,7 @@ Windows-Hosts in all_windows_systems werden über ihren eigenen PowerShell-/SQLi
   "source_hashes": {
     "bin/control.d/jobs-last.json": "6c72229c96642d096e2284b45b11d4c623782601a79836155991749c027f26b7",
     "bin/control.d/jobs-last.sh": "7e9f939cf794e78873b987de31cb193f6572ba5c8f0ea5bc923ab5c10e09a644",
-    "playbooks/scripts/show_status.yml": "4eac44190f78fa0e81207acc0f3c6a20f13f16e86345910af77bf062d15c9de7"
+    "playbooks/scripts/show_status.yml": "c71a56dd43f0d3646ffef226de661e568d145c6b142834730e00bb3b6e512b39"
   },
   "i18n": {
     "de": {

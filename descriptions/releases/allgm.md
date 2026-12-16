@@ -1,10 +1,18 @@
 # Changelog
 
-### 2026-12-16 – SSH TCP forwarding
+## 1.1.7 – 2026-12-16
+
+### SSH TCP forwarding
 
 The SSH hardening role now enables TCP forwarding for hosts in the `ssh_tcp_forwarding` inventory group. Proxmox's `ssh-forward` tag populates this group on inventory refresh; with a static inventory, add the host to the group manually. Existing manual settings still work. Apply SSH hardening to the affected hosts after updating the inventory.
 
 Die SSH-Härtung erlaubt TCP-Forwarding jetzt für Hosts in der Inventory-Gruppe `ssh_tcp_forwarding`. Der Proxmox-Tag `ssh-forward` befüllt die Gruppe beim Aktualisieren des Inventorys. In einem statischen Inventory den Host manuell zur Gruppe hinzufügen. Bisherige manuelle Einstellungen gelten weiter. Nach der Inventory-Aktualisierung die SSH-Härtung auf die betroffenen Hosts anwenden.
+
+### Controller update compatibility / Kompatibilität von Controller-Updates
+
+The installed base/overlay checker accepts new repository tooling files without requiring an update to its publishing allowlist. Deployment paths, file types and hashes remain checked. Controllers with an older checker may require a one-time migration via the provisioned signed bootstrap.
+
+Der installierte Basis-/Overlay-Prüfer akzeptiert neue Repository-Werkzeugdateien unabhängig von der Veröffentlichungsliste. Auslieferungspfade, Dateitypen und Prüfsummen werden weiterhin geprüft. Auf Controllern mit älterem Prüfer kann eine einmalige Migration über den bereitgestellten signierten Bootstrap nötig sein.
 
 ## s1.1.7 – 2026-12-09
 

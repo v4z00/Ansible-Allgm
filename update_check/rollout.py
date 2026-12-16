@@ -84,13 +84,10 @@ def checkout(root, name, *, addon=False):
     if addon:
         meta, mapping = install.addon.descriptor(root, name)
         return root, meta, mapping
-    entries = manifest.verify(root, name)
+    entries = install.verify_checkout(root, name)
     files = {rel: root / rel for rel in entries}
     for rel, path in files.items():
-        install.require(
-            path.is_file() and not path.is_symlink() and install.sha(path) == entries[rel]["sha256"],
-            tr("update.checkout_hash", module=name, path=rel),
-        )
+        # The executable bit is verified. Normalize the umask-dependent remainder for installation.
         path.chmod(int(entries[rel]["mode"], 8))
     return root, {
         rel: path
@@ -366,20 +363,7 @@ def main(argv=None):
                     print(tr("update.local_block", branch=branch))
                 return 1
             if args.rollback:
-                receipt = install.addon.receipt(root / install.RECEIPT)
-                verified = {
-                    name: row["release"] for name, row in receipt.get("modules", {}).items() if "release" in row
-                }
-                history = release_trust.History(release_trust.Policy(), root) if verified else None
-                install.rollback_controller(root, args.rollback, local)
-                if history:
-                    restored = install.addon.receipt(root / install.RECEIPT).get("modules", {})
-                    retired = [
-                        release_trust.Release.from_record(name, value)
-                        for name, value in verified.items()
-                        if restored.get(name, {}).get("release") != value
-                    ]
-                    history.hold_rollback(retired)
+                install.rollback_release(root, args.rollback, local)
                 return 0
             status, result = rollout(root, args, local)
             result["local_extensions"] = local

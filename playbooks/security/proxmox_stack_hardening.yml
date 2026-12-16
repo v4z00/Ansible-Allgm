@@ -3,6 +3,13 @@
   hosts: proxmox_gui_hosts
   become: true
   gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
   tasks:
     - name: Bind pveproxy to the inventory address
       ansible.builtin.lineinfile:
@@ -25,6 +32,13 @@
   hosts: proxmox_backup_hosts
   become: true
   gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
   tasks:
     - name: Install persistent iptables support
       ansible.builtin.apt:

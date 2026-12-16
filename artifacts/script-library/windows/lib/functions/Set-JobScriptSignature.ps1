@@ -13,10 +13,13 @@ function Set-JobScriptSignature {
         $uri = [Uri]$TimestampServer
         if (-not $uri.IsAbsoluteUri -or $uri.Scheme -notin @('http','https') -or $uri.UserInfo) { throw 'Invalid timestamp service URI.' }
     }
+    $options = @{ Certificate=$Certificate; HashAlgorithm='SHA256'; IncludeChain='NotRoot'; ErrorAction='Stop' }
+    if ($TimestampServer) { $options.TimestampServer = $TimestampServer }
     # Validate every source hash before changing the first artifact.
     $seen = @{}
     foreach ($entry in $Files) {
-        if ($entry.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or $seen.ContainsKey([string]$entry.path)) { throw 'Invalid or duplicate artifact manifest entry.' }
+        if ($entry.sha256 -notmatch '^[a-fA-F0-9]{64}\z' -or $seen.ContainsKey([string]$entry.path) -or
+            $entry.path -in @('signed-manifest.json','signed-manifest.psd1')) { throw 'Invalid or duplicate artifact manifest entry.' }
         $seen[[string]$entry.path] = $true
         $path = Resolve-JobSigningPath -Root $Root -RelativePath $entry.path
         if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.sha256) { throw 'Unsigned source hash differs from the reviewed manifest.' }
@@ -26,9 +29,7 @@ function Set-JobScriptSignature {
         $path = Resolve-JobSigningPath -Root $Root -RelativePath $entry.path
         $signed = [IO.Path]::GetExtension($path) -in @('.ps1','.psm1','.psd1','.ps1xml')
         if ($signed) {
-            $options = @{ LiteralPath=$path; Certificate=$Certificate; HashAlgorithm='SHA256'; IncludeChain='NotRoot'; ErrorAction='Stop' }
-            if ($TimestampServer) { $options.TimestampServer = $TimestampServer }
-            $signature = Set-AuthenticodeSignature @options
+            $signature = Set-AuthenticodeSignature -LiteralPath $path @options
             if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $Certificate.Thumbprint) {
                 throw 'A signed artifact failed Authenticode validation.'
             }
@@ -36,10 +37,20 @@ function Set-JobScriptSignature {
         $result += @{ path=$entry.path; source_sha256=$entry.sha256; signed_sha256=(Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant(); signed=$signed }
     }
     $receipt = @{ schema=1; certificate_thumbprint=$Certificate.Thumbprint; files=@($result) }
-    $destination = Join-Path $Root 'signed-manifest.json'
+    $destination = Resolve-JobSigningPath -Root $Root -RelativePath 'signed-manifest.json' -AllowMissing
     $temporary = $destination + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
     try {
         [IO.File]::WriteAllText($temporary, (ConvertTo-Json -InputObject $receipt -Depth 20), (New-Object Text.UTF8Encoding($false)))
+        if ($seen.ContainsKey('lib/ScriptLibrary.psm1')) {
+            # The loader trusts the JSON receipt only through this Authenticode-signed digest.
+            $seal = Resolve-JobSigningPath -Root $Root -RelativePath 'signed-manifest.psd1' -AllowMissing
+            $digest = (Get-FileHash -LiteralPath $temporary -Algorithm SHA256).Hash.ToLowerInvariant()
+            [IO.File]::WriteAllText($seal, ("@{ schema = 1; receipt_sha256 = '" + $digest + "' }`r`n"), (New-Object Text.UTF8Encoding($false)))
+            $signature = Set-AuthenticodeSignature -LiteralPath $seal @options
+            if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Thumbprint -ne $Certificate.Thumbprint) {
+                throw 'The signed receipt seal failed Authenticode validation.'
+            }
+        }
         if ([IO.File]::Exists($destination)) { [IO.File]::Replace($temporary,$destination,[NullString]::Value) }
         else { [IO.File]::Move($temporary,$destination) }
     }

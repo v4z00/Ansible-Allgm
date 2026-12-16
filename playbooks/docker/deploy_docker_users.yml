@@ -9,6 +9,12 @@
       {{ docker_service_users | default([]) | selectattr('managed', 'defined') | selectattr('managed') | list }}
 
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Validate approved service accounts
       ansible.builtin.assert:
         that:

@@ -2,6 +2,7 @@
 """Create/verify the SHA-256 manifest of Git-tracked deployment files."""
 
 import argparse
+from functools import partial
 import hashlib
 import json
 import os
@@ -53,6 +54,7 @@ REPO_FILES = CODE_FILES | {
     MANIFEST,
 }
 BLOCKED = {
+    ".git",
     "inventory",
     "inventories",
     "host_vars",
@@ -122,7 +124,7 @@ def ship(name):
     return public_library(name) or name in CODE_FILES or len(parts) > 1 and parts[0] in CODE_DIRS
 
 
-def allowed(name):
+def allowed(name, *, deployment=False):
     path = PurePosixPath(name)
     ps = path.parts
     if not ps or path.as_posix() != name or path.is_absolute():
@@ -139,7 +141,8 @@ def allowed(name):
             and not any(x.startswith(".") for x in ps)
             and (path.name.endswith(".example") or ".example." in path.name)
         )
-    if not ship(name):
+    shipped = ship(name)
+    if not shipped and not deployment:
         return False
     for i, part in enumerate(ps):
         pf = part.lower()
@@ -150,9 +153,13 @@ def allowed(name):
             or pf.endswith((".pem", ".key", ".token", ".p12", ".pfx", ".keytab", ".kdbx", ".bak", ".pyc", ".log"))
         ):
             return False
-        if part.startswith(".") and not (i == 2 and part == ".versions" and ps[:2] == ("bin", "control.d")):
+        if shipped and part.startswith(".") and not (i == 2 and part == ".versions" and ps[:2] == ("bin", "control.d")):
             return False
     return True
+
+
+# Keep the publishing allowlist independent from the installed verifier.
+deployment_allowed = partial(allowed, deployment=True)
 
 
 def git(root, *args):
@@ -291,8 +298,8 @@ def refresh_catalog_hashes(root):
         git(root, "add", "--", name)
 
 
-def create(root, profile, ref):
-    paths = {name: value for name, value in repo_tree(root, ref).items() if ship(name)}
+def create(root, profile, ref, *, path_policy=allowed):
+    paths = {name: value for name, value in repo_tree(root, ref, path_policy).items() if ship(name)}
     return {"schema": 1, "profile": profile, "files": digest_objects(root, paths)}
 
 
@@ -316,8 +323,8 @@ def verify_seal(root, profile, ref, builder):
     return actual["files"]
 
 
-def verify(root, profile, ref="HEAD"):
-    return verify_seal(root, profile, ref, create)
+def verify(root, profile, ref="HEAD", *, path_policy=allowed):
+    return verify_seal(root, profile, ref, partial(create, path_policy=path_policy))
 
 
 def verify_addon(root, name, ref="HEAD"):

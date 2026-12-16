@@ -3,4 +3,4 @@
   listen: SSH fuer MOTD neu starten
   ansible.builtin.service:
     name: ssh
-    state: restarted
+    state: reloaded

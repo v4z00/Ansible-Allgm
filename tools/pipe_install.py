@@ -19,19 +19,7 @@ import staging_manifest  # noqa: E402 - Resolve checkout-local imports after set
 
 
 def verify_checkout(repo, name):
-    entries = staging_manifest.verify(repo, name)
-    for rel, entry in entries.items():
-        path = repo / rel
-        if (
-            path.is_symlink()
-            or not path.is_file()
-            or installer.sha(path) != entry["sha256"]
-            or bool(path.stat().st_mode & stat.S_IXUSR) != (entry["mode"] == "0755")
-        ):
-            raise ValueError(f"{name}: Arbeitskopie weicht vom SHA-256-Manifest ab: {rel}")
-    # Includes tracked first-run examples which the updater never ships to existing sites.
-    # Run Git or the verified controller installer with separate arguments.
-    subprocess.run(["git", "-C", str(repo), "diff", "--quiet", "HEAD", "--"], check=True)  # noqa: S603, S607
+    installer.verify_checkout(repo, name)
     print(f"{name}: SHA-256 geprüft.", flush=True)
 
 
@@ -74,6 +62,9 @@ def install(profile, token_file, destination, addon_urls=(), addon_tokens=(), la
     requested = {value.partition("=")[0].casefold(): value.partition("=")[0] for value in addon_urls}
     if "allgm" in urls or profile.casefold() in urls:
         raise ValueError("Duplicate module name")
+    if profile != "Allgm" and not os.environ.get("ANSIBLE_VERIFIED_RELEASES"):
+        # A branch clone only proves its own consistency. Stop before fetching it or storing a token.
+        raise installer.release_trust.ReleaseError("release.install")
     if TARGET.is_symlink() or (TARGET.exists() and not TARGET.is_dir()):
         raise ValueError("Eigenes Controller-Verzeichnis ohne Symlink erforderlich")
     fresh = not TARGET.exists() or not any(TARGET.iterdir())
@@ -90,17 +81,18 @@ def install(profile, token_file, destination, addon_urls=(), addon_tokens=(), la
                 raise ValueError("GitHub-Konto und vorhandene versions.txt passen nicht zusammen")
 
     verify_checkout(BASE, "Allgm")
-    base_command = [str(BASE / "bin/install-controller"), "--target", str(TARGET)]
-    command = base_command
+    command = [str(BASE / "bin/install-controller"), "--target", str(TARGET)]
+    env = dict(os.environ)
+    env.pop("ANSIBLE_STAGING_SOURCE", None)
+    env.pop("ANSIBLE_STAGING_OVERLAY", None)
     if profile != "Allgm":
         overlay = BASE.parent / f"Ansible-{profile}"
         github_https.clone_main(installer.module_url(profile), overlay, token_file, TARGET)
         verify_checkout(overlay, profile)
-        command = [str(overlay / "install-controller"), "--target", str(TARGET)]
+        # The base installer treats the overlay as data and binds it to its signed release.
+        env.update(ANSIBLE_STAGING_SOURCE=str(overlay), ANSIBLE_STAGING_OVERLAY=profile)
     if lang:
-        base_command += ["--lang", lang]
-        if command is not base_command:
-            command += ["--lang", lang]
+        command += ["--lang", lang]
     for key, url in urls.items():
         name = requested[key]
         checkout = BASE.parent / ("addon-" + name)
@@ -109,16 +101,12 @@ def install(profile, token_file, destination, addon_urls=(), addon_tokens=(), la
         command += ["--addon", str(checkout), "--addon-url", f"{name}={url}"]
         if key in tokens:
             command += ["--addon-token-file", f"{name}={tokens[key]}"]
-    # Old one-profile callers retain their bootstrap order. A multi-module
-    # installation is prepared from all sources and committed in one operation.
-    if fresh and profile != "Allgm" and not urls:
-        # Run Git or the verified controller installer with separate arguments.
-        subprocess.run(base_command, check=True)  # noqa: S603
     if token_file:
         if destination:
             save_token(token_file, destination)
         command += ["--token-file", destination or token_file]
-    subprocess.run(command, check=True)  # noqa: S603 - Run Git or the verified controller installer with separate arguments.
+    # All modules are prepared together and committed in one operation.
+    subprocess.run(command, env=env, check=True)  # noqa: S603 - Run the base installer with separate arguments.
 
 
 if __name__ == "__main__":
@@ -131,7 +119,7 @@ if __name__ == "__main__":
     parser.add_argument("--addon-token-file", action="append", default=[], metavar="NAME=PATH")
     args = parser.parse_args()
     try:
-        # Serialize the base and profile stages across concurrent pipe installers.
+        # Serialize concurrent pipe installers.
         fd = os.open(TARGET.parent, os.O_DIRECTORY)
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -142,5 +130,7 @@ if __name__ == "__main__":
         sys.exit("Ein Pipe-Installer läuft bereits.")
     except subprocess.CalledProcessError:
         sys.exit("Controllerinstallation fehlgeschlagen.")
+    except installer.release_trust.ReleaseError as error:
+        sys.exit(installer.release_error_text(error))
     except (ValueError, OSError) as error:
         sys.exit(str(error))

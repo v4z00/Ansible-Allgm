@@ -67,7 +67,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/docker/stop_auto_upgrade_docker.yaml"
   ],
   "source_hashes": {
-    "playbooks/docker/stop_auto_upgrade_docker.yaml": "f52779a36c1891fa0d65b6bad59952741b53ed1e021555a82cf7df8f3ea793fe"
+    "playbooks/docker/stop_auto_upgrade_docker.yaml": "8402c30ad4400b7045a6ad4c2454bd7b285c7998d013f19bd589f2107fa8021f"
   },
   "i18n": {
     "de": {

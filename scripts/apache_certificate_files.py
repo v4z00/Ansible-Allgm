@@ -2,6 +2,7 @@
 
 from contextlib import ExitStack
 import fcntl
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -25,6 +26,7 @@ TARGET_OPTIONS = (
     "apache_certificate_target_filename",
     "apache_private_key_target_filename",
 )
+TARGET_MODES = (0o644, 0o600)
 MAX_PEM = 2 * 1024 * 1024
 
 
@@ -112,7 +114,8 @@ def write_copy(path, data, mode, owner=None, *, prefix=None):
     with tempfile.NamedTemporaryFile(dir=path.parent, prefix=prefix or "." + path.name + "-", delete=False) as stream:
         name = Path(stream.name)
         try:
-            if owner is not None and os.geteuid() == 0:
+            if owner is not None:
+                # The filesystem may inherit the directory's group (e.g. on macOS).
                 os.fchown(stream.fileno(), *owner)
             stream.write(data)
             stream.flush()
@@ -124,45 +127,54 @@ def write_copy(path, data, mode, owner=None, *, prefix=None):
     return name
 
 
-def install(sources, targets, check):
-    chain, key = validate(sources)
+def fingerprints(contents):
+    return [sha256(content).hexdigest() for content in contents]
+
+
+def target_changes(targets, expected, stack, *, check):
     require(
         len(set(targets)) == 2 and not any(path in sibling.parents for path in targets for sibling in targets),
         "Certificate and private key targets must be distinct files.",
     )
-    require(not set(sources).intersection(targets), "Source and target paths must be distinct.")
     originals = {}
-    desired = {}
+    for folder in sorted({path.parent for path in targets}):
+        trusted_directory(folder)
+        if not check:
+            folder.mkdir(parents=True, exist_ok=True, mode=0o755)
+        if folder.exists():
+            fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+            stack.callback(os.close, fd)
+            fcntl.flock(fd, fcntl.LOCK_SH if check else fcntl.LOCK_EX)
+    for path, digest, mode in zip(targets, expected, TARGET_MODES, strict=True):
+        try:
+            old, info = read_file(path)
+        except FileNotFoundError:
+            old, info = None, None
+        if (
+            info
+            and sha256(old).hexdigest() == digest
+            and stat.S_IMODE(info.st_mode) == mode
+            and (info.st_uid, info.st_gid) == (os.geteuid(), os.getegid())
+        ):
+            continue
+        originals[path] = (old, info)
+    return originals
+
+
+def install(sources, targets, check):
+    contents = validate(sources)
+    require(not set(sources).intersection(targets), "Source and target paths must be distinct.")
     backups = {}
     replaced = []
     pending = {}
     restart_attempted = False
     with ExitStack() as stack:
-        for folder in sorted({path.parent for path in targets}):
-            trusted_directory(folder)
-            if not check:
-                folder.mkdir(parents=True, exist_ok=True, mode=0o755)
-            if folder.exists():
-                fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-                stack.callback(os.close, fd)
-                fcntl.flock(fd, fcntl.LOCK_SH if check else fcntl.LOCK_EX)
-        for path, content, mode in zip(targets, (chain, key), (0o644, 0o600), strict=False):
-            try:
-                old, info = read_file(path)
-            except FileNotFoundError:
-                old, info = None, None
-            if (
-                info
-                and old == content
-                and stat.S_IMODE(info.st_mode) == mode
-                and (info.st_uid, info.st_gid) == (os.geteuid(), os.getegid())
-            ):
+        originals = target_changes(targets, fingerprints(contents), stack, check=check)
+        if check or not originals:
+            return bool(originals)
+        for path, content, mode in zip(targets, contents, TARGET_MODES, strict=True):
+            if path not in originals:
                 continue
-            originals[path] = (old, info)
-            desired[path] = (content, mode)
-        if check or not desired:
-            return bool(desired)
-        for path, (content, mode) in desired.items():
             pending[path] = write_copy(path, content, mode, (os.geteuid(), os.getegid()))
             stack.callback(pending[path].unlink, missing_ok=True)
         for path, (old, info) in originals.items():
@@ -201,7 +213,27 @@ def system(argv):
     require(result.returncode == 0, "Apache command failed: " + " ".join(argv))
 
 
+def require_limit(args):
+    message = "Specify --limit HOST or --limit GROUP before preparing the Apache certificate."
+    limit = None
+    options = iter(args)
+    for option in options:
+        if option == "--":
+            break
+        if option in ("--limit", "-l"):
+            limit = next(options, "")
+        elif option.startswith("--limit="):
+            limit = option.split("=", 1)[1]
+        elif option.startswith("-l"):
+            limit = option[2:].removeprefix("=")
+        else:
+            continue
+        require(re.search(r"[^,:\s]", limit) and not limit.lstrip().startswith("-"), message)
+    require(limit, message)
+
+
 def select(playbook, args):
+    require_limit(args)
     config = {key: leaf(os.environ.get(key.upper(), value)) for key, value in DEFAULTS.items()}
     require(len(set(config.values())) == len(config), "Certificate source names must be distinct.")
     names = list(config.values())
@@ -278,8 +310,22 @@ def select(playbook, args):
 def main(args):
     if args[0] == "select":
         select(args[1], args[2:])
-    elif args[0] == "validate" and len(args) == 4:
-        validate([checked_path(path) for path in args[1:]])
+    elif args[0] in ("validate", "fingerprint") and len(args) == 4:
+        contents = validate([checked_path(path) for path in args[1:]])
+        if args[0] == "fingerprint":
+            print(json.dumps(fingerprints(contents)))
+    elif args[0] == "preview" and len(args) == 4:
+        expected = json.loads(args[1])
+        require(
+            isinstance(expected, list)
+            and len(expected) == 2
+            and all(isinstance(digest, str) and re.fullmatch(r"[a-f0-9]{64}", digest) for digest in expected),
+            "Expected two SHA-256 fingerprints.",
+        )
+        targets = [checked_path(path) for path in args[2:]]
+        with ExitStack() as stack:
+            changed = target_changes(targets, expected, stack, check=True)
+        print("changed" if changed else "ok")
     elif args[0] == "install" and len(args) == 7 and args[1] in ("check", "apply"):
         sources = [checked_path(path) for path in args[2:5]]
         targets = [checked_path(path) for path in args[5:]]

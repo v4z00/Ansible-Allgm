@@ -50,10 +50,10 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
   "source_hashes": {
     "bin/control.d/scripts-deploy.json": "36bd9a5ba2c2e6feeb18d08b1b7e24f74afe2258311edfdb296b655259737ce1",
     "bin/control.d/scripts-deploy.sh": "82b9a8923f18eefb6112f69ee67d70b33e39289bf33cf484c62f2cec91ed3b15",
-    "lib/control/helpers.sh": "644e7a990aceeb484bd38b38f322fd25d9b8d63288cbe4da7a6837c1e87fc602",
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b",
     "playbooks/scripts/deploy_profiles.yml": "2c66b7960c83defc8b3653a22bee7c4430aa3924994e7dad2d199ee7c0fa0187",
-    "playbooks/scripts/deploy_jobs.yml": "2130e09fdf591f239dce5959d61e3f3a5642625dc93e61f0f94e7b0738c5da1c",
-    "playbooks/windows/deploy_profiles.yml": "86d31bfeaa987310270b604c28045bfc484a3fd3052d8c0b1be6734dd1604b9f"
+    "playbooks/scripts/deploy_jobs.yml": "edd03410ebe85c1e8bb786784d938f0fc988288b890af940a46b0f29cfd71975",
+    "playbooks/windows/deploy_profiles.yml": "e2b457ef4c619ec94a3a30cb6b0f92602eaded0301ebc83115c0a86b3d46d1ea"
   },
   "i18n": {
     "en": {

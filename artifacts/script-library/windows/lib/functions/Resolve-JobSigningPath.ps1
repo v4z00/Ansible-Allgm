@@ -3,7 +3,9 @@ function Resolve-JobSigningPath {
     $parts = $RelativePath -split '/'
     if (-not $parts.Count) { throw 'An explicit artifact path is required.' }
     foreach ($part in $parts) {
-        if (-not $part -or $part -in @('.','..') -or $part -match '[\\:*?"<>|\x00-\x1F]' -or $part -ne $part.TrimEnd(' ','.')) {
+        # Device names and 8.3 aliases address something other than the listed file.
+        if (-not $part -or $part -in @('.','..') -or $part -match '[\\:*?"<>|\x00-\x1F]' -or $part -ne $part.TrimEnd(' ','.') -or
+            $part -match '^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])(?:\.|\z)' -or $part -match '~[0-9]') {
             throw 'Invalid signing artifact path.'
         }
     }

@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/rotate_service_user_passwords.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/rotate_service_user_passwords.yml": "b0ba5462d63a5c2befd36ef6cd4f4a78cf05c47025216237fca2262d1bdfdb89"
+    "playbooks/maintenance/rotate_service_user_passwords.yml": "ecb18771d0d24143428a65f0f6e4f583a41d4c87a4a536b72ba090b5256c9ecc"
   },
   "i18n": {
     "de": {

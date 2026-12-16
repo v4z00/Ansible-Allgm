@@ -73,7 +73,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/maintenance/disable_syslog_forwarding.yml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/disable_syslog_forwarding.yml": "f4f6f231b972bba3ab3c1a30177eab8c50c16712f315232ecdedc8aab3be5398"
+    "playbooks/maintenance/disable_syslog_forwarding.yml": "49b97690ed0d13e5a2e324cf3c5660a5df3e833c28cacdd9ec9b2ef5254cdce7"
   },
   "i18n": {
     "de": {

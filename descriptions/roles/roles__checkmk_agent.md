@@ -5,26 +5,50 @@ Role: `roles/checkmk_agent`.
 Task names as written in the role:
 
 - Validate Checkmk settings and credentials
-- Check the local Checkmk agent package
-- Report a missing Checkmk agent package
+- Verify the selected Checkmk artifacts against independent SHA-256 pins
 - Set the Checkmk hostname
 - Create or move the host in Checkmk
 - Activate Checkmk changes before registration
 - Copy the Checkmk agent package
 - Install the Checkmk agent
-- Determine the Checkmk plugin list
+- Determine the selected Linux plugins
 - Create Checkmk plugin directories
 - Deploy available Checkmk plugins
-- Read the Checkmk TLS status
-- Register the Checkmk agent over TLS
+- Require TLS enrollment for the intended Checkmk host and site
 - Enable the Checkmk agent socket
-- Remove the temporary agent package
+- Remove the private agent installation directory
 
 The parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.
 
 ## Parameters
 
 The listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.
+
+Set `checkmk_artifact_sha256` for the package and each plugin selected by the
+role, even when installing from local files. See [checkmk-download](../commands/checkmk-download.md)
+for the key format and trusted checksum sources.
+
+## Enroll a new agent
+
+The role creates the host, installs the agent and starts its socket or service.
+If there is no matching registration, the role stops at the enrollment check.
+From a privileged terminal on the target, run:
+
+```sh
+cmk-agent-ctl register --hostname HOST --server SERVER --site SITE --user USER
+```
+
+In Windows PowerShell, invoke `& 'C:\Program Files (x86)\checkmk\service\cmk-agent-ctl.exe'`
+with the same arguments. Use the role's `checkmk_hostname` (or inventory
+hostname), `checkmk_server`, `checkmk_site` and `checkmk_registration_user`.
+Check the presented Agent Receiver certificate against a copy or fingerprint
+obtained directly from the trusted site administrator. The receiver certificate
+can differ from the site's web certificate. Accept it only if it matches, and
+provide the registration password at the interactive prompt. Then rerun the role.
+Existing registrations must match the intended site ID and hostname; review a
+conflict before making changes. Set `checkmk_linux_registration_site_id` or
+`checkmk_windows_registration_site_id` when the trusted site advertises a different
+canonical site ID.
 
 ## Sources and maintenance
 
@@ -49,20 +73,18 @@ Rolle: `roles/checkmk_agent`.
 Im Bestand definierte Aufgaben:
 
 - Validate Checkmk settings and credentials
-- Check the local Checkmk agent package
-- Report a missing Checkmk agent package
+- Verify the selected Checkmk artifacts against independent SHA-256 pins
 - Set the Checkmk hostname
 - Create or move the host in Checkmk
 - Activate Checkmk changes before registration
 - Copy the Checkmk agent package
 - Install the Checkmk agent
-- Determine the Checkmk plugin list
+- Determine the selected Linux plugins
 - Create Checkmk plugin directories
 - Deploy available Checkmk plugins
-- Read the Checkmk TLS status
-- Register the Checkmk agent over TLS
+- Require TLS enrollment for the intended Checkmk host and site
 - Enable the Checkmk agent socket
-- Remove the temporary agent package
+- Remove the private agent installation directory
 
 Die Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.
 
@@ -72,6 +94,25 @@ Die Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fak
 Die Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind
 als solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.
 Vertrauliche Werte werden nicht dokumentiert.
+
+`checkmk_artifact_sha256` auch bei lokaler Bereitstellung für das Paket und alle
+gewählten Plugins setzen. Siehe [checkmk-download](../commands/checkmk-download.md).
+
+## Neuen Agenten registrieren
+
+Die Rolle legt den Host an, installiert den Agenten und startet Socket oder
+Dienst. Fehlt die passende Registrierung, hält die Rolle bei der Prüfung an.
+Auf dem Zielhost in einem Terminal mit Administratorrechten
+`cmk-agent-ctl register --hostname HOST --server SERVER --site SITE --user USER`
+ausführen. Unter Windows dieselben Argumente mit
+`& 'C:\Program Files (x86)\checkmk\service\cmk-agent-ctl.exe'` verwenden.
+Das angezeigte Zertifikat des Agent Receivers mit dem vertrauenswürdig
+bezogenen Zertifikat oder Fingerabdruck des Site-Administrators abgleichen.
+Es kann vom Web-Zertifikat der Site abweichen. Nur bei Übereinstimmung
+bestätigen und das Passwort über die Eingabeaufforderung eingeben.
+Anschließend die Rolle erneut ausführen. Bestehende Verbindungen bei
+Abweichungen zuerst prüfen. Mit `checkmk_linux_registration_site_id` oder
+`checkmk_windows_registration_site_id` kann die kanonische Site-ID angegeben werden.
 
 ## Quellen und Pflege
 
@@ -193,13 +234,13 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "roles/checkmk_agent/defaults/main.yml"
   ],
   "source_hashes": {
-    "roles/checkmk_agent/defaults/main.yml": "f5762b69023e7aa8c9fa0ef9dc4ef3188cd3d895667fb584bb3dd6063519e4e3",
-    "roles/checkmk_agent/tasks/main.yml": "de2fe6270bda944bea360070650949668ace1dc1aa4e5b67b58909d165ea1319"
+    "roles/checkmk_agent/defaults/main.yml": "3156ea0216cf6ec691e2927b330d74bc0991242fa918c4a1dca4a33e13ca4267",
+    "roles/checkmk_agent/tasks/main.yml": "3483e728a25df01a26912bd13dd27771deaf290e8da9dbc624ab3ba07ce6b9d2"
   },
   "i18n": {
     "de": {
       "title": "Rolle checkmk_agent",
-      "description": "# Rolle checkmk_agent\n\nRolle: `roles/checkmk_agent`.\n\nIm Bestand definierte Aufgaben:\n\n- Validate Checkmk settings and credentials\n- Check the local Checkmk agent package\n- Report a missing Checkmk agent package\n- Set the Checkmk hostname\n- Create or move the host in Checkmk\n- Activate Checkmk changes before registration\n- Copy the Checkmk agent package\n- Install the Checkmk agent\n- Determine the Checkmk plugin list\n- Create Checkmk plugin directories\n- Deploy available Checkmk plugins\n- Read the Checkmk TLS status\n- Register the Checkmk agent over TLS\n- Enable the Checkmk agent socket\n- Remove the temporary agent package\n\nDie Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.\n\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `roles/checkmk_agent/tasks/main.yml`\n- `roles/checkmk_agent/defaults/main.yml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.\n\n\n## TLS-Zertifikatspruefung pro Aufgabe (1.1.0)\n\nOptionale Eintraege unter `tls_validate_certs` in `group_vars/all/settings.yml`.\nFehlende Eintraege erben tls_validate_certs_default (ohne Standortstandard true); explizites false deaktiviert nur die genannte Pruefung.\n- `tls_validate_certs.checkmk_managed_host`: CheckMK-Host zentral anlegen oder verschieben (Standard true).\n- `tls_validate_certs.checkmk_agent_activation`: CheckMK-Aenderungen vor Registrierung aktivieren (Standard true).\n\nStandortstandard: tls_validate_certs_default (ohne Eintrag true). Telegram-Aufgaben\nverwenden unabhaengig davon true als Default, ausser bei explizitem Task-Override.",
+      "description": "# Rolle checkmk_agent\n\nRolle: `roles/checkmk_agent`.\n\nIm Bestand definierte Aufgaben:\n\n- Validate Checkmk settings and credentials\n- Verify the selected Checkmk artifacts against independent SHA-256 pins\n- Set the Checkmk hostname\n- Create or move the host in Checkmk\n- Activate Checkmk changes before registration\n- Copy the Checkmk agent package\n- Install the Checkmk agent\n- Determine the selected Linux plugins\n- Create Checkmk plugin directories\n- Deploy available Checkmk plugins\n- Require TLS enrollment for the intended Checkmk host and site\n- Enable the Checkmk agent socket\n- Remove the private agent installation directory\n\nDie Parameterliste beschreibt vorhandene oeffentliche Defaults. Task-interne Fakten, Registerwerte und Hostsecrets werden nicht in Eingabeparameter umgedeutet.\n\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n`checkmk_artifact_sha256` auch bei lokaler Bereitstellung für das Paket und alle\ngewählten Plugins setzen. Siehe [checkmk-download](../commands/checkmk-download.md).\n\n## Neuen Agenten registrieren\n\nDie Rolle legt den Host an, installiert den Agenten und startet Socket oder\nDienst. Fehlt die passende Registrierung, hält die Rolle bei der Prüfung an.\nAuf dem Zielhost in einem Terminal mit Administratorrechten\n`cmk-agent-ctl register --hostname HOST --server SERVER --site SITE --user USER`\nausführen. Unter Windows dieselben Argumente mit\n`& 'C:\\Program Files (x86)\\checkmk\\service\\cmk-agent-ctl.exe'` verwenden.\nDas angezeigte Zertifikat des Agent Receivers mit dem vertrauenswürdig\nbezogenen Zertifikat oder Fingerabdruck des Site-Administrators abgleichen.\nEs kann vom Web-Zertifikat der Site abweichen. Nur bei Übereinstimmung\nbestätigen und das Passwort über die Eingabeaufforderung eingeben.\nAnschließend die Rolle erneut ausführen. Bestehende Verbindungen bei\nAbweichungen zuerst prüfen. Mit `checkmk_linux_registration_site_id` oder\n`checkmk_windows_registration_site_id` kann die kanonische Site-ID angegeben werden.\n\n## Quellen und Pflege\n\n- `roles/checkmk_agent/tasks/main.yml`\n- `roles/checkmk_agent/defaults/main.yml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.\n\n\n## TLS-Zertifikatspruefung pro Aufgabe (1.1.0)\n\nOptionale Eintraege unter `tls_validate_certs` in `group_vars/all/settings.yml`.\nFehlende Eintraege erben tls_validate_certs_default (ohne Standortstandard true); explizites false deaktiviert nur die genannte Pruefung.\n- `tls_validate_certs.checkmk_managed_host`: CheckMK-Host zentral anlegen oder verschieben (Standard true).\n- `tls_validate_certs.checkmk_agent_activation`: CheckMK-Aenderungen vor Registrierung aktivieren (Standard true).\n\nStandortstandard: tls_validate_certs_default (ohne Eintrag true). Telegram-Aufgaben\nverwenden unabhaengig davon true als Default, ausser bei explizitem Task-Override.",
       "fields": {
         "checkmk_agent_package_tmp": {
           "label": "checkmk_agent_package_tmp",
@@ -241,7 +282,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     },
     "en": {
       "title": "Role checkmk_agent",
-      "description": "# Role checkmk_agent\n\nRole: `roles/checkmk_agent`.\n\nTask names as written in the role:\n\n- Validate Checkmk settings and credentials\n- Check the local Checkmk agent package\n- Report a missing Checkmk agent package\n- Set the Checkmk hostname\n- Create or move the host in Checkmk\n- Activate Checkmk changes before registration\n- Copy the Checkmk agent package\n- Install the Checkmk agent\n- Determine the Checkmk plugin list\n- Create Checkmk plugin directories\n- Deploy available Checkmk plugins\n- Read the Checkmk TLS status\n- Register the Checkmk agent over TLS\n- Enable the Checkmk agent socket\n- Remove the temporary agent package\n\nThe parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `roles/checkmk_agent/tasks/main.yml`\n- `roles/checkmk_agent/defaults/main.yml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.\n\n## Per-task TLS certificate validation (1.1.0)\n\nIn `group_vars/all/settings.yml`, `tls_validate_certs.checkmk_managed_host` covers creating or moving the centrally managed Checkmk host. `tls_validate_certs.checkmk_agent_activation` covers activating changes before registration. Each inherits `tls_validate_certs_default` (default true). An explicit false disables only that check.\n\nThe site default is `tls_validate_certs_default`, normally true. Telegram tasks independently default to true unless their own override is set.",
+      "description": "# Role checkmk_agent\n\nRole: `roles/checkmk_agent`.\n\nTask names as written in the role:\n\n- Validate Checkmk settings and credentials\n- Verify the selected Checkmk artifacts against independent SHA-256 pins\n- Set the Checkmk hostname\n- Create or move the host in Checkmk\n- Activate Checkmk changes before registration\n- Copy the Checkmk agent package\n- Install the Checkmk agent\n- Determine the selected Linux plugins\n- Create Checkmk plugin directories\n- Deploy available Checkmk plugins\n- Require TLS enrollment for the intended Checkmk host and site\n- Enable the Checkmk agent socket\n- Remove the private agent installation directory\n\nThe parameters list public role defaults. Internal facts, registered values and private host credentials are not form inputs.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\nSet `checkmk_artifact_sha256` for the package and each plugin selected by the\nrole, even when installing from local files. See [checkmk-download](../commands/checkmk-download.md)\nfor the key format and trusted checksum sources.\n\n## Enroll a new agent\n\nThe role creates the host, installs the agent and starts its socket or service.\nIf there is no matching registration, the role stops at the enrollment check.\nFrom a privileged terminal on the target, run:\n\n```sh\ncmk-agent-ctl register --hostname HOST --server SERVER --site SITE --user USER\n```\n\nIn Windows PowerShell, invoke `& 'C:\\Program Files (x86)\\checkmk\\service\\cmk-agent-ctl.exe'`\nwith the same arguments. Use the role's `checkmk_hostname` (or inventory\nhostname), `checkmk_server`, `checkmk_site` and `checkmk_registration_user`.\nCheck the presented Agent Receiver certificate against a copy or fingerprint\nobtained directly from the trusted site administrator. The receiver certificate\ncan differ from the site's web certificate. Accept it only if it matches, and\nprovide the registration password at the interactive prompt. Then rerun the role.\nExisting registrations must match the intended site ID and hostname; review a\nconflict before making changes. Set `checkmk_linux_registration_site_id` or\n`checkmk_windows_registration_site_id` when the trusted site advertises a different\ncanonical site ID.\n\n## Sources and maintenance\n\n- `roles/checkmk_agent/tasks/main.yml`\n- `roles/checkmk_agent/defaults/main.yml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.\n\n## Per-task TLS certificate validation (1.1.0)\n\nIn `group_vars/all/settings.yml`, `tls_validate_certs.checkmk_managed_host` covers creating or moving the centrally managed Checkmk host. `tls_validate_certs.checkmk_agent_activation` covers activating changes before registration. Each inherits `tls_validate_certs_default` (default true). An explicit false disables only that check.\n\nThe site default is `tls_validate_certs_default`, normally true. Telegram tasks independently default to true unless their own override is set.",
       "fields": {
         "checkmk_agent_package_tmp": {
           "label": "checkmk_agent_package_tmp",
