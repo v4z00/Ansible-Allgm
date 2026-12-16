@@ -1,4 +1,17 @@
+🇬🇧 [English](INSTALL.md) | 🇩🇪 [Deutsch](INSTALL.de.md)
+
 # Install Ansible-Allgm on Debian
+
+[Back to README](README.md) · [Architecture](ARCHITECTURE.md) · [Extending](EXTENDING.md)
+
+## Contents
+
+- [Prepare once](#prepare-once)
+- [One command](#one-command)
+- [Install through an HTTPS proxy](#install-through-an-https-proxy)
+- [Verify, update and roll back](#verify-update-and-roll-back)
+- [Private launcher distribution, if needed](#private-launcher-distribution-if-needed)
+- [Troubleshooting and migration](#troubleshooting-and-migration)
 
 ## Prepare once
 
@@ -82,11 +95,11 @@ foreground = yes
 [allgm-https-proxy]
 client = yes
 accept = 127.0.0.1:18080
-connect = proxy.example.net:8443
+connect = proxy.example.org:8443
 CAfile = /etc/ssl/certs/ca-certificates.crt
 verifyChain = yes
-checkHost = proxy.example.net
-sni = proxy.example.net
+checkHost = proxy.example.org
+sni = proxy.example.org
 ```
 
 In a separate session, run `stunnel /path/to/proxy.conf` with the actual proxy's
@@ -111,6 +124,7 @@ substitute the actual target:
 ```bash
 cd /root/allgm-test
 bin/control module-versions
+bin/control list
 bin/control update-check --check --offline
 ```
 
@@ -159,24 +173,37 @@ The PAT is for that HTTPS download only. The launcher installs releases from the
 public Allgm source; private add-on releases use the existing independent trust
 and protected token-file procedure.
 
-## Deutsch
+## Troubleshooting and migration
 
-Debian 12 oder 13 mit den oben genannten Paketen vorbereiten. Bootstrap,
-Vertrauensrichtlinie und öffentliche Schlüssel separat über den bereits
-vertrauenswürdigen Weg bereitstellen. Im geprüften Checkout genügt:
+* **Missing package, Debian version or root permission:** satisfy the named
+  prerequisite separately and rerun. The launcher checks Debian 12/13 and root.
+* **Missing bootstrap, unknown signer, revoked tag or version floor:** stop.
+  Verify the independently supplied bootstrap, policy, channel, keys and release
+  history; do not disable verification or fetch trust from the same untrusted
+  release. Staging needs its own provisioned policy.
+* **Network or proxy failure:** check DNS, certificates, required HTTPS endpoints,
+  explicit proxy and `NO_PROXY`; the proxy example above documents the v1.1.8
+  CONNECT limitation. Never put proxy credentials in the option.
+* **Conflict or changed plan:** back up local state, inspect the reported paths
+  and ownership, resolve deliberately, then obtain a fresh preview. Do not copy
+  over private inventory or settings to force an update.
+* **Controller 1.0.x or older:** pause any configured automatic updater before it
+  can fetch unsigned code. Provision independent trust, back up data and migrate
+  with the trusted bootstrap's `--update` and reviewed `--update --apply
+  PLAN_SHA256`. See [signed releases](descriptions/configurations/signed-releases.md)
+  and [update details](descriptions/commands/update-check.md).
 
-```bash
-sudo bash ./install-debian.sh --lang de
-```
+`bin/control update-check --rollback BACKUP_ID` writes the restored code and
+receipt even when JSON output is requested; it is not a dry run. The code
+snapshot is not a substitute for independent backups of inventory, secrets,
+configuration, runtime data and local extensions. Pause automatic updates
+before rollback and check release history and compatibility before resuming.
 
-Standardziel ist `/root/ansible`, Standardkanal Stable (`main`). Mit
-`--target /root/allgm-test` separat testen. `--version X.Y.Z` oder `--tag vX.Y.Z`
-wählt einen festen Stable-Stand. Für einen signierten Vorschau-Tag
-`--branch staging --tag staging/vX.Y.Z-test.N` angeben. Der zweite Aufruf für ein
-belegtes Ziel zeigt eine Vorschau. Erst `--update --apply PLAN_SHA256` übernimmt
-den geprüften Plan; der Installer meldet den Rückweg. Mit
-`bin/control update-check --check --offline` den installierten Stand prüfen.
-Für die öffentliche Quelle ist kein Token nötig. Für eine private Kopie des
-Launchers gilt oben **Contents: Read-only**, nur für das betreffende Repository.
-Für einen vollständigen Lauf über einen TLS-Proxy mit Stable `v1.1.8` die
-[lokale CONNECT-Weiterleitung](#install-through-an-https-proxy) verwenden.
+The public launcher is the Debian entry point; `install.sh` is a separate wrapper
+for the already provisioned bootstrap, not a way to bootstrap trust. It accepts
+`--lang`, `--addon-url NAME=HTTPS_URL` and `--addon-token-file NAME=PATH` as
+shown by `install.sh --help`. Private add-on authentication actually uses a
+protected external token file; its path can be recorded in `versions.txt`.
+Restrict that file to mode `0600`, keep it out of Git and logs, and remove or
+rotate it according to your credential policy. This is different from the
+file-free temporary PAT input for the launcher download above.

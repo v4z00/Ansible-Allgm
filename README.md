@@ -1,12 +1,30 @@
-[English](README.md) | [Deutsch](README.de.md)
+🇬🇧 [English](README.md) | 🇩🇪 [Deutsch](README.de.md)
 
 # Ansible-Allgm
 
 [![CI (staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml?query=branch%3Astaging)
 
+Documentation update 2026-12-17: expanded installation, signed update and
+recovery guidance in both languages; the previously tested stable release is
+`v1.1.8`, not a guarantee about any particular installation.
+
 **[Install on Debian 12 or 13](INSTALL.md)** · Signed setup, updates and rollback
 
 A hardened Ansible controller framework for Debian 12 and 13. The shared core generates inventory from Proxmox, manages Docker stacks, integrates with Checkmk and records jobs in a local SQLite database. One optional site profile and additional add-ons share the same SHA-256 update and rollback process.
+
+## Contents
+
+- [Who is it for?](#who-is-it-for)
+- [A first look at the controller](#a-first-look-at-the-controller)
+- [Architecture and prerequisites](#architecture-and-prerequisites)
+- [Get started](#get-started)
+- [Updates, recovery and diagnosis](#updates-recovery-and-diagnosis)
+- [Security](#security)
+- [Language on an existing controller](#language-on-an-existing-controller)
+- [Related projects](#related-projects)
+- [Windows automation](#windows-automation)
+
+Guides: [Installation](INSTALL.md) · [Architecture](ARCHITECTURE.md) · [Extending](EXTENDING.md).
 
 Use [windows-base](descriptions/commands/windows-base.md) to set up Windows
 hosts. [base-all](descriptions/commands/base-all.md) covers both platforms by
@@ -46,11 +64,104 @@ The inventory identifies the hosts. The command registry connects each operation
 
 For a release check, `bin/control update-check --remote` compares the installed modules with the stable branch. Review that result before running `--apply`.
 
+## Architecture and prerequisites
+
+The base owns managed controller code; one optional site profile and independently
+versioned add-ons have their own ownership. Private inventory, host variables,
+secrets and local extensions are separate from shipped code and require separate
+backups. The [architecture](ARCHITECTURE.md) explains the layers and receipts.
+
+| Path | Purpose |
+|---|---|
+| [bin/](bin/) | Controller commands, registry and installer entry points |
+| [config/](config/) | Shipped configuration resources |
+| [playbooks/](playbooks/) | Ansible workflows |
+| [roles/](roles/) | Reusable Ansible roles |
+| [tools/](tools/) | Release, language and local-extension tools |
+| [update_check/](update_check/) | Update checker and verification |
+| [examples/](examples/) | Example configuration and inventory, not production secrets |
+| [artifacts/script-library/](artifacts/script-library/) | Shared shell functions and job reporting |
+
+Use Debian 12 or 13, root for installation and the separately provisioned,
+root-protected release bootstrap, policy and trusted public keys. Install the
+Debian prerequisites listed in [installation](INSTALL.md#prepare-once) first.
+The installer needs HTTPS access to the release source and runtime dependencies;
+target access depends on the selected inventory and transport. Limit privileges
+and targets to the operation approved. Windows access requires its own setup and
+verification. A private add-on may additionally require a protected token file.
+
 ## Get started
 
-Use the Debian installer for a fresh controller. On an existing one, follow the migration steps first. From the installed directory, `bin/control list` shows the commands and `bin/control module-versions` lists the installed modules. Existing controllers default to German when no preference is set. For English CLI output, set `CONTROLLER_LANG=en` or use `bin/control --lang en help`. [Installation](descriptions/configurations/installation-allgm.md#install-on-debian) · [Update and rollback](ARCHITECTURE.md#from-git-to-rollback)
+First provision independent release trust and the listed packages as described in
+[installation](INSTALL.md). From a reviewed checkout, the following performs a
+real installation to an isolated target; it is not a dry run:
+
+```bash
+sudo bash ./install-debian.sh --target /root/allgm-test --lang en
+cd /root/allgm-test
+bin/control module-versions
+bin/control list
+bin/control update-check --check --offline
+```
+
+Default target is `/root/ansible`; choose a dedicated absolute path that is not
+a symlink. Existing populated targets are previewed rather than automatically
+replaced. The public source requires no token. A launcher obtained separately
+must be checked against an independently supplied digest. Installation and
+runtime setup need the network access described in [INSTALL.md](INSTALL.md).
+Existing controllers need the migration procedure before updating.
+
+The launcher supports `--branch`, `--tag` or `--version`, `--lang`, `--target`,
+`--https-proxy`, `--update` and `--apply PLAN_SHA256`; exact combinations and
+trust requirements are in [the option table](INSTALL.md#one-command).
+For example `--version 1.1.8` selects stable tag `v1.1.8`; a staging tag needs
+the staging branch and independently provisioned staging trust. Release versions,
+installed module versions and the separately installed Ansible version are not
+interchangeable. `ansible --version` reports the latter.
+
+Existing controllers default to German when no preference is set. For English
+CLI output, use `CONTROLLER_LANG=en` or `bin/control --lang en help`.
+Language precedence is `--lang`, `CONTROLLER_LANG`, `controller_lang` in local
+settings, then German. The launcher `--https-proxy` accepts a credential-free
+HTTPS proxy URL or loopback HTTP CONNECT endpoint; `https_proxy` and
+`HTTPS_PROXY` are passed to runtime setup, while `NO_PROXY`/`no_proxy` can affect
+runtime access. See the [proxy procedure](INSTALL.md#install-through-an-https-proxy).
 
 Development and testing take place on `staging`. The installer defaults to the stable channel, as do scheduled updates. [Architecture](ARCHITECTURE.md) · [Extend the controller](EXTENDING.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub releases](https://github.com/v4z00/Ansible-Allgm/releases)
+
+## Updates, recovery and diagnosis
+
+Back up private inventory, settings, secrets, runtime data and local extensions
+independently. Pause configured automatic updates when migrating or rolling back.
+From the installed directory, `bin/control update-check --remote` previews signed
+stable releases for registered modules; review versions, ownership and conflicts
+before `bin/control update-check --apply`. The latter writes files. For staging,
+use `--staging` on both calls and provision the corresponding trust first. If
+the plan or trust changes, obtain a fresh preview. The installer update path
+instead requires the reviewed plan hash; see [installation](INSTALL.md#verify-update-and-roll-back).
+
+Keep the backup ID printed by apply. `bin/control update-check --rollback BACKUP_ID`
+restores code and the prior receipt; it **writes even with `--json`**. It does not
+restore separately held data. Inspect release history and compatibility before
+re-enabling automation. A local hash check is available offline with
+`bin/control update-check --check --offline`. On failure, check the exact error:
+missing trust or invalid signatures require independently verified policy and keys;
+network failures require DNS, TLS and proxy checks; modified managed files and
+occupied paths require deliberate conflict resolution and a new preview. Never
+disable signature checks to make an update succeed. See the
+[update guide](descriptions/commands/update-check.md).
+
+## Security
+
+Release tags are verified using independently provisioned trust; SHA-256 file
+checks alone do not authenticate an origin. Keep signing keys off the controller,
+protect local secrets and backups, and review inventory limits before any
+operational command. Public Allgm downloads require no PAT. For a private
+distribution use a short-lived repository-scoped fine-grained PAT with only
+Contents: Read-only, entered without echo as documented in
+[installation](INSTALL.md#private-launcher-distribution-if-needed); avoid URLs,
+arguments, history and logs. Private add-ons use an actual protected external
+token file instead, with its path recorded as applicable. See [SECURITY.md](SECURITY.md).
 
 ## Language on an existing controller
 
@@ -63,10 +174,14 @@ No migration is needed to keep German. To try English for a single command, run 
 
 ## Related projects
 
-- [Ansible-Homelab](https://github.com/v4z00/Ansible-Homelab) adds a site profile with backup, storage and OpenWrt playbooks.
-- [Ansible-TUI](https://github.com/v4z00/Ansible-TUI) presents the installed controller’s commands and descriptions in a terminal interface.
-- [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC) is an independent Server Core console and optional controller add-on.
-- [Ansible-SSS](https://github.com/v4z00/Ansible-SSS) splits recovery material into shares. It runs on its own or as a controller add-on.
+| Project | Purpose |
+|---|---|
+| [Ansible-Allgm](README.md) | Controller, inventory and signed updates |
+| [Ansible-Homelab](https://github.com/v4z00/Ansible-Homelab/blob/main/README.md) | Additional infrastructure roles for the controller |
+| [Ansible-TUI](https://github.com/v4z00/Ansible-TUI/blob/main/README.md) | Terminal interface, catalog and jobs |
+| [Ansible-SSS](https://github.com/v4z00/Ansible-SSS/blob/main/README.md) | Secret sharing as a separate project or add-on |
+| [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC/blob/main/README.md) | PowerShell tools for domain controllers |
+| [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.md) | SMTP relay with Postfix and Compose (WIP) |
 
 I use AI to help write and maintain this project. I do little of the implementation by hand. If a workflow behaves differently on your system, an issue with the command, version and expected result helps me reproduce it. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · [MIT licence](LICENSE)
 

@@ -1,6 +1,16 @@
-[English](EXTENDING.md) | [Deutsch](EXTENDING.de.md)
+🇬🇧 [English](EXTENDING.md) | 🇩🇪 [Deutsch](EXTENDING.de.md)
 
 # Den Controller erweitern
+
+[Zurück zur README](README.de.md) · [Installation](INSTALL.de.md) · [Architektur](ARCHITECTURE.de.md)
+
+## Inhalt
+
+- [Einen Befehl mit Funktionsschalter registrieren](#a--einen-befehl-mit-funktionsschalter-registrieren)
+- [Ein Playbook als Add-on verpacken](#b--ein-playbook-als-add-on-verpacken)
+- [Ein lokales Paket mit einmaliger Ergänzung installieren](#c--ein-lokales-paket-mit-einmaliger-ergänzung-installieren)
+- [Installation und Commit-Siegel prüfen](#d--installation-und-commit-siegel-prüfen)
+- [Schutzmaßnahmen im Betrieb](#schutzmaßnahmen-im-betrieb)
 
 Ein Registry-Befehl eignet sich für eine Bedienfunktion, ein Add-on für separat versionierte Playbooks oder Rollen und ein lokales Paket für Aufgaben auf einem einzelnen Controller. Die Beispiele bauen einen Befehl, installieren ein kleines Add-on und führen ein lokales Skript mit anschließender Archivierung aus.
 
@@ -212,3 +222,24 @@ python3 update_check/staging_manifest.py verify Allgm HEAD
 Beide Sprachfassungen kannst du in einem sauberen, bereits committeten Checkout mit `CONTROLLER_TEST_EXTENDING_EXAMPLES=1 python3 -m unittest discover -s update_check/tests -p test_extending_examples.py` in frischen lokalen Klonen durchspielen.
 
 Die vollständige Projektsuite läuft in einem unveränderten Checkout mit `python3 -m unittest discover -s update_check/tests`. Tests mit fehlenden Voraussetzungen wie Schwester-Repos oder Ansible werden als übersprungen gemeldet. Private Inventories, Zugangsdaten, aktive Einstellungen und lokale Pakete gehören nicht in den Commit. Die [Architektur](ARCHITECTURE.de.md) erklärt die Zuständigkeiten. Das [Update-Handbuch](descriptions/commands/update-check.md) beschreibt Ausrollen und Rücknahme.
+
+## Schutzmaßnahmen im Betrieb
+
+Das Labor erstellt absichtlich Commits, ein lokales Bare-Repository und einen
+Controller ohne Laufzeit in seinem temporären Verzeichnis. Es ist weder ein
+authentifiziertes produktives Release noch eine Anleitung zum Live-Rollout.
+Laborpfad und Voraussetzungen vor Ausführung prüfen; nicht gegen einen
+bestehenden Controller oder echtes Inventory ausführen. Die Metadaten-URL des
+lokalen Beispiels ist keine eingerichtete Release-Quelle. Für den Betrieb vor
+Installation oder Update pro Modul eine unabhängige Richtlinie für signierte
+Releases und vertrauenswürdige öffentliche Schlüssel bereitstellen.
+
+Erweiterungsquellen, Freigabehashes, Register, Laufbelege und Archive getrennt
+vom verwalteten Code sichern. Zuständigkeiten und Konflikte prüfen, Updates
+zunächst vorschlagen und Abweichungen untersuchen. Das Ausführen einer lokalen
+Erweiterung startet sie tatsächlich; Archivieren mit `--confirm-sha` ändert
+Dateien. Auch ein Controller-Rollback schreibt bei JSON-Ausgabe und stellt
+private Anwendungsdaten nicht wieder her. Private Add-ons nutzen wie oben
+beschrieben eine externe Token-Datei mit Modus `0600`; ihren Inhalt nicht in
+Argumenten, Historie, Git oder Logs offenlegen. Für separat verteilte private
+Launcher gilt das gesonderte [PAT-Verfahren](INSTALL.de.md#privater-launcher-bezug).

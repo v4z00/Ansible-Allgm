@@ -246,7 +246,7 @@
     "tools/pipe_install.py": "69ab3bc94f412781cada8d7bb44d60dcb6d3cb5a1d3bd0ad89fa6bfb4e41beea",
     "tools/set-controller-language.py": "bb5e0f34ccbef1d2d4270cb069fd6c0b34ac599b37830651b0f6d371ff024cb2",
     "update_check/rollout.py": "8e8114d6e5a9ab6f72cbd616f38b60d0679be1636423c3d1ab654d1d95383dba",
-    "update_check/staging_manifest.py": "66568fafe6223e3148fcfdd6354e80305efb33a8f034ceee80c7179dde109769",
+    "update_check/staging_manifest.py": "3c95c74f9fd66c06054e1a8670567b3689dcf2ddb719625cf58ea7bc5bc8a12c",
     "bin/control.d/notify-test.json": "5d2a13fa53bc230fc180e12d996f134dfdf0e29bc028d2ca6aed30a4a344a67f",
     "bin/control.d/notify-test.sh": "97acac0dfe66db135eef11efb3844d7273050d26e738ae57756dc3ed08b4f9da",
     "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df",
