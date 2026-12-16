@@ -54,12 +54,54 @@ authenticate it.
 | `--branch staging --tag staging/vX.Y.Z-test.N` | Pin an exact signed staging release. |
 | `--target /absolute/path` | Install or preview at this location; default `/root/ansible`. |
 | `--lang en` / `--lang de` | Initial controller language. Existing local settings are preserved. |
+| `--https-proxy URL` | Use an explicit proxy for HTTPS: `https://HOST[:PORT]` or `http://127.0.0.1:PORT` for a local CONNECT listener. No credentials, path or query. |
 | `--update [--apply PLAN_SHA256]` | Preview an existing controller or apply the exact reviewed plan. |
 
 An untagged branch commit is never a release. The exact-tag path downloads Git
 objects into a private temporary directory and passes a single-tag bundle to the
 provisioned bootstrap. The bootstrap checks the tag signature, channel, version
 floor and manifest before starting the installer.
+
+## Install through an HTTPS proxy
+
+The explicit option sets Git's proxy for the pinned fetch and passes
+`https_proxy`/`HTTPS_PROXY` through the trusted bootstrap to runtime setup.
+The pinned Git fetch still ignores inherited Git configuration and environment
+overrides. Use the system certificate store for the proxy and HTTPS destinations.
+Ensure `NO_PROXY`/`no_proxy` in the root environment do not exclude the required
+hosts during runtime setup.
+
+On `v1.1.8`, pip can use a TLS-to-proxy endpoint, but the collection downloader
+uses Python's `urllib.request`, which sends a plain CONNECT request to the proxy
+even with an `https://` proxy URL. For a full install via a TLS-only proxy, run
+an approved local TLS forwarder in the guest. For example, with `stunnel`
+already provisioned, use this client configuration:
+
+```ini
+foreground = yes
+[allgm-https-proxy]
+client = yes
+accept = 127.0.0.1:18080
+connect = proxy.example.net:8443
+CAfile = /etc/ssl/certs/ca-certificates.crt
+verifyChain = yes
+checkHost = proxy.example.net
+sni = proxy.example.net
+```
+
+In a separate session, run `stunnel /path/to/proxy.conf` with the actual proxy's
+address. Only the local CONNECT hop is plaintext; TLS to the upstream proxy
+and TLS to each destination are still checked. Then run:
+
+```bash
+sudo bash ./install-debian.sh --version 1.1.8 --target /root/allgm-test \
+  --lang en --https-proxy http://127.0.0.1:18080
+```
+
+Pre-stage the verified launcher if needed. The pinned fetch needs `github.com`;
+runtime setup also needs `pypi.org`, `files.pythonhosted.org`, `galaxy.ansible.com`
+and the observed Galaxy artifact redirect host
+`ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com` (all HTTPS).
 
 ## Verify, update and roll back
 
@@ -136,3 +178,5 @@ den geprüften Plan; der Installer meldet den Rückweg. Mit
 `bin/control update-check --check --offline` den installierten Stand prüfen.
 Für die öffentliche Quelle ist kein Token nötig. Für eine private Kopie des
 Launchers gilt oben **Contents: Read-only**, nur für das betreffende Repository.
+Für einen vollständigen Lauf über einen TLS-Proxy mit Stable `v1.1.8` die
+[lokale CONNECT-Weiterleitung](#install-through-an-https-proxy) verwenden.

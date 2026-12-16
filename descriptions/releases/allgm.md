@@ -6,6 +6,10 @@ Debian 12/13 can start a signed installation with `install-debian.sh`. Existing 
 
 Debian 12/13 kann eine signierte Installation mit `install-debian.sh` starten. Bei vorhandenen Zielen erscheint eine Vorschau; zur Übernahme ist der geprüfte Plan-Hash nötig. Keine Migration oder Konfigurationsänderung erforderlich.
 
+For restricted networks, `--https-proxy` supports pinned GitHub downloads and runtime setup through a credential-free proxy. See the installation guide for the local CONNECT option required by older collection downloaders.
+
+Für eingeschränkte Netze unterstützt `--https-proxy` den gepinnten GitHub-Abruf und die Laufzeitinstallation über einen Proxy ohne Anmeldedaten. Die Installationsanleitung beschreibt die lokale CONNECT-Weiterleitung für ältere Collection-Downloader.
+
 ## 1.1.9 – 2026-12-16
 
 ### Delivery routes and command catalog / Versandrouten und Befehlskatalog

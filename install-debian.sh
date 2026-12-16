@@ -9,11 +9,13 @@ usage() {
   cat <<'EOF'
 Usage: install-debian.sh [--branch BRANCH] [--tag TAG | --version X.Y.Z]
                          [--target PATH] [--lang en|de]
+                         [--https-proxy URL]
                          [--update [--apply PLAN_SHA256]]
 
 main (default) selects stable releases; staging selects signed staging releases.
 Other branches require an exact tag reachable from that branch.
 --version selects vX.Y.Z on main; use --tag for staging.
+--https-proxy accepts an HTTPS URL or a local HTTP CONNECT endpoint without credentials.
 Default target: /root/ansible. Existing targets are previewed by default.
 EOF
 }
@@ -28,13 +30,14 @@ tag=
 version=
 target=/root/ansible
 lang=
+proxy=
 update=false
 apply=
 while (( $# )); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
     --update) update=true; shift ;;
-    --branch|--tag|--version|--target|--lang|--apply)
+    --branch|--tag|--version|--target|--lang|--https-proxy|--apply)
       (( $# >= 2 )) && [[ -n $2 && $2 != --* ]] || fail "Missing value for $1"
       case "$1" in
         --branch) branch=$2 ;;
@@ -42,6 +45,7 @@ while (( $# )); do
         --version) version=$2 ;;
         --target) target=$2 ;;
         --lang) lang=$2 ;;
+        --https-proxy) proxy=$2 ;;
         --apply) apply=$2 ;;
       esac
       shift 2 ;;
@@ -51,6 +55,14 @@ done
 
 [[ $target == /* ]] || fail 'Use an absolute target path.'
 [[ -z $lang || $lang == en || $lang == de ]] || fail 'Use --lang en or --lang de.'
+if [[ -n $proxy ]]; then
+  # A local CONNECT listener can tunnel to a certificate-verified HTTPS proxy.
+  proxy_url='^(https://[a-zA-Z0-9][a-zA-Z0-9.-]*(:([1-9][0-9]{0,4}))?|http://127\.0\.0\.1:([1-9][0-9]{0,4}))$'
+  [[ $proxy =~ $proxy_url ]] ||
+    fail 'Use https://HOST[:PORT] or http://127.0.0.1:PORT without credentials, path or query.'
+  proxy_port=${BASH_REMATCH[3]:-${BASH_REMATCH[4]:-443}}
+  (( proxy_port <= 65535 )) || fail 'Proxy port must be between 1 and 65535.'
+fi
 if [[ -n $apply ]]; then
   [[ $update == true && $apply =~ ^[0-9a-f]{64}$ ]] ||
     fail 'Use --update --apply PLAN_SHA256 with a reviewed plan.'
@@ -110,6 +122,9 @@ if [[ $update == true || -n $contents ]]; then
   args+=(--update)
 fi
 if [[ -n $apply ]]; then args+=(--apply "$apply"); fi
+if [[ -n $proxy ]]; then
+  export https_proxy="$proxy" HTTPS_PROXY="$proxy"
+fi
 
 if [[ -z $tag ]]; then
   exec /usr/bin/python3 -I -B "$bootstrap" "${args[@]}"
@@ -120,7 +135,7 @@ fi
 git_public() {
   env -i PATH="$PATH" HOME=/root GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 \
     GIT_TERMINAL_PROMPT=0 GIT_ALLOW_PROTOCOL=https GIT_NO_REPLACE_OBJECTS=1 \
-    git -c credential.helper= -c http.followRedirects=false "$@"
+    git -c credential.helper= -c http.followRedirects=false -c "http.proxy=$proxy" "$@"
 }
 git_public check-ref-format "refs/heads/$branch" || fail 'Invalid Git branch.'
 scratch=$(mktemp -d /tmp/allgm-installer.XXXXXXXX)
