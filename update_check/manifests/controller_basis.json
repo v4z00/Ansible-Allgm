@@ -216,7 +216,7 @@
     "roles/security_ssh/defaults/main.yml": "dbff17c98ddc68e47ce52ad0ad813ad063f484d1bfbcd7b85d59946de0f467e6",
     "roles/security_ssh/handlers/main.yml": "7788258a2e5940cb511d82e578bbce1db87bb77411fc7934a07b16d3b0721a49",
     "roles/security_ssh/tasks/main.yml": "67f933c96bf495917007e45de03628af5a81bb0b0aeea294e7cb9eee1d4c11c5",
-    "roles/security_ssh/templates/00-managed-hardening.conf.j2": "d20a82533eee522fd65d7831386abc41c31e5012660eeb1b8432adbf5a172376",
+    "roles/security_ssh/templates/00-managed-hardening.conf.j2": "36caaf8c9f0d02cf3a9e4d883023509eac9c860baa15b00e3466de61a92292fe",
     "roles/security_tools/tasks/main.yml": "a2fae472c5679d34d994d935463f13ab67668fa573251cd26e9b6797f5eaafda",
     "roles/timezone_chrony/handlers/main.yml": "ca522a5d77a9a101ebb806144b7a9ad768ad34a4b9671f0d2068c614197d5ee1",
     "roles/timezone_chrony/tasks/main.yml": "dbd1c42b998f076d5f4a7bf7560943a609c5049d5b92a5ca88abfd027379a377",

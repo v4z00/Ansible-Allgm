@@ -1,5 +1,11 @@
 # Changelog
 
+### 2026-12-16 – SSH TCP forwarding
+
+The SSH hardening role now enables TCP forwarding for hosts in the `ssh_tcp_forwarding` inventory group. Proxmox's `ssh-forward` tag populates this group on inventory refresh; with a static inventory, add the host to the group manually. Existing manual settings still work. Apply SSH hardening to the affected hosts after updating the inventory.
+
+Die SSH-Härtung erlaubt TCP-Forwarding jetzt für Hosts in der Inventory-Gruppe `ssh_tcp_forwarding`. Der Proxmox-Tag `ssh-forward` befüllt die Gruppe beim Aktualisieren des Inventorys. In einem statischen Inventory den Host manuell zur Gruppe hinzufügen. Bisherige manuelle Einstellungen gelten weiter. Nach der Inventory-Aktualisierung die SSH-Härtung auf die betroffenen Hosts anwenden.
+
 ## s1.1.7 – 2026-12-09
 
 Windows Base can provision the WinRM HTTPS certificate template, publish it on the configured CA, and prepare the GPO and signed listener script. Configure a designated writer, CA, signing workflow and controller source addresses. Link the GPO in GPMC after review.

@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "18dbbaefea2e5b41ca208c0b86f7fed69b991de0c995af112f309399e48efde3",
+      "sha256": "3bfc6a9b2e30576fbc5105ebaa4f49e60febd6288e07abc42592536932f90f69",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2159,7 +2159,7 @@
       "mode": "0644"
     },
     "roles/security_ssh/templates/00-managed-hardening.conf.j2": {
-      "sha256": "d20a82533eee522fd65d7831386abc41c31e5012660eeb1b8432adbf5a172376",
+      "sha256": "36caaf8c9f0d02cf3a9e4d883023509eac9c860baa15b00e3466de61a92292fe",
       "mode": "0644"
     },
     "roles/security_tools/tasks/main.yml": {
@@ -2807,7 +2807,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "6fac708db32e1f86483c589f37c5943a73dbb60ef5ac42cf72181fe9512d9f84",
+      "sha256": "e40ed9f432f15585467f0bc7c9133275c292970139748b1c96d5680ab1b93c59",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2827,7 +2827,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "d9d1957c8f09dcbc4fe7eeb06a18bd6201af4a4974d05d9e0f09529c431a2b09",
+      "sha256": "478d5ffc8248643d269edbc695a60232608a5f1b0247671d6fa4b8fd0182452b",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
