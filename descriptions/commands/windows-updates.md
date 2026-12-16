@@ -19,7 +19,7 @@ Run `bin/control windows-updates --limit HOST` to search. Add `--install` to ins
   "schema_version": 1,
   "kind": "command",
   "ref": "windows-updates",
-  "title": "Search for or install Windows updates",
+  "title": "Windows-Updates suchen oder installieren",
   "documented": true,
   "fields": [
     {
@@ -35,6 +35,18 @@ Run `bin/control windows-updates --limit HOST` to search. Add `--install` to ins
       },
       "completion": {
         "source": "inventory.targets"
+      }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
       }
     },
     {
@@ -75,6 +87,10 @@ Run `bin/control windows-updates --limit HOST` to search. Add `--install` to ins
         "install": {
           "label": "Install updates",
           "description": "Apply Windows updates."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -89,6 +105,10 @@ Run `bin/control windows-updates --limit HOST` to search. Add `--install` to ins
         "install": {
           "label": "Installieren",
           "description": "Windows-Updates ausdrücklich installieren."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }

@@ -86,6 +86,18 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
       }
     },
     {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
+    },
+    {
       "id": "all",
       "label": "all",
       "description": "Bewusst alle Ziele statt --limit auswaehlen.",
@@ -129,6 +141,10 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
         "all": {
           "label": "all",
           "description": "Bewusst alle Ziele statt --limit auswaehlen."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     },
@@ -143,6 +159,10 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
         "all": {
           "label": "All targets",
           "description": "Explicitly select all targets in place of --limit."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     }

@@ -2,12 +2,14 @@
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager, suppress
 from datetime import UTC, datetime
 import hashlib
+import sqlite3
+import threading
 import uuid
 
-from job_store import Store, utc
+from job_store import LEASE_SECONDS, Store, utc
 
 
 OUTAGE_SECONDS = 900
@@ -15,7 +17,27 @@ REMINDER_SECONDS = 6 * 3600
 HEALTH_CATEGORY = 'notification-health'
 
 
-def checkpoint(store, report_id, channel):
+@contextmanager
+def keep_lease(path, report_id, channel, attempt, interval=LEASE_SECONDS / 5):
+    """Renew the lease from a separate connection for as long as the transport is working."""
+    stop = threading.Event()
+
+    def beat():
+        while not stop.wait(interval):
+            with suppress(OSError, sqlite3.Error), closing(Store(path)) as store:
+                if not store.renew(report_id, channel, attempt):
+                    return
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+
+
+def checkpoint(store, report_id, channel, attempt):
     def record(part, text, *, sent=False):
         digest = hashlib.sha256(text.encode()).hexdigest()
         if not sent:
@@ -31,44 +53,48 @@ def checkpoint(store, report_id, channel):
                 'INSERT OR REPLACE INTO notification_parts VALUES (?,?,?,?)',
                 (report_id, channel, part, digest),
             )
-            store.db.execute(
-                "UPDATE deliveries SET lease_until=?,updated=? WHERE report_id=? AND channel=? AND status='sending'",
-                (utc() + 300, utc(), report_id, channel),
-            )
+        # Stop before the next part when another attempt has taken over.
+        if not store.renew(report_id, channel, attempt):
+            raise RuntimeError('Delivery lease lost')
         return True
 
     return record
 
 
 def observe(store, channel, ok, recipients, threshold, now):
-    recipients = tuple(name for name in recipients if name != channel)
     with store.transaction():
-        status = store.db.execute('SELECT * FROM notification_health WHERE channel=?', (channel,)).fetchone()
-        if status and status['checked_at'] > now:
-            return
-        since = status['failed_since'] if status else now
-        last = status['last_notice'] if status else None
-        title = None
-        if ok:
-            store.db.execute('DELETE FROM notification_health WHERE channel=?', (channel,))
-            if last is not None and recipients:
-                title = f'{channel} wieder verfügbar / restored'
-        else:
-            prefix = f'{channel} gestört seit / unavailable since'
-            if recipients and now - since >= threshold and (last is None or now - last >= REMINDER_SECONDS):
-                queued = store.db.execute(
-                    "SELECT 1 FROM reports WHERE category=? AND substr(body,1,?)=?",
-                    (HEALTH_CATEGORY, len(prefix), prefix),
-                ).fetchone()
-                if not queued:
-                    title = prefix
-                    last = now
-            store.db.execute('INSERT OR REPLACE INTO notification_health VALUES (?,?,?,?)', (channel, since, last, now))
-        if title:
-            identifier = str(uuid.uuid4())
-            body = title + ' ' + datetime.fromtimestamp(since, UTC).isoformat(timespec='seconds')
-            store.db.execute('INSERT INTO reports VALUES (?,?,?,?)', (identifier, HEALTH_CATEGORY, now, body))
-            store.add_deliveries(identifier, recipients)
+        record_health(store, channel, ok, recipients, threshold, now)
+
+
+def record_health(store, channel, ok, recipients, threshold, now):
+    """Update channel health within the caller's transaction."""
+    recipients = tuple(name for name in recipients if name != channel)
+    status = store.db.execute('SELECT * FROM notification_health WHERE channel=?', (channel,)).fetchone()
+    if status and status['checked_at'] > now:
+        return
+    since = status['failed_since'] if status else now
+    last = status['last_notice'] if status else None
+    title = None
+    if ok:
+        store.db.execute('DELETE FROM notification_health WHERE channel=?', (channel,))
+        if last is not None and recipients:
+            title = f'{channel} wieder verfügbar / restored'
+    else:
+        prefix = f'{channel} gestört seit / unavailable since'
+        if recipients and now - since >= threshold and (last is None or now - last >= REMINDER_SECONDS):
+            queued = store.db.execute(
+                "SELECT 1 FROM reports WHERE category=? AND substr(body,1,?)=?",
+                (HEALTH_CATEGORY, len(prefix), prefix),
+            ).fetchone()
+            if not queued:
+                title = prefix
+                last = now
+        store.db.execute('INSERT OR REPLACE INTO notification_health VALUES (?,?,?,?)', (channel, since, last, now))
+    if title:
+        identifier = str(uuid.uuid4())
+        body = title + ' ' + datetime.fromtimestamp(since, UTC).isoformat(timespec='seconds')
+        store.db.execute('INSERT INTO reports VALUES (?,?,?,?)', (identifier, HEALTH_CATEGORY, now, body))
+        store.add_deliveries(identifier, recipients)
 
 
 def _worker(path, channel, reports, cfg, root, sender, routes, *, observe_health=True):
@@ -76,24 +102,29 @@ def _worker(path, channel, reports, cfg, root, sender, routes, *, observe_health
     with closing(Store(path)) as store:
         for report in reports:
             attempted = True
-            if not store.claim(report['id'], channel):
+            attempt = store.claim(report['id'], channel)
+            if not attempt:
                 continue
-            claimed = True
             if channel == 'telegram':
-                report = {**report, '_part_checkpoint': checkpoint(store, report['id'], channel)}
+                report = {**report, '_part_checkpoint': checkpoint(store, report['id'], channel, attempt)}
             ok = True
             try:
-                sender(channel, report, cfg, root)
+                with keep_lease(path, report['id'], channel, attempt):
+                    sender(channel, report, cfg, root)
             except Exception:
                 ok = False
-                failed = True
-            completed = utc()
-            store.delivered(report['id'], channel, ok)
-            if observe_health:
-                recipients = routes.get(report.get('route'), ())
-                observe(
-                    store, channel, ok, recipients, cfg.get('notification_outage_seconds', OUTAGE_SECONDS), completed
-                )
+
+            recipients = routes.get(report.get('route'), ())
+
+            def accepted(ok=ok, recipients=recipients):
+                if observe_health:
+                    threshold = cfg.get('notification_outage_seconds', OUTAGE_SECONDS)
+                    record_health(store, channel, ok, recipients, threshold, utc())
+
+            # A superseded attempt says nothing about the current channel state.
+            if store.delivered(report['id'], channel, ok, attempt, accepted):
+                claimed = True
+                failed = failed or not ok
     return attempted, claimed, failed
 
 

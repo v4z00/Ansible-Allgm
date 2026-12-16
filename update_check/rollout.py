@@ -292,9 +292,23 @@ def rollout(root, args, local_report):
         if variable_issues or registry_issues or conflicts or local_conflicts:
             return 1, result
         preview = {"plan": token, "releases": provenance, "generation": history.policy.generation}
-        if args.apply and history.preview_matches(channel, preview) is False:
+        # Compare before replacing the stored preview, otherwise the reason for the block is lost.
+        preview_changes = history.preview_changes(channel, preview) if args.apply else ()
+        if preview_changes:
             history.remember_preview(channel, preview)
-            result["result"] = [tr("release.preview_changed")]
+            command = "bin/control update-check" + (" --staging" if args.staging else "")
+            labels = {
+                "plan": tr("release.preview_change_plan"),
+                "releases": tr("release.preview_change_releases"),
+                "generation": tr("release.preview_change_generation"),
+                "unknown": tr("release.preview_change_unknown"),
+            }
+            result["preview_changes"] = list(preview_changes)
+            result["result"] = [
+                tr("release.preview_changed"),
+                *("- " + labels[name] for name in preview_changes),
+                tr("release.preview_next", preview=f"{command} --remote", apply=f"{command} --apply"),
+            ]
             return 1, result
         if args.apply or args.auto:
             if changes or saved_profile is None or previous_branch != branch or metadata_changed:

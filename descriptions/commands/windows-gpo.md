@@ -213,6 +213,18 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
       }
     },
     {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
+    },
+    {
       "id": "diff",
       "label": "Report settings",
       "description": "Show the reviewed GPO values and differences.",
@@ -225,10 +237,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
       }
     }
   ],
-  "constraints": [
-    "Explicit single management host; no automatic policy links.",
-    "Optional TCP 5986 firewall management requires an existing GPO and explicit controller sources."
-  ],
+  "constraints": [],
   "sources": [
     "bin/control.d/windows-gpo.json",
     "bin/control.d/windows-gpo.sh",
@@ -275,6 +284,10 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
         "diff": {
           "label": "Report settings",
           "description": "Show the reviewed GPO values and differences."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -289,6 +302,10 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
         "diff": {
           "label": "Einstellungen anzeigen",
           "description": "Zeigt die geprüften GPO-Werte und Abweichungen."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }

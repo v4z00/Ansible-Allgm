@@ -51,8 +51,8 @@ class Recovery(unittest.TestCase):
         acknowledged = threading.Event()
         acknowledge = Store.delivered
 
-        def record_ack(store, report, channel, ok):
-            acknowledge(store, report, channel, ok)
+        def record_ack(store, report, channel, ok, attempt=None, accepted=None):
+            acknowledge(store, report, channel, ok, attempt, accepted)
             if channel == 'mail':
                 acknowledged.set()
 

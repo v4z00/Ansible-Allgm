@@ -19,7 +19,7 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
   "schema_version": 1,
   "kind": "command",
   "ref": "scripts-deploy",
-  "title": "Deploy configured scripts and schedules",
+  "title": "Konfigurierte Skripte und Zeitpläne ausrollen",
   "documented": true,
   "fields": [
     {
@@ -35,6 +35,18 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
       },
       "completion": {
         "source": "inventory.targets"
+      }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
       }
     }
   ],
@@ -63,6 +75,10 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
         "limit": {
           "label": "Target",
           "description": "Inventory host or group."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -73,6 +89,10 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
         "limit": {
           "label": "Ziel",
           "description": "Inventory-Host oder -Gruppe."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }

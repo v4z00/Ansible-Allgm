@@ -19,9 +19,22 @@ Run `bin/control jobs-setup --check` to preview the local schedules and remove `
   "schema_version": 1,
   "kind": "command",
   "ref": "jobs-setup",
-  "title": "Configure job collection and reporting",
+  "title": "Ergebnissammlung und Berichte einrichten",
   "documented": true,
-  "fields": [],
+  "fields": [
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
+    }
+  ],
   "constraints": [],
   "sources": [
     "bin/control.d/jobs-setup.json",
@@ -39,12 +52,22 @@ Run `bin/control jobs-setup --check` to preview the local schedules and remove `
     "en": {
       "title": "Configure job collection and reporting",
       "description": "Run `bin/control jobs-setup --check` to preview the local schedules and remove `--check` to apply. Set the private targets, summary schedule and delivery settings first. This command schedules collection and reporting.",
-      "fields": {}
+      "fields": {
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
+        }
+      }
     },
     "de": {
       "title": "Ergebnissammlung und Berichte einrichten",
       "description": "`bin/control jobs-setup --check` zeigt die lokalen Zeitpläne in der Vorschau. Ohne `--check` übernehmen. Ziele, Zusammenfassungszeit und Versandwerte vorher privat konfigurieren.",
-      "fields": {}
+      "fields": {
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
+        }
+      }
     }
   }
 }

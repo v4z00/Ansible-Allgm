@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.1.9 – 2026-12-16
+
+### Delivery routes and command catalog / Versandrouten und Befehlskatalog
+
+Daily heartbeat and summary reports keep their own delivery route. A single report no longer sends or completes a report from the other route. Results from superseded delivery attempts no longer change the channel status. The catalog entries for `notify-test` and `windows-gpo` can be used as forms again. Command forms now offer the `--check` preview wherever the command supports it as its preview.
+
+Tägliche Lebenszeichen und Zusammenfassungen behalten ihre eigene Versandroute. Ein Einzelbericht versendet oder beendet keinen Bericht der anderen Route mehr. Ergebnisse überholter Versandversuche ändern den Kanalstatus nicht mehr. Die Katalogeinträge für `notify-test` und `windows-gpo` sind wieder als Formular nutzbar. Befehlsformulare bieten jetzt die Vorschau mit `--check` an, wenn der Befehl sie als Vorschau vorsieht.
+
+### Docker Compose files / Docker-Compose-Dateien
+
+`update-check --check` and `syntax` accept the Compose merge tags `!reset` and `!override` in Compose files below `playbooks`. Duplicate keys, other tags and invalid YAML are still rejected.
+
+`update-check --check` und `syntax` akzeptieren die Compose-Merge-Tags `!reset` und `!override` in Compose-Dateien unter `playbooks`. Doppelte Schlüssel, andere Tags und ungültiges YAML werden weiterhin abgelehnt.
+
+### Update preview / Update-Vorschau
+
+When `--apply` is blocked because the stored preview is outdated, it now names the changed parts and the commands to run next. Review the preview with `--remote` on the same channel before applying.
+
+Wenn `--apply` wegen einer veralteten Vorschau blockiert, nennt es jetzt die geänderten Teile und die nächsten Befehle. Vor der Übernahme die Vorschau mit `--remote` im selben Kanal prüfen.
+
+### Job reports / Job-Berichte
+
+Disabled notification channels no longer hold up later reports or queue cleanup. Their deliveries stay in the history as pending. Slow deliveries keep their reservation, and late results cannot overwrite a newer attempt. The last healthy run remains until a newer healthy run replaces it.
+
+No configuration change is needed. The job database gains two tables on first use, so back up the private SQLite file before updating. Before downgrading, let active deliveries finish and review completed reports with pending deliveries on disabled channels.
+
+Deaktivierte Benachrichtigungskanäle halten weder spätere Berichte noch die Bereinigung der Warteschlange auf. Ihre Zustellungen bleiben als offen in der Historie. Langsame Zustellungen behalten ihre Reservierung, und verspätete Ergebnisse überschreiben keinen neueren Versuch. Der letzte gesunde Lauf bleibt, bis ein neuerer gesunder Lauf ihn ersetzt.
+
+Die Konfiguration bleibt unverändert. Die Job-Datenbank erhält beim ersten Aufruf zwei zusätzliche Tabellen. Vor dem Update die private SQLite-Datei sichern. Vor einer Rückkehr zur alten Version laufende Zustellungen abwarten und abgeschlossene Berichte mit offenen Zustellungen deaktivierter Kanäle prüfen.
+
 ## 1.1.8 – 2026-12-16
 
 The SSH guard and drop-in now use the same forwarding policy. After updating, rerun SSH hardening on hosts rolled back because of `ssh_tcp_forwarding` membership.

@@ -76,7 +76,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   ],
   "source_hashes": {
     "bin/control.d/syntax.json": "fad14089e53a52fc1a8a9f608d997617bf1fcf6bdc24ad5c81f4625f0eae2c9f",
-    "bin/control.d/syntax.sh": "fe03c63c28c404a8e00dc85442b958b0971adbe07c4d7ee864c328e43afdccd4"
+    "bin/control.d/syntax.sh": "14e256a593ff8155a3e36b97e9332a715838b66a64447de777fc3cb4383a5270"
   },
   "i18n": {
     "de": {

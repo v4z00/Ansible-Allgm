@@ -133,7 +133,7 @@ Weitere Sicherheitsdetektoren können dieselbe Schnittstelle verwenden.
   "source_hashes": {
     "artifacts/script-library/lib/common/hm_security_alert.sh": "c49632199db5fd4fda2acd123108aa926d024fc525683c538b982bdc33dd8579",
     "artifacts/script-library/lib/python/job_notify.py": "c0b3006b6080a60c8fb7620487c9aba27fbd6e40fb99dca1764a1c2d53d54a9a",
-    "artifacts/script-library/lib/python/job_security.py": "71b868ad03786a47049a73a3b9656167b020041b368437123b50cb2547c81824",
+    "artifacts/script-library/lib/python/job_security.py": "09d9f14ba8ac940411c968385702b66214f9faecde08d0f52c4c00418941cd95",
     "artifacts/script-library/windows/bin/script-jobs.ps1": "d135eccfe9cdd6f77b04dc013fae42a66b57fa74fa43a57490aa6477a92051f4",
     "artifacts/script-library/windows/lib/functions/ConvertTo-JobUserLogoff.ps1": "1bc32ebb7c2a55123c561d757099ac1243f2cd870926dc39de05d59d9900959d",
     "artifacts/script-library/windows/lib/functions/Get-JobUserLogoffEvents.ps1": "eb98b1a48786e97b71f97723601b9ee460575bf6e04615bb8db3830fc67274b9",
