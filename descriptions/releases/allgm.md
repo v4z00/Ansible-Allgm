@@ -1,5 +1,15 @@
 # Changelog
 
+## s1.1.9 – 2026-12-16
+
+Disabled notification channels no longer hold up later reports or queue cleanup. Their deliveries stay in the history as pending. Slow deliveries keep their reservation, and late results cannot overwrite a newer attempt. The last healthy run remains until a newer healthy run replaces it.
+
+No configuration change is needed. The job database gains one table on first use, so back up the private SQLite file before updating. Before downgrading, let active deliveries finish and review completed reports with pending deliveries on disabled channels.
+
+Deaktivierte Benachrichtigungskanäle halten weder spätere Berichte noch die Bereinigung der Warteschlange auf. Ihre Zustellungen bleiben als offen in der Historie. Langsame Zustellungen behalten ihre Reservierung, und verspätete Ergebnisse überschreiben keinen neueren Versuch. Der letzte gesunde Lauf bleibt, bis ein neuerer gesunder Lauf ihn ersetzt.
+
+Die Konfiguration bleibt unverändert. Die Job-Datenbank erhält beim ersten Aufruf eine zusätzliche Tabelle. Vor dem Update die private SQLite-Datei sichern. Vor einer Rückkehr zur alten Version laufende Zustellungen abwarten und abgeschlossene Berichte mit offenen Zustellungen deaktivierter Kanäle prüfen.
+
 ## 1.1.8 – 2026-12-16
 
 The SSH guard and drop-in now use the same forwarding policy. After updating, rerun SSH hardening on hosts rolled back because of `ssh_tcp_forwarding` membership.

@@ -2,12 +2,14 @@
 
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing
+from contextlib import closing, contextmanager, suppress
 from datetime import UTC, datetime
 import hashlib
+import sqlite3
+import threading
 import uuid
 
-from job_store import Store, utc
+from job_store import LEASE_SECONDS, Store, utc
 
 
 OUTAGE_SECONDS = 900
@@ -15,7 +17,27 @@ REMINDER_SECONDS = 6 * 3600
 HEALTH_CATEGORY = 'notification-health'
 
 
-def checkpoint(store, report_id, channel):
+@contextmanager
+def keep_lease(path, report_id, channel, attempt, interval=LEASE_SECONDS / 5):
+    """Renew the lease from a separate connection for as long as the transport is working."""
+    stop = threading.Event()
+
+    def beat():
+        while not stop.wait(interval):
+            with suppress(OSError, sqlite3.Error), closing(Store(path)) as store:
+                if not store.renew(report_id, channel, attempt):
+                    return
+
+    thread = threading.Thread(target=beat, daemon=True)
+    thread.start()
+    try:
+        yield
+    finally:
+        stop.set()
+        thread.join()
+
+
+def checkpoint(store, report_id, channel, attempt):
     def record(part, text, *, sent=False):
         digest = hashlib.sha256(text.encode()).hexdigest()
         if not sent:
@@ -31,10 +53,9 @@ def checkpoint(store, report_id, channel):
                 'INSERT OR REPLACE INTO notification_parts VALUES (?,?,?,?)',
                 (report_id, channel, part, digest),
             )
-            store.db.execute(
-                "UPDATE deliveries SET lease_until=?,updated=? WHERE report_id=? AND channel=? AND status='sending'",
-                (utc() + 300, utc(), report_id, channel),
-            )
+        # Stop before the next part when another attempt has taken over.
+        if not store.renew(report_id, channel, attempt):
+            raise RuntimeError('Delivery lease lost')
         return True
 
     return record
@@ -76,19 +97,21 @@ def _worker(path, channel, reports, cfg, root, sender, routes, *, observe_health
     with closing(Store(path)) as store:
         for report in reports:
             attempted = True
-            if not store.claim(report['id'], channel):
+            attempt = store.claim(report['id'], channel)
+            if not attempt:
                 continue
             claimed = True
             if channel == 'telegram':
-                report = {**report, '_part_checkpoint': checkpoint(store, report['id'], channel)}
+                report = {**report, '_part_checkpoint': checkpoint(store, report['id'], channel, attempt)}
             ok = True
             try:
-                sender(channel, report, cfg, root)
+                with keep_lease(path, report['id'], channel, attempt):
+                    sender(channel, report, cfg, root)
             except Exception:
                 ok = False
                 failed = True
             completed = utc()
-            store.delivered(report['id'], channel, ok)
+            store.delivered(report['id'], channel, ok, attempt)
             if observe_health:
                 recipients = routes.get(report.get('route'), ())
                 observe(

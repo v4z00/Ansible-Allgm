@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "333d89aa068c7ab9eb7fe7ba55387e02b26fafdcfa06b62d2e45e3d0a43c3b9a",
+      "sha256": "7ac07fd87814a73947308b1c213e9df852eceab6c18e7c3df9d07b892c176b0d",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "9a58040a1e01414f58c8d576174ea73663f694fc2edca9dd3a1274264cbbd851",
+      "sha256": "4e72fa414abc4028d882b06f05a922ee724a43ddcad9f7b39f493adf04ea3a54",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -127,15 +127,15 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_security.py": {
-      "sha256": "71b868ad03786a47049a73a3b9656167b020041b368437123b50cb2547c81824",
+      "sha256": "09d9f14ba8ac940411c968385702b66214f9faecde08d0f52c4c00418941cd95",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "a70ad356a2bc67369a2e8fa9afa5012f19eedd4784540b04ddfc3e2ce97fc3a3",
+      "sha256": "fded7365efe8beca00686a83bbb3badd41fa95d4846096a1c91a5751f8741ccf",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notification_delivery.py": {
-      "sha256": "8d629746a5b95637db35d5894af0c864dd1e6584c0cb7adf2c08985633a8211a",
+      "sha256": "38316229c99184f1105dd152a1742c37e3837ea97ce531d78ec1e327e6d32fea",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_channels.py": {
@@ -991,7 +991,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "6a75b18fd1af3bbab8e9186a7c5e1bf643ef2efefbe42b32d5088bb96ed5d540",
+      "sha256": "d888dd89e2ee4e6a917d3a52da1e90c50864370a42dddc50cd8a32b0a786aa66",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1155,11 +1155,11 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "abc469bfb5fcbde7d6533eb22c341386c8b398a924c621c41b16d512ed5910b3",
+      "sha256": "7d5dcfd9659b3174cbc2cbb0e0ca84288590c6b4f3adfff1e1c513bbe28c8bad",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
-      "sha256": "77a4990f9a1147c6bff4fc2225c0ca0de22b435dcd1799785bf26306e85108c0",
+      "sha256": "e990140cc9884a1b4dee0be46fcff2438733adeaa7970362824eeec13a02b72e",
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "40b3874870f471ada066c0faf17850652339167d912a364893d9ed1c84a930fa",
+      "sha256": "60da787c332440e22d2e5d5c7abb34a21ad2e1c9c1330dec8b817c4f09735df1",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "6d90e55f432f9c50d855e6caaad221d5bdb96f7487380a4ea8bf1b31c1d7f2b3",
+      "sha256": "79d10b59d70a4ee562c004b510a9250405a9e66db493feecf28de78cd7e820e5",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1479,7 +1479,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "e8ed61b44b620588ec14184998f2e72c77e59ca9b3867be59194afe4f2f4099b",
+      "sha256": "6a662464dbd5f56801f7ed5434bc2624a1caecfa5f78cbd518318265e462a99c",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -2646,6 +2646,10 @@
       "sha256": "02cf9666d03edf08893f9abdeaaa14bce5d08d8d00ab3079debb95ab44e8b142",
       "mode": "0644"
     },
+    "tools/job_tests/test_active_channels.py": {
+      "sha256": "8c8bbdd470355ad2bd341dcba6573352d0245900b8d0dd4662b70ec6e552d9a4",
+      "mode": "0644"
+    },
     "tools/job_tests/test_ansible_jobs.py": {
       "sha256": "34e1c1f6bb9fc49f5f78b1ed27343b7db5bab47fb4367afd099adebce4a506c4",
       "mode": "0644"
@@ -2658,8 +2662,16 @@
       "sha256": "f5597197563dacf99818049c9fbf62eb90f77202d89b82b3673e12c39fc90adf",
       "mode": "0644"
     },
+    "tools/job_tests/test_callback_contract.py": {
+      "sha256": "b6c5436194002358df1a841bfe79210cf96666aa1451a7179df29b13011871ef",
+      "mode": "0644"
+    },
     "tools/job_tests/test_central_summary.py": {
       "sha256": "b5571d826f5e0d98cbc04cdf2372154ca7478a0d62319c9b675bcffc19eba5dd",
+      "mode": "0644"
+    },
+    "tools/job_tests/test_ci_matrix.py": {
+      "sha256": "7b37f7a8aff0411b89963dbd4f3f8f200a6fb6ae1a8c20357e30aed4fa2bdb33",
       "mode": "0644"
     },
     "tools/job_tests/test_collection_paging.py": {
@@ -2687,7 +2699,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_recovery.py": {
-      "sha256": "91f54b4bf6347c2dacd2f2b18337d29e40c5639a38719b94ffe35446ff13059c",
+      "sha256": "ca9cbb36e1098940e26ba09a38aa59a29898e32f489bf31dd40ccf5e5687de1f",
       "mode": "0644"
     },
     "tools/job_tests/test_security_alerts.py": {
@@ -2835,7 +2847,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "9cb443085ea4e1f558fd8f52d36aacdc5211bc4feeb523db8726e4fb713c81b5",
+      "sha256": "c7ff420e14ab5e35e6c42588ac0653a46f1c7b75d04de7107fb1855b39d54395",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2863,7 +2875,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "9a84d93b3adf47e541231afb24572478690988dd790560e6c3f1a690cae6bc10",
+      "sha256": "381972d56a87f85964a75b3332558b55bd3b9fd9b52ba7805cddd72390c28e02",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

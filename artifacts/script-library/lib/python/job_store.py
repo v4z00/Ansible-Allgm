@@ -16,6 +16,7 @@ from notify_config import CHANNELS, private_values
 
 SCHEMA = 2
 EVENT_SCHEMA = 1
+LEASE_SECONDS = 300
 STATUSES = {'running', 'success', 'warning', 'failed', 'skipped'}
 TERMINAL = STATUSES - {'running'}
 CATEGORIES = {'general', 'vzdump', 'ansible', 'administration', 'security'}
@@ -73,6 +74,11 @@ class Store:
         with self.transaction():
             if 'duration_seconds' not in {r[1] for r in self.db.execute('PRAGMA table_info(runs)')}:
                 self.db.execute('ALTER TABLE runs ADD COLUMN duration_seconds REAL')
+            # Controller-only state stays out of the schema file shared with the signed Windows library.
+            self.db.execute(
+                'CREATE TABLE IF NOT EXISTS report_completions(report_id TEXT PRIMARY KEY,completed REAL NOT NULL,'
+                'FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE CASCADE)'
+            )
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('schema', str(SCHEMA)))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('epoch', str(uuid.uuid4())))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('host', host or os.uname().nodename))
@@ -495,16 +501,20 @@ class Store:
         if not jobs and not alert_jobs:
             return []
         with self.transaction():
+            clause, params = self._open_reports(channels)
             pending = [
                 dict(row)
-                for row in self.db.execute("""
-                SELECT p.id, p.body FROM reports p
-                WHERE p.category='job-failure' AND EXISTS (
-                    SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent'
+                for row in self.db.execute(
+                    # The clause contains fixed SQL and parameter placeholders only.
+                    "SELECT p.id, p.body FROM reports p WHERE p.category='job-failure' AND "  # noqa: S608
+                    + clause
+                    + ' ORDER BY p.created, p.id LIMIT 50',
+                    params,
                 )
-                ORDER BY p.created, p.id LIMIT 50
-            """)
             ]
+            if reserve:
+                for report in pending:
+                    self._reserve_channels(report['id'], channels)
             placeholders = ','.join('?' for _ in jobs)
             rows = self.db.execute(
                 f"""
@@ -542,12 +552,42 @@ class Store:
                 pending.append({'id': identifier, 'body': body})
             return pending
 
-    def pending_report(self, category):
+    @staticmethod
+    def _open_reports(channels=None, *, adopt=True, unassigned=False):
+        """Build the open-report condition for the active channels; without a list, every stored channel counts."""
+        done = 'NOT EXISTS(SELECT 1 FROM report_completions c WHERE c.report_id=p.id)'
+        rows = 'EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id'
+        if not channels:
+            condition = rows + " AND d.status!='sent')"
+            if unassigned:
+                condition = f'({condition} OR NOT {rows}))'
+            return f'{done} AND {condition}', ()
+        channels = tuple(dict.fromkeys(channels))
+        marks = ','.join('?' for _ in channels)
+        condition = f"{rows} AND d.status!='sent' AND d.channel IN ({marks}))"
+        if not adopt:
+            return f'{done} AND {condition}', channels
+        # A report nobody has received moves to an active channel, unless an inactive one is still sending it.
+        condition = (
+            f"({condition} OR (NOT {rows} AND d.status='sent') AND NOT {rows} AND d.channel NOT IN ({marks}) "
+            "AND d.status='sending' AND d.lease_until>=?)))"
+        )
+        return f'{done} AND {condition}', (*channels, *channels, utc())
+
+    def _reserve_channels(self, identifier, channels):
+        """Assign active channels to unassigned or undelivered reports; otherwise keep the original recipients."""
+        rows = self.db.execute('SELECT channel,status FROM deliveries WHERE report_id=?', (identifier,)).fetchall()
+        if not any(row['status'] == 'sent' or row['channel'] in (channels or ()) for row in rows):
+            self.add_deliveries(identifier, channels or ())
+
+    def pending_report(self, category, channels=None):
+        clause, params = self._open_reports(channels, unassigned=True)
         return self.db.execute(
-            "SELECT p.id,p.body FROM reports p WHERE p.category=? AND (NOT EXISTS(SELECT 1 FROM deliveries d "
-            "WHERE d.report_id=p.id) OR EXISTS(SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND "
-            "d.status!='sent')) ORDER BY p.created LIMIT 1",
-            (category,),
+            # The clause contains fixed SQL and parameter placeholders only.
+            'SELECT p.id,p.body FROM reports p WHERE p.category=? AND '  # noqa: S608
+            + clause
+            + ' ORDER BY p.created LIMIT 1',
+            (category, *params),
         ).fetchone()
 
     def _summary_runs(self, rows, rolling_jobs, separate_failures):
@@ -617,16 +657,12 @@ class Store:
             raise ValueError('Invalid report channels')
 
         def prepare_channels(identifier):
-            # Old reports may predate channel reservation. Once assigned, keep their original recipients.
-            if (
-                reserve
-                and not self.db.execute('SELECT 1 FROM deliveries WHERE report_id=? LIMIT 1', (identifier,)).fetchone()
-            ):
-                self.add_deliveries(identifier, channels or ())
+            if reserve:
+                self._reserve_channels(identifier, channels)
 
         cats = ('general', 'ansible') if category == 'general' else (category,)
         with self.transaction():
-            pending = self.pending_report(category) if include_pending else None
+            pending = self.pending_report(category, channels) if include_pending else None
             if pending:
                 report = dict(pending)
                 if category == 'general' and liveness_jobs and not run_id:
@@ -646,6 +682,7 @@ class Store:
                         (report['id'], utc()),
                     ).fetchone()
                 ):
+                    prepare_channels(report['id'])
                     return report
                 rows = [
                     dict(r)
@@ -810,17 +847,19 @@ class Store:
             self.add_deliveries(identifier, channels)
         return identifier
 
-    def pending_notifications(self, route, prioritize=None):
-        return [
-            {'id': row['id'], 'body': row['body'], **json.loads(row['payload'])}
-            for row in self.db.execute(
-                'SELECT p.id,p.body,n.payload FROM reports p JOIN notification_messages n ON n.report_id=p.id '
-                "WHERE p.category=? AND EXISTS ("
-                "SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent') "
-                'ORDER BY (p.id=?) DESC,p.created LIMIT 100',
-                (route, prioritize),
-            )
-        ]
+    def pending_notifications(self, route, prioritize=None, channels=None, *, adopt=True):
+        clause, params = self._open_reports(channels, adopt=adopt)
+        with self.transaction():
+            rows = self.db.execute(
+                # The clause contains fixed SQL and parameter placeholders only.
+                'SELECT p.id,p.body,n.payload FROM reports p JOIN notification_messages n '  # noqa: S608
+                'ON n.report_id=p.id WHERE p.category=? AND ' + clause + ' ORDER BY (p.id=?) DESC,p.created LIMIT 100',
+                (route, *params, prioritize),
+            ).fetchall()
+            if channels and adopt:
+                for row in rows:
+                    self._reserve_channels(row['id'], channels)
+        return [{'id': row['id'], 'body': row['body'], **json.loads(row['payload'])} for row in rows]
 
     def pending_channels(self, identifier):
         return [
@@ -831,26 +870,66 @@ class Store:
         ]
 
     def claim(self, report, channel):
+        """Return the number of the reserved attempt, or 0 while the delivery is unavailable."""
         with self.transaction():
             self.db.execute('INSERT OR IGNORE INTO deliveries VALUES(?,?,?,0,0,?)', (report, channel, 'pending', utc()))
             result = self.db.execute(
                 (
                     "UPDATE deliveries SET status='sending',attempts=attempts+1,lease_until=?,updated=? WHERE "
-                    "report_id=? AND channel=? AND status!='sent' AND lease_until<?"
+                    "report_id=? AND channel=? AND status!='sent' AND lease_until<? AND NOT EXISTS("
+                    "SELECT 1 FROM report_completions c WHERE c.report_id=deliveries.report_id)"
                 ),
-                (utc() + 300, utc(), report, channel, utc()),
+                (utc() + LEASE_SECONDS, utc(), report, channel, utc()),
             )
-            return result.rowcount == 1
+            if not result.rowcount:
+                return 0
+            return self.db.execute(
+                'SELECT attempts FROM deliveries WHERE report_id=? AND channel=?', (report, channel)
+            ).fetchone()[0]
 
-    def delivered(self, report, channel, ok):
+    def renew(self, report, channel, attempt):
+        """Extend the lease only while this attempt still owns the delivery."""
         with self.transaction():
-            self.db.execute(
-                'UPDATE deliveries SET status=?,lease_until=0,updated=? WHERE report_id=? AND channel=?',
-                ('sent' if ok else 'pending', utc(), report, channel),
+            return (
+                self.db.execute(
+                    'UPDATE deliveries SET lease_until=?,updated=? WHERE report_id=? AND channel=? '
+                    "AND status='sending' AND attempts=?",
+                    (utc() + LEASE_SECONDS, utc(), report, channel, attempt),
+                ).rowcount
+                == 1
             )
+
+    def delivered(self, report, channel, ok, attempt=None):
+        """Record the outcome. With an attempt number, a late result cannot overwrite a newer attempt."""
+        with self.transaction():
+            return self.db.execute(
+                'UPDATE deliveries SET status=?,lease_until=0,updated=? WHERE report_id=? AND channel=? '
+                "AND (? IS NULL OR (status='sending' AND attempts=?))",
+                ('sent' if ok else 'pending', utc(), report, channel, attempt, attempt),
+            ).rowcount
+
+    def complete_reports(self, category, channels):
+        """Close reports confirmed at least once with no active or in-flight delivery; keep delivery states."""
+        channels = tuple(dict.fromkeys(channels))
+        if not channels or any(channel not in CHANNELS for channel in channels):
+            raise ValueError('Active delivery channels are required')
+        now = utc()
+        marks = ','.join('?' for _ in channels)
+        with self.transaction():
+            return self.db.execute(
+                f"""
+                INSERT OR IGNORE INTO report_completions SELECT p.id,? FROM reports p WHERE p.category=?
+                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status='sent')
+                    AND NOT EXISTS (
+                        SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent'
+                        AND (d.channel IN ({marks}) OR (d.status='sending' AND d.lease_until>=?))
+                    )
+                """,  # noqa: S608 - Only parameter placeholders are interpolated.
+                (now, category, *channels, now),
+            ).rowcount
 
     def prune_report_queue(self):
-        """Retire delivered controller results while keeping five compact results per job."""
+        """Retire finished results while keeping five compact results and the last healthy one per job."""
         cutoff = utc() - 21 * 86400
         with self.transaction():
             rows = self.db.execute(
@@ -866,6 +945,17 @@ class Store:
                         AND (newer.status='skipped')=(r.status='skipped')
                         AND (newer.finished,newer.started,newer.run_id)>(r.finished,r.started,r.run_id)
                         LIMIT 1 OFFSET 4
+                    ) AND EXISTS (
+                        SELECT 1 FROM runs newer WHERE newer.source=r.source AND newer.job=r.job
+                        AND newer.category=r.category AND newer.finished IS NOT NULL
+                        AND newer.status IN ('success','skipped')
+                        AND (newer.status='skipped')=(r.status='skipped')
+                        AND (newer.finished,newer.started,newer.run_id)>(r.finished,r.started,r.run_id)
+                        AND NOT EXISTS (
+                            SELECT 1 FROM items i
+                            WHERE (i.source,i.epoch,i.run_id)=(newer.source,newer.epoch,newer.run_id)
+                            AND i.status IN ('failed','warning')
+                        )
                     ) AS superseded,
                     r.finished
                 FROM runs r JOIN report_runs p USING (source,epoch,run_id)
@@ -874,9 +964,14 @@ class Store:
                         EXISTS (SELECT 1 FROM cursors c WHERE c.source=r.source AND c.epoch=r.epoch)
                         OR (r.source=? AND r.epoch=? AND r.category='ansible')
                     )
-                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id)
-                    AND NOT EXISTS (
-                        SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id AND d.status!='sent'
+                    AND (
+                        EXISTS (SELECT 1 FROM report_completions c WHERE c.report_id=p.report_id)
+                        OR (
+                            EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id)
+                            AND NOT EXISTS (
+                                SELECT 1 FROM deliveries d WHERE d.report_id=p.report_id AND d.status!='sent'
+                            )
+                        )
                     )
                 """,
                 (self.host, self.epoch),
@@ -897,8 +992,15 @@ class Store:
                     WHERE category IN (
                         'general','vzdump','job-failure','update_notice','backup','shell-notification','notification-health'
                     )
-                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
-                    AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
+                    AND (
+                        EXISTS (SELECT 1 FROM report_completions c WHERE c.report_id=reports.id)
+                        OR (
+                            EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
+                            AND NOT EXISTS (
+                                SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent'
+                            )
+                        )
+                    )
                     AND NOT EXISTS (SELECT 1 FROM report_runs p WHERE p.report_id=reports.id)
                 """
             )
@@ -906,8 +1008,15 @@ class Store:
                 """
                 UPDATE reports SET body=''
                     WHERE category IN ('general','vzdump','job-failure','update_notice','backup') AND body!=''
-                    AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
-                    AND NOT EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent')
+                    AND (
+                        EXISTS (SELECT 1 FROM report_completions c WHERE c.report_id=reports.id)
+                        OR (
+                            EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=reports.id)
+                            AND NOT EXISTS (
+                                SELECT 1 FROM deliveries d WHERE d.report_id=reports.id AND d.status!='sent'
+                            )
+                        )
+                    )
                 """
             )
 

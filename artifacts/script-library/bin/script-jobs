@@ -35,7 +35,7 @@ def config(paths):
     return data
 
 
-def dispatch(store, reports, cfg):
+def dispatch(store, reports, cfg, active=None):
     from job_notify import deliver
 
     from notification_delivery import dispatch as dispatch_deliveries
@@ -44,7 +44,7 @@ def dispatch(store, reports, cfg):
         (channel, report)
         for report in reports
         for channel in store.pending_channels(report['id'])
-        if cfg['notification_channels'].get(channel, {}).get('enabled')
+        if cfg['notification_channels'].get(channel, {}).get('enabled') and (active is None or channel in active)
     ]
     return dispatch_deliveries(store, deliveries, cfg, ROOT, deliver)
 
@@ -60,7 +60,7 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
     if category == 'job-failure':
         reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
     else:
-        had_backlog = not preview and store.pending_report(category) is not None
+        had_backlog = not preview and store.pending_report(category, selected) is not None
         report_options = {
             **options,
             'separate_failures': jobs,
@@ -82,7 +82,8 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
         report['severity'] = 'critical' if '❌' in report['body'] else 'warning' if '⚠' in report['body'] else 'info'
         report['source'] = store.host
     # Poll the configured route even when there are no new results.
-    status = dispatch(store, reports, resolved)
+    status = dispatch(store, reports, resolved, selected)
+    store.complete_reports(category, selected)
     if prune_queue:
         store.prune_report_queue()
     return status
@@ -111,7 +112,11 @@ def operation_notification(store, args):
             'timestamp': datetime.now(UTC).isoformat(timespec='seconds'),
         }
         identifier = store.queue_notification(args.route, payload, cfg['notification_routes'][args.route])
-    status = dispatch(store, store.pending_notifications(args.route, prioritize=identifier), cfg)
+    selected = cfg['notification_routes'][args.route]
+    status = dispatch(
+        store, store.pending_notifications(args.route, prioritize=identifier, channels=selected), cfg, selected
+    )
+    store.complete_reports(args.route, selected)
     if args.prune_queue:
         store.prune_report_queue()
     return status
@@ -383,7 +388,11 @@ def main():
             if not message['timestamp']:
                 message['timestamp'] = datetime.now(UTC).isoformat(timespec='seconds')
             identifier = store.queue_notification('shell-notification', message, selected, identifier=a.message_id)
-            status = dispatch(store, store.pending_notifications('shell-notification', prioritize=identifier), cfg)
+            # Each shell caller has its own recipients, so only its enabled channels are retried, never reassigned.
+            pending = store.pending_notifications(
+                'shell-notification', prioritize=identifier, channels=selected, adopt=False
+            )
+            status = dispatch(store, pending, cfg, selected)
             store.prune_report_queue()
             return status
         if a.command == 'notify-operation':

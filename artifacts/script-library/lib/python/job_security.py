@@ -57,19 +57,15 @@ def retry(store, cfg, root, limit=100, report=None):
     elif 'SECURITY_CHANNELS' in cfg:
         selected = channels(cfg)
         cfg = {**cfg, 'notification_routes': {'security_alert': selected}}
+    active = tuple(CHANNELS if selected is None else selected)
+    marks = ','.join('?' for _ in active)
     rows = store.db.execute(
-        (
-            "SELECT p.id,p.body,d.channel FROM reports p JOIN deliveries d ON d.report_id=p.id WHERE "
-            "p.category='security' AND d.status!='sent' AND d.lease_until<? AND (? IS NULL OR p.id=?) ORDER BY "
-            "p.created,d.channel LIMIT ?"
-        ),
-        (utc(), report, report, min(max(int(limit), 1), 1000)),
+        "SELECT p.id,p.body,d.channel FROM reports p JOIN deliveries d ON d.report_id=p.id WHERE "  # noqa: S608
+        f"p.category='security' AND d.status!='sent' AND d.lease_until<? AND d.channel IN ({marks}) "
+        "AND (? IS NULL OR p.id=?) ORDER BY p.created,d.channel LIMIT ?",
+        (utc(), *active, report, report, min(max(int(limit), 1), 1000)),
     ).fetchall()
-    items = [
-        (row['channel'], {**row, 'severity': 'critical', 'route': 'security_alert'})
-        for row in rows
-        if selected is None or row['channel'] in selected
-    ]
+    items = [(row['channel'], {**row, 'severity': 'critical', 'route': 'security_alert'}) for row in rows]
     status = dispatch(store, items, cfg, root, deliver)
     queued = store.db.execute(
         "SELECT d.channel, COUNT(*) FROM deliveries d JOIN reports p ON p.id=d.report_id WHERE p.category='security' "
