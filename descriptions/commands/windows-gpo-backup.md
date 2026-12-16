@@ -27,7 +27,7 @@ links or ownership.
   "schema_version": 1,
   "kind": "command",
   "ref": "windows-gpo-backup",
-  "title": "Back up explicitly named domain GPOs",
+  "title": "Ausdrücklich ausgewählte Domänen-GPOs sichern",
   "documented": true,
   "fields": [
     {
@@ -43,6 +43,18 @@ links or ownership.
       },
       "completion": {
         "source": "inventory.targets"
+      }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
       }
     },
     {
@@ -87,6 +99,10 @@ links or ownership.
         "backup": {
           "label": "Write backups",
           "description": "Preview by default. Use --backup to write the explicitly configured GPO backups."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -101,6 +117,10 @@ links or ownership.
         "backup": {
           "label": "Sicherungen schreiben",
           "description": "Standardmäßig Vorschau. Erst --backup schreibt die konfigurierten nativen GPO-Sicherungen."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }

@@ -21,7 +21,10 @@ Zustellung liefert einen Exit-Code ungleich null.
 ```json
 {
   "schema_version": 1,
-  "target": false,
+  "kind": "command",
+  "ref": "notify-test",
+  "title": "Benachrichtigungskanal testen",
+  "documented": true,
   "fields": [
     {
       "id": "channel",
@@ -33,7 +36,12 @@ Zustellung liefert einen Exit-Code ungleich null.
       "binding": {
         "kind": "option",
         "name": "--channel"
-      }
+      },
+      "choices": [
+        "mail",
+        "ntfy",
+        "telegram"
+      ]
     },
     {
       "id": "route",
@@ -45,7 +53,15 @@ Zustellung liefert einen Exit-Code ungleich null.
       "binding": {
         "kind": "option",
         "name": "--route"
-      }
+      },
+      "choices": [
+        "backup",
+        "job_alert",
+        "job_liveness",
+        "job_summary",
+        "security_alert",
+        "update_notice"
+      ]
     }
   ],
   "constraints": [],

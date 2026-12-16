@@ -127,6 +127,18 @@ Mit `bin/control docker-push --limit HOST --build` den Build ausdrücklich einsc
       "completion": {
         "source": "inventory.targets"
       }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
     }
   ],
   "constraints": [],
@@ -148,6 +160,10 @@ Mit `bin/control docker-push --limit HOST --build` den Build ausdrücklich einsc
         "targets": {
           "label": "targets",
           "description": "Ausgewaehlte Inventory-Hosts/-Gruppen als --limit fuer bestehenden Docker-Ablauf."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     },
@@ -158,6 +174,10 @@ Mit `bin/control docker-push --limit HOST --build` den Build ausdrücklich einsc
         "targets": {
           "label": "Target hosts or groups",
           "description": "Pass the selected hosts or inventory groups to the existing Docker workflow as --limit."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     }

@@ -136,6 +136,18 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
       }
     },
     {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
+      }
+    },
+    {
       "id": "all",
       "label": "all",
       "description": "Explicitly select the entire supported inventory scope.",
@@ -177,6 +189,10 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
         "all": {
           "label": "all",
           "description": "Explicitly select the entire supported inventory scope."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -191,6 +207,10 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
         "all": {
           "label": "Alle",
           "description": "Gesamten unterstützten Inventory-Bereich ausdrücklich auswählen."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }

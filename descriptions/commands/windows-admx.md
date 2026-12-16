@@ -41,7 +41,7 @@ on a domain controller.
   "schema_version": 1,
   "kind": "command",
   "ref": "windows-admx",
-  "title": "Stage or update the ADMX Central Store",
+  "title": "ADMX Central Store bereitstellen oder aktualisieren",
   "documented": true,
   "fields": [
     {
@@ -57,6 +57,18 @@ on a domain controller.
       },
       "completion": {
         "source": "inventory.targets"
+      }
+    },
+    {
+      "id": "check",
+      "label": "Nur Vorschau",
+      "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--check"
       }
     }
   ],
@@ -87,6 +99,10 @@ on a domain controller.
         "limit": {
           "label": "Target",
           "description": "Inventory host or group."
+        },
+        "check": {
+          "label": "Check mode",
+          "description": "Request Ansible check mode. Coverage depends on the playbook."
         }
       }
     },
@@ -97,6 +113,10 @@ on a domain controller.
         "limit": {
           "label": "Ziel",
           "description": "Inventory-Host oder -Gruppe."
+        },
+        "check": {
+          "label": "Nur Vorschau",
+          "description": "Ansible-Check-Mode anfordern. Den Umfang bestimmt das Playbook."
         }
       }
     }
