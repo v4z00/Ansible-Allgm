@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 – Controller update compatibility / Kompatibilität von Controller-Updates
+
+The installed base/overlay checker accepts new repository tooling files without requiring an update to its publishing allowlist. Deployment paths, file types and hashes remain checked. Controllers with an older checker may require a one-time migration via the provisioned signed bootstrap.
+
+Der installierte Basis-/Overlay-Prüfer akzeptiert neue Repository-Werkzeugdateien unabhängig von der Veröffentlichungsliste. Auslieferungspfade, Dateitypen und Prüfsummen werden weiterhin geprüft. Auf Controllern mit älterem Prüfer kann eine einmalige Migration über den bereitgestellten signierten Bootstrap nötig sein.
+
 ## s1.1.7 – 2026-12-09
 
 Windows Base can provision the WinRM HTTPS certificate template, publish it on the configured CA, and prepare the GPO and signed listener script. Configure a designated writer, CA, signing workflow and controller source addresses. Link the GPO in GPMC after review.

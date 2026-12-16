@@ -282,9 +282,11 @@ def code_files(checkout, overlay=False):
 
 def verify_checkout(repo, name):
     """Compare a base or overlay working tree with its sealed manifest and commit."""
-    entries = staging_manifest.verify(repo, name)
+    # Repository tooling may change independently of the installed checker.
+    policy = staging_manifest.deployment_allowed
+    entries = staging_manifest.verify(repo, name, path_policy=policy)
     # First-run examples are tracked and installed, but are not part of the manifest.
-    tracked = staging_manifest.digest_objects(repo, staging_manifest.repo_tree(repo, "HEAD"))
+    tracked = staging_manifest.digest_objects(repo, staging_manifest.repo_tree(repo, "HEAD", policy))
     for rel, entry in tracked.items():
         path = repo / rel
         require(

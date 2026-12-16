@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "d15f93f2ec759f84fa3787ee23850216833ad531c888a0eca358acefc0f14076",
+      "sha256": "7799a4c414ffc88e45c025cdd7a84552b8a86604c823fa2722dd57d5fc96389c",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "18dbbaefea2e5b41ca208c0b86f7fed69b991de0c995af112f309399e48efde3",
+      "sha256": "453d12fe3a5d596b4a26e2ee7283e7c441051a89c32a1a5ed788f81cfd623aeb",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2643,7 +2643,7 @@
       "mode": "0644"
     },
     "tools/install_controller.py": {
-      "sha256": "56b31c8b2fa57e530dd3fbd8c60b4b591b7fa7c9bd28ec1df59040945a7c34b4",
+      "sha256": "02cf9666d03edf08893f9abdeaaa14bce5d08d8d00ab3079debb95ab44e8b142",
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
@@ -2835,7 +2835,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "af685c4988a53e4838c994b5ff7cb0db762f0982bf44344fb0c7dd36b32b6f0e",
+      "sha256": "38f3ba2c9f0d44f8e8c3460010218e16226cd83be5cb02e3ff964311afd99ece",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2855,7 +2855,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "90f5b8045959f7cd08ab981c8ee9dfac8998ae30bb543cc9d32522dd8c25462d",
+      "sha256": "195ed833b907212300f4f68932f4334c3c3a86559dc864ea45cc3df431b57034",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2871,7 +2871,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "e3272b516095aef61bcdf700bb38aeaee6d9b8b5a48b4613f83ee5d520eb4fc2",
+      "sha256": "a48e0b73ee07a6d346c0e56ef124f1e919e368364639f5d4ab1097d297975dc4",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2903,7 +2903,7 @@
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
-      "sha256": "3ea1a49bee89770d96ce84635b340dd394e05353d0f18acee000773d1e0a5cb8",
+      "sha256": "0f9b3fa5b9c469ce1790ec51a1988d682cca427b713bcb993cee72168b564f89",
       "mode": "0644"
     },
     "update_check/tests/release_fixture.py": {
@@ -2919,7 +2919,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_branches.py": {
-      "sha256": "14789dccaa7d958019b42b144a644866da1fcba57e3ad73a7c3ab5c07de49ae5",
+      "sha256": "70e798d1cad5fa71f1f01480c4c9889fd09800adc0dcc0a7d7d601553c5f7c4b",
       "mode": "0644"
     },
     "update_check/tests/test_check.py": {
