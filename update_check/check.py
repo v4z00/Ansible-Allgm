@@ -52,6 +52,39 @@ def unique_mapping(loader, node, deep=False):
 UniqueLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, unique_mapping)
 
 
+class ComposeLoader(UniqueLoader):
+    """Accept the two Docker Compose merge tags; everything else stays as strict as UniqueLoader."""
+
+
+def compose_value(loader, node):
+    if isinstance(node, yaml.MappingNode):
+        return unique_mapping(loader, node, deep=True)
+    if isinstance(node, yaml.SequenceNode):
+        return loader.construct_sequence(node, deep=True)
+    return loader.construct_scalar(node)
+
+
+for compose_tag in ('!reset', '!override'):
+    ComposeLoader.add_constructor(compose_tag, compose_value)
+
+COMPOSE_NAME = re.compile(r'(?:docker-)?compose(?:\.[A-Za-z0-9_-]+)*\.ya?ml')
+COMPOSE_KEYS = {'services', 'networks', 'volumes', 'configs', 'secrets', 'include'}
+
+
+def load_project_yaml(relative, text, loader=UniqueLoader):
+    """Use the Compose tags only for Compose documents below playbooks, never for Ansible files."""
+    path = Path(relative)
+    if (
+        path.parts[:1] == ('playbooks',)
+        and COMPOSE_NAME.fullmatch(path.name)
+        and not {'tasks', 'handlers', 'defaults', 'vars'} & set(path.parts)
+    ):
+        value = yaml.load(text, Loader=ComposeLoader)  # noqa: S506 - ComposeLoader subclasses yaml.SafeLoader.
+        if isinstance(value, dict) and COMPOSE_KEYS & value.keys():
+            return value
+    return yaml.load(text, Loader=loader)  # noqa: S506 - Callers pass yaml.SafeLoader or a subclass.
+
+
 def guarded(root, relative):
     if not isinstance(relative, str) or not relative or '\\' in relative:
         raise AuditError('UNGUELTIGER_RELATIVPFAD')

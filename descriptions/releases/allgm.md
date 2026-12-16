@@ -2,6 +2,12 @@
 
 ## s1.1.9 – 2026-12-16
 
+### Docker Compose files / Docker-Compose-Dateien
+
+`update-check --check` and `syntax` accept the Compose merge tags `!reset` and `!override` in Compose files below `playbooks`. Duplicate keys, other tags and invalid YAML are still rejected.
+
+`update-check --check` und `syntax` akzeptieren die Compose-Merge-Tags `!reset` und `!override` in Compose-Dateien unter `playbooks`. Doppelte Schlüssel, andere Tags und ungültiges YAML werden weiterhin abgelehnt.
+
 ### Update preview / Update-Vorschau
 
 When `--apply` is blocked because the stored preview is outdated, it now names the changed parts and the commands to run next. Review the preview with `--remote` on the same channel before applying.

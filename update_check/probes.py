@@ -116,7 +116,7 @@ def local_configuration(root, api, active_files=None):
         if not config_path.resolve().is_relative_to(root):
             continue
         try:
-            value = __import__('yaml').load(config_path.read_text(), Loader=api.UniqueLoader)
+            value = api.load_project_yaml(config_path.relative_to(root), config_path.read_text())
             if not isinstance(value, (dict, list)) and value is not None:
                 errors.append(
                     {

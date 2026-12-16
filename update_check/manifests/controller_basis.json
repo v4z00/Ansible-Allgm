@@ -110,7 +110,7 @@
     "bin/control.d/snmp-check.json": "62b3dae05d2777bd422a258dcec3591becc6615be1e18b1b566ee86224f31d94",
     "bin/control.d/snmp-check.sh": "0b708cb015df8985707469e58b89725ea904457e2cc41fb9318a927a24a74940",
     "bin/control.d/syntax.json": "fad14089e53a52fc1a8a9f608d997617bf1fcf6bdc24ad5c81f4625f0eae2c9f",
-    "bin/control.d/syntax.sh": "fe03c63c28c404a8e00dc85442b958b0971adbe07c4d7ee864c328e43afdccd4",
+    "bin/control.d/syntax.sh": "14e256a593ff8155a3e36b97e9332a715838b66a64447de777fc3cb4383a5270",
     "bin/control.d/telegraf.json": "b1c2b77c83bccc94e72e80ee17b0d7556c90faa32b1f4c87b1882a4f0aae3032",
     "bin/control.d/telegraf.sh": "f7a44c0006fcd0cd893e48d576aeb318f0ba914b8a1caca64c1f0555cb2b2203",
     "bin/control.d/uid-audit.json": "e0bdaf0e7955a413399468825a49b25f7f388f0e31d05f28a05885992c3fdfb5",

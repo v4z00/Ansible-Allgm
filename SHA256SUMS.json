@@ -731,7 +731,7 @@
       "mode": "0644"
     },
     "bin/control.d/syntax.sh": {
-      "sha256": "fe03c63c28c404a8e00dc85442b958b0971adbe07c4d7ee864c328e43afdccd4",
+      "sha256": "14e256a593ff8155a3e36b97e9332a715838b66a64447de777fc3cb4383a5270",
       "mode": "0755"
     },
     "bin/control.d/telegraf.json": {
@@ -1071,7 +1071,7 @@
       "mode": "0644"
     },
     "descriptions/commands/syntax.md": {
-      "sha256": "c8b8b9f832dd980f8b0b16fda2c8fc6a83c5e208cc0e86aad5c6ef973cfb4d1b",
+      "sha256": "2f56da10c35ce5079f6f45462574084cd456a0d8c2467543731c7fe86f8c9890",
       "mode": "0644"
     },
     "descriptions/commands/telegraf.md": {
@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "8f98b748091368424590836afd08210040d198bfc7fd99b229df06cf448cb739",
+      "sha256": "393e1566e44fa7d05bba6a65747ec8bbc39495bd009d9c0affaad1a724d6ab64",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "bf5f5f986de6438d11340d18e954e0df9e9253faf0d6ddf30f36a9df3efd4bb1",
+      "sha256": "609a328414ca3769b3e7181c092cc048cd2a4a046a4453055b4e0e492a0af430",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2827,7 +2827,7 @@
       "mode": "0644"
     },
     "update_check/check.py": {
-      "sha256": "c4578dcca0e118d44e498383ea1041f6305ed837dbebf5a22204fe642b4ca1da",
+      "sha256": "5749f6e43c346576f47b6606aa5031674154a7df0a39db6f00825f5005ef2909",
       "mode": "0644"
     },
     "update_check/check.sh": {
@@ -2847,7 +2847,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "d5d8dee20c9d1356a84feebaf8bae55902e08327db45c54ce5b14bc94e0c819c",
+      "sha256": "499f17ad14c6b52f7b76fa6afea192ce0d7c5f380dec220c623e9374848de3b8",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2867,7 +2867,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "8339e87254a2fb5668ed211b1180fbe1eb9672b304ef74acb6731adac06212a2",
+      "sha256": "70a2d51d028cf4c267b56f94e9c8318e88778a7bdfb5b856167b72e398b84da9",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2883,7 +2883,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "e287ded21838b26bc3ec580b05742d0c5c3ca73cefef4856316dee7bafd8f0d3",
+      "sha256": "ec21cf4bfddba6cf7f77341a52e9ce8ccf25b528369d8716e515343ed4747b8f",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2891,7 +2891,7 @@
       "mode": "0644"
     },
     "update_check/probes.py": {
-      "sha256": "4e10a29d886c33c054024fd3c584c4573eb2d8cfde8fa36ddf8a1d2ddf5d79cd",
+      "sha256": "e9ec723754ae2c936dc259488688ac56090be34981598272d58714f2dd3dcf8b",
       "mode": "0644"
     },
     "update_check/profile.json": {
@@ -2948,6 +2948,10 @@
     },
     "update_check/tests/test_collection_lock.py": {
       "sha256": "6e497339864f17b9c67075cd288d6a39656d425158e777f0110a1e9ab68e2b7c",
+      "mode": "0644"
+    },
+    "update_check/tests/test_compose_yaml.py": {
+      "sha256": "a97c5b11539298f7ea8fb6fdf967d3eb5665c2835a0141c38b8472587be8de56",
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {
