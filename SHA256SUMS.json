@@ -11,7 +11,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "4e72fa414abc4028d882b06f05a922ee724a43ddcad9f7b39f493adf04ea3a54",
+      "sha256": "ca96ee613eb1369881c3e36cf83d232a8fa9c7af2effe8f1cf315fa4b717c5ec",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -131,11 +131,11 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_store.py": {
-      "sha256": "fded7365efe8beca00686a83bbb3badd41fa95d4846096a1c91a5751f8741ccf",
+      "sha256": "e14f4c056f75a62c8cb4175c468cd23cd2f93e5067dbe89fda09bc8b381fd9f8",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notification_delivery.py": {
-      "sha256": "38316229c99184f1105dd152a1742c37e3837ea97ce531d78ec1e327e6d32fea",
+      "sha256": "2e3ae45c8610c4b5ae32cf8f12d829e7ad672b27cae0d50c768a42d7e7848fd0",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/notify_channels.py": {
@@ -991,7 +991,7 @@
       "mode": "0644"
     },
     "descriptions/commands/jobs-summary.md": {
-      "sha256": "d888dd89e2ee4e6a917d3a52da1e90c50864370a42dddc50cd8a32b0a786aa66",
+      "sha256": "bbd3d6620ad8e137a72ac9c8be9ce75c570957e27fd75ffb2e1c7e140050aae2",
       "mode": "0644"
     },
     "descriptions/commands/jobs.md": {
@@ -1155,7 +1155,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "7d5dcfd9659b3174cbc2cbb0e0ca84288590c6b4f3adfff1e1c513bbe28c8bad",
+      "sha256": "1ea7b5577ca9d6f791002042d5e241b67962b4244e79c0ca4ca55845074de259",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "60da787c332440e22d2e5d5c7abb34a21ad2e1c9c1330dec8b817c4f09735df1",
+      "sha256": "70d58752ddb27374152cc82a36277784956d4b736b9eececc481d7674fe801ff",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1479,7 +1479,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "6a662464dbd5f56801f7ed5434bc2624a1caecfa5f78cbd518318265e462a99c",
+      "sha256": "e2466abe7e3e5d9f932ccd41258c61e3f29454a89d4d6c99009656ac57c1a78f",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -2647,7 +2647,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_active_channels.py": {
-      "sha256": "8c8bbdd470355ad2bd341dcba6573352d0245900b8d0dd4662b70ec6e552d9a4",
+      "sha256": "5080de23d51da8fff31182bcd41f0bed2b98835f63b30be9bcbcd930bab4ea9c",
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
@@ -2699,7 +2699,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_recovery.py": {
-      "sha256": "ca9cbb36e1098940e26ba09a38aa59a29898e32f489bf31dd40ccf5e5687de1f",
+      "sha256": "2b7ca3a207aba095863c7028c3ddaed37cbc1aa4136fdfdfbc130c52bd72d324",
       "mode": "0644"
     },
     "tools/job_tests/test_security_alerts.py": {
@@ -2847,7 +2847,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "499f17ad14c6b52f7b76fa6afea192ce0d7c5f380dec220c623e9374848de3b8",
+      "sha256": "d841788b2f8aac81e86b5002dc01b937934a5fed0cdabe99309586088ac082af",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2875,7 +2875,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "381972d56a87f85964a75b3332558b55bd3b9fd9b52ba7805cddd72390c28e02",
+      "sha256": "401dcde4baa724b5bc739cc9f05a552e0c3d07f79883089fecad0e1b923a7747",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {

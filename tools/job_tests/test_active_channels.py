@@ -294,3 +294,107 @@ def test_last_healthy_run_survives_newer_unhealthy_runs(store):
     remaining = {row['run_id'] for row in store.runs()}
     assert healthy not in remaining
     assert {newer, foreign, running} <= remaining
+
+
+def route_settings(tmp_path, liveness, summary):
+    routes = {'job_liveness': liveness, 'job_summary': summary}
+    return settings(tmp_path, 'mail', 'telegram', notification_routes=routes, LIVENESS_JOBS={'controller': ['daily']})
+
+
+def open_general_report(store, monkeypatch, paths, run=None):
+    """Create a report through the CLI while no channel is reachable."""
+
+    def reject(*_):
+        raise OSError('synthetic')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(job_notify, 'deliver', reject)
+        assert cli.notify(store, 'general', paths, run) == 1
+    (report,) = store.db.execute("SELECT id FROM reports WHERE category='general'").fetchall()
+    return report[0]
+
+
+@pytest.mark.parametrize('prune', [False, True])
+@pytest.mark.parametrize('liveness_first', [True, False])
+@pytest.mark.parametrize('confirmed', [True, False])
+def test_routes_of_one_category_stay_separate(store, sent, monkeypatch, tmp_path, prune, liveness_first, confirmed):
+    finish(store, 'daily', category='general')
+    single = finish(store, 'single', category='general')
+    wide, narrow = ['mail', 'telegram'] if confirmed else ['telegram'], ['mail']
+    paths = route_settings(tmp_path, *((wide, narrow) if liveness_first else (narrow, wide)))
+    runs = (None, single) if liveness_first else (single, None)
+    first = open_general_report(store, monkeypatch, paths, runs[0])
+    if confirmed:
+        store.delivered(first, 'mail', True)
+
+    # The other route neither sends, adopts nor completes the open report.
+    cli.notify(store, 'general', paths, runs[1], prune_queue=prune)
+    assert first not in [report for _, report in sent]
+    assert states(store, first)['telegram'][0] == 'pending'
+    assert store.db.execute('SELECT 1 FROM report_completions WHERE report_id=?', (first,)).fetchone() is None
+
+    for _ in range(2):
+        cli.notify(store, 'general', paths, runs[0], prune_queue=prune)
+    assert [channel for channel, report in sent if report == first] == ['telegram']
+
+
+def test_unknown_route_keeps_stored_recipients(store, sent, tmp_path):
+    paths = route_settings(tmp_path, ['telegram'], ['mail'])
+    finish(store, 'daily', category='general')
+    old = store.report(channels=['telegram'], liveness_jobs={'controller': ['daily']})['id']
+    cli.notify(store, 'general', paths, finish(store, 'single', category='general'), prune_queue=True)
+    assert states(store, old) == {'telegram': ('pending', 0)}
+    cli.notify(store, 'general', paths)
+    assert sent.count(('telegram', old)) == 1
+    assert ('mail', old) not in sent
+
+
+@pytest.mark.parametrize('late_ok', [True, False])
+def test_superseded_worker_result_does_not_change_channel_health(store, late_ok):
+    finish(store)
+    report = {**store.report(channels=['mail']), 'route': 'job_summary'}
+    routes = {'job_summary': ['mail', 'telegram']}
+    cfg = {'notification_routes': routes, 'notification_outage_seconds': 1}
+    if late_ok:
+        notification_delivery.observe(store, 'mail', False, routes['job_summary'], 0, time.time() - 10)
+
+    def health():
+        tables = ('notification_health', "reports WHERE category='notification-health'")
+        return [[tuple(row) for row in store.db.execute('SELECT * FROM ' + table)] for table in tables]  # noqa: S608
+
+    expected = []
+
+    def sender(*_):
+        with closing(Store(store.path)) as other:
+            other.db.execute('UPDATE deliveries SET lease_until=1')
+            other.delivered(report['id'], 'mail', not late_ok, other.claim(report['id'], 'mail'))
+        expected.extend(health())
+        if not late_ok:
+            raise OSError('synthetic')
+
+    result = notification_delivery._worker(store.path, 'mail', [report], cfg, LIBRARY, sender, routes)
+    assert result == (True, False, False)
+    assert health() == expected
+    assert states(store, report['id']) == {'mail': ('pending' if late_ok else 'sent', 2)}
+
+
+@pytest.mark.parametrize(
+    ('sql', 'finished'),
+    [
+        ("INSERT INTO report_completions SELECT id,1 FROM reports", True),
+        ("UPDATE deliveries SET status='sent'", True),
+        ('DELETE FROM deliveries', False),
+        (f"UPDATE deliveries SET status='sending',lease_until={time.time() + 900}", False),
+    ],
+)
+def test_all_pruning_steps_share_the_finished_condition(store, sql, finished):
+    for _ in range(6):
+        finish(store)
+    store.report(channels=['mail'])
+    empty = store.queue_notification('backup', {'body': 'fixture'}, ['mail'])
+    store.db.execute(sql)
+    store.prune_report_queue()
+    assert len(store.runs()) == (5 if finished else 6)
+    remaining = {row['id']: row['body'] for row in store.db.execute('SELECT id,body FROM reports')}
+    assert (empty not in remaining) == finished
+    assert any(body == '' for body in remaining.values()) == finished

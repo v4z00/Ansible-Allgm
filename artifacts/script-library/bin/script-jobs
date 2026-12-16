@@ -60,12 +60,13 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
     if category == 'job-failure':
         reports = store.failure_reports(jobs, alert_jobs=cfg.get('ALERT_JOBS'), **options)
     else:
-        had_backlog = not preview and store.pending_report(category, selected) is not None
+        had_backlog = not preview and store.pending_report(category, selected, route) is not None
         report_options = {
             **options,
             'separate_failures': jobs,
             'liveness_jobs': liveness,
             'rolling_jobs': cfg.get('ROLLING_STATUS_JOBS', []),
+            'route': route,
         }
         report = store.report(category, run, **report_options)
         reports = [report] if report else []
@@ -83,7 +84,7 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
         report['source'] = store.host
     # Poll the configured route even when there are no new results.
     status = dispatch(store, reports, resolved, selected)
-    store.complete_reports(category, selected)
+    store.complete_reports(category, selected, route)
     if prune_queue:
         store.prune_report_queue()
     return status
