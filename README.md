@@ -4,6 +4,8 @@
 
 [![CI (staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml?query=branch%3Astaging)
 
+**[Install on Debian 12 or 13](INSTALL.md)** · Signed setup, updates and rollback
+
 A hardened Ansible controller framework for Debian 12 and 13. The shared core generates inventory from Proxmox, manages Docker stacks, integrates with Checkmk and records jobs in a local SQLite database. One optional site profile and additional add-ons share the same SHA-256 update and rollback process.
 
 Use [windows-base](descriptions/commands/windows-base.md) to set up Windows
@@ -48,7 +50,7 @@ For a release check, `bin/control update-check --remote` compares the installed 
 
 Use the Debian installer for a fresh controller. On an existing one, follow the migration steps first. From the installed directory, `bin/control list` shows the commands and `bin/control module-versions` lists the installed modules. Existing controllers default to German when no preference is set. For English CLI output, set `CONTROLLER_LANG=en` or use `bin/control --lang en help`. [Installation](descriptions/configurations/installation-allgm.md#install-on-debian) · [Update and rollback](ARCHITECTURE.md#from-git-to-rollback)
 
-Development and testing take place on `staging`. The installer and scheduled updates use `main`. [Architecture](ARCHITECTURE.md) · [Extend the controller](EXTENDING.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub releases](https://github.com/v4z00/Ansible-Allgm/releases)
+Development and testing take place on `staging`. The installer defaults to the stable channel, as do scheduled updates. [Architecture](ARCHITECTURE.md) · [Extend the controller](EXTENDING.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub releases](https://github.com/v4z00/Ansible-Allgm/releases)
 
 ## Language on an existing controller
 

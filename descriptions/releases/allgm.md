@@ -1,5 +1,11 @@
 # Changelog
 
+## s1.1.10 – 2026-12-16
+
+Debian 12/13 can start a signed installation with `install-debian.sh`. Existing targets get a preview; applying an update requires the reviewed plan hash. No migration or configuration changes are required.
+
+Debian 12/13 kann eine signierte Installation mit `install-debian.sh` starten. Bei vorhandenen Zielen erscheint eine Vorschau; zur Übernahme ist der geprüfte Plan-Hash nötig. Keine Migration oder Konfigurationsänderung erforderlich.
+
 ## 1.1.9 – 2026-12-16
 
 ### Delivery routes and command catalog / Versandrouten und Befehlskatalog
