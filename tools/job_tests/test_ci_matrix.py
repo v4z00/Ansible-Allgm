@@ -29,8 +29,16 @@ def test_matrix_renders_three_distinct_jobs():
     assert '\\${{' not in text
     assert render(text) == [
         ('Ubuntu', '', 'galaxy-Ubuntu-HASH'),
-        ('Debian 12', 'debian:12', 'galaxy-Debian 12-HASH'),
-        ('Debian 13', 'debian:13', 'galaxy-Debian 13-HASH'),
+        (
+            'Debian 12',
+            'public.ecr.aws/docker/library/debian@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75',
+            'galaxy-Debian 12-HASH',
+        ),
+        (
+            'Debian 13',
+            'public.ecr.aws/docker/library/debian@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2',
+            'galaxy-Debian 13-HASH',
+        ),
     ]
 
 
