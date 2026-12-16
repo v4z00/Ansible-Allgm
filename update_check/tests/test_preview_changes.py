@@ -54,6 +54,8 @@ class PreviewChangeTest(unittest.TestCase):
             '{"plan":"a","plan":"b"}',
             json.dumps(missing),
             json.dumps(PLAN | {"generation": "1"}),
+            json.dumps(PLAN | {"generation": True}),
+            json.dumps(PLAN | {"generation": 1.0}),
         ):
             with self.subTest(text=text):
                 path.write_text(text)

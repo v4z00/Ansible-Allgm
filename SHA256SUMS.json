@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "393e1566e44fa7d05bba6a65747ec8bbc39495bd009d9c0affaad1a724d6ab64",
+      "sha256": "d8ea2067f3251fd71ec99eb5c514dcd4c3742bf430022d3af298c034e7850077",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -2739,7 +2739,7 @@
       "mode": "0644"
     },
     "tools/release_trust.py": {
-      "sha256": "8374c9ff85916a923920f88472b55681aaa1eb54b4c460cecee9af413a8b7c21",
+      "sha256": "9a922e46a5592806aadb6fde821dd416e3ad132d229423fdb25677fccc661fa2",
       "mode": "0644"
     },
     "tools/set-controller-language.py": {
@@ -3019,7 +3019,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_preview_changes.py": {
-      "sha256": "e7082a4b8e300539b83d94fb79814756ce0c7531f5afe9f4c8a07c278949423c",
+      "sha256": "37780987b79e1f22e4d6a269df013fafc5966c65264a1f491d155394b1297fbd",
       "mode": "0644"
     },
     "update_check/tests/test_profiles_cleanup.py": {

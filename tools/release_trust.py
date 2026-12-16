@@ -336,14 +336,19 @@ class History:
             return ()
         except (ValueError, RecursionError):
             return ("unknown",)
-        if old == plan:
-            return ()
         if not isinstance(old, dict):
             return ("unknown",)
+
+        def text(value):
+            # JSON keeps true, 1 and 1.0 apart, while Python compares them as equal.
+            return json.dumps(value, sort_keys=True)
+
+        if text(old) == text(plan):
+            return ()
         changes = [
             key
             for key in ("plan", "releases", "generation")
-            if type(old.get(key)) is type(plan[key]) and old[key] != plan[key]
+            if type(old.get(key)) is type(plan[key]) and text(old[key]) != text(plan[key])
         ]
         if old.keys() != plan.keys() or any(type(old[key]) is not type(plan[key]) for key in plan):
             changes.append("unknown")
