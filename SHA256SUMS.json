@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "f2fb797db5b32c15ac4c67b2180b593bf46c768ba1d69971fecbef1d9afb1975",
+      "sha256": "333d89aa068c7ab9eb7fe7ba55387e02b26fafdcfa06b62d2e45e3d0a43c3b9a",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "95a97a5fbe4c1f426be5882b026bd4f89dc2148dc6c62a6b2214dfbb7010038d",
+      "sha256": "6d90e55f432f9c50d855e6caaad221d5bdb96f7487380a4ea8bf1b31c1d7f2b3",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {

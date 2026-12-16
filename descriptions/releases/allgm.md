@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased / Unveröffentlicht – 2026-12-16
+## 1.1.8 – 2026-12-16
 
 The SSH guard and drop-in now use the same forwarding policy. After updating, rerun SSH hardening on hosts rolled back because of `ssh_tcp_forwarding` membership.
 
