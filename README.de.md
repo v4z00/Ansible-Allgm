@@ -62,7 +62,7 @@ Das Inventory liefert die Ziele. Die Befehlsregistrierung verbindet eine Aktion 
 | [examples/first_run/](examples/first_run/) | Vorlagen für ein neues Inventory und die lokalen Einstellungen. Die echten Host- und Gruppenvariablen liegen auf dem Controller. |
 | [artifacts/script-library/](artifacts/script-library/) | Funktionen und Jobberichte für eigene Skripte. |
 
-Vor einem Update vergleichst du den installierten Stand mit der stabilen Version über `bin/control update-check --remote`. Nach Prüfung des Ergebnisses kannst du den Wechsel mit `--apply` auslösen.
+Vor einem Update vergleichst du die installierten Module mit den signierten Releases im Stable-Kanal über `bin/control update-check --remote`. Nach Prüfung der Vorschau kannst du den Wechsel mit `--apply` auslösen.
 
 ## Architektur und Voraussetzungen
 
@@ -116,8 +116,12 @@ Bei bestehenden Controllern zuerst das Migrationsverfahren lesen.
 Der Launcher unterstützt `--branch`, `--tag` oder `--version`, `--lang`,
 `--target`, `--https-proxy`, `--update` und `--apply PLAN_SHA256`; Kombinationen
 und Vertrauensanforderungen stehen in der [Optionstabelle](INSTALL.de.md#optionen).
-Beispielsweise wählt `--version 1.1.8` den Stable-Tag `v1.1.8`; ein Staging-Tag
-benötigt den Staging-Branch und unabhängig bereitgestelltes Staging-Vertrauen.
+Beispielsweise legt `--version 1.1.8` den Stable-Tag `v1.1.8` fest. Für ein fest
+gewähltes Staging-Release verwende `--branch staging --tag staging/vX.Y.Z-test.N`
+und stelle das Staging-Vertrauen unabhängig bereit. Bei einer festen Auswahl
+mit `--tag` oder `--version` prüft der Launcher zusätzlich, ob der Commit des
+Tags vom gewählten Branch aus erreichbar ist. Der reguläre Update-Checker
+wählt signierte Tags nach Kanal.
 Release-, installierte Modul- und separat installierte Ansible-Version sind
 nicht gleichzusetzen. Letztere zeigt `ansible --version`.
 
@@ -129,7 +133,7 @@ einen lokalen HTTP-CONNECT-Endpunkt; `https_proxy` und `HTTPS_PROXY` werden an
 den Laufzeitaufbau weitergereicht, `NO_PROXY`/`no_proxy` können ihn beeinflussen.
 Details stehen beim [Proxyverfahren](INSTALL.de.md#installation-über-https-proxy).
 
-Entwickelt und getestet wird auf `staging`. Der Installer und geplante Updates beziehen `main`. [Architektur](ARCHITECTURE.de.md) · [Eigene Erweiterungen](EXTENDING.de.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub-Releases](https://github.com/v4z00/Ansible-Allgm/releases)
+Entwickelt und getestet wird auf dem Branch `staging`. Der Installer und geplante Updates wählen standardmäßig signierte Releases aus dem Stable-Kanal. [Architektur](ARCHITECTURE.de.md) · [Eigene Erweiterungen](EXTENDING.de.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub-Releases](https://github.com/v4z00/Ansible-Allgm/releases)
 
 ## Updates, Rückweg und Diagnose
 

@@ -38,6 +38,10 @@ Ein Erweiterungsmanifest kann zusammen mit `check_version_markers` den Schlüsse
 - Signierte Staging-Wechsel entfernen unveränderte, im bisherigen Installationsnachweis geführte Altdateien wie Profil-Wheels sowohl über den Bootstrap als auch über den Online-Rollout. Der geprüfte Plan sichert diese Dateien für den Rückweg. Lokale Dateikonflikte blockieren den Wechsel.
 - Der Einstellungskatalog lässt sich aus den geprüften Beispielen und dem Vertrag reproduzieren und behält die Beschreibungen sowie reine Beispielwerte. Die Erweiterungsanleitungen kennzeichnen die lokale Entwicklungsinstallation ausdrücklich. Eine Migration ist nicht nötig.
 
+The update documentation distinguishes signed Stable and Staging releases from the branch reachability check used by the Debian launcher for pinned tags.
+
+Die Update-Dokumentation unterscheidet signierte Stable- und Staging-Releases von der Branch-Erreichbarkeitsprüfung des Debian-Launchers bei fest gewählten Tags.
+
 ## 1.1.9 – 2026-12-16
 
 ### Delivery routes and command catalog / Versandrouten und Befehlskatalog

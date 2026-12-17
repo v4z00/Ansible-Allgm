@@ -62,7 +62,7 @@ The inventory identifies the hosts. The command registry connects each operation
 | [examples/first_run/](examples/first_run/) | Starter inventory and settings for a new controller. Real host and group variables belong on the controller. |
 | [artifacts/script-library/](artifacts/script-library/) | Functions and job reporting shared with local scripts. |
 
-For a release check, `bin/control update-check --remote` compares the installed modules with the stable branch. Review that result before running `--apply`.
+For a release check, `bin/control update-check --remote` compares the installed modules with the signed releases in the Stable channel. Review the preview before running `--apply`.
 
 ## Architecture and prerequisites
 
@@ -114,8 +114,11 @@ Existing controllers need the migration procedure before updating.
 The launcher supports `--branch`, `--tag` or `--version`, `--lang`, `--target`,
 `--https-proxy`, `--update` and `--apply PLAN_SHA256`; exact combinations and
 trust requirements are in [the option table](INSTALL.md#one-command).
-For example `--version 1.1.8` selects stable tag `v1.1.8`; a staging tag needs
-the staging branch and independently provisioned staging trust. Release versions,
+For example `--version 1.1.8` pins the Stable tag `v1.1.8`. For a pinned Staging
+release, use `--branch staging --tag staging/vX.Y.Z-test.N` and provision Staging
+trust independently. When `--tag` or `--version` pins a release, the launcher
+also checks that the tag's commit is reachable from the selected branch. The
+normal update checker selects signed tags by channel. Release versions,
 installed module versions and the separately installed Ansible version are not
 interchangeable. `ansible --version` reports the latter.
 
@@ -127,7 +130,7 @@ HTTPS proxy URL or loopback HTTP CONNECT endpoint; `https_proxy` and
 `HTTPS_PROXY` are passed to runtime setup, while `NO_PROXY`/`no_proxy` can affect
 runtime access. See the [proxy procedure](INSTALL.md#install-through-an-https-proxy).
 
-Development and testing take place on `staging`. The installer defaults to the stable channel, as do scheduled updates. [Architecture](ARCHITECTURE.md) · [Extend the controller](EXTENDING.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub releases](https://github.com/v4z00/Ansible-Allgm/releases)
+Development and testing take place on the `staging` branch. The installer and scheduled updates select signed releases from the Stable channel by default. [Architecture](ARCHITECTURE.md) · [Extend the controller](EXTENDING.md) · [Changelog](descriptions/releases/allgm.md) · [GitHub releases](https://github.com/v4z00/Ansible-Allgm/releases)
 
 ## Updates, recovery and diagnosis
 
