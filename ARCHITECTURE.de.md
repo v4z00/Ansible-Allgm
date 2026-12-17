@@ -1,6 +1,14 @@
-[English](ARCHITECTURE.md) | [Deutsch](ARCHITECTURE.de.md)
+🇬🇧 [English](ARCHITECTURE.md) | 🇩🇪 [Deutsch](ARCHITECTURE.de.md)
 
 # Aufbau des Controllers
+
+[Zurück zur README](README.de.md) · [Installation](INSTALL.de.md) · [Erweiterungen](EXTENDING.de.md)
+
+## Inhalt
+
+- [Wohin gehört eine Änderung?](#wohin-gehört-eine-änderung)
+- [Vom Git-Stand zur Rücknahme](#vom-git-stand-zur-rücknahme)
+- [Grenzen von Vertrauen, Daten und Wiederherstellung](#grenzen-von-vertrauen-daten-und-wiederherstellung)
 
 Jeder Controller beginnt mit Allgm. Ein Profil bündelt einen gemeinsamen Aufbau für mehrere Controller. Ein Git-Add-on ergänzt eine Funktion auf ausgewählten Controllern. Eine Aufgabe für genau eine Installation bekommt ein lokales Playbook.
 
@@ -29,8 +37,28 @@ Jeder Controller beginnt mit Allgm. Ein Profil bündelt einen gemeinsamen Aufbau
 ## Vom Git-Stand zur Rücknahme
 
 1. **Quellen wählen.** Die lokale `versions.txt` führt `Modul|Version|HTTPS-URL|Token-Dateipfad`. Bei öffentlichen Quellen bleibt das vierte Feld leer. Für einen geschützten Abruf enthält es den Pfad zu einer privaten Token-Datei. Ein Git-Add-on braucht neben der Modulzeile den Eintrag `# addon=NAME`. `bin/control module-versions` zeigt die installierten Versionen.
-2. **Vorschau ansehen.** Im Controllerverzeichnis prüft `bin/control update-check --remote` den Branch `main`. Mit `--staging` prüfst du Staging. Die Auswahl gilt für diesen Aufruf und alle aktiven Git-Module. Der Checker vergleicht Dateien mit den SHA-256-Manifesten und prüft Einstellungen, Registry und Pfadkonflikte. Die Manifeste sind unsigniert. Für die Herkunft der Freigabe vertraut der Controller der eingetragenen Git-Quelle.
-3. **Übernehmen.** `bin/control update-check --apply` übernimmt Main, mit zusätzlichem `--staging` den Teststand. Installierte Versionen heißen auf Main `X.Y.Z`, auf Staging `sX.Y.Z`. Der Installationsbeleg `.controller-install.json` verzeichnet Dateihashes, zuständige Module und deren Revisionen. Bei Codeänderungen entsteht eine Rücksicherung unter `.local/controller-updates/`. Ein eingerichteter Cronjob mit `--auto` wählt auch nach einem Staging-Lauf Main. Standardmäßig bewahrt er Sicherungen vier Tage auf. Die jüngste bleibt erhalten.
-4. **Zurücksetzen.** Hast du das lokale Register migriert und benötigt der alte Checker Schema 1, stelle zuerst das Register wieder her. Verwende `python3 tools/migrate_local_extensions.py --rollback REGISTER_BACKUP` mit dem Sicherungspfad, den die Registermigration gemeldet hat. Für den Code folgt `bin/control update-check --rollback SNAPSHOT_ID` mit der Kennung aus dem Code-Update.
+2. **Vorschau ansehen.** Im Controllerverzeichnis zeigt `bin/control update-check --remote` signierte Stable-Releases. Mit `--staging` prüfst du Staging. Die Auswahl gilt für diesen Aufruf und alle aktiven Git-Module. Der Checker vergleicht Dateien mit SHA-256-Manifesten und prüft Einstellungen, Registry und Pfadkonflikte. SHA-256-Manifeste allein authentifizieren keine Releases: Die unabhängig bereitgestellte Richtlinie prüft signierte Tags, Modul, Quelle, Kanal und Mindestversion.
+3. **Übernehmen.** Nach Prüfung der aktuellen Vorschau übernimmt `bin/control update-check --apply` den Stable-Stand, mit zusätzlichem `--staging` den Teststand. Bei geändertem Plan oder Vertrauen erneut eine Vorschau erstellen. Installierte Versionen heißen auf Main `X.Y.Z`, auf Staging `sX.Y.Z`. Der Installationsbeleg `.controller-install.json` verzeichnet Dateihashes, zuständige Module und deren Revisionen. Bei Codeänderungen entsteht eine Rücksicherung unter `.local/controller-updates/`. Ein separat eingerichteter Cronjob mit `--auto` wählt auch nach einem Staging-Lauf Main. Standardmäßig bewahrt er Sicherungen vier Tage auf. Die jüngste bleibt erhalten.
+4. **Zurücksetzen.** Eingerichtete automatische Updates pausieren. Hast du das lokale Register migriert und benötigt der alte Checker Schema 1, stelle zuerst das Register wieder her. Verwende `python3 tools/migrate_local_extensions.py --rollback REGISTER_BACKUP` mit dem Sicherungspfad, den die Registermigration gemeldet hat. Für den Code folgt `bin/control update-check --rollback SNAPSHOT_ID` mit der Kennung aus dem Code-Update. Auch mit `--json` schreibt der Rollback Dateien; Release-Historie und Kompatibilität vor Wiederaufnahme der Automatik prüfen.
+
+## Grenzen von Vertrauen, Daten und Wiederherstellung
+
+Launcher und `install.sh` benötigen beide einen unabhängig bereitgestellten
+Bootstrap und eine Vertrauensrichtlinie; der Download eines Installers schafft
+kein Vertrauen. Der Bootstrap prüft signierte Release-Objekte und Manifeste vor
+der Ausführung. Staging verwendet eigene Richtlinie und eigenen Schlüssel.
+Ältere Controller mit unsigniertem Updater benötigen die
+[Migration](INSTALL.de.md#fehlersuche-und-migration); deren Zeitplan vor dem
+nächsten Lauf pausieren.
+
+Beleg und Snapshot umfassen verwalteten Controller-Code, aber keine vollständige
+Wiederherstellung von Inventory, Secrets, Anwendungsdaten oder separat
+verwalteten lokalen Erweiterungen. Diese getrennt sichern und ihre
+Wiederherstellung prüfen. Konfliktierende Änderungen, belegte Add-on-Pfade,
+geänderter Plan, fehlende Signierer oder widerrufene Releases müssen untersucht
+statt umgangen werden. Offline-Prüfung im installierten Controller:
+`bin/control update-check --check --offline`. `module-versions` meldet installierte
+Module; signierter Release-Tag, Modulversion und `ansible --version` bezeichnen
+unterschiedliche Stände.
 
 [Entwickleranleitung im Git-Repo](EXTENDING.de.md) · [Installation](descriptions/configurations/installation-allgm.md) · [Befehle für Update und Rücknahme](descriptions/commands/update-check.md)

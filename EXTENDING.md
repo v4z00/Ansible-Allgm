@@ -1,6 +1,16 @@
-[English](EXTENDING.md) | [Deutsch](EXTENDING.de.md)
+🇬🇧 [English](EXTENDING.md) | 🇩🇪 [Deutsch](EXTENDING.de.md)
 
 # Extend the controller
+
+[Back to README](README.md) · [Installation](INSTALL.md) · [Architecture](ARCHITECTURE.md)
+
+## Contents
+
+- [Register a command with a feature switch](#a--register-a-command-with-a-feature-switch)
+- [Package a playbook as an add-on](#b--package-a-playbook-as-an-add-on)
+- [Install a local package and a one-time supplement](#c--install-a-local-package-and-a-one-time-supplement)
+- [Check the installed result and the committed seals](#d--check-the-installed-result-and-the-committed-seals)
+- [Operational safeguards](#operational-safeguards)
 
 Use a registry command for a shared operator action, an add-on for independently versioned playbooks or roles, and a local package for work that belongs to one controller. The examples build a command, install a small add-on, then run and archive a local script.
 
@@ -212,3 +222,23 @@ python3 update_check/staging_manifest.py verify Allgm HEAD
 To replay both language editions in fresh local clones, run `CONTROLLER_TEST_EXTENDING_EXAMPLES=1 python3 -m unittest discover -s update_check/tests -p test_extending_examples.py` from a clean, committed checkout.
 
 For a full project run from an unmodified checkout, use `python3 -m unittest discover -s update_check/tests`. Tests that need sibling repos or an Ansible executable report a skip when those prerequisites are absent. Keep private inventory, credentials, live settings and local packages outside the commit. See the [architecture](ARCHITECTURE.md) for ownership and the [update guide](descriptions/commands/update-check.md) for deployment and rollback.
+
+## Operational safeguards
+
+The lab deliberately creates commits in local checkouts and installs a code-only
+controller in its temporary directory; it is not an authenticated production
+release or a live deployment recipe. Review the lab path and prerequisites
+before running it. Do not execute it against an existing controller or real
+inventory. The local example's test metadata URL is not a provisioned release
+source. For production, provision each module's independent signed-release
+policy and trusted public keys before installing or updating it.
+
+Keep extension source, approval hashes, register, run receipts and archives
+backed up separately from managed code. Check ownership and collisions, preview
+updates and investigate discrepancies. Running a local extension actually
+executes it; archiving with `--confirm-sha` changes files. A controller rollback
+also writes even with JSON output and is not a restore of private application
+data. Private add-ons use an external mode-`0600` token file as described above;
+do not expose its contents in command arguments, history, Git or logs. For
+independently distributed private launchers, see the distinct
+[temporary PAT procedure](INSTALL.md#private-launcher-distribution-if-needed).

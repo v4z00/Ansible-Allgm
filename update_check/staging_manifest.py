@@ -45,6 +45,7 @@ REPO_FILES = CODE_FILES | {
     ".gitignore",
     "LICENSE",
     "README.md",
+    "INSTALL.de.md",
     "README.de.md",
     "INSTALL.md",
     "install-debian.sh",

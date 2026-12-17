@@ -1,15 +1,5 @@
 # Changelog
 
-## Unreleased / Unveröffentlicht – 2026-12-17
-
-- Host updates with no pending reboot now complete without an empty Ansible copy. Job deployment resolves its own notification library without `PYTHONPATH`.
-- Signed staging switches retire unchanged files recorded in the previous install receipt, including obsolete profile wheels, through both the bootstrap and the online rollout. The reviewed plan backs them up for rollback. Local file conflicts block the switch.
-- The settings catalog is reproducible from the reviewed examples and contract and keeps the existing descriptions and example-only fields. The extension guides declare the local development install explicitly. No migration is required.
-
-- Host-Updates ohne ausstehenden Neustart laufen ohne leeren Ansible-Kopiervorgang durch. Die Job-Auslieferung findet ihre Benachrichtigungsbibliothek ohne `PYTHONPATH`.
-- Signierte Staging-Wechsel entfernen unveränderte, im bisherigen Installationsnachweis geführte Altdateien wie Profil-Wheels sowohl über den Bootstrap als auch über den Online-Rollout. Der geprüfte Plan sichert diese Dateien für den Rückweg. Lokale Dateikonflikte blockieren den Wechsel.
-- Der Einstellungskatalog lässt sich aus den geprüften Beispielen und dem Vertrag reproduzieren und behält die Beschreibungen sowie reine Beispielwerte. Die Erweiterungsanleitungen kennzeichnen die lokale Entwicklungsinstallation ausdrücklich. Eine Migration ist nicht nötig.
-
 ## s1.1.10 – 2026-12-16
 
 Debian 12/13 can start a signed installation with `install-debian.sh`. Existing targets get a preview; applying an update requires the reviewed plan hash. No migration or configuration changes are required.
@@ -37,6 +27,16 @@ Der Katalog beschreibt wieder alle Vertragsfelder, darunter `ssh_rollback_timeou
 An extension manifest can set `"require_version_files": true` together with `check_version_markers`. Every declared version marker must then be delivered and carry the expected version; otherwise `update-check` reports `VERSIONSMARKER_FEHLT`. Manifests without the key keep the previous behavior, so released extensions such as NXTS3 0.2.6 keep their status. Set the key only in an extension release whose markers are all delivered. Older checkers ignore the key and keep checking as before; `minimum_checker_version` is informational and not enforced.
 
 Ein Erweiterungsmanifest kann zusammen mit `check_version_markers` den Schlüssel `"require_version_files": true` setzen. Dann muss jeder deklarierte Versionsmarker geliefert werden und die erwartete Version tragen; sonst meldet `update-check` `VERSIONSMARKER_FEHLT`. Manifeste ohne den Schlüssel verhalten sich wie bisher, veröffentlichte Erweiterungen wie NXTS3 0.2.6 behalten also ihren Status. Den Schlüssel nur in einem Erweiterungsrelease setzen, dessen Marker alle geliefert werden. Ältere Prüfer ignorieren den Schlüssel und prüfen wie bisher; `minimum_checker_version` ist nur ein Hinweis und wird nicht erzwungen.
+
+### Staging fixes / Korrekturen für Staging
+
+- Host updates with no pending reboot now complete without an empty Ansible copy. Job deployment resolves its own notification library without `PYTHONPATH`.
+- Signed staging switches retire unchanged files recorded in the previous install receipt, including obsolete profile wheels, through both the bootstrap and the online rollout. The reviewed plan backs them up for rollback. Local file conflicts block the switch.
+- The settings catalog is reproducible from the reviewed examples and contract and keeps the existing descriptions and example-only fields. The extension guides declare the local development install explicitly. No migration is required.
+
+- Host-Updates ohne ausstehenden Neustart laufen ohne leeren Ansible-Kopiervorgang durch. Die Job-Auslieferung findet ihre Benachrichtigungsbibliothek ohne `PYTHONPATH`.
+- Signierte Staging-Wechsel entfernen unveränderte, im bisherigen Installationsnachweis geführte Altdateien wie Profil-Wheels sowohl über den Bootstrap als auch über den Online-Rollout. Der geprüfte Plan sichert diese Dateien für den Rückweg. Lokale Dateikonflikte blockieren den Wechsel.
+- Der Einstellungskatalog lässt sich aus den geprüften Beispielen und dem Vertrag reproduzieren und behält die Beschreibungen sowie reine Beispielwerte. Die Erweiterungsanleitungen kennzeichnen die lokale Entwicklungsinstallation ausdrücklich. Eine Migration ist nicht nötig.
 
 ## 1.1.9 – 2026-12-16
 
