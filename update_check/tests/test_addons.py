@@ -331,24 +331,43 @@ class AddonTests(unittest.TestCase):
             "--unverified-local-checkout",
             "--update",
         ]
-        installed.write_bytes(b"locally modified wheel")
-        self.assertEqual(self.invoke(update, env=env, success=False), "")
-        self.assertEqual(installed.read_bytes(), b"locally modified wheel")
-        installed.write_bytes(original)
-        write(self.target, new, "site-owned wheel at the candidate path")
-        self.invoke(update, env=env, success=False)
-        self.assertEqual((self.target / new).read_text(), "site-owned wheel at the candidate path")
-        (self.target / new).unlink()
-
         preview = self.invoke(update, env=env)
         self.assertIn(f"ENTFERNEN {old}", preview)
         self.assertNotIn(foreign, preview)
         token = re.search(r"--apply ([0-9a-f]{64})", preview)[1]
+        apply = [*update, "--apply", token]
+        # A local edit after preview must block even an otherwise valid approved plan.
+        for path, content in (
+            (installed, b"locally modified wheel"),
+            (self.target / new, b"site-owned wheel at the candidate path"),
+            (self.target / new, (profile / new).read_bytes()),
+        ):
+            with self.subTest(path=path.name, content=content):
+                path.write_bytes(content)
+                local_before = snapshot(self.target)
+                for command in (update, apply):
+                    result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=45)
+                    self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+                    self.assertIn(path.relative_to(self.target).as_posix(), result.stderr)
+                    self.assertNotIn("--apply ", result.stdout)
+                    self.assertEqual(snapshot(self.target), local_before)
+                    self.assertFalse((self.target / ".local/controller-updates").exists())
+                if path == installed:
+                    installed.write_bytes(original)
+                else:
+                    path.unlink()
+
         self.assertEqual(snapshot(self.target), before)
-        self.invoke([*update, "--apply", token], env=env)
+        self.invoke(apply, env=env)
         self.assertFalse(installed.exists())
         self.assertIn("0 Codepfade", self.invoke(update, env=env))
         (backup,) = (self.target / ".local/controller-updates").iterdir()
+        plan = json.loads((backup / "plan.json").read_text())
+        self.assertEqual(plan["files"][old]["before"], hashlib.sha256(original).hexdigest())
+        self.assertIsNone(plan["files"][old]["after"])
+        self.assertEqual((backup / old).read_bytes(), original)
+        self.assertEqual(stat.S_IMODE((backup / old).stat().st_mode), before[old][0])
+        self.assertNotIn(foreign, plan["files"])
         installed.write_bytes(b"recreated locally after update")
         self.check("--rollback", backup.name, success=False)
         self.assertEqual(installed.read_bytes(), b"recreated locally after update")

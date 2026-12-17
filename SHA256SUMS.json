@@ -2851,7 +2851,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "45e000022e47fbb73152103db2ac280b23b7f6e69f38c006efc98b17d35dd6e9",
+      "sha256": "6fc25a42fa8a47de29e9aeb8f6cacaeac6a2a856e32be050bd1cbd68c683d6ff",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2887,7 +2887,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "d7edc9a33ddfe3bf81b55f9bb728173afc4a5108a92dfcbe02c6a55a473445f9",
+      "sha256": "d62a16e972a43ae335c14bb6f5cd3047475ec25854233ed5fc0073914a4f5c8c",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2927,7 +2927,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
-      "sha256": "9093be08225b801209895ae1ea122d22426f22dcf8b922530c14ae334c8eab68",
+      "sha256": "5de3f17403bbe2b4f231a21a447aeacb62df570420932990616a70a189bfb4b7",
       "mode": "0644"
     },
     "update_check/tests/test_apache_certificate_paths.py": {
