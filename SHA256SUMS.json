@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "55aa8ede12c6081143638cc7029929583df45028e944e122c2fa760b266fc24d",
+      "sha256": "8ed2b84c98dea782a0515f15d3d0a430a88b0056c42945e9a683ef74ea03edd6",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a443a0526da6d5e88392a64b8024ad0aa60f7889218de48c4a48167c72772681",
+      "sha256": "df274131979e68930febff36b05e49eb0dcb970d5946d39808f5c99fc5e3dda4",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
