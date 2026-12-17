@@ -133,6 +133,7 @@
   "VARIABLEN_VERLINKUNG_FEHLT": "missing_variable_link",
   "VERBINDUNGS_ODER_JSON_FEHLER": "connection_or_json_error",
   "VERBINDUNG_FEHLGESCHLAGEN": "connection_failed",
+  "VERSIONSMARKER_FEHLT": "version_marker_missing",
   "WIDERSPRUCH_ZUM_SHA_STAND": "hash_revision_conflict",
   "YAML_KEINE_ZUORDNUNG": "yaml_not_mapping",
   "YAML_STRUKTUR_UNGEWOEHNLICH": "unexpected_yaml_structure",

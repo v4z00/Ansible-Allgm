@@ -39,6 +39,48 @@ class CheckerTest(unittest.TestCase):
             p.write_text('# modified\n')
             self.assertIsNone(check.check_component(root, manifest)['verified_version'])
 
+    def test_declared_version_marker_must_exist(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            (root / 'scripts').mkdir()
+            p = root / 'scripts/test.py'
+            p.write_text('# known\n')
+            (root / 'pyproject.toml').write_text('version = "1.2.9"\n')
+            manifest = {
+                'schema': 1,
+                'id': 'test',
+                'version': '1.2.9',
+                'check_version_markers': True,
+                'version_files': ['pyproject.toml', 'MODULE-VERSION.txt'],
+                'files': {'scripts/test.py': check.sha(p)},
+            }
+            report = check.check_component(root, manifest)
+            self.assertEqual(report['status'], 'ABWEICHEND')
+            self.assertIsNone(report['verified_version'])
+            self.assertIn({'path': 'MODULE-VERSION.txt', 'status': 'VERSIONSMARKER_FEHLT'}, report['issues'])
+            # A delivered module version is not the application version.
+            (root / 'MODULE-VERSION.txt').write_text('0.2.5\n')
+            report = check.check_component(root, manifest)
+            self.assertEqual(report['issues'], [{'path': 'Versionsmarker', 'status': 'WIDERSPRUCH_ZUM_SHA_STAND'}])
+            manifest['version_files'] = ['pyproject.toml']
+            report = check.check_component(root, manifest)
+            self.assertEqual((report['status'], report['verified_version']), ('OK', '1.2.9'))
+
+    def test_optional_version_marker_without_contract(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            (root / 'scripts').mkdir()
+            p = root / 'scripts/test.py'
+            p.write_text('# known\n')
+            manifest = {
+                'schema': 1,
+                'id': 'test',
+                'version': '1.0.0',
+                'version_files': ['VERSION.txt'],
+                'files': {'scripts/test.py': check.sha(p)},
+            }
+            self.assertEqual(check.check_component(root, manifest)['status'], 'OK')
+
     def test_missing_file(self):
         with tempfile.TemporaryDirectory() as td:
             report = check.check_component(

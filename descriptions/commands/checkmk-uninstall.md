@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/checkmk-uninstall.json": "801e4ab2863e1cdb0d0d31e7f4c487724d1da67a13b31a5e9f13f9926899fb31",
     "bin/control.d/checkmk-uninstall.sh": "ab21cfddbae1de6bd5fc8d62d559347927fc97373797953ba0a834e77fd5e180",
-    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b"
+    "lib/control/helpers.sh": "e60ee7c50f52937f7a00c0b96f37cb693659efc1f1ef80df46a3365c7312c65e"
   },
   "i18n": {
     "de": {

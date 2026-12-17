@@ -530,7 +530,7 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
   "source_hashes": {
     "bin/control.d/update-check.json": "1be036e964a6af82332e7af7cd86f5b05712f9b712d6ee1c296f8b92e42f1119",
     "bin/control.d/update-check.sh": "7cc1fc9287cff92e352ad038519366d7dfd04d4efe99d1c70d980de0c62ac807",
-    "update_check/check.py": "5749f6e43c346576f47b6606aa5031674154a7df0a39db6f00825f5005ef2909",
+    "update_check/check.py": "dd445a236772eb78c5797c1c9c153024a4c0b8c910ae5e7401c47cca1d89ba0b",
     "update_check/configure.py": "69aff95022fa9b2d417e065ad5f3c5cdebe92bb7cb0f1eecce0c08d2c5266338",
     "update_check/probes.py": "e9ec723754ae2c936dc259488688ac56090be34981598272d58714f2dd3dcf8b",
     "update_check/cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",

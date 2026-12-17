@@ -24,7 +24,7 @@ except ImportError as exc:
     cli_args(sys.argv[1:], Path(__file__).resolve().parents[1])
     raise SystemExit(tr('audit.dependency')) from exc
 
-CHECKER_VERSION = '1.5.6'
+CHECKER_VERSION = '1.5.7'
 VERSION_RE = re.compile(r'(?<![A-Za-z0-9])\d+\.\d+\.\d+(?:[a-zA-Z][A-Za-z0-9.-]*)?')
 
 
@@ -355,6 +355,14 @@ def check_component(root, manifest, features=None):
                 detected = old['version']
                 break
     hints = version_hint(root, manifest.get('version_files', []), manifest.get('version_variables', []))
+    if manifest.get('check_version_markers'):
+        # Declared markers are part of the contract: a marker that is not delivered
+        # or carries no version must not be skipped silently.
+        for rel in manifest.get('version_files', []):
+            if not version_hint(root, [rel], manifest.get('version_variables', [])):
+                issues.append({'path': rel, 'status': 'VERSIONSMARKER_FEHLT'})
+                exact = False
+                detected = None
     if manifest.get('check_version_markers') and exact and hints and any(version != expected for version in hints):
         issues.append({'path': 'Versionsmarker', 'status': 'WIDERSPRUCH_ZUM_SHA_STAND'})
         exact = False

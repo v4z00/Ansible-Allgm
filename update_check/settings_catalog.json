@@ -1021,7 +1021,7 @@
       "example_only": false
     },
     "host_updates_reboot": {
-      "description": "Kein globaler Reboot-Opt-in: automatischer Neustart bleibt auf den expliziten Host-Update-Starter begrenzt.",
+      "description": "Kein globaler Reboot-Opt-in: Nur ein manueller CLI-Aufruf mit true startet neu. Der Host-Update-Starter erzwingt false und meldet ausstehende Neustarts.",
       "source": "settings_contract.json",
       "default": false,
       "example_only": false

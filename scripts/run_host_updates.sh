@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host-update starter 1.0.1; requires explicit inventory host names.
+# Host-update starter 1.0.2; requires explicit inventory host names and never reboots.
 set -euo pipefail
 umask 077
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -32,11 +32,26 @@ if host_listing=$(ansible-playbook playbooks/maintenance/update_hosts.yaml --lim
   requested=$(printf '%s\n' "${target_limit//,/$'\n'}" | sort -u)
   actual=$(printf '%s\n' "${resolved}" | sort -u)
   if [[ -n "${resolved}" && "${requested}" == "${actual}" ]]; then
-    # Keep the maintenance result and send the configured notice on localhost.
-    run_playbook_notified host-updates "Systemupdate: ${target_limit}" \
+    # Never reboot from this unattended starter. Extra vars take precedence over
+    # settings and group_vars, so a stray host_updates_reboot=true has no effect.
+    # Hosts with /var/run/reboot-required are reported for a separately approved restart.
+    reboot_report=$(mktemp "${ROOT_DIR}/logs/host-updates-reboot.XXXXXX")
+    trap 'rm -f "${reboot_report}"' EXIT
+    update_vars='{"host_updates_reboot": false}'
+    if [[ "${reboot_report}" =~ ^/[A-Za-z0-9_./-]+$ ]]; then
+      update_vars="{\"host_updates_reboot\": false, \"host_updates_reboot_report\": \"${reboot_report}\"}"
+    else
+      echo 'Hinweis: Projektpfad nicht berichtsfaehig; ausstehende Neustarts stehen nur im Log.' >&2
+    fi
+    status=0
+    CONTROL_NOTIFICATION_APPENDIX="${reboot_report}" \
+      run_playbook_notified host-updates "Systemupdate: ${target_limit}" \
       playbooks/maintenance/update_hosts.yaml --limit "${target_limit}" \
-      --extra-vars '{"host_updates_reboot": true}' </dev/null
-    exit $?
+      --extra-vars "${update_vars}" </dev/null || status=$?
+    if [[ -s "${reboot_report}" ]]; then
+      cat -- "${reboot_report}"
+    fi
+    exit "${status}"
   fi
   echo 'Zielauswahl stimmt nicht exakt mit den Linux-Hosts im Inventory ueberein.' >&2
 else

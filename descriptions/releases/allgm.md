@@ -10,6 +10,18 @@ For restricted networks, `--https-proxy` supports pinned GitHub downloads and ru
 
 Für eingeschränkte Netze unterstützt `--https-proxy` den gepinnten GitHub-Abruf und die Laufzeitinstallation über einen Proxy ohne Anmeldedaten. Die Installationsanleitung beschreibt die lokale CONNECT-Weiterleitung für ältere Collection-Downloader.
 
+### Host updates without automatic reboots / Host-Updates ohne automatischen Neustart
+
+The scheduled host update starter `scripts/run_host_updates.sh` (1.0.2) no longer reboots. It forces `host_updates_reboot=false`, which also overrides a value set by mistake in settings or group variables. Hosts with `/var/run/reboot-required` appear as a pending reboot in the output and in the operations notification. Restart them separately after approval. A manual run with `--extra-vars '{"host_updates_reboot": true}'` still reboots as before. No configuration changes are required. If you relied on automatic reboots, schedule the restarts yourself.
+
+Der zeitgesteuerte Host-Update-Starter `scripts/run_host_updates.sh` (1.0.2) startet nicht mehr neu. Er erzwingt `host_updates_reboot=false`. Das gilt auch gegenüber einem versehentlich gesetzten Wert in den Einstellungen oder in `group_vars`. Hosts mit `/var/run/reboot-required` erscheinen als ausstehender Neustart in der Ausgabe und in der Betriebsmeldung. Diese Hosts nach Freigabe separat neu starten. Ein manueller Aufruf mit `--extra-vars '{"host_updates_reboot": true}'` startet weiterhin wie bisher neu. Keine Konfigurationsänderung erforderlich. Wer sich auf automatische Neustarts verlassen hat, plant die Neustarts künftig selbst.
+
+### Update checker 1.5.7 / Update-Prüfer 1.5.7
+
+Components that enable `check_version_markers` now report a declared but undelivered version marker as `VERSIONSMARKER_FEHLT`, instead of skipping it. Other components keep their previous behavior.
+
+Komponenten mit aktivem `check_version_markers` melden einen deklarierten, aber nicht gelieferten Versionsmarker jetzt als `VERSIONSMARKER_FEHLT`, statt ihn zu überspringen. Andere Komponenten verhalten sich wie bisher.
+
 ## 1.1.9 – 2026-12-16
 
 ### Delivery routes and command catalog / Versandrouten und Befehlskatalog

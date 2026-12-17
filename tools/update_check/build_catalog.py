@@ -94,8 +94,8 @@ def build(package, template, home):
         ),
         'ansible_auth_mode': 'SSH-Anmeldemodus der vorhandenen Zugangskonfiguration.',
         'host_updates_reboot': (
-            'Kein globaler Reboot-Opt-in: automatischer Neustart bleibt auf den expliziten Host-Update-Starter '
-            'begrenzt.'
+            'Kein globaler Reboot-Opt-in: Nur ein manueller CLI-Aufruf mit true startet neu. Der Host-Update-Starter '
+            'erzwingt false und meldet ausstehende Neustarts.'
         ),
     }
     tls_help = {}
