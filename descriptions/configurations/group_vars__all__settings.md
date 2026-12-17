@@ -10,15 +10,16 @@ The listed sources define these parameters. Missing documentation is indicated. 
 
 ## Sources and maintenance
 
-- `examples/settings/all_settings.example.yml`
+- `descriptions/reference/settings/all_settings.example.yml`
+- `descriptions/reference/settings/controller_paths.example.yml`
 
-Maintain this description and its source hashes together when the code changes. The database stores a cache.
+These managed references match their public counterparts under `examples/settings/` byte for byte. When editing the repository examples, stage matching copies and review this description; the release hook rejects differences. Controller updates preserve local examples. The database stores a cache.
 
 ## TLS settings per task (1.1.0)
 
 `tls_validate_certs_default` sets the optional site default, normally true. `tls_validate_certs` maps individual tasks to optional Boolean overrides. Telegram tasks independently default to true. See `examples/tls/settings.example.yml` for examples and the complete mapping.
 
-Optional report, Apache, Docker and Checkmk settings are listed in `examples/settings/controller_paths.example.yml`.
+Optional report, Apache, Docker and Checkmk settings are listed in the managed `controller_paths.example.yml` above.
 
 <details>
 <summary>Deutsch</summary>
@@ -37,10 +38,10 @@ Vertrauliche Werte werden nicht dokumentiert.
 
 ## Quellen und Pflege
 
-- `examples/settings/all_settings.example.yml`
+- `descriptions/reference/settings/all_settings.example.yml`
+- `descriptions/reference/settings/controller_paths.example.yml`
 
-Diese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen
-Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
+Diese verwalteten Referenzen sind bytegleich mit den öffentlichen Vorlagen unter `examples/settings/`. Bei Änderungen an den Repository-Vorlagen auch die passenden Kopien vormerken und die Beschreibung prüfen; der Release-Hook lehnt Unterschiede ab. Controller-Updates lassen lokale Beispiele unverändert. Die Datenbank ist nur Cache.
 
 
 ## TLS-Schalter pro Aufgabe (1.1.0)
@@ -49,7 +50,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
 `tls_validate_certs` ist eine YAML-Zuordnung mit optionalen booleschen Aufgabenschaltern.
 Telegram-Defaults bleiben true. Beispiele und vollstaendige Zuordnung: `examples/tls/settings.example.yml`.
 
-Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in `examples/settings/controller_paths.example.yml`.
+Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in der oben genannten verwalteten `controller_paths.example.yml`.
 
 </details>
 
@@ -1305,17 +1306,17 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
   ],
   "constraints": [],
   "sources": [
-    "examples/settings/all_settings.example.yml",
-    "examples/settings/controller_paths.example.yml"
+    "descriptions/reference/settings/all_settings.example.yml",
+    "descriptions/reference/settings/controller_paths.example.yml"
   ],
   "source_hashes": {
-    "examples/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
-    "examples/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
+    "descriptions/reference/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
+    "descriptions/reference/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
   },
   "i18n": {
     "de": {
       "title": "Konfigurationsreferenz group_vars/all/settings.yml",
-      "description": "# Konfigurationsreferenz group_vars/all/settings.yml\n\nDiese Angaben beschreiben ausschliesslich die vorliegende Vorlagen-/Beispieldatei, nicht die effektiven Werte eines laufenden Hosts.\n\nDie Datei wird durch diese Dokumentation weder aktiviert noch in bestehende Standortkonfigurationen kopiert.\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `examples/settings/all_settings.example.yml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.\n\n\n## TLS-Schalter pro Aufgabe (1.1.0)\n\n`tls_validate_certs_default` ist der optionale Standortstandard (ohne Eintrag true).\n`tls_validate_certs` ist eine YAML-Zuordnung mit optionalen booleschen Aufgabenschaltern.\nTelegram-Defaults bleiben true. Beispiele und vollstaendige Zuordnung: `examples/tls/settings.example.yml`.\n\nDie optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in `examples/settings/controller_paths.example.yml`.",
+      "description": "# Konfigurationsreferenz group_vars/all/settings.yml\n\nDiese Angaben beschreiben ausschliesslich die vorliegende Vorlagen-/Beispieldatei, nicht die effektiven Werte eines laufenden Hosts.\n\nDie Datei wird durch diese Dokumentation weder aktiviert noch in bestehende Standortkonfigurationen kopiert.\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `descriptions/reference/settings/all_settings.example.yml`\n- `descriptions/reference/settings/controller_paths.example.yml`\n\nDiese verwalteten Referenzen sind bytegleich mit den öffentlichen Vorlagen unter `examples/settings/`. Bei Änderungen an den Repository-Vorlagen auch die passenden Kopien vormerken und die Beschreibung prüfen; der Release-Hook lehnt Unterschiede ab. Controller-Updates lassen lokale Beispiele unverändert. Die Datenbank ist nur Cache.\n\n\n## TLS-Schalter pro Aufgabe (1.1.0)\n\n`tls_validate_certs_default` ist der optionale Standortstandard (ohne Eintrag true).\n`tls_validate_certs` ist eine YAML-Zuordnung mit optionalen booleschen Aufgabenschaltern.\nTelegram-Defaults bleiben true. Beispiele und vollstaendige Zuordnung: `examples/tls/settings.example.yml`.\n\nDie optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in der oben genannten verwalteten `controller_paths.example.yml`.",
       "fields": {
         "controller_lang": {
           "label": "Controller-Sprache",
@@ -1877,7 +1878,7 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
     },
     "en": {
       "title": "Configuration reference for group_vars/all/settings.yml",
-      "description": "# Configuration reference for group_vars/all/settings.yml\n\nThis reference describes the example file. Effective host values depend on local settings.\n\nThis reference does not activate the example or copy it into an existing site configuration.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `examples/settings/all_settings.example.yml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.\n\n## TLS settings per task (1.1.0)\n\n`tls_validate_certs_default` sets the optional site default, normally true. `tls_validate_certs` maps individual tasks to optional Boolean overrides. Telegram tasks independently default to true. See `examples/tls/settings.example.yml` for examples and the complete mapping.\n\nOptional report, Apache, Docker and Checkmk settings are listed in `examples/settings/controller_paths.example.yml`.",
+      "description": "# Configuration reference for group_vars/all/settings.yml\n\nThis reference describes the example file. Effective host values depend on local settings.\n\nThis reference does not activate the example or copy it into an existing site configuration.\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `descriptions/reference/settings/all_settings.example.yml`\n- `descriptions/reference/settings/controller_paths.example.yml`\n\nThese managed references match their public counterparts under `examples/settings/` byte for byte. When editing the repository examples, stage matching copies and review this description; the release hook rejects differences. Controller updates preserve local examples. The database stores a cache.\n\n## TLS settings per task (1.1.0)\n\n`tls_validate_certs_default` sets the optional site default, normally true. `tls_validate_certs` maps individual tasks to optional Boolean overrides. Telegram tasks independently default to true. See `examples/tls/settings.example.yml` for examples and the complete mapping.\n\nOptional report, Apache, Docker and Checkmk settings are listed in the managed `controller_paths.example.yml` above.",
       "fields": {
         "controller_lang": {
           "label": "Controller language",

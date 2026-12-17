@@ -1,13 +1,13 @@
 # Optional credentials
 
-Examples are under `examples/access`. No example is loaded automatically in `group_vars/all`. Keep existing settings and secrets when reviewing examples.
+Examples are under `examples/access`. The catalog verifies the shipped copies under `descriptions/reference/` even if local examples are missing or changed. No example is loaded automatically in `group_vars/all`. Keep existing settings and secrets when reviewing examples.
 
 <details>
 <summary>Deutsch</summary>
 
 # Optionale Zugaenge
 
-Beispiele unter examples/access; keine automatisch geladene Beispieldatei in group_vars/all.
+Beispiele stehen unter `examples/access`. Der Katalog prüft die mitgelieferten Kopien unter `descriptions/reference/`, auch wenn lokale Beispiele fehlen oder geändert wurden. In `group_vars/all` wird keine Beispieldatei automatisch geladen.
 Bestehende Settings/Secrets niemals mit Beispielwerten ersetzen.
 
 </details>
@@ -42,17 +42,17 @@ Bestehende Settings/Secrets niemals mit Beispielwerten ersetzen.
   ],
   "constraints": [],
   "sources": [
-    "examples/access/credentials.example.yml",
-    "examples/first_run/access.yml.example"
+    "descriptions/reference/access/credentials.example.yml",
+    "descriptions/reference/first_run/access.yml.example"
   ],
   "source_hashes": {
-    "examples/access/credentials.example.yml": "8d8306f1b8aaad5f1805478edd993ffd18bd7f8ff6d294bbe6b9c00ad1889ad6",
-    "examples/first_run/access.yml.example": "40a524f20980bb08fde157744cffc62b7533b5c8c5952aafc2dabbc9a9b2447a"
+    "descriptions/reference/access/credentials.example.yml": "8d8306f1b8aaad5f1805478edd993ffd18bd7f8ff6d294bbe6b9c00ad1889ad6",
+    "descriptions/reference/first_run/access.yml.example": "40a524f20980bb08fde157744cffc62b7533b5c8c5952aafc2dabbc9a9b2447a"
   },
   "i18n": {
     "de": {
       "title": "Optionale lokale Zugaenge – Nachschlagebeispiel",
-      "description": "# Optionale Zugaenge\n\nBeispiele unter examples/access; keine automatisch geladene Beispieldatei in group_vars/all.\nBestehende Settings/Secrets niemals mit Beispielwerten ersetzen.",
+      "description": "# Optionale Zugaenge\n\nBeispiele stehen unter `examples/access`. Der Katalog prüft die mitgelieferten Kopien unter `descriptions/reference/`, auch wenn lokale Beispiele fehlen oder geändert wurden. In `group_vars/all` wird keine Beispieldatei automatisch geladen.\nBestehende Settings/Secrets niemals mit Beispielwerten ersetzen.",
       "fields": {
         "checkmk_api_password": {
           "label": "Checkmk API-Secret",
@@ -66,7 +66,7 @@ Bestehende Settings/Secrets niemals mit Beispielwerten ersetzen.
     },
     "en": {
       "title": "Optional local credentials reference",
-      "description": "# Optional credentials\n\nExamples are under `examples/access`. No example is loaded automatically in `group_vars/all`. Keep existing settings and secrets when reviewing examples.",
+      "description": "# Optional credentials\n\nExamples are under `examples/access`. The catalog verifies the shipped copies under `descriptions/reference/` even if local examples are missing or changed. No example is loaded automatically in `group_vars/all`. Keep existing settings and secrets when reviewing examples.",
       "fields": {
         "checkmk_api_password": {
           "label": "Checkmk API secret",

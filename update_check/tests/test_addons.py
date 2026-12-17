@@ -300,6 +300,64 @@ class AddonTests(unittest.TestCase):
         self.assertTrue((self.target / "bin/control").is_file())
         self.assertFalse(self.receipt.exists())
 
+    def test_catalog_references_are_installed_and_updated_without_replacing_local_examples(self):
+        repo = self.repos["Allgm"]
+        documents = {}
+        examples = {}
+        for name in ("group_vars__all__host_credentials.example.md", "group_vars__all__settings.md"):
+            rel = "descriptions/configurations/" + name
+            text = (BASE / rel).read_text()
+            doc = json.loads(re.search(r"^```json\n(.*?)\n```$", text, re.M | re.S)[1])
+            documents[rel] = doc
+            self.assertEqual(set(doc["sources"]), set(doc["source_hashes"]))
+            for ref in doc["sources"]:
+                self.assertTrue(ref.startswith("descriptions/reference/"), ref)
+                example = ref.replace("descriptions/reference/", "examples/", 1)
+                content = (BASE / example).read_bytes()
+                self.assertEqual((BASE / ref).read_bytes(), content)
+                examples[example] = content
+                path = repo / example
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(content)
+        commit(repo, "Allgm")
+        installed = {}
+        for mode in ("missing", "modified"):
+            target = self.work / mode
+            command = [repo / "bin/install-controller", "--target", target, "--unverified-local-checkout"]
+            self.invoke([*command, "--skip-runtime"])
+            for rel, content in examples.items():
+                if mode == "missing":
+                    (target / rel).unlink()
+                else:
+                    (target / rel).write_bytes(content + b"\n# Local example retained by updates\n")
+            installed[mode] = (target, command, snapshot(target / "examples"))
+
+        for rel, doc in documents.items():
+            write(repo, rel, (BASE / rel).read_text())
+            for ref in doc["sources"]:
+                path = repo / ref
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes((BASE / ref).read_bytes())
+        commit(repo, "Allgm")
+        self.install()
+        for mode, (target, command, local_examples) in installed.items():
+            with self.subTest(mode=mode):
+                preview = self.invoke([*command, "--update"])
+                self.assertNotIn("examples/", preview)
+                token = re.search(r"--apply ([0-9a-f]{64})", preview)[1]
+                self.invoke([*command, "--update", "--apply", token])
+                self.assertEqual(snapshot(target / "examples"), local_examples)
+
+        for target in (self.target, *(target for target, _, _ in installed.values())):
+            with self.subTest(target=target.name):
+                receipt = json.loads((target / ".controller-install.json").read_text())
+                for rel, doc in documents.items():
+                    self.assertEqual((target / rel).read_bytes(), (BASE / rel).read_bytes())
+                    for ref, digest in doc["source_hashes"].items():
+                        self.assertEqual(hashlib.sha256((target / ref).read_bytes()).hexdigest(), digest)
+                        self.assertEqual(receipt["files"][ref], digest)
+                        self.assertEqual(receipt["owners"][ref], "Allgm")
+
     def test_checkout_update_retires_only_attested_profile_wheel_and_rolls_back(self):
         self.make_profile()
         profile = self.repos["Homelab"]

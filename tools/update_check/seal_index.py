@@ -12,9 +12,16 @@ import sys
 
 
 HERE = 'update_check/'
+CATALOG_REFERENCES = 'descriptions/reference/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
     'controller_basis': (
+        'descriptions/configurations/group_vars__all__host_credentials.example.md',
+        'descriptions/configurations/group_vars__all__settings.md',
+        CATALOG_REFERENCES + 'access/credentials.example.yml',
+        CATALOG_REFERENCES + 'first_run/access.yml.example',
+        CATALOG_REFERENCES + 'settings/all_settings.example.yml',
+        CATALOG_REFERENCES + 'settings/controller_paths.example.yml',
         'roles/security_ssh/files/ssh_guard.py',
         'roles/security_ssh/templates/ansible-ssh-rollback.service.j2',
         'roles/security_ssh/templates/ansible-ssh-rollback.timer.j2',
@@ -151,6 +158,14 @@ def main():
         if not args.base or path in tracked:
             return index_blob(path)
         return git('-C', str(args.base), 'show', 'HEAD:' + path)
+
+    # Bind the shipped references to the public examples in the same Git index.
+    # Never update either copy from the working tree or a controller.
+    for path in sorted(tracked):
+        if path.startswith(CATALOG_REFERENCES):
+            example = 'examples/' + path.removeprefix(CATALOG_REFERENCES)
+            if read(path) != read(example):
+                raise ValueError(f'Catalog reference must match its staged example: {path} != {example}')
 
     # Refresh the metadata in dependency order. A refreshed description or catalog
     # can also be listed as a component file.

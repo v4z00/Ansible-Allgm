@@ -42,6 +42,10 @@ The update documentation distinguishes signed Stable and Staging releases from t
 
 Die Update-Dokumentation unterscheidet signierte Stable- und Staging-Releases von der Branch-Erreichbarkeitsprüfung des Debian-Launchers bei fest gewählten Tags. Die installierte Hilfe nennt die Anleitungen aus dem Quellrepository ohne Links auf fehlende lokale Dateien.
 
+The settings and credentials descriptions now verify managed, sealed reference copies. Existing controller examples remain untouched by updates; the configuration assistant still checks any local example before using its values.
+
+Die Beschreibungen für Einstellungen und Zugangsdaten prüfen jetzt verwaltete, versiegelte Referenzkopien. Updates lassen vorhandene Controller-Beispiele unverändert. Der Konfigurationsassistent prüft weiterhin jedes lokale Beispiel, bevor er dessen Werte verwendet.
+
 ## 1.1.9 – 2026-12-16
 
 ### Delivery routes and command catalog / Versandrouten und Befehlskatalog
