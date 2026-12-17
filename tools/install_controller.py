@@ -484,10 +484,10 @@ def verified_releases(target, layout, sources, *, allow_unverified=False):
     return history, releases, branch
 
 
-def inspect_addon_install(dest, base, files, layout, previous, baseline):
+def inspect_addon_install(dest, base, files, layout, previous, baseline, *, retire_staging=True):
     import check
 
-    return addon.installation_guards(
+    conflicts, retired = addon.installation_guards(
         dest,
         base,
         files,
@@ -499,6 +499,23 @@ def inspect_addon_install(dest, base, files, layout, previous, baseline):
         require_safe,
         check.global_settings,
     )
+    old_module = previous.get("modules", {}).get("Allgm", {})
+    new_module = layout["modules"]["Allgm"]
+    old_staging = previous.get("source") == "staging" or (
+        not previous.get("source") and STAGING_VERSION.fullmatch(old_module.get("version", ""))
+    )
+    if retire_staging and previous.get("profile") and (old_staging or STAGING_VERSION.fullmatch(new_module["version"])):
+        # A staging switch may retire code from any installed module, including the exclusive profile.
+        # Only paths from the previous receipt are eligible; a locally changed path blocks the switch.
+        for rel in update_files(baseline).keys() - files.keys():
+            if not is_code(rel):
+                continue
+            path = require_safe(dest, rel)
+            if not path.is_file() or sha(path) != baseline[rel]:
+                conflicts.append(rel)
+            else:
+                retired.add(rel)
+    return sorted(set(conflicts)), retired
 
 
 def existing_install(dest, files, layout, profile, previous, baseline, retired, receipt_source=None):
@@ -742,7 +759,9 @@ def installed_profile(dest):
     return next(iter(profiles), "allgm")
 
 
-def update_controller(dest, all_files, profile, accepted, receipt_source=None, retired=(), layout=None):
+def update_controller(
+    dest, all_files, profile, accepted, receipt_source=None, retired=(), layout=None, *, baseline=None
+):
     require(
         dest.is_dir() and (dest / "bin/control").is_file(),
         "Update erwartet einen vorhandenen Ansible-Controller mit bin/control",
@@ -753,6 +772,15 @@ def update_controller(dest, all_files, profile, accepted, receipt_source=None, r
     files = update_files(all_files)
     plan, token = update_plan(dest, files, profile, retired, layout)
     changed = plan["files"]
+    if baseline is not None:
+        conflicts = {rel for rel, row in changed.items() if rel != VERSIONS and row["before"] != baseline.get(rel)}
+        # An identical unowned file would not show up in the plan but must not be adopted into the receipt.
+        conflicts.update(
+            rel
+            for rel in files.keys() - baseline.keys() - changed.keys() - {VERSIONS}
+            if require_safe(dest, rel).exists()
+        )
+        require(not conflicts, "Local code conflicts: " + ", ".join(sorted(conflicts)))
     if not changed and not receipt_source and layout is None:
         print(tr("update.current"))
         return
@@ -1010,15 +1038,19 @@ def main():
                 import rollout
 
                 _, _, baseline = rollout.managed_baseline(target)
-                conflicts, retired = inspect_addon_install(target, BASE, files, layout, previous, baseline)
-                require(not conflicts, "Add-on migration blocked: " + ", ".join(conflicts))
+                conflicts, retired = inspect_addon_install(
+                    target, BASE, files, layout, previous, baseline, retire_staging=args.update
+                )
+                require(not conflicts, "Managed code update blocked: " + ", ".join(conflicts))
                 local_conflicts = local_extensions.prospective_conflicts(files, local["files"])
                 require(not local_conflicts, tr("extension.prospective_conflict", paths=", ".join(local_conflicts)))
                 if addons:
                     variables, registry, overlaps = rollout.guards(target, files, scratch, local["files"])
                     require(not (variables or registry or overlaps), "Prospective module validation failed")
                 if args.update:
-                    update_controller(target, files, profile, args.apply, receipt_source, retired, layout)
+                    update_controller(
+                        target, files, profile, args.apply, receipt_source, retired, layout, baseline=baseline
+                    )
                     if args.apply and history:
                         history.store(releases)
                         history.clear_rollback_hold(releases)

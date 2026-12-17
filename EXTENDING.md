@@ -4,7 +4,7 @@
 
 Use a registry command for a shared operator action, an add-on for independently versioned playbooks or roles, and a local package for work that belongs to one controller. The examples build a command, install a small add-on, then run and archive a local script.
 
-Start **in a committed checkout of this version of Ansible-Allgm**. Run the blocks in order in the same Bash session as an ordinary user. Use Python 3.11–3.13 with PyYAML, Git and Ansible available on `PATH`. The lab uses local clones and a code-only installation. The only push goes to a temporary bare repository on disk. Keep the printed lab path until you have finished reviewing the results.
+Start **in a committed checkout of this version of Ansible-Allgm**. Run the blocks in order in the same Bash session as an ordinary user. Use Python 3.11–3.13 with PyYAML, Git and Ansible available on `PATH`. The lab uses local clones and a code-only installation. Keep the printed lab path until you have finished reviewing the results.
 
 <!-- example: setup -->
 ```bash
@@ -95,13 +95,15 @@ git add -- bin/control.d/demo-hello.* descriptions/commands/demo-hello.md lib/i1
 git -c user.name=Example -c user.email=example@example.invalid commit -qm 'Add a demo command'
 ```
 
-If the configuration assistant should also offer this switch, declare it as an optional boolean in `update_check/settings_contract.json`, add the matching field in `update_check/settings_catalog.json` and both language entries in the settings description. Give it a neutral `false` in the first-run and reference examples, and refresh the example source hashes. Existing controllers keep their private settings. A registry-only switch such as this example can be enabled directly by its operator.
+If the configuration assistant should also offer this switch, declare it as an optional boolean in `update_check/settings_contract.json` and add both language entries in the settings description. Give it a neutral `false` in the first-run and reference examples, then regenerate the catalog with `python3 tools/update_check/build_catalog.py > update_check/settings_catalog.json`. The generator reads the reviewed reference example and never rewrites it. Existing controllers keep their private settings. A registry-only switch such as this example can be enabled directly by its operator.
 
 ## B · Package a playbook as an add-on
 
 `Heartbeat` owns a dedicated mount under `playbooks/`. The source repo stays small. Paths in `payload` are relative to the repository root. Explicit `exports` can connect a registry handler and a description to the controller. A replacement list of `[]` keeps ownership unambiguous. An installation can have one exclusive profile and several add-ons with distinct names and paths.
 
 Run this block in the same session. The hook uses the add-on variant of the verifier copied from the checked base. It seals all tracked add-on files, including hook files, except the seal itself. Each contributor must set `core.hooksPath` in their own clone. The version file holds plain `0.1.0`. The installer adds the `s` when the checkout is on `staging`.
+
+The lab commits have no signed release evidence. `--unverified-local-checkout` explicitly selects the code-only development install below; its receipt records the install as unverified. For an actual deployment, publish signed releases and use the [release bootstrap](INSTALL.md).
 
 <!-- example: B -->
 ```bash
@@ -142,12 +144,10 @@ chmod +x .githooks/pre-commit .githooks/pre-push
 git add -- .githooks VERSION.txt controller-addon.json check.yml
 git -c user.name=Example -c user.email=example@example.invalid commit -qm 'Add heartbeat playbook'
 python3 .githooks/staging_manifest.py addon-verify Heartbeat HEAD
-git init --quiet --bare "$LAB/heartbeat.git"
-git push --quiet "$LAB/heartbeat.git" staging
-
 cd "$BASE"
-bin/install-controller --skip-runtime --target "$TARGET" --addon "$ADDON" \
+bin/install-controller --skip-runtime --unverified-local-checkout --target "$TARGET" --addon "$ADDON" \
   --addon-url Heartbeat=https://github.com/example/Ansible-Heartbeat.git
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verification"] == "unverified"' "$TARGET/.controller-install.json"
 grep -Fx '# addon=Heartbeat' "$TARGET/versions.txt"
 grep -Fx 'Heartbeat|s0.1.0|https://github.com/example/Ansible-Heartbeat.git|' "$TARGET/versions.txt"
 cmp "$ADDON/check.yml" "$TARGET/playbooks/heartbeat/check.yml"

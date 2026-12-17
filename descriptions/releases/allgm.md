@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased / Unveröffentlicht – 2026-12-17
+
+- Host updates with no pending reboot now complete without an empty Ansible copy. Job deployment resolves its own notification library without `PYTHONPATH`.
+- Signed staging switches retire unchanged files recorded in the previous install receipt, including obsolete profile wheels, through both the bootstrap and the online rollout. The reviewed plan backs them up for rollback. Local file conflicts block the switch.
+- The settings catalog is reproducible from the reviewed examples and contract and keeps the existing descriptions and example-only fields. The extension guides declare the local development install explicitly. No migration is required.
+
+- Host-Updates ohne ausstehenden Neustart laufen ohne leeren Ansible-Kopiervorgang durch. Die Job-Auslieferung findet ihre Benachrichtigungsbibliothek ohne `PYTHONPATH`.
+- Signierte Staging-Wechsel entfernen unveränderte, im bisherigen Installationsnachweis geführte Altdateien wie Profil-Wheels sowohl über den Bootstrap als auch über den Online-Rollout. Der geprüfte Plan sichert diese Dateien für den Rückweg. Lokale Dateikonflikte blockieren den Wechsel.
+- Der Einstellungskatalog lässt sich aus den geprüften Beispielen und dem Vertrag reproduzieren und behält die Beschreibungen sowie reine Beispielwerte. Die Erweiterungsanleitungen kennzeichnen die lokale Entwicklungsinstallation ausdrücklich. Eine Migration ist nicht nötig.
+
 ## s1.1.10 – 2026-12-16
 
 Debian 12/13 can start a signed installation with `install-debian.sh`. Existing targets get a preview; applying an update requires the reviewed plan hash. No migration or configuration changes are required.

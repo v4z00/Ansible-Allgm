@@ -255,8 +255,6 @@ def rollout(root, args, local_report):
         variable_issues, registry_issues, local_conflicts = guards(root, combined, folder, local_report["files"])
         combined[install.VERSIONS] = install.version_source(root, sources, folder, branch=branch, addons=addons)
         candidates = install.update_files(combined)
-        if saved_profile and (branch == "staging" or previous_branch == "staging"):
-            retired |= {rel for rel in install.update_files(baseline) if rel not in combined and install.is_code(rel)}
         # An older checker must be able to read the receipt after switching back.
         target_layout = layout if capability == 1 else None
         if target_layout:

@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "3f023c7e299086484250d2914b00cc1ef3876db1405bfdf575b80830e1c58a34",
+      "sha256": "9724ff3c9bb5a1561b75c96c08d159ff069b659059eec963ff41583b267e1d73",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "70d58752ddb27374152cc82a36277784956d4b736b9eececc481d7674fe801ff",
+      "sha256": "13405d1896884282b24df20dc3854a0942ee0508f630f619c8adebbac4650247",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1323,7 +1323,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__maintenance__update_hosts.md": {
-      "sha256": "6a17c61c3355c933e0348c9327d32cf874b8e5d6df30cdb8170d6c53f963f5cd",
+      "sha256": "19b2c41d6348e9f66c144c6e00eb52b82afa7a77a78012fce56a6e487aa23a04",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__maintenance__wan_check.md": {
@@ -1415,7 +1415,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "acc97ab553db93e8ce0de73925cdd69706dbb549b61869d1dbad1eb29b3a6e67",
+      "sha256": "b5af9f1a35a8f1d60a32193a8e3aa4dc22d2711f98ed71d3ec2e09dacd52c1cf",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1479,7 +1479,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "e2466abe7e3e5d9f932ccd41258c61e3f29454a89d4d6c99009656ac57c1a78f",
+      "sha256": "0b5772e02504450b2ca75882b10bb29fc592b91bc97928fecd06511305e9a16e",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -1739,7 +1739,7 @@
       "mode": "0644"
     },
     "playbooks/maintenance/update_hosts.yaml": {
-      "sha256": "9be58a03744ab016584bdb8b7b66b8dd248b28a7de6357641a4bad3c9b45ad33",
+      "sha256": "36b3b3e366e7d4b929dacf285d9f1f99a46e80af72726fde0107b310d185d491",
       "mode": "0644"
     },
     "playbooks/maintenance/wan_check.yaml": {
@@ -2055,7 +2055,7 @@
       "mode": "0644"
     },
     "roles/script_jobs/filter_plugins/local_config.py": {
-      "sha256": "8038b22df26c767355c280691cb30c98b0cb9b1f566141d5050ad18ad91f1bd9",
+      "sha256": "2d9f287682c9c257684748a6291eae6b802f22670ddb32d5dd8f4e3630073563",
       "mode": "0644"
     },
     "roles/script_jobs/filter_plugins/profile_deployment.py": {
@@ -2643,7 +2643,7 @@
       "mode": "0644"
     },
     "tools/install_controller.py": {
-      "sha256": "02cf9666d03edf08893f9abdeaaa14bce5d08d8d00ab3079debb95ab44e8b142",
+      "sha256": "00fa9f455dd1c03947f30fd9803bb2d718069e0dfaa7869866cf71f22012aac9",
       "mode": "0644"
     },
     "tools/job_tests/test_active_channels.py": {
@@ -2651,7 +2651,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_ansible_jobs.py": {
-      "sha256": "34e1c1f6bb9fc49f5f78b1ed27343b7db5bab47fb4367afd099adebce4a506c4",
+      "sha256": "368bb84a8add937a00ab44f113a5cf2001eee119243ec1e8bfc8e8ab6dfd8366",
       "mode": "0644"
     },
     "tools/job_tests/test_artifact_and_relay_tls.py": {
@@ -2683,7 +2683,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_host_update_reboot.py": {
-      "sha256": "d579a16e312a3ad1cf45fed9049333ef35eb45964d25029dd717b24286a09dbd",
+      "sha256": "d713685f1b0a716d956ff7629a9878e40044d236423dc25f3f474af1aaa0d891",
       "mode": "0644"
     },
     "tools/job_tests/test_jobs.py": {
@@ -2699,7 +2699,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_profile_deployment.py": {
-      "sha256": "dfeb6b437f0eaa775dbab9c8e5bb67650f70a983551608d2a3fd29ddee61f6c8",
+      "sha256": "50400aa65146adcdd0aeb372ae60739b0ec9e7e62f8f5724fff2f5acf1008d1f",
       "mode": "0644"
     },
     "tools/job_tests/test_recovery.py": {
@@ -2751,7 +2751,7 @@
       "mode": "0755"
     },
     "tools/update_check/build_catalog.py": {
-      "sha256": "0acd105d902eded6e497fd3330130b9d471ee7bff338adedd04ab189caeef7f2",
+      "sha256": "894b0f15af29a3f10f349741bb06f68ad3cbc602ec734a1dd0bf99a9680894a8",
       "mode": "0644"
     },
     "tools/update_check/build_release.py": {
@@ -2851,7 +2851,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "f028594044258617de98757c45f89e00d802c2fd0388c8f285d9d0248a600d23",
+      "sha256": "45e000022e47fbb73152103db2ac280b23b7f6e69f38c006efc98b17d35dd6e9",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2871,15 +2871,15 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "f405dd3302d75773103a29e4dbbf749dc5414c250b1bca1c2587ae010e648769",
+      "sha256": "f5c18e917ec2fe32c511bae03e0ad2d2b63409a25412050441bd124501a850a8",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
-      "sha256": "de077f9fb64fb6e1fd7edfc6cc77c7a10b99250f6ae82e0bf08acc1c34c6c051",
+      "sha256": "ed9571c5bbe1d456bdcb79dad610d8315567e8f2f6fc1315461e64e47a0c6994",
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "8bbee75904a86611f67ce5d94a4d524e2e420935f537546174c7586dac1b00c8",
+      "sha256": "937d01530058f314406b08e03a94163e1f49ef87048d48b58909d15764504e5e",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -2887,7 +2887,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "58bdf0b51d9ce8bd1a40c8712c3407abbefb42f34b4b2797386aa30c7fff4404",
+      "sha256": "d7edc9a33ddfe3bf81b55f9bb728173afc4a5108a92dfcbe02c6a55a473445f9",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -2907,11 +2907,11 @@
       "mode": "0644"
     },
     "update_check/rollout.py": {
-      "sha256": "8e8114d6e5a9ab6f72cbd616f38b60d0679be1636423c3d1ab654d1d95383dba",
+      "sha256": "cd25d4cd4b940e2d77c17289f4ebe4d55e0992301ad57e1a71484939a440134f",
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {
-      "sha256": "9e36d64fc05d83c25edb55ec764c823b7f5a4f3798cf9c1967c3ceab996f3762",
+      "sha256": "a233934fb5e6f376aa307ddee1692062d411379d812759864a4159b4fcf8ab99",
       "mode": "0644"
     },
     "update_check/settings_contract.json": {
@@ -2927,7 +2927,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
-      "sha256": "c90eac453ee48997000c22c0c8e18556cb55f80d6e565e0e01697d4d7370252c",
+      "sha256": "9093be08225b801209895ae1ea122d22426f22dcf8b922530c14ae334c8eab68",
       "mode": "0644"
     },
     "update_check/tests/test_apache_certificate_paths.py": {
@@ -2991,7 +2991,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_extending_examples.py": {
-      "sha256": "c4147f933cf564e1595a5565e1c133fa9fc3be3f1da07b7e6ec92167ef7253ec",
+      "sha256": "44cba3384766da06fed158236cecba9294197b0225b583c40a6965fe4b16d577",
       "mode": "0644"
     },
     "update_check/tests/test_handler_aliases.py": {
@@ -3039,7 +3039,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_settings_catalog_sync.py": {
-      "sha256": "2f156c6ae08f1f1c90a00ea87eeec6239bc8a9159f52f7e046ced823a283d3db",
+      "sha256": "c911c03090b482ba64796448d702b94f8c5be50361127ae750246555b5a60107",
       "mode": "0644"
     },
     "update_check/tests/test_ssh_guard.py": {

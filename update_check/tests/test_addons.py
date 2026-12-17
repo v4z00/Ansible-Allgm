@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shlex
 import shutil
 import stat
@@ -298,6 +299,63 @@ class AddonTests(unittest.TestCase):
         self.invoke([self.repos["Allgm"] / "bin/install-controller", "--target", self.target, "--export-code"])
         self.assertTrue((self.target / "bin/control").is_file())
         self.assertFalse(self.receipt.exists())
+
+    def test_checkout_update_retires_only_attested_profile_wheel_and_rolls_back(self):
+        self.make_profile()
+        profile = self.repos["Homelab"]
+        base = self.repos["Allgm"]
+        git(base, "switch", "-q", "staging")
+        git(profile, "switch", "-q", "staging")
+        wheels = "roles/nxts3/files/wheels/"
+        old = wheels + "nxts3-1.2.8-py3-none-any.whl"
+        new = wheels + "nxts3-1.2.9-py3-none-any.whl"
+        foreign = wheels + "site-1.2.8-py3-none-any.whl"
+        write(profile, old, "managed wheel").chmod(0o640)
+        commit(profile, "Homelab")
+        self.install(profile=True)
+        self.assertEqual(json.loads(self.receipt.read_text())["owners"][old], "Homelab")
+        write(self.target, foreign, "site wheel")
+        installed = self.target / old
+        original = installed.read_bytes()
+        before = snapshot(self.target)
+
+        git(profile, "rm", old)
+        write(profile, new, "new wheel")
+        write(profile, "VERSION.txt", "2.0.1\n")
+        commit(profile, "Homelab")
+        env = self.env | {"ANSIBLE_STAGING_SOURCE": str(profile), "ANSIBLE_STAGING_OVERLAY": "Homelab"}
+        update = [
+            base / "bin/install-controller",
+            "--target",
+            self.target,
+            "--unverified-local-checkout",
+            "--update",
+        ]
+        installed.write_bytes(b"locally modified wheel")
+        self.assertEqual(self.invoke(update, env=env, success=False), "")
+        self.assertEqual(installed.read_bytes(), b"locally modified wheel")
+        installed.write_bytes(original)
+        write(self.target, new, "site-owned wheel at the candidate path")
+        self.invoke(update, env=env, success=False)
+        self.assertEqual((self.target / new).read_text(), "site-owned wheel at the candidate path")
+        (self.target / new).unlink()
+
+        preview = self.invoke(update, env=env)
+        self.assertIn(f"ENTFERNEN {old}", preview)
+        self.assertNotIn(foreign, preview)
+        token = re.search(r"--apply ([0-9a-f]{64})", preview)[1]
+        self.assertEqual(snapshot(self.target), before)
+        self.invoke([*update, "--apply", token], env=env)
+        self.assertFalse(installed.exists())
+        self.assertIn("0 Codepfade", self.invoke(update, env=env))
+        (backup,) = (self.target / ".local/controller-updates").iterdir()
+        installed.write_bytes(b"recreated locally after update")
+        self.check("--rollback", backup.name, success=False)
+        self.assertEqual(installed.read_bytes(), b"recreated locally after update")
+        installed.unlink()
+        self.check("--rollback", backup.name)
+        after = snapshot(self.target)
+        self.assertEqual({rel: row for rel, row in after.items() if not rel.startswith(".local/")}, before)
 
     def register(self, name):
         with self.marker.open("a") as stream:
@@ -733,10 +791,10 @@ class AddonTests(unittest.TestCase):
         "set CONTROLLER_TEST_REPO_DIR to exercise the previous register format",
     )
     def test_registered_site_can_migrate_and_return_to_previous_controller(self):
-        # Last published schema-1 checker. Its own tooling creates the historical register.
-        previous = "ddae5ac0b5326d9780c6924aae25674060930566"
+        # This pre-add-on checker writes a schema-1 register. Its installer predates signed release provenance.
+        previous = "4acc9046afd019062f285b478d263a9746afbe50"
         self.load_full_snapshot("Allgm", previous)
-        self.install()
+        self.invoke([self.repos["Allgm"] / "bin/install-controller", "--target", self.target, "--skip-runtime"])
         receipt_before = self.receipt.read_bytes()
         package = self.work / "approved-package"
         name = "scripts/site-only.sh"

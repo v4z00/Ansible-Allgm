@@ -62,3 +62,4 @@
     when:
     - host_updates_reboot_report | default('', true) | length > 0
     - host_updates_reboot_report is match('^/[A-Za-z0-9_./-]+$')
+    - host_update_reboot_pending | length > 0

@@ -157,6 +157,7 @@ class ExtendingGuideTests(unittest.TestCase):
         versions = target / "versions.txt"
         before = (receipt.read_bytes(), versions.read_bytes())
         meta = json.loads(before[0])
+        self.assertEqual(meta["verification"], "unverified")
         self.assertEqual(meta["owners"]["playbooks/heartbeat/check.yml"], "Heartbeat")
         self.assertEqual(set(meta["modules"]), {"Allgm", "Heartbeat"})
         # Revision two adds a file. Its stale seal must be rejected before the hook rebuilds it.
@@ -182,6 +183,7 @@ class ExtendingGuideTests(unittest.TestCase):
         self.launch(addon, env, [*cli, "HEAD"])
         installer = [
             base / "bin/install-controller",
+            "--unverified-local-checkout",
             "--target",
             target,
             "--addon",

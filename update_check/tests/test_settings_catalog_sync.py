@@ -3,20 +3,11 @@
 import importlib.util
 import json
 from pathlib import Path
-import shutil
-import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 CATALOG = json.loads((ROOT / 'update_check/settings_catalog.json').read_text())
 CONTRACT = json.loads((ROOT / 'update_check/settings_contract.json').read_text())
-CURATED = (
-    'host_updates_reboot',
-    'ssh_rollback_timeout_seconds',
-    'script_jobs_mail_to',
-    'script_jobs_smtp',
-    'script_security_channels',
-)
 
 
 class SettingsCatalogSync(unittest.TestCase):
@@ -29,26 +20,14 @@ class SettingsCatalogSync(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertTrue(info.get('description', '').strip())
 
-    def test_generator_agrees_on_field_set_and_curated_texts(self):
-        # A full rebuild depends on the reviewed first-run template; field set and
-        # curated descriptions must still agree with the generator.
-        try:
-            spec = importlib.util.spec_from_file_location('build_catalog', ROOT / 'tools/update_check/build_catalog.py')
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
-        except ModuleNotFoundError as error:
-            self.skipTest(f'generator dependency missing: {error.name}')
-        with tempfile.TemporaryDirectory(prefix='catalog-build-') as temporary:
-            # The generator writes an example file; never touch the checkout.
-            package = Path(temporary)
-            shutil.copytree(ROOT / 'examples', package / 'examples')
-            (package / 'update_check').mkdir()
-            shutil.copy(ROOT / 'update_check/settings_contract.json', package / 'update_check')
-            fields = module.build(package, package, False)['fields']
-        self.assertEqual(list(fields), list(CATALOG['fields']))
-        for key in CURATED:
-            with self.subTest(key=key):
-                self.assertEqual(fields[key]['description'], CATALOG['fields'][key]['description'])
+    def test_generator_reproduces_the_entire_catalog_without_changing_sources(self):
+        spec = importlib.util.spec_from_file_location('build_catalog', ROOT / 'tools/update_check/build_catalog.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        reference = ROOT / 'examples/settings/all_settings.example.yml'
+        before = reference.read_bytes()
+        self.assertEqual(module.build(ROOT), CATALOG)
+        self.assertEqual(reference.read_bytes(), before)
 
 
 if __name__ == '__main__':

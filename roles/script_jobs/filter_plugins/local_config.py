@@ -1,5 +1,11 @@
 """Do not deploy controller notification credentials to autonomous job hosts."""
 
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'artifacts/script-library/lib/python'))
+from job_store import Systemd  # noqa: E402 - Load the checkout's shared job library.
+
 CHANNEL_KEYS = (
     'EMAIL',
     'MAIL_TO',
@@ -40,11 +46,4 @@ class FilterModule:
 
 
 def systemd_config(profiles, selected):
-    import importlib.util
-    from pathlib import Path
-
-    path = Path(__file__).resolve().parents[3] / 'artifacts/script-library/lib/python/job_store.py'
-    spec = importlib.util.spec_from_file_location('script_jobs_systemd_validator', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.Systemd.resolve_profiles(profiles, selected)
+    return Systemd.resolve_profiles(profiles, selected)

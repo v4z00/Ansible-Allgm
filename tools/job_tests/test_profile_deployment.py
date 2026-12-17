@@ -354,6 +354,7 @@ class ProfileIntegration(unittest.TestCase):
                 SCRIPT_JOBS_CALLBACK='0',
                 PATH=str(fakebin) + os.pathsep + os.environ['PATH'],
             )
+            env.pop('PYTHONPATH', None)
             command = [
                 str(Path(sys.executable).parent / 'ansible-playbook'),
                 str(ROOT / 'playbooks/scripts/deploy_systemd.yml'),

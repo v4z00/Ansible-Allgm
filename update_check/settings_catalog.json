@@ -161,9 +161,9 @@
     "ansible_auth_mode": {
       "description": "SSH-Anmeldemodus der vorhandenen Zugangskonfiguration.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "password_all",
+      "example": "key_only",
       "example_only": false,
-      "default": "password_all",
+      "default": "key_only",
       "choices": [
         "password_all",
         "key_only",
@@ -173,9 +173,9 @@
     "auth_method_description": {
       "description": "Konfigurationswert auth_method_description fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "SSH-Passwort aus secrets.yml",
+      "example": "SSH-Schlüssel",
       "example_only": false,
-      "default": "SSH-Passwort aus secrets.yml"
+      "default": "SSH-Schlüssel"
     },
     "managed_access_default_user": {
       "description": "Konfigurationswert managed_access_default_user fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
@@ -421,7 +421,10 @@
     },
     "ssh_rollback_timeout_seconds": {
       "description": "Sekunden bis zum automatischen SSH-Rueckweg nach einer Haertungsaenderung; mindestens 120.",
-      "source": "settings_contract.json"
+      "source": "examples/settings/all_settings.example.yml",
+      "example": 300,
+      "example_only": false,
+      "default": 300
     },
     "ssh_max_auth_tries": {
       "description": "Konfigurationswert ssh_max_auth_tries fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
@@ -638,7 +641,7 @@
     "docker_local_base_dir": {
       "description": "Konfigurationswert docker_local_base_dir fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "/root/docker-configs",
+      "example": "/srv/docker-configs",
       "example_only": true
     },
     "docker_remote_base_dir": {
@@ -811,7 +814,7 @@
     "checkmk_migration_plan": {
       "description": "Konfigurationswert checkmk_migration_plan fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "{{ playbook_dir }}/../../x/reports/checkmk_migration_plan.yml",
+      "example": "/srv/reports/checkmk_migration_plan.yml",
       "example_only": true
     },
     "checkmk_backup_target_host": {
@@ -909,9 +912,9 @@
     "controller_report_dir": {
       "description": "Konfigurationswert controller_report_dir fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "{{ playbook_dir }}/../reports",
+      "example": "{{ inventory_dir }}/../reports",
       "example_only": false,
-      "default": "{{ playbook_dir }}/../reports"
+      "default": "{{ inventory_dir }}/../reports"
     },
     "ca_dir": {
       "description": "Konfigurationswert ca_dir fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
@@ -1004,11 +1007,13 @@
       "description": "Gezielte boolesche Ausnahmen pro TLS-Aufgabe; vorhandene Schluessel erhalten.",
       "source": "examples/tls/settings.example.yml",
       "example": {
-        "telegram_notification": true
+        "telegram_notification": true,
+        "ntfy_notification": true
       },
       "example_only": false,
       "default": {
-        "telegram_notification": true
+        "telegram_notification": true,
+        "ntfy_notification": true
       }
     },
     "tls_validate_certs.telegram_notification": {
@@ -1067,6 +1072,7 @@
       "description": "ntfy-Zertifikate prüfen.",
       "source": "examples/tls/settings.example.yml",
       "example": true,
+      "example_only": false,
       "default": true
     },
     "script_jobs_mail_to": {
@@ -1326,7 +1332,11 @@
       "source": "examples/settings/all_settings.example.yml",
       "example": "de",
       "example_only": false,
-      "default": "de"
+      "default": "de",
+      "choices": [
+        "de",
+        "en"
+      ]
     },
     "controller_reports_dir": {
       "description": "Report directory for Checkmk, Docker and fstab audits. Relative paths start at the controller project.",
@@ -1377,8 +1387,8 @@
       "description": "Prepared key file name in the source directory.",
       "source": "examples/settings/controller_paths.example.yml",
       "example": "wildcard_example_org_unencrypted.key",
-      "example_only": false,
-      "default": "wildcard_example_org_unencrypted.key"
+      "default": "wildcard_example_org_unencrypted.key",
+      "example_only": false
     },
     "apache_certificate_target_filename": {
       "description": "Certificate file name in the destination directory.",
@@ -1391,8 +1401,8 @@
       "description": "Private key file name in the destination directory.",
       "source": "examples/settings/controller_paths.example.yml",
       "example": "key.key",
-      "example_only": false,
-      "default": "key.key"
+      "default": "key.key",
+      "example_only": false
     },
     "apache_certificate_directory": {
       "description": "Remote Apache certificate directory.",
@@ -1466,6 +1476,7 @@
     "bootstrap_disable_password_auth_after_key",
     "tls_validate_certs_default",
     "tls_validate_certs",
+    "controller_lang",
     "motd_show_hap",
     "motd_hap",
     "system_timezone",
@@ -1481,6 +1492,7 @@
     "fail2ban_proxmox_ve_hosts",
     "fail2ban_proxmox_backup_hosts",
     "ssh_max_auth_tries",
+    "ssh_rollback_timeout_seconds",
     "ssh_max_sessions",
     "ssh_allow_tcp_forwarding",
     "ssh_permit_root_login",
@@ -1511,15 +1523,14 @@
     "influx_repository_component",
     "influx_key_url",
     "influx_key_fpr",
-    "docker_local_base_dir",
     "docker_remote_base_dir",
     "docker_compose_file_patterns",
+    "docker_deploy_pause_summary",
     "docker_compose_timeout",
     "docker_wait_retry_delay",
     "docker_wait_retries",
     "docker_critical_stacks",
     "docker_macvlan_config_networks",
-    "local_base_dir",
     "remote_base_dir",
     "compose_file_patterns",
     "compose_timeout",
@@ -1532,10 +1543,11 @@
     "checkmk_api_user",
     "checkmk_agent_download_url",
     "checkmk_agent_package_src",
+    "checkmk_artifact_sha256",
     "checkmk_plugins_src_dir",
     "checkmk_default_folder",
     "checkmk_enable_base_plugins",
-    "checkmk_migration_plan",
+    "checkmk_backup_mode",
     "checkmk_backup_target_host",
     "checkmk_container_name",
     "checkmk_backup_dir",
@@ -1555,13 +1567,13 @@
     "checkmk_download_base_url",
     "checkmk_linux_plugins",
     "portainer_check_enabled",
-    "portainer_check_host",
+    "docker_local_base_dir",
+    "local_base_dir",
+    "checkmk_migration_plan",
     "portainer_check_port",
     "portainer_check_timeout",
-    "controller_lang",
+    "portainer_check_host",
     "controller_reports_dir",
-    "docker_deploy_pause_summary",
-    "checkmk_backup_mode",
     "apache_certificate_filename",
     "apache_intermediate_filename",
     "apache_encrypted_key_filename",

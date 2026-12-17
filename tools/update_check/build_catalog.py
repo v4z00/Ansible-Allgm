@@ -2,26 +2,18 @@
 
 import hashlib
 import json
+from pathlib import Path
 import re
 import yaml
 
 
-def build(package, template, home):
+def build(package, home=False):
     examples = package / 'examples'
-    base = yaml.safe_load((template / 'examples/first_run/settings.yml.example').read_text())
-    base.setdefault('portainer_check_enabled', False)
-    extra = yaml.safe_load((examples / 'checkmk/settings.example.yml').read_text())
-    base.update(extra)
-    base.update(yaml.safe_load((examples / 'checkmk/plugins.example.yml').read_text()))
-    # Nur neutrale Beispiele; keine Secrets oder Standortsettings lesen.
-    (examples / 'settings').mkdir(exist_ok=True)
-    (examples / 'settings/all_settings.example.yml').write_text(
-        (
-            '# Neutrale Nachschlagewerte; keine aktive Konfiguration.\n# Werte mit example.invalid sind Platzhalter '
-            'und werden nicht automatisch uebernommen.\n'
-        )
-        + yaml.safe_dump(base, sort_keys=False, allow_unicode=True)
-    )
+    # Die Nachschlagevorlage wird separat gepflegt. Sie enthält andere Vorschläge
+    # als die Erstinstallation und darf beim Katalogaufbau nicht überschrieben werden.
+    reference = examples / 'settings/all_settings.example.yml'
+    base = yaml.safe_load(reference.read_text())
+    paths_example = 'examples/settings/controller_paths.example.yml'
     contract = json.loads((package / 'update_check/settings_contract.json').read_text())
     sources = {}
     data = {}
@@ -97,6 +89,10 @@ def build(package, template, home):
             'Veraltet und ohne Wirkung: Host-Updates starten nie neu. Ausstehende Neustarts werden gemeldet und nach '
             'Freigabe separat ausgefuehrt.'
         ),
+        'controller_lang': 'Sprache für Controllerbefehle und Berichte (de oder en).',
+        'notification_channels': 'Kanäle und private Zugangsdaten für Benachrichtigungen.',
+        'notification_routes': 'Zustellkanäle für jede Nachrichtenart.',
+        'notification_outage_seconds': 'Sekunden bis zur ersten Meldung über einen gestörten Benachrichtigungskanal.',
         'ssh_rollback_timeout_seconds': (
             'Sekunden bis zum automatischen SSH-Rueckweg nach einer Haertungsaenderung; mindestens 120.'
         ),
@@ -110,6 +106,33 @@ def build(package, template, home):
             'Bisherige Kanalliste fuer Sicherheitsmeldungen; neue Einrichtung ueber notification_routes.'
         ),
     }
+    for key in (
+        'chrony_prefer_default_gateway',
+        'fail2ban_enable_notifications',
+        'fail2ban_enable_ticket_notifications',
+        'postfix_relay_user',
+        'postfix_relay_password',
+        'proxmox_api_token',
+        'proxmox_token_secret',
+    ):
+        descriptions[key] = 'Optionaler Wert fuer die bestehende Implementierung; vorhandenen Standortwert beibehalten.'
+    previous = ''
+    for line in (package / paths_example).read_text().splitlines():
+        match = re.match(r'^([a-z0-9_]+):', line)
+        if match and previous.startswith('# '):
+            descriptions[match[1]] = previous[2:]
+        previous = line
+
+    # Optional examples are intentionally commented out in the YAML reference.
+    # Only the role's portable defaults may be suggested as defaults.
+    optional_examples = {
+        'docker_local_base_dir': ('/srv/docker-configs', True),
+        'local_base_dir': ('{{ docker_local_base_dir }}', True),
+        'checkmk_migration_plan': ('/srv/reports/checkmk_migration_plan.yml', True),
+        'portainer_check_port': (9443, False),
+        'portainer_check_timeout': (5, False),
+    }
+    notification_doc = 'descriptions/configurations/notifications.md'
     tls_help = {}
     previous = ''
     for line in (examples / 'tls/settings.example.yml').read_text().splitlines():
@@ -175,15 +198,31 @@ def build(package, template, home):
                     'Nur TLS des lesenden API-Tests. Ohne Eintrag gilt validate_certs je Inventoryquelle. '
                     'Produktive Quellenkonfiguration bleibt getrennt.'
                 )
+            elif task == 'ntfy_notification':
+                info['description'] = 'ntfy-Zertifikate prüfen.'
         if key == 'rsyslog_protocol':
             info['choices'] = ['tcp', 'udp']
+            info['default'] = 'tcp'
+        if key == 'host_updates_reboot':
+            info.update(default=False, example_only=False)
+        if key in {'notification_routes', 'notification_outage_seconds'}:
+            info['source'] = notification_doc
+        if key == 'notification_outage_seconds':
+            info['default'] = 900
+        if key == 'portainer_check_host' and key not in data:
+            info['source'] = 'examples/settings/all_settings.example.yml'
+        if key in optional_examples and key not in data:
+            value, example_only = optional_examples[key]
+            info.update(source='examples/settings/all_settings.example.yml', example=value, example_only=example_only)
+            if not example_only:
+                info['default'] = value
         if key == 'ansible_auth_mode':
             info['choices'] = ['password_all', 'key_only', 'password_users_only']
         if key == 'managed_access_default_become_method':
             info['choices'] = ['sudo', 'su']
         if rule.get('choices'):
             info['choices'] = rule['choices']
-        if info.get('source') == 'examples/settings/controller_paths.example.yml':
+        if info.get('source') == paths_example:
             # This file only describes public path names and feature defaults.
             info['example'] = data[key][0]
             if key in (
@@ -215,11 +254,21 @@ def build(package, template, home):
         'tls_validate_certs_default',
         'tls_validate_certs',
     ]
-    order += [key for key in base if key not in order]
+    ordered_examples = dict.fromkeys(
+        [*base, *optional_examples, 'portainer_check_host', *yaml.safe_load((package / paths_example).read_text())]
+    )
+    order += [key for key in ordered_examples if key not in order]
     return {
         'schema': 1,
         'fields': fields,
         'example_sources': sources,
         'top_level_order': order,
-        'policy': 'Nur gepruefte Beispiele als Vorgabe. Keine Platzhalter oder Zugangsdaten automatisch uebernehmen.',
+        'policy': (
+            'Beispielwerte sind Vorschlaege. Bestehende gueltige lokale Werte haben Vorrang und werden weder '
+            'als Fehler gewertet noch automatisch ersetzt.'
+        ),
     }
+
+
+if __name__ == '__main__':
+    print(json.dumps(build(Path(__file__).resolve().parents[2]), ensure_ascii=False, indent=2))

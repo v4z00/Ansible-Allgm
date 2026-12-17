@@ -4,7 +4,7 @@
 
 Ein Registry-Befehl eignet sich für eine Bedienfunktion, ein Add-on für separat versionierte Playbooks oder Rollen und ein lokales Paket für Aufgaben auf einem einzelnen Controller. Die Beispiele bauen einen Befehl, installieren ein kleines Add-on und führen ein lokales Skript mit anschließender Archivierung aus.
 
-Starte **in einem bereits committeten Checkout dieser Version von Ansible-Allgm**. Führe alle Blöcke der Reihe nach in derselben Bash-Sitzung als normaler Benutzer aus. Auf dem `PATH` werden Git, Ansible und Python 3.11–3.13 mit PyYAML benötigt. Das Beispiel arbeitet mit lokalen Klonen und einer Installation ohne Systempakete. Der einzige Push geht in ein temporäres Bare-Repository auf der Festplatte. Den ausgegebenen Laborpfad brauchst du zum Nachsehen.
+Starte **in einem bereits committeten Checkout dieser Version von Ansible-Allgm**. Führe alle Blöcke der Reihe nach in derselben Bash-Sitzung als normaler Benutzer aus. Auf dem `PATH` werden Git, Ansible und Python 3.11–3.13 mit PyYAML benötigt. Das Beispiel arbeitet mit lokalen Klonen und einer Installation ohne Systempakete. Den ausgegebenen Laborpfad brauchst du zum Nachsehen.
 
 <!-- example: setup -->
 ```bash
@@ -95,13 +95,15 @@ git add -- bin/control.d/demo-hello.* descriptions/commands/demo-hello.md lib/i1
 git -c user.name=Example -c user.email=example@example.invalid commit -qm 'Add a demo command'
 ```
 
-Soll der Konfigurationsassistent diesen Schalter anbieten, ergänze ihn als optionalen Boolean in `update_check/settings_contract.json`, als Feld in `update_check/settings_catalog.json` und in beiden Sprachen der Settings-Beschreibung. Gib ihm in der Erstinstallations- und Referenzvorlage den neutralen Wert `false` und aktualisiere die Quellhashes der Beispiele. Bestehende Controller behalten ihre privaten Einstellungen. Einen reinen Registry-Schalter wie in diesem Beispiel kannst du direkt in den lokalen Einstellungen aktivieren.
+Soll der Konfigurationsassistent diesen Schalter anbieten, ergänze ihn als optionalen Boolean in `update_check/settings_contract.json` und in beiden Sprachen der Settings-Beschreibung. Gib ihm in der Erstinstallations- und Referenzvorlage den neutralen Wert `false` und erzeuge den Katalog mit `python3 tools/update_check/build_catalog.py > update_check/settings_catalog.json` neu. Der Generator liest die geprüfte Referenzvorlage, ohne sie zu überschreiben. Bestehende Controller behalten ihre privaten Einstellungen. Einen reinen Registry-Schalter wie in diesem Beispiel kannst du direkt in den lokalen Einstellungen aktivieren.
 
 ## B · Ein Playbook als Add-on verpacken
 
 `Heartbeat` erhält einen eigenen Zielordner unter `playbooks/`. Die Pfade in `payload` gelten relativ zur Wurzel des kleinen Quellrepos. Über `exports` lassen sich auch Registry-Handler und Beschreibungen an den Controller anbinden. Die leere Liste `replaces` hält die Zuständigkeiten eindeutig. Pro Installation gibt es höchstens ein exklusives Profil und beliebig viele Add-ons mit eigenen Namen und Pfaden.
 
 Führe den Block in derselben Sitzung aus. Der Hook verwendet den Add-on-Modus des aus der geprüften Basis kopierten Werkzeugs. Er versiegelt alle getrackten Add-on-Dateien einschließlich der Hooks. Der Hashkatalog selbst ist ausgenommen. Jeder Entwickler setzt `core.hooksPath` in seinem eigenen Klon. In der Versionsdatei steht schlicht `0.1.0`. Bei einem Checkout auf `staging` setzt der Installer das `s` davor.
+
+Die Labor-Commits haben keinen signierten Release-Nachweis. `--unverified-local-checkout` wählt ausdrücklich die lokale Entwicklungsinstallation ohne Laufzeitumgebung; ihr Installationsnachweis kennzeichnet sie als ungeprüft. Für eine produktive Auslieferung veröffentliche signierte Releases und verwende den [Release-Bootstrap](INSTALL.md).
 
 <!-- example: B -->
 ```bash
@@ -142,12 +144,10 @@ chmod +x .githooks/pre-commit .githooks/pre-push
 git add -- .githooks VERSION.txt controller-addon.json check.yml
 git -c user.name=Example -c user.email=example@example.invalid commit -qm 'Add heartbeat playbook'
 python3 .githooks/staging_manifest.py addon-verify Heartbeat HEAD
-git init --quiet --bare "$LAB/heartbeat.git"
-git push --quiet "$LAB/heartbeat.git" staging
-
 cd "$BASE"
-bin/install-controller --skip-runtime --target "$TARGET" --addon "$ADDON" \
+bin/install-controller --skip-runtime --unverified-local-checkout --target "$TARGET" --addon "$ADDON" \
   --addon-url Heartbeat=https://github.com/example/Ansible-Heartbeat.git
+python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["verification"] == "unverified"' "$TARGET/.controller-install.json"
 grep -Fx '# addon=Heartbeat' "$TARGET/versions.txt"
 grep -Fx 'Heartbeat|s0.1.0|https://github.com/example/Ansible-Heartbeat.git|' "$TARGET/versions.txt"
 cmp "$ADDON/check.yml" "$TARGET/playbooks/heartbeat/check.yml"

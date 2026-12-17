@@ -145,9 +145,15 @@ class HostUpdatePlaybook(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('ANSIBLE_JOBS_INTEGRATION') == '1', 'explicit local Ansible integration')
 class HostUpdateAnsible(unittest.TestCase):
-    """Run the real playbook locally with apt/stat replaced; group_vars request a reboot."""
+    """Run the starter and real Ansible locally with only apt, facts and marker state mocked."""
 
     def test_group_vars_cannot_trigger_a_reboot_and_report_has_a_line_break(self):
+        self.run_starter('needs,ready', REPORT_LINE + 'needs\n')
+
+    def test_all_hosts_without_marker_complete_successfully(self):
+        self.run_starter('ready', '')
+
+    def run_starter(self, limit, expected_report):
         binary = Path(sys.executable).parent / 'ansible-playbook'
         if not binary.is_file():
             self.skipTest('ansible-playbook from the test interpreter is required')
@@ -179,28 +185,58 @@ class HostUpdateAnsible(unittest.TestCase):
                     task['ansible.builtin.set_fact'] = {
                         'host_update_reboot_required': {'stat': {'exists': '{{ inventory_hostname == "needs" }}'}}
                     }
-            playbook = root / 'update_hosts.yaml'
+            playbook = root / 'playbooks/maintenance/update_hosts.yaml'
+            playbook.parent.mkdir(parents=True)
             playbook.write_text(yaml.safe_dump(plays, sort_keys=False))
-            report = root / 'report'
+            notice = root / 'notice'
+            playbook.with_name('notify.yml').write_text(
+                yaml.safe_dump(
+                    [
+                        {
+                            'hosts': 'localhost',
+                            'connection': 'local',
+                            'gather_facts': False,
+                            'tasks': [
+                                {'ansible.builtin.copy': {'src': '{{ notification_file }}', 'dest': str(notice)}}
+                            ],
+                        }
+                    ]
+                )
+            )
+            for rel in ('scripts/run_host_updates.sh', 'lib/control/helpers.sh'):
+                target = root / rel
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(ROOT / rel, target)
+            (root / 'config').mkdir()
+            (root / 'config/script_jobs_controller.json').write_text('{"notify_operations": true}\n')
+            flock = root / 'flock'
+            flock.write_text('#!/bin/sh\nexit 0\n')
+            flock.chmod(0o700)
             result = subprocess.run(
-                [
-                    str(binary),
-                    str(playbook),
-                    '--limit',
-                    'needs,ready',
-                    '-e',
-                    json.dumps({'host_updates_reboot_report': str(report)}),
-                ],
+                ['bash', 'scripts/run_host_updates.sh', '--limit', limit],
                 cwd=root,
-                env=dict(os.environ, ANSIBLE_CONFIG=str(root / 'ansible.cfg'), ANSIBLE_NOCOLOR='1'),
+                env=dict(
+                    os.environ,
+                    PATH=os.pathsep.join((str(root), str(binary.parent), os.environ['PATH'])),
+                    SCRIPT_JOBS_CALLBACK='0',
+                ),
                 capture_output=True,
                 text=True,
             )
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn('host_updates_reboot ist gesetzt, wird aber ignoriert', result.stdout)
-            self.assertIn('NEUSTART AUSSTEHEND auf needs', result.stdout)
             self.assertNotIn('NEUSTART AUSSTEHEND auf ready', result.stdout)
-            self.assertEqual(report.read_text(), REPORT_LINE + 'needs\n')
+            self.assertIn('ERFOLGREICH', notice.read_text())
+            self.assertEqual(
+                [line + '\n' for line in notice.read_text().splitlines() if line.startswith(REPORT_LINE)],
+                expected_report.splitlines(keepends=True),
+            )
+            if expected_report:
+                self.assertIn('NEUSTART AUSSTEHEND auf needs', result.stdout)
+                self.assertIn(expected_report, result.stdout)
+            else:
+                self.assertNotIn('NEUSTART AUSSTEHEND', result.stdout)
+            self.assertEqual(list((root / 'logs').glob('host-updates-reboot.*')), [])
 
 
 if __name__ == '__main__':

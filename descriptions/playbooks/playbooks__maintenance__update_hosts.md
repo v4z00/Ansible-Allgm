@@ -94,7 +94,7 @@ Erkennung aller Neustartgruende.
     "playbooks/maintenance/update_hosts.yaml"
   ],
   "source_hashes": {
-    "playbooks/maintenance/update_hosts.yaml": "9be58a03744ab016584bdb8b7b66b8dd248b28a7de6357641a4bad3c9b45ad33"
+    "playbooks/maintenance/update_hosts.yaml": "36b3b3e366e7d4b929dacf285d9f1f99a46e80af72726fde0107b310d185d491"
   },
   "i18n": {
     "de": {

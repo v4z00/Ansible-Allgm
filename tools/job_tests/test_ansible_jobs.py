@@ -103,6 +103,7 @@ hm_job_item 101 success 'Synthetic item'
                 + '\n'
             )
             env = dict(os.environ, ANSIBLE_CONFIG=str(d / 'ansible.cfg'), SCRIPT_JOBS_CALLBACK='0')
+            env.pop('PYTHONPATH', None)
             command = ['ansible-playbook', str(ROOT / 'playbooks/scripts/deploy_jobs.yml'), '-l', 'fixture']
             first = subprocess.run(command, env=env, capture_output=True, text=True)
             self.assertEqual(first.returncode, 0, first.stdout + first.stderr)
