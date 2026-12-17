@@ -107,7 +107,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/postfix-queue-clear.json": "a1434416abe511dfd6aa9c31b005d1b98915c3d422060de95c4f28132bca0dee",
     "bin/control.d/postfix-queue-clear.sh": "06d8ce52c119bc08af7d7166b95b2f8278006fdc4f677e4d2d12192a29c0ae4b",
-    "lib/control/helpers.sh": "e60ee7c50f52937f7a00c0b96f37cb693659efc1f1ef80df46a3365c7312c65e"
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b"
   },
   "i18n": {
     "de": {

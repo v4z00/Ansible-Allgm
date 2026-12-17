@@ -12,15 +12,21 @@ Für eingeschränkte Netze unterstützt `--https-proxy` den gepinnten GitHub-Abr
 
 ### Host updates without automatic reboots / Host-Updates ohne automatischen Neustart
 
-The scheduled host update starter `scripts/run_host_updates.sh` (1.0.2) no longer reboots. It forces `host_updates_reboot=false`, which also overrides a value set by mistake in settings or group variables. Hosts with `/var/run/reboot-required` appear as a pending reboot in the output and in the operations notification. Restart them separately after approval. A manual run with `--extra-vars '{"host_updates_reboot": true}'` still reboots as before. No configuration changes are required. If you relied on automatic reboots, schedule the restarts yourself.
+`playbooks/maintenance/update_hosts.yaml` no longer restarts hosts, neither from `bin/control updates` nor from the scheduled starter `scripts/run_host_updates.sh` (1.0.2). Ansible cannot tell a command-line opt-in from a value in settings or `group_vars`, so `host_updates_reboot` is now ignored and only produces a notice. Hosts with `/var/run/reboot-required` appear as a pending reboot in the output; the starter also appends them to its operations notification. Restart those hosts separately after approval. Remove `host_updates_reboot` from settings and group variables. If you relied on automatic reboots, schedule the restarts yourself.
 
-Der zeitgesteuerte Host-Update-Starter `scripts/run_host_updates.sh` (1.0.2) startet nicht mehr neu. Er erzwingt `host_updates_reboot=false`. Das gilt auch gegenüber einem versehentlich gesetzten Wert in den Einstellungen oder in `group_vars`. Hosts mit `/var/run/reboot-required` erscheinen als ausstehender Neustart in der Ausgabe und in der Betriebsmeldung. Diese Hosts nach Freigabe separat neu starten. Ein manueller Aufruf mit `--extra-vars '{"host_updates_reboot": true}'` startet weiterhin wie bisher neu. Keine Konfigurationsänderung erforderlich. Wer sich auf automatische Neustarts verlassen hat, plant die Neustarts künftig selbst.
+`playbooks/maintenance/update_hosts.yaml` startet keine Hosts mehr neu, weder über `bin/control updates` noch über den zeitgesteuerten Starter `scripts/run_host_updates.sh` (1.0.2). Ansible kann eine Angabe auf der Kommandozeile nicht von einem Wert in den Einstellungen oder in `group_vars` unterscheiden. `host_updates_reboot` wird deshalb ignoriert und erzeugt nur einen Hinweis. Hosts mit `/var/run/reboot-required` erscheinen als ausstehender Neustart in der Ausgabe; der Starter hängt sie zusätzlich an seine Betriebsmeldung an. Diese Hosts nach Freigabe separat neu starten. `host_updates_reboot` aus Einstellungen und Gruppenvariablen entfernen. Wer sich auf automatische Neustarts verlassen hat, plant die Neustarts künftig selbst.
+
+### Settings catalog / Einstellungskatalog
+
+The catalog now describes all contract fields again, including `ssh_rollback_timeout_seconds` and the older notification keys `script_jobs_mail_to`, `script_jobs_smtp` and `script_security_channels`. A test keeps the catalog and contract aligned.
+
+Der Katalog beschreibt wieder alle Vertragsfelder, darunter `ssh_rollback_timeout_seconds` und die älteren Benachrichtigungsschlüssel `script_jobs_mail_to`, `script_jobs_smtp` und `script_security_channels`. Ein Test hält Katalog und Vertrag synchron.
 
 ### Update checker 1.5.7 / Update-Prüfer 1.5.7
 
-Components that enable `check_version_markers` now report a declared but undelivered version marker as `VERSIONSMARKER_FEHLT`, instead of skipping it. Other components keep their previous behavior.
+An extension manifest can set `"require_version_files": true` together with `check_version_markers`. Every declared version marker must then be delivered and carry the expected version; otherwise `update-check` reports `VERSIONSMARKER_FEHLT`. Manifests without the key keep the previous behavior, so released extensions such as NXTS3 0.2.6 keep their status. Set the key only in an extension release whose markers are all delivered. Older checkers ignore the key and keep checking as before; `minimum_checker_version` is informational and not enforced.
 
-Komponenten mit aktivem `check_version_markers` melden einen deklarierten, aber nicht gelieferten Versionsmarker jetzt als `VERSIONSMARKER_FEHLT`, statt ihn zu überspringen. Andere Komponenten verhalten sich wie bisher.
+Ein Erweiterungsmanifest kann zusammen mit `check_version_markers` den Schlüssel `"require_version_files": true` setzen. Dann muss jeder deklarierte Versionsmarker geliefert werden und die erwartete Version tragen; sonst meldet `update-check` `VERSIONSMARKER_FEHLT`. Manifeste ohne den Schlüssel verhalten sich wie bisher, veröffentlichte Erweiterungen wie NXTS3 0.2.6 behalten also ihren Status. Den Schlüssel nur in einem Erweiterungsrelease setzen, dessen Marker alle geliefert werden. Ältere Prüfer ignorieren den Schlüssel und prüfen wie bisher; `minimum_checker_version` ist nur ein Hinweis und wird nicht erzwungen.
 
 ## 1.1.9 – 2026-12-16
 

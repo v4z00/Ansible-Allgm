@@ -65,6 +65,8 @@ def deliver(channel,report,cfg,root):
                                     'ansible_connection': 'local',
                                     'ansible_become': False,
                                     'ansible_python_interpreter': sys.executable,
+                                    # Like the sibling tests: never fall back to an unrelated /usr/bin/python3.
+                                    'script_jobs_python': sys.executable,
                                     'script_jobs_target_root': str(root / 'wrong-root'),
                                     'script_jobs_database_path': str(root / 'wrong.db'),
                                 }
@@ -82,6 +84,9 @@ def deliver(channel,report,cfg,root):
                 + str(root / 'local-tmp')
                 + '\nremote_tmp='
                 + str(root / 'remote-tmp')
+                # Like the sibling integration tests: do not depend on CI's ANSIBLE_ROLES_PATH.
+                + '\nroles_path='
+                + str(ROOT / 'roles')
                 + '\n'
             )
             (project / 'group_vars/all').mkdir(parents=True)

@@ -111,7 +111,7 @@ Der Audit legt die Dateien unter `controller_reports_dir/fstab_audit` ab. Ohne V
   "source_hashes": {
     "bin/control.d/fstab-audit.json": "45fbb622f8cdece101dbcf555acfd5bd62eda6b5b1eb7078bddb4ccf725d4e98",
     "bin/control.d/fstab-audit.sh": "40acea74522a3fe7802a4e953b5efbcc55e9d0925c9b6f7e098dd97948517a40",
-    "lib/control/helpers.sh": "e60ee7c50f52937f7a00c0b96f37cb693659efc1f1ef80df46a3365c7312c65e"
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b"
   },
   "i18n": {
     "de": {

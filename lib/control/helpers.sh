@@ -70,11 +70,6 @@ run_playbook_notified() {
   fi
 
   printf '%s\nStatus: %s\nLog: %s\n' "${label}" "${result}" "${log_file}" > "${notification_file}"
-  # Optional caller-provided notes, e.g. hosts with a pending reboot. Regular local file only.
-  if [[ -n "${CONTROL_NOTIFICATION_APPENDIX:-}" && -f "${CONTROL_NOTIFICATION_APPENDIX}" \
-      && ! -L "${CONTROL_NOTIFICATION_APPENDIX}" && -s "${CONTROL_NOTIFICATION_APPENDIX}" ]]; then
-    head -c 4096 -- "${CONTROL_NOTIFICATION_APPENDIX}" >> "${notification_file}"
-  fi
   if operation_notification_enabled && [[ -f playbooks/maintenance/notify.yml ]] && ! ansible-playbook playbooks/maintenance/notify.yml \
       -e "notification_file=${notification_file}"; then
     [[ ${status} -ne 0 ]] || status=1

@@ -72,7 +72,7 @@ Run `bin/control windows-updates --limit HOST` to search. Add `--install` to ins
   "source_hashes": {
     "bin/control.d/windows-updates.json": "37a5864dfff12774a3fe6e1eac67c764ba2294399f7019997fd9778f62d0e0e9",
     "bin/control.d/windows-updates.sh": "937d99fd6fced53606f02b08db66808ac0bceacff3d8262d87e8f9773b9bf43b",
-    "lib/control/helpers.sh": "e60ee7c50f52937f7a00c0b96f37cb693659efc1f1ef80df46a3365c7312c65e",
+    "lib/control/helpers.sh": "0e85c228bff745eb7ca81fa523a35588d5e935b83a976a66844f738ee119de6b",
     "playbooks/windows/updates.yml": "1266e39ab0f8721ecaec07a5ac791f358f5c0b3d064a684b065d3ecb4209aee1"
   },
   "i18n": {

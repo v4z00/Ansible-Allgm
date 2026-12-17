@@ -5,9 +5,9 @@
   "files": {
     "bin/control.d/windows-updates.json": "37a5864dfff12774a3fe6e1eac67c764ba2294399f7019997fd9778f62d0e0e9",
     "bin/control.d/windows-updates.sh": "937d99fd6fced53606f02b08db66808ac0bceacff3d8262d87e8f9773b9bf43b",
-    "descriptions/commands/windows-updates.md": "fae52b2ab36811a6e5366ac5144226981713d204b8ca58ac39ab6b8f2b5c1035",
-    "playbooks/maintenance/update_hosts.yaml": "a7ce4e5c8892eb6899b20345f0bd1a70018f1a4a6f8190d8f4c8ab8b8790cdfd",
-    "scripts/run_host_updates.sh": "3957048c004d040f2bca69d3588e68abd13d32c85f6ff60b5a9b4a84f95d2eaf"
+    "descriptions/commands/windows-updates.md": "b67e947e807f6c06a55d220ef648cb0301e664b590ead1bc8dcfaf09d61caa56",
+    "playbooks/maintenance/update_hosts.yaml": "9be58a03744ab016584bdb8b7b66b8dd248b28a7de6357641a4bad3c9b45ad33",
+    "scripts/run_host_updates.sh": "28a25093d20d06afd3bd674d7f359844cbcfc6749b597932dd3f92e9954f1ef2"
   },
   "scope": "Gepruefte neutrale Vorlagenquelle, kein Produktivexport",
   "version_files": [],

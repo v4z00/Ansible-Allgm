@@ -419,6 +419,10 @@
       "example_only": false,
       "default": []
     },
+    "ssh_rollback_timeout_seconds": {
+      "description": "Sekunden bis zum automatischen SSH-Rueckweg nach einer Haertungsaenderung; mindestens 120.",
+      "source": "settings_contract.json"
+    },
     "ssh_max_auth_tries": {
       "description": "Konfigurationswert ssh_max_auth_tries fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
@@ -1021,7 +1025,7 @@
       "example_only": false
     },
     "host_updates_reboot": {
-      "description": "Kein globaler Reboot-Opt-in: Nur ein manueller CLI-Aufruf mit true startet neu. Der Host-Update-Starter erzwingt false und meldet ausstehende Neustarts.",
+      "description": "Veraltet und ohne Wirkung: Host-Updates starten nie neu. Ausstehende Neustarts werden gemeldet und nach Freigabe separat ausgefuehrt.",
       "source": "settings_contract.json",
       "default": false,
       "example_only": false
@@ -1064,6 +1068,18 @@
       "source": "examples/tls/settings.example.yml",
       "example": true,
       "default": true
+    },
+    "script_jobs_mail_to": {
+      "description": "Bisheriger Mail-Empfaenger fuer Jobberichte; neue Einrichtung ueber notification_channels.",
+      "source": "settings_contract.json"
+    },
+    "script_jobs_smtp": {
+      "description": "Bisherige SMTP-Einstellungen fuer Jobberichte; neue Einrichtung ueber notification_channels.",
+      "source": "settings_contract.json"
+    },
+    "script_security_channels": {
+      "description": "Bisherige Kanalliste fuer Sicherheitsmeldungen; neue Einrichtung ueber notification_routes.",
+      "source": "settings_contract.json"
     },
     "telegram_bot_token": {
       "description": "Konfigurationswert telegram_bot_token fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",

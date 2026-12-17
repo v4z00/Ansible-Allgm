@@ -1,8 +1,6 @@
 - name: Update Debian packages
   hosts: all_linux_systems
   gather_facts: false
-  serial: "{{ 1 if (host_updates_reboot | default(false) | bool) else '100%' }}"
-  any_errors_fatal: "{{ host_updates_reboot | default(false) | bool }}"
   become: true
   pre_tasks:
   - name: Require an explicit target
@@ -25,6 +23,14 @@
       upgrade: dist
       autoremove: true
       autoclean: true
+  # This playbook never restarts a host. Ansible cannot tell a CLI opt-in from a
+  # value in settings or group_vars, so restarts are a separate, approved step.
+  - name: Ignore the retired reboot option
+    ansible.builtin.debug:
+      msg: >-
+        host_updates_reboot ist gesetzt, wird aber ignoriert: Dieses Playbook startet keine Hosts neu.
+        Ausstehende Neustarts nach Freigabe separat ausfuehren.
+    when: host_updates_reboot | default(false) | bool
   - name: Check for a pending reboot
     ansible.builtin.stat:
       path: /var/run/reboot-required
@@ -34,17 +40,15 @@
       msg: >-
         NEUSTART AUSSTEHEND auf {{ inventory_hostname }}: /var/run/reboot-required vorhanden.
         Kein automatischer Neustart; nach Freigabe separat neu starten.
-    when:
-    - host_update_reboot_required.stat.exists | default(false) | bool
-    - not (host_updates_reboot | default(false) | bool) or ansible_check_mode
+    when: host_update_reboot_required.stat.exists | default(false) | bool
   - name: Write the pending reboot report for the launcher
     ansible.builtin.copy:
       dest: "{{ host_updates_reboot_report }}"
       mode: "0600"
-      content: >-
-        {{ ('Neustart ausstehend (reboot-required, nicht automatisch ausgefuehrt): '
-            ~ (host_update_reboot_pending | join(', ')) ~ '\n')
-           if host_update_reboot_pending else '' }}
+      content: |
+        {% if host_update_reboot_pending %}
+        Neustart ausstehend (reboot-required, nicht automatisch ausgefuehrt): {{ host_update_reboot_pending | join(', ') }}
+        {% endif %}
     vars:
       host_update_reboot_pending: >-
         {{ ansible_play_hosts | map('extract', hostvars)
@@ -58,12 +62,3 @@
     when:
     - host_updates_reboot_report | default('', true) | length > 0
     - host_updates_reboot_report is match('^/[A-Za-z0-9_./-]+$')
-    - not (host_updates_reboot | default(false) | bool)
-  - name: Reboot only after an explicit manual opt-in and wait for the host to return
-    ansible.builtin.reboot:
-      reboot_timeout: 600
-      post_reboot_delay: 15
-    when:
-    - host_updates_reboot | default(false) | bool
-    - host_update_reboot_required.stat.exists | default(false) | bool
-    - not ansible_check_mode

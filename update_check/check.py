@@ -355,9 +355,10 @@ def check_component(root, manifest, features=None):
                 detected = old['version']
                 break
     hints = version_hint(root, manifest.get('version_files', []), manifest.get('version_variables', []))
-    if manifest.get('check_version_markers'):
-        # Declared markers are part of the contract: a marker that is not delivered
-        # or carries no version must not be skipped silently.
+    if manifest.get('check_version_markers') and manifest.get('require_version_files') is True:
+        # Opt-in per manifest: every declared marker must be delivered and carry a
+        # version. Older manifests without the key keep the lenient behavior, so a
+        # released extension is not broken by a newer checker.
         for rel in manifest.get('version_files', []):
             if not version_hint(root, [rel], manifest.get('version_variables', [])):
                 issues.append({'path': rel, 'status': 'VERSIONSMARKER_FEHLT'})

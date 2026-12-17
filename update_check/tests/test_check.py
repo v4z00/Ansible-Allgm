@@ -51,6 +51,7 @@ class CheckerTest(unittest.TestCase):
                 'id': 'test',
                 'version': '1.2.9',
                 'check_version_markers': True,
+                'require_version_files': True,
                 'version_files': ['pyproject.toml', 'MODULE-VERSION.txt'],
                 'files': {'scripts/test.py': check.sha(p)},
             }
@@ -65,6 +66,32 @@ class CheckerTest(unittest.TestCase):
             manifest['version_files'] = ['pyproject.toml']
             report = check.check_component(root, manifest)
             self.assertEqual((report['status'], report['verified_version']), ('OK', '1.2.9'))
+
+    def test_released_manifest_without_opt_in_stays_lenient(self):
+        # An older stable extension manifest lists a marker that is never delivered.
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            (root / 'scripts').mkdir()
+            p = root / 'scripts/test.py'
+            p.write_text('# known\n')
+            (root / 'pyproject.toml').write_text('version = "1.2.8"\n')
+            manifest = {
+                'schema': 1,
+                'id': 'test',
+                'version': '1.2.8',
+                'check_version_markers': True,
+                'version_files': ['NXTS3-VERSION.txt', 'pyproject.toml'],
+                'files': {'scripts/test.py': check.sha(p)},
+            }
+            report = check.check_component(root, manifest)
+            self.assertEqual((report['status'], report['verified_version'], report['issues']), ('OK', '1.2.8', []))
+            manifest['require_version_files'] = True
+            report = check.check_component(root, manifest)
+            self.assertEqual(report['issues'], [{'path': 'NXTS3-VERSION.txt', 'status': 'VERSIONSMARKER_FEHLT'}])
+            # A wrong delivered marker still fails without the opt-in.
+            del manifest['require_version_files']
+            (root / 'pyproject.toml').write_text('version = "1.2.9"\n')
+            self.assertEqual(check.check_component(root, manifest)['status'], 'ABWEICHEND')
 
     def test_optional_version_marker_without_contract(self):
         with tempfile.TemporaryDirectory() as td:

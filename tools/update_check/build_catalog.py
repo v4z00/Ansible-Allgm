@@ -94,8 +94,20 @@ def build(package, template, home):
         ),
         'ansible_auth_mode': 'SSH-Anmeldemodus der vorhandenen Zugangskonfiguration.',
         'host_updates_reboot': (
-            'Kein globaler Reboot-Opt-in: Nur ein manueller CLI-Aufruf mit true startet neu. Der Host-Update-Starter '
-            'erzwingt false und meldet ausstehende Neustarts.'
+            'Veraltet und ohne Wirkung: Host-Updates starten nie neu. Ausstehende Neustarts werden gemeldet und nach '
+            'Freigabe separat ausgefuehrt.'
+        ),
+        'ssh_rollback_timeout_seconds': (
+            'Sekunden bis zum automatischen SSH-Rueckweg nach einer Haertungsaenderung; mindestens 120.'
+        ),
+        'script_jobs_mail_to': (
+            'Bisheriger Mail-Empfaenger fuer Jobberichte; neue Einrichtung ueber notification_channels.'
+        ),
+        'script_jobs_smtp': (
+            'Bisherige SMTP-Einstellungen fuer Jobberichte; neue Einrichtung ueber notification_channels.'
+        ),
+        'script_security_channels': (
+            'Bisherige Kanalliste fuer Sicherheitsmeldungen; neue Einrichtung ueber notification_routes.'
         ),
     }
     tls_help = {}
