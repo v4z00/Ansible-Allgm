@@ -1431,7 +1431,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "548613b8035a3c173085b7093ae94278d8d290fc2ddeda6184e77b5547a57586",
+      "sha256": "5c7c047ce5295b27eb9b8ad5efe166faa176bc6ffcb9cdaf0af5f682606345b1",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2175,7 +2175,7 @@
       "mode": "0644"
     },
     "roles/security_ssh/files/ssh_guard.py": {
-      "sha256": "a2008b6cf82f329038103abcd506dee584df945b6307aa774ca587b567c977b3",
+      "sha256": "81a1c057d85d7b0599b4873d510a5ea602523c9e9c7b97e4ce68f6d409fdd092",
       "mode": "0644"
     },
     "roles/security_ssh/handlers/main.yml": {
@@ -2867,7 +2867,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "df91d0a223578bf65975d690e7253b9ddeab48d323d074181a6493a98d8e5fbb",
+      "sha256": "64244c71b9dcccf0b7b8526ed4679770873b9b36c9168025d9e147e78a81f7f0",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2887,7 +2887,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "ac3bffddf5e3a6b4d194fd2dd986071e327c7c1cef6200547434bfb9aaee1370",
+      "sha256": "b421be7994912d44d91d4cb5cd17b2c6c819fc10dba77a51314182a6859928ae",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3059,7 +3059,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_ssh_guard.py": {
-      "sha256": "d2964b71eff1f0eb1e8928b23065454391d5993991bd55c168ae95eaf10af3ad",
+      "sha256": "26754dd427b44a7e9181486ddf341084953837b9d0ab89bbd751982a17aa5bca",
       "mode": "0644"
     }
   }

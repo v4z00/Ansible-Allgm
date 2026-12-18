@@ -1,6 +1,10 @@
 # Changelog
 
-## s1.1.10 – 2026-12-16
+## 1.1.10 – 2026-12-18
+
+SSH rollback restores the last configuration and lets systemd recreate the SSH runtime directory if the service has stopped. If recovery fails, the rollback remains pending. No configuration change is required.
+
+Der SSH-Rollback stellt die letzte Konfiguration wieder her und lässt systemd das SSH-Laufzeitverzeichnis neu anlegen, wenn der Dienst nicht mehr läuft. Schlägt die Wiederherstellung fehl, bleibt der Rollback offen. Keine Konfigurationsänderung erforderlich.
 
 Debian 12/13 can start a signed installation with `install-debian.sh`. Existing targets get a preview; applying an update requires the reviewed plan hash. No migration or configuration changes are required.
 

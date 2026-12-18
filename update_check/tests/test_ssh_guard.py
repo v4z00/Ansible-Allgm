@@ -21,6 +21,8 @@ BASE = "Port 22\nPermitRootLogin yes\nPubkeyAuthentication yes\nPasswordAuthenti
 # Minimal sshd -t/-T: first value wins, one level of Include, no Match support.
 FAKE_SSHD = r'''
 import glob, pathlib, sys
+if not (pathlib.Path(sys.argv[1]).parents[2] / "run/sshd").is_dir():
+    sys.exit("Missing privilege separation directory: /run/sshd")
 options, listeners = {}, []
 def read(path):
     for line in pathlib.Path(path).read_text().splitlines():
@@ -94,8 +96,15 @@ class FakeGuard(ssh_guard.Guard):
                 if world["reload_kills"]:
                     world["active"][ssh_guard.SERVICE] = False
                     world["reload_kills"] = False
+                    (self.root / "run/sshd").rmdir()
+                    code = 1
             elif action == "start":
-                world["active"][ssh_guard.SERVICE] = True
+                runtime = self.root / "run/sshd"
+                runtime.mkdir(exist_ok=True)
+                code = self.run(*self.sshd, "-t", check=False).returncode
+                world["active"][ssh_guard.SERVICE] = code == 0
+                if code:
+                    runtime.rmdir()
             self.world(**world)
         if check and code:
             raise ssh_guard.GuardError("systemctl failed")
@@ -119,6 +128,7 @@ class Fixture(unittest.TestCase):
         self.root = Path(temporary.name).resolve()
         self.etc = self.root / "etc/ssh"
         (self.etc / "sshd_config.d").mkdir(parents=True)
+        (self.root / "run/sshd").mkdir(parents=True)
         self.config = self.etc / "sshd_config"
         self.dropin = self.etc / "sshd_config.d/00-managed-hardening.conf"
         self.original = "Include %s/sshd_config.d/*.conf\n%s" % (self.etc, BASE)
@@ -322,9 +332,21 @@ class GuardTest(Fixture):
                 self.guard.world(**problem)
                 with self.assertRaises(ssh_guard.GuardError):
                     self.guard.reload(token, self.connection)
+                if problem.get("reload_kills"):
+                    self.assertFalse((self.root / "run/sshd").exists())
                 self.assertTrue(self.guard.rollback(token))
                 self.assert_original()
                 self.assertTrue(self.guard.is_active("ssh.service"))
+                self.assertEqual(self.guard.world()["timer"], "dead")
+        self.assert_no_restart()
+
+    def test_failed_rollback_reload_recovers_service_that_died(self):
+        token = self.change()
+        self.guard.world(reload_kills=True)
+        self.assertTrue(self.guard.rollback(token))
+        self.assert_original()
+        self.assertTrue(self.guard.is_active("ssh.service"))
+        self.assertEqual(self.guard.world()["timer"], "dead")
         self.assert_no_restart()
 
     def test_failed_rollback_stays_pending_and_armed(self):
@@ -334,6 +356,20 @@ class GuardTest(Fixture):
             self.guard.rollback()
         self.assertTrue(self.guard.pending.exists())
         self.assertEqual(self.guard.world()["timer"], "waiting")
+
+    def test_failed_recovery_start_stays_pending_and_armed(self):
+        token = self.change()
+        self.guard.world(reload_kills=True)
+        with self.assertRaises(ssh_guard.GuardError):
+            self.guard.reload(token, self.connection)
+        (self.etc / "sshd_config.d/99-other.conf").write_text("Broken yes\n")
+        with self.assertRaises(ssh_guard.GuardError):
+            self.guard.rollback(token)
+        self.assertIn("start ssh.service", self.commands())
+        self.assertFalse(self.guard.is_active("ssh.service"))
+        self.assertTrue(self.guard.pending.exists())
+        self.assertEqual(self.guard.world()["timer"], "waiting")
+        self.assert_no_restart()
 
     def test_symlinked_configuration_is_rejected(self):
         target = self.root / "elsewhere.conf"

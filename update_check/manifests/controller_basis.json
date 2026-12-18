@@ -252,7 +252,7 @@
     "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df",
     "playbooks/windows/read_hyperv_inventory.yml": "f19a2fa249e738df975cbecbc0ca8c39655f5a3c0bf884c03b774e43d486ff6e",
     "scripts/hyperv_inventory.py": "89de0c8c2a028ad58d565b86f4c53671e6cba5638a487b93c35786871c938f80",
-    "roles/security_ssh/files/ssh_guard.py": "a2008b6cf82f329038103abcd506dee584df945b6307aa774ca587b567c977b3",
+    "roles/security_ssh/files/ssh_guard.py": "81a1c057d85d7b0599b4873d510a5ea602523c9e9c7b97e4ce68f6d409fdd092",
     "roles/security_ssh/templates/ansible-ssh-rollback.service.j2": "c6cc2322f563eab6e97595757c947c7554b94edebc62361988c4162a4a5de791",
     "roles/security_ssh/templates/ansible-ssh-rollback.timer.j2": "93fc989c9c5a5e1ef8b76666306d329fa7b0877c60bc5f8a0757fe0e0facdcbd",
     "roles/security_ssh/vars/main.yml": "da9fdcc0d7e384c4968bb679f51c365fd47aec368d607297f69b02d2377582cc",

@@ -303,14 +303,21 @@ class Guard:
                     path.unlink()
                 if path.parent.is_dir():
                     self.sync(path.parent)
-            self.run(*self.sshd, "-t")
             if self.is_active(SERVICE):
-                self.systemctl("reload", SERVICE)
+                self.run(*self.sshd, "-t")
+                try:
+                    self.systemctl("reload", SERVICE)
+                except GuardError:
+                    if self.is_active(SERVICE):
+                        raise
                 time.sleep(self.settle)
             if not self.is_active(SERVICE):
-                # sshd is down, so there is no running service to interrupt.
+                # Debian's ssh.service creates /run/sshd before ExecStartPre
+                # runs sshd -t. An offline test here can fail on the missing directory.
                 self.systemctl("reset-failed", SERVICE, check=False)
                 self.systemctl("start", SERVICE)
+                if not self.is_active(SERVICE):
+                    raise GuardError("sshd did not become active after restoring the snapshot")
             if source == self.pending:
                 shutil.rmtree(self.reverted, ignore_errors=True)
                 os.rename(self.pending, self.reverted)
