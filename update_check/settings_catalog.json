@@ -783,6 +783,12 @@
       "example": "",
       "example_only": true
     },
+    "checkmk_artifact_ssh": {
+      "description": "OpenSSH-Alias oder USER@HOST der Checkmk-Site bzw. des Docker-Hosts; Hostschluessel vorab verifizieren.",
+      "source": "examples/checkmk/settings.example.yml",
+      "example": "checkmk-source.example.invalid",
+      "example_only": true
+    },
     "checkmk_agent_package_src": {
       "description": "Konfigurationswert checkmk_agent_package_src fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/checkmk/settings.example.yml",
@@ -825,7 +831,7 @@
     },
     "checkmk_container_name": {
       "description": "Konfigurationswert checkmk_container_name fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
-      "source": "examples/settings/all_settings.example.yml",
+      "source": "examples/checkmk/settings.example.yml",
       "example": "checkmk",
       "example_only": false,
       "default": "checkmk"
@@ -939,13 +945,13 @@
     },
     "checkmk_download_base_url": {
       "description": "Downloadverzeichnis fuer Agentpaket und Plugins auf deiner Checkmk-Site.",
-      "source": "examples/checkmk/settings.example.yml",
+      "source": "examples/settings/all_settings.example.yml",
       "example": "https://checkmk.example.invalid/example/check_mk/agents",
       "example_only": true
     },
     "checkmk_agent_version": {
       "description": "Exakte Agent-Paketversion fuer den Download. Das Paket muss auf der Site vorhanden sein.",
-      "source": "examples/checkmk/settings.example.yml",
+      "source": "examples/settings/all_settings.example.yml",
       "example": "2.5.0p20",
       "example_only": false,
       "default": "2.5.0p20"
@@ -1449,8 +1455,8 @@
     }
   },
   "example_sources": {
-    "examples/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
-    "examples/checkmk/settings.example.yml": "a9440eb3a50e1bda8a79a807e922f161151f299bb471754f47cbb71714a2802f",
+    "examples/settings/all_settings.example.yml": "b64b2a805edcd5935cbc129f104eb06094451a9798bfc46c4e2bf5359a2aea17",
+    "examples/checkmk/settings.example.yml": "60792f7546e5798614934654f9d3d5a1a78abef0a989c2b5387776a89f9397cc",
     "examples/checkmk/plugins.example.yml": "76ca07a6b7cbc1e0af93cc4a3392f59265f8ca63a964c24b4378c4038cb9ca81",
     "examples/access/host_access.example.yml": "f205017617d3b7dd346ddb972a6618a36fa35d89ccb0359f8658432e0e889243",
     "examples/access/credentials.example.yml": "8d8306f1b8aaad5f1805478edd993ffd18bd7f8ff6d294bbe6b9c00ad1889ad6",
@@ -1543,6 +1549,7 @@
     "checkmk_api_user",
     "checkmk_agent_download_url",
     "checkmk_agent_package_src",
+    "checkmk_artifact_ssh",
     "checkmk_artifact_sha256",
     "checkmk_plugins_src_dir",
     "checkmk_default_folder",

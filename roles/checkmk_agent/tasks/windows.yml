@@ -4,7 +4,7 @@
     name: windows_connection_guard
 - name: Report the Checkmk installation preview
   ansible.builtin.debug:
-    msg: The controller package is available. The agent installer runs only when applying changes.
+    msg: Checkmk artifact trust was checked. Missing downloads and agent installation run when applying changes.
   when: ansible_check_mode
 
 - name: Stage and install the Checkmk agent package
@@ -21,13 +21,13 @@
 
     - name: Copy the Windows agent MSI from the controller
       ansible.windows.win_copy:
-        src: "{{ checkmk_windows_agent_package_src }}"
+        src: "{{ checkmk_agent_resolved_artifacts.paths['check_mk_agent.msi'] }}"
         dest: "{{ checkmk_staged_msi }}"
 
     - name: Install the Windows agent with the independently configured checksum
       ansible.windows.win_package:
         path: "{{ checkmk_staged_msi }}"
-        checksum: "{{ checkmk_artifact_sha256['check_mk_agent.msi'] }}"
+        checksum: "{{ checkmk_agent_resolved_artifacts.pins['check_mk_agent.msi'] }}"
         checksum_algorithm: sha256
         state: present
       register: checkmk_windows_install
@@ -50,9 +50,10 @@
 
 - name: Deploy the selected Windows plugins
   ansible.windows.win_copy:
-    src: "{{ checkmk_windows_plugins_src_dir }}/{{ item }}"
+    src: "{{ checkmk_agent_resolved_artifacts.paths['windows/plugins/' ~ item] }}"
     dest: "{{ checkmk_windows_plugin_dir }}\\{{ item }}"
   loop: "{{ checkmk_windows_plugins }}"
+  when: ('windows/plugins/' ~ item) in checkmk_agent_resolved_artifacts.paths
 
 - name: Keep the Windows agent service running
   when: not ansible_check_mode

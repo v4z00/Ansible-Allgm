@@ -8,7 +8,8 @@
       "feature": "checkmk",
       "requires": [
         "lib/control/helpers.sh",
-        "scripts/download_checkmk_artifacts.sh"
+        "scripts/download_checkmk_artifacts.sh",
+        "scripts/checkmk_artifacts.py"
       ],
       "aliases": [
         {

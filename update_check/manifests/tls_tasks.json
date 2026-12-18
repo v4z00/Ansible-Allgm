@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "tls_tasks",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "files": {
     "playbooks/checkmk.yml": "66b3e0034085f9f03a2989f332abc5f5be2f4fc332568d788d460f95951710d3",
     "playbooks/checkmk/migrate_hosts.yml": "2176074384679031ec705c4dcaf1a59abd689115bc48a45f751834c161b82157",
@@ -10,13 +10,15 @@
     "playbooks/maintenance/notify.yml": "4ae6553c5df35721f282ba1cbafe937747fb817fb427335730f7f96db921be29",
     "playbooks/maintenance/wan_check.yaml": "55f93f1f3805e8fb384510967e8d5ccfa9084b02bc5bdfa23fba739f1cf21ad2",
     "playbooks/monitoring/deploy_telegraf.yml": "0f32691e40778c6e9b5a6db74b59c54c25853e95bb6e52c23338792908bfc3bd",
-    "roles/checkmk_agent/tasks/linux.yml": "72b4fdc279d071acf79cd8bd0560e023280355f7aeac75d5878fba7eb12f01bf",
-    "roles/checkmk_agent/tasks/main.yml": "3483e728a25df01a26912bd13dd27771deaf290e8da9dbc624ab3ba07ce6b9d2",
-    "roles/checkmk_agent/tasks/windows.yml": "3cb14e4049aca19fc82b5758a8e4ee41afaf48df85b9930320335926609a78f7",
-    "scripts/download_checkmk_artifacts.sh": "cfc5be257ec7110ca30c0849b8a8529a73303211b356dbfa350c3f15707011ac",
+    "roles/checkmk_agent/tasks/linux.yml": "a722ea9bcd8b4604a6de4d59581e4b3a4f13610feffcb16da8e8972b62012660",
+    "roles/checkmk_agent/tasks/main.yml": "dc7524c06bcae95d51155d4b12b2e8ae05bedccbd6aaaffb0d42ed1b82cf2893",
+    "roles/checkmk_agent/tasks/windows.yml": "43b4183356dc46f43db37534aa808e481e2430622e7896e9bfd18b7f51099a85",
+    "roles/checkmk_agent/defaults/main.yml": "33f4a7291b6f6df8672281c6659ed58ea8e6efa807b497bf4fc00197d609e572",
+    "scripts/checkmk_artifacts.py": "d60c49e0664dbce97f6fca3234a1c2d4d31e093f8a4952f8538365d2038525d1",
+    "scripts/download_checkmk_artifacts.sh": "032af9c2e041b8316fd372f2c7f42f6457b0268260f55ad2a941c544a755c144",
     "scripts/plan_checkmk_migration.py": "e9310bcadcf111f7b03d6a71214ed04a2e27923536be6e4d238931e85e7de13b",
     "templates/monitoring/telegraf.conf.j2": "cfa37b7cbf21c6d684e2b75df266a35a18e2e3523c144062ad6231b0098438e5",
-    "roles/checkmk_agent/tasks/verify_artifacts.yml": "66052c272780abdee8db6b93916eb22b511f1d8e81e09f13a24ac20debb9e48f",
+    "roles/checkmk_agent/tasks/verify_artifacts.yml": "4f3bcee6de97d832ddb5f383b6a153993798171af6146e687e27fa39c1549fab",
     "roles/checkmk_agent/tasks/verify_registration.yml": "eb4773fd483b94cc6ef9ac6bc63d55bcabe0919b2d22e2a10f059cde66fb76e3"
   },
   "scope": "Gepruefte neutrale Vorlagenquelle, kein Produktivexport",
@@ -35,6 +37,9 @@
       "checkmk"
     ],
     "scripts/download_checkmk_artifacts.sh": [
+      "checkmk"
+    ],
+    "scripts/checkmk_artifacts.py": [
       "checkmk"
     ],
     "scripts/plan_checkmk_migration.py": [

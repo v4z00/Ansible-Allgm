@@ -946,6 +946,15 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
       "default": ""
     },
     {
+      "id": "checkmk_artifact_ssh",
+      "label": "checkmk_artifact_ssh",
+      "description": "OpenSSH-Ziel der Checkmk-Prüfsummenquelle (Site- oder Docker-Host) mit vorab geprüftem Hostkey.",
+      "type": "string",
+      "required": false,
+      "sensitive": false,
+      "default": ""
+    },
+    {
       "id": "checkmk_agent_package_src",
       "label": "checkmk_agent_package_src",
       "description": "Vorhandene Konfigurationsoption aus group_vars/all/settings.yml. Standortwerte bleiben lokal; kein automatisches Setzen.",
@@ -1310,7 +1319,7 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
     "descriptions/reference/settings/controller_paths.example.yml"
   ],
   "source_hashes": {
-    "descriptions/reference/settings/all_settings.example.yml": "eaac526b8d7407d2d7c92ca97de43c2b4cd3a35fb466d463ca61b6f56175d86e",
+    "descriptions/reference/settings/all_settings.example.yml": "b64b2a805edcd5935cbc129f104eb06094451a9798bfc46c4e2bf5359a2aea17",
     "descriptions/reference/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
   },
   "i18n": {
@@ -1709,6 +1718,10 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
         "checkmk_agent_download_url": {
           "label": "checkmk_agent_download_url",
           "description": "Vorhandene Konfigurationsoption aus group_vars/all/settings.yml. Standortwerte bleiben lokal; kein automatisches Setzen."
+        },
+        "checkmk_artifact_ssh": {
+          "label": "checkmk_artifact_ssh",
+          "description": "OpenSSH-Ziel der unabhängigen Checkmk-Prüfsummenquelle; Hostkey vorab verifizieren."
         },
         "checkmk_agent_package_src": {
           "label": "checkmk_agent_package_src",
@@ -2271,6 +2284,10 @@ Die optionalen Einstellungen für Berichte, Apache, Docker und Checkmk stehen in
         "checkmk_agent_download_url": {
           "label": "checkmk_agent_download_url",
           "description": "Configuration option from group_vars/all/settings.yml. The site sets the actual value locally."
+        },
+        "checkmk_artifact_ssh": {
+          "label": "checkmk_artifact_ssh",
+          "description": "OpenSSH destination for independent Checkmk checksums; verify the host key beforehand."
         },
         "checkmk_agent_package_src": {
           "label": "checkmk_agent_package_src",

@@ -148,6 +148,13 @@ def artifact_check(root, values, api, runner=subprocess.run):
     row = {'id': 'checkmk_agentartefakt', 'status': 'SKIP_FEATURE_AUS'}
     if values.get('features', {}).get('checkmk') is not True:
         return row
+    pins = values.get('checkmk_artifact_sha256', {})
+    if values.get('checkmk_artifact_ssh') and isinstance(pins, dict) and 'check-mk-agent.deb' not in pins:
+        return {
+            'id': row['id'],
+            'status': 'SKIP_AUTOMATISCH_BEIM_LAUF',
+            'note': 'Automatische Artefaktpruefung beim Checkmk-Lauf; SSH und HTTPS hier nicht geprueft.',
+        }
     raw = values.get('checkmk_agent_package_src', 'artifacts/checkmk/check-mk-agent.deb')
     if not isinstance(raw, str):
         return {'id': row['id'], 'status': 'PFAD_UNGUELTIG'}

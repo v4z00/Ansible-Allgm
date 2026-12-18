@@ -13,6 +13,11 @@
     fail_msg: "CheckMK-Endpunkte, Zielordner und Credentials zentral konfigurieren."
   no_log: true
 
+- name: Require a supported Checkmk agent target
+  ansible.builtin.assert:
+    that: ansible_facts.os_family in ['Debian', 'Windows']
+    fail_msg: This role installs Checkmk on Debian-family Linux or Windows.
+
 - name: Determine the selected Linux plugins
   ansible.builtin.set_fact:
     checkmk_selected_plugins: >-
@@ -26,13 +31,22 @@
       }}
   when: ansible_facts.os_family != 'Windows'
 
+- name: Include additional configured Linux plugins with the default interval
+  ansible.builtin.set_fact:
+    checkmk_selected_plugins: "{{ checkmk_selected_plugins + [{'name': item, 'interval': none}] }}"
+  loop: "{{ checkmk_linux_plugins }}"
+  when:
+    - ansible_facts.os_family != 'Windows'
+    - item not in (checkmk_selected_plugins | map(attribute='name') | list)
+
 - name: Verify the selected Checkmk artifacts against independent SHA-256 pins
   ansible.builtin.include_tasks: verify_artifacts.yml
   vars:
     checkmk_agent_artifact_name: "{{ 'check_mk_agent.msi' if checkmk_is_windows else 'check-mk-agent.deb' }}"
     checkmk_agent_artifact_path: "{{ checkmk_windows_agent_package_src if checkmk_is_windows else checkmk_agent_package_src }}"
     checkmk_plugin_artifact_names: >-
-      {{ checkmk_windows_plugins if checkmk_is_windows else checkmk_selected_plugins | map(attribute='name') | list }}
+      {{ checkmk_windows_plugins if checkmk_is_windows
+         else checkmk_selected_plugins | map(attribute='name') | unique(case_sensitive=true) | list }}
     checkmk_plugin_artifact_dir: "{{ checkmk_windows_plugins_src_dir if checkmk_is_windows else checkmk_plugins_src_dir }}"
     checkmk_plugin_artifact_prefix: "{{ 'windows/plugins/' if checkmk_is_windows else 'plugins/' }}"
     checkmk_is_windows: "{{ ansible_facts.os_family == 'Windows' }}"

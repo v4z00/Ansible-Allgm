@@ -557,15 +557,21 @@
       "feature": "checkmk"
     },
     {
+      "key": "checkmk_artifact_ssh",
+      "type": "string",
+      "required": false,
+      "feature": "checkmk"
+    },
+    {
       "key": "checkmk_agent_package_src",
       "type": "string",
-      "required": true,
+      "required": false,
       "feature": "checkmk"
     },
     {
       "key": "checkmk_plugins_src_dir",
       "type": "string",
-      "required": true,
+      "required": false,
       "feature": "checkmk"
     },
     {

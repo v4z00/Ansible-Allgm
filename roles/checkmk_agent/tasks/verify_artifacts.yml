@@ -1,36 +1,37 @@
 ---
-- name: Validate selected Checkmk plugin filenames
-  ansible.builtin.assert:
-    that: item is match(checkmk_plugin_name_pattern)
-  loop: "{{ checkmk_plugin_artifact_names }}"
+- name: Resolve the selected Checkmk artifacts on the controller
+  ansible.builtin.command:
+    argv: >-
+      {{ [ansible_playbook_python, role_path ~ '/../../scripts/checkmk_artifacts.py', '--role-input',
+          '--platform', ('windows' if checkmk_is_windows else 'linux')]
+         + (['--preview'] if ansible_check_mode else []) }}
+    expand_argument_vars: false
+    stdin: "{{ {'settings': checkmk_agent_artifact_settings, 'paths': checkmk_agent_artifact_paths} | to_json }}"
   vars:
-    checkmk_plugin_name_pattern: >-
-      {{ '[A-Za-z0-9][A-Za-z0-9_.-]*[.](ps1|exe|cmd|bat|vbs)\Z'
-         if checkmk_is_windows else '[A-Za-z0-9][A-Za-z0-9_.-]*\Z' }}
-
-- name: Read the SHA-256 of each controller artifact
-  ansible.builtin.stat:
-    path: >-
-      {{ checkmk_agent_artifact_path if item == checkmk_agent_artifact_name
-         else checkmk_plugin_artifact_dir ~ '/' ~ (item | basename) }}
-    checksum_algorithm: sha256
+    checkmk_agent_artifact_settings:
+      checkmk_site: "{{ checkmk_site }}"
+      checkmk_server_url: "{{ checkmk_server_url }}"
+      checkmk_download_base_url: "{{ checkmk_download_base_url | default('') }}"
+      checkmk_artifact_ssh: "{{ checkmk_artifact_ssh | default('') }}"
+      checkmk_backup_mode: "{{ checkmk_backup_mode | default('docker') }}"
+      checkmk_container_name: "{{ checkmk_container_name | default('') }}"
+      checkmk_agent_version: "{{ checkmk_agent_version | default('') }}"
+      checkmk_agent_deb_arch: "{{ 'arm64' if ansible_facts.architecture | default('') in ['aarch64', 'arm64'] else 'all' }}"
+      checkmk_artifact_sha256: "{{ checkmk_artifact_sha256 }}"
+      checkmk_linux_plugins: "{{ [] if checkmk_is_windows else checkmk_plugin_artifact_names }}"
+      checkmk_windows_plugins: "{{ checkmk_plugin_artifact_names if checkmk_is_windows else [] }}"
+      tls_validate_certs: "{{ tls_validate_certs | default({}) }}"
+      tls_validate_certs_default: "{{ tls_validate_certs_default | default(true) }}"
+    checkmk_agent_artifact_paths: >-
+      {{ dict((checkmk_plugin_artifact_names | map('regex_replace', '^', checkmk_plugin_artifact_prefix))
+              | zip(checkmk_plugin_artifact_names | map('regex_replace', '^', checkmk_plugin_artifact_dir ~ '/')))
+         | combine({checkmk_agent_artifact_name: checkmk_agent_artifact_path}) }}
   delegate_to: localhost
   become: false
-  loop: "{{ [checkmk_agent_artifact_name] + (checkmk_plugin_artifact_names | map('regex_replace', '^', checkmk_plugin_artifact_prefix) | list) }}"
-  register: checkmk_local_artifacts
+  check_mode: false
+  changed_when: false
+  register: checkmk_agent_artifact_result
 
-- name: Require each Checkmk package and plugin to match its configured pin
-  ansible.builtin.assert:
-    that:
-      - checkmk_artifact_sha256 is mapping
-      - checkmk_artifact_sha256.get(item.item, '') is string
-      - checkmk_artifact_sha256.get(item.item, '') is match('[0-9a-f]{64}\Z')
-      - item.stat.isreg | default(false)
-      - item.stat.checksum == checkmk_artifact_sha256[item.item]
-    fail_msg: >-
-      Missing artifact or invalid SHA-256 for {{ item.item }}.
-      Configure its independently trusted hash in checkmk_artifact_sha256
-      and fetch the matching file with bin/control checkmk-download or install it on the controller.
-  loop: "{{ checkmk_local_artifacts.results }}"
-  loop_control:
-    label: "{{ item.item }}"
+- name: Use the resolved Checkmk package and plugin files for this host
+  ansible.builtin.set_fact:
+    checkmk_agent_resolved_artifacts: "{{ checkmk_agent_artifact_result.stdout | from_json }}"

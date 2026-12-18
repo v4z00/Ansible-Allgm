@@ -132,6 +132,9 @@ def build(package, home=False):
         'portainer_check_port': (9443, False),
         'portainer_check_timeout': (5, False),
     }
+    descriptions['checkmk_artifact_ssh'] = (
+        'OpenSSH-Alias oder USER@HOST der Checkmk-Site bzw. des Docker-Hosts; Hostschluessel vorab verifizieren.'
+    )
     notification_doc = 'descriptions/configurations/notifications.md'
     tls_help = {}
     previous = ''

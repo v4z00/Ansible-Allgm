@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.11 – 2026-12-19
+
+The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.
+
+Die Checkmk-Rolle (auch in Windows Base) und `checkmk-download` ermitteln den aktuellen Agenten und prüfen Paket- und Plugin-Downloads unabhängig. Die [SSH-Prüfsummenquelle](../commands/checkmk-download.md) einmal pro Site einrichten. Explizite SHA-256-Pins behalten Vorrang. Automatisch verwaltete Artefakte brauchen bei Updates keine manuelle Versions- oder Hashpflege.
+
 ## 1.1.10 – 2026-12-18
 
 SSH rollback restores the last configuration and lets systemd recreate the SSH runtime directory if the service has stopped. If recovery fails, the rollback remains pending. No configuration change is required.

@@ -1,7 +1,7 @@
 ---
 - name: Report the Checkmk installation preview
   ansible.builtin.debug:
-    msg: The controller package is available. The agent installer runs only when applying changes.
+    msg: Checkmk artifact trust was checked. Missing downloads and agent installation run when applying changes.
   when: ansible_check_mode
 
 - name: Stage and install the Checkmk agent package
@@ -18,7 +18,7 @@
 
     - name: Copy the Checkmk agent package
       ansible.builtin.copy:
-        src: "{{ checkmk_agent_package_src }}"
+        src: "{{ checkmk_agent_resolved_artifacts.paths['check-mk-agent.deb'] }}"
         dest: "{{ checkmk_staged_package }}"
         mode: '0644'
 
@@ -30,7 +30,7 @@
 
     - name: Require the staged agent package to match its configured pin
       ansible.builtin.assert:
-        that: checkmk_staged_agent.stat.checksum == checkmk_artifact_sha256['check-mk-agent.deb']
+        that: checkmk_staged_agent.stat.checksum == checkmk_agent_resolved_artifacts.pins['check-mk-agent.deb']
 
     - name: Install the Checkmk agent
       ansible.builtin.apt:
@@ -57,11 +57,12 @@
 
 - name: Deploy available Checkmk plugins
   ansible.builtin.copy:
-    src: "{{ checkmk_plugins_src_dir }}/{{ item.name }}"
+    src: "{{ checkmk_agent_resolved_artifacts.paths['plugins/' ~ item.name] }}"
     dest: >-
       {{ checkmk_plugin_base_dir }}/{{ (item.interval | string ~ '/') if item.interval is not none else '' }}{{ item.name }}
     mode: '0755'
   loop: "{{ checkmk_selected_plugins }}"
+  when: ('plugins/' ~ item.name) in checkmk_agent_resolved_artifacts.paths
 
 - name: Enable the Checkmk agent socket
   when: not ansible_check_mode

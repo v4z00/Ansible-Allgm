@@ -141,7 +141,9 @@ checkmk_registration_user: automation
 checkmk_api_user: automation
 checkmk_agent_download_url: ''
 checkmk_agent_package_src: '{{ inventory_dir }}/../artifacts/checkmk/check-mk-agent.deb'
-# Populate with independently verified SHA-256 pins; see examples/checkmk/settings.example.yml.
+# OpenSSH alias or USER@HOST of the Checkmk site host, with a preverified host key.
+checkmk_artifact_ssh: ''
+# Leave empty for automatic independently verified downloads, or set explicit pins.
 checkmk_artifact_sha256: {}
 checkmk_plugins_src_dir: '{{ inventory_dir }}/../artifacts/checkmk/plugins'
 checkmk_default_folder: /managed/unassigned
