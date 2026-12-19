@@ -57,6 +57,13 @@ bleibt privat. Eine solche Sicherung ist nur mit separat aufbewahrtem
 Manifest-Hash wiederherstellbar. Doctor berücksichtigt bei der
 Syntaxprüfung auch Rollen in verifizierten Add-on-Mounts.
 
+Linux-Host- und Add-on-Sicherungen unterstützen denselben vorhandenen
+`root:root`-CIFS-Mount mit `backup_smb_group_access: true`, exakter
+`backup_target_source` und `backup_target_fstype: cifs`. Die Veröffentlichung
+prüft die tatsächlich geöffnete Mount-ID, lässt lokales Staging privat und
+löscht auf SMB niemals automatisch ältere Sicherungen. Ohne Opt-in bleiben
+Gruppenrechte bei der Veröffentlichung unzulässig.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

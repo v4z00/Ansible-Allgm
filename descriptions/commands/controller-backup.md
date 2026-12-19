@@ -92,7 +92,7 @@ it. Keep the reported manifest hash separately from that share for restore.
     "bin/control.d/controller-backup.json": "34db6746b76386127f9768df068696f6c78ff2e01d5007fc74c35a053a652821",
     "bin/control.d/controller-backup.sh": "1e2d0e7d6f1c29ea0d3425340c469f8513db9ba67a97b5b2b4bd8d5dd09974dc",
     "scripts/controller_backup.py": "d20a72e91e10acdc8b763582b24a974e06c839dd78a4e322fb88165ab78bb74f",
-    "artifacts/script-library/lib/python/backup_target.py": "5987f95385fbdff2f49c21c5ea14a7be8d006e9cb26d5b1db7df9f0604bb342f"
+    "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e"
   },
   "i18n": {
     "de": {

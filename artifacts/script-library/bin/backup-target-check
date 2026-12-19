@@ -15,11 +15,17 @@ def main():
     parser.add_argument('--source', help='Exact source as reported by Linux mountinfo')
     parser.add_argument('--fstype', help='Expected Linux filesystem type')
     parser.add_argument('--read-only', action='store_true', help='Check readiness without creating the marker')
+    parser.add_argument('--smb-group-access', action='store_true', help='Require an exact root:root CIFS mount')
     parser.add_argument('--mount-fd', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
         target = {key: getattr(args, key) for key in ('path', 'source', 'fstype') if getattr(args, key) is not None}
-        check_target(normalize_targets([target])[0], read_only=args.read_only, mount_fd=args.mount_fd)
+        check_target(
+            normalize_targets([target])[0],
+            read_only=args.read_only,
+            mount_fd=args.mount_fd,
+            smb_group=args.smb_group_access,
+        )
     except TargetError as error:
         print(f'Backup target unavailable: {error}', file=sys.stderr)
         return 1

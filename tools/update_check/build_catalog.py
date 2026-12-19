@@ -102,6 +102,10 @@ def build(package, home=False):
         'backup_root': 'Exakter Controller-Mountpunkt für die Host-Sicherungen.',
         'backup_target_source': 'Optionale erwartete Mountquelle für die Host-Sicherungen.',
         'backup_target_fstype': 'Optional erwarteter Dateisystemtyp für die Host-Sicherungen.',
+        'backup_smb_group_access': (
+            'Expliziter Gruppenzugriff für Linux- und Add-on-Sicherungen auf exakt gebundenem root:root-CIFS. '
+            'Keine automatische Löschung auf SMB.'
+        ),
         'backup_controller_library_root': 'Alternative Script-Library statt der mitgelieferten Bibliothek.',
         'host_backup_paths': 'Absolute Host-Quellen je Sicherungstyp, etwa certificates oder bond-monitor.',
         'host_backup_kinds': 'Für diesen Host ausgewählte Sicherungstypen.',
@@ -171,6 +175,7 @@ def build(package, home=False):
         'backup_root': ('/mnt/host-backups', True),
         'backup_target_source': ('nas.example.invalid:/hosts', True),
         'backup_target_fstype': ('nfs4', True),
+        'backup_smb_group_access': (False, True),
         'backup_controller_library_root': ('/opt/script-library', True),
     }
     portable_defaults = {

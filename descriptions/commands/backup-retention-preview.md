@@ -51,7 +51,7 @@ marker, archive or lockfile and removes nothing.
     "bin/control.d/backup-retention-preview.json": "72ad559b2ea8075e46722e0dfbe62549c89484879a861616124a39e985102c5f",
     "bin/control.d/backup-retention-preview.sh": "8d5ede896972373087610aba2ddb1f5fde058124f014aa7063051ade73e6d279",
     "playbooks/backup/preview_retention.yml": "a004073b8204ff64dcafff4d1df98347d795533734dcd155a6e2a802d8dcde93",
-    "playbooks/backup/tasks/commit.yml": "f56f5b75c05bdcdb9e6bec17a6cb047c9e1a98801bf3c49371a7de30bd527d6e"
+    "playbooks/backup/tasks/commit.yml": "c63bca899b3f7f632a3df4bdce2c3991c754052d2c55b2f058f9b81662270254"
   },
   "i18n": {
     "de": {

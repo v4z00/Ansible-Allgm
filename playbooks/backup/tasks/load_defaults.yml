@@ -3,6 +3,10 @@
   ansible.builtin.set_fact:
     backup_controller_python: "{{ backup_controller_python | default(ansible_playbook_python) }}"
     backup_execution_library: "{{ backup_controller_library_root | default(backup_builtin_library) }}"
+    backup_publisher_root: >-
+      {{ (backup_project_root | default(
+           lookup('ansible.builtin.env', 'CONTROL_PROJECT_ROOT') | default(playbook_dir ~ '/../..', true))
+           | ansible.builtin.realpath) }}
     backup_remote_python: "{{ backup_remote_python | default('/usr/bin/python3') }}"
     backup_default_retention:
       cron: {days: 14, weeks: 0, months: 0}

@@ -23,6 +23,18 @@ owned archives after confirming the new archive. Run
 [backup-retention-preview](backup-retention-preview.md) for the read-only
 list of retained, protected and eligible archives.
 
+For an existing CIFS share that presents backups as `root:root` with group
+access, explicitly set `backup_smb_group_access: true`, the exact
+`backup_target_source`, and `backup_target_fstype: cifs`. The controller must
+run as root and the opened mount must be `root:root` with mode `0770`. Backup
+files and directories may have root group permissions, but not other or
+special permission bits. This applies to Linux and add-ons using the same
+publisher. Local staging stays private, and backup contents are written
+unencrypted. On SMB, a new directory is reserved without overwriting anything;
+`manifest.json` marks completion after the payload is written and verified.
+Automatic retention is disabled on CIFS/SMB because a manifest on the share
+cannot establish authority to delete an existing backup.
+
 <details>
 <summary>Catalog metadata (JSON)</summary>
 
@@ -65,15 +77,17 @@ list of retained, protected and eligible archives.
     "playbooks/backup/backup_all.yml",
     "playbooks/backup/tasks/host.yml",
     "playbooks/backup/tasks/preflight.yml",
-    "playbooks/backup/tasks/commit.yml"
+    "playbooks/backup/tasks/commit.yml",
+    "scripts/backup_smb.py"
   ],
   "source_hashes": {
     "bin/control.d/backup.json": "f5123a53d402a079ef97be1ff1a80ea93a4923b116e2cc738d9bdcded6c54d02",
     "bin/control.d/backup.sh": "3087920f6c6325d68062787ae82dcc501ed9c559dacba6d7bfa09d9214885950",
     "playbooks/backup/backup_all.yml": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca",
     "playbooks/backup/tasks/host.yml": "1e33731f758d5238dd8974e2cfcb42030629a37113756fab2ee4fa39cae59b5a",
-    "playbooks/backup/tasks/preflight.yml": "69be978afca3b65684693a5d8eb632ce18580e4faf7ae0a04f534d9e6408ef6b",
-    "playbooks/backup/tasks/commit.yml": "f56f5b75c05bdcdb9e6bec17a6cb047c9e1a98801bf3c49371a7de30bd527d6e"
+    "playbooks/backup/tasks/preflight.yml": "f01a42383aee164e483f51dc8989b682845662a588964be0e6ae51f6fcfea375",
+    "playbooks/backup/tasks/commit.yml": "c63bca899b3f7f632a3df4bdce2c3991c754052d2c55b2f058f9b81662270254",
+    "scripts/backup_smb.py": "9d8f4ecd34c8826a15085d1ba513068ad2fad5ec8b2efd8560bdc8b3c5d406c8"
   },
   "i18n": {
     "de": {

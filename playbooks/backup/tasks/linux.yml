@@ -121,6 +121,14 @@
         validate_checksum: true
       no_log: true
 
+    - name: Keep the transferred archive private on the controller
+      ansible.builtin.file:
+        path: "{{ backup_local_temp.path }}/backup.tar.gz"
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+      no_log: true
+
     - name: Verify and publish the archive
       ansible.builtin.include_tasks: commit.yml
 

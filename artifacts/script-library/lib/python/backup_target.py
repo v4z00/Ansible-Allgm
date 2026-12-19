@@ -70,6 +70,21 @@ def unescape(value):
     return re.sub(r'\\([0-7]{3})', lambda match: chr(int(match[1], 8)), value)
 
 
+def mount_entry(fd):
+    mount = mount_id(fd)
+    with open('/proc/self/mountinfo', encoding='utf-8', errors='surrogateescape') as stream:
+        for line in stream:
+            fields = line.rstrip('\n').split(' ')
+            if fields[0] == mount:
+                return fields
+    raise TargetError('Cannot identify the opened mount.')
+
+
+def filesystem_type(fd):
+    fields = mount_entry(fd)
+    return fields[fields.index('-', 6) + 1]
+
+
 def verify_mount(fd, target):
     mount = mount_id(fd)
     path = target['path']
@@ -109,6 +124,15 @@ def verify_mount(fd, target):
     return mount
 
 
+def require_smb_root(fd, target):
+    if not target.get('source') or target.get('fstype') != 'cifs':
+        raise TargetError('SMB group access requires an exact source and filesystem type cifs.')
+    info = os.fstat(fd)
+    if os.geteuid() != 0 or (info.st_uid, info.st_gid, stat.S_IMODE(info.st_mode)) != (0, 0, 0o770):
+        raise TargetError('SMB group access requires a root:root mount with mode 0770 and a root caller.')
+    return verify_mount(fd, target)
+
+
 def marker_fd(fd, read_only):
     if not read_only:
         try:
@@ -136,7 +160,7 @@ def ensure_marker(fd, mount, *, read_only=False):
 
 
 @contextmanager
-def checked_target(target, *, read_only=False, mount_fd=None):
+def checked_target(target, *, read_only=False, mount_fd=None, smb_group=False):
     """Keep the verified mount pinned while a caller performs directory-relative work."""
     if not hasattr(os, 'O_PATH'):
         raise TargetError('Backup target checks require Linux mount namespaces.')
@@ -146,7 +170,7 @@ def checked_target(target, *, read_only=False, mount_fd=None):
         raise TargetError(f'Cannot open the backup mount: {error.strerror}.') from None
     try:
         try:
-            mount = verify_mount(fd, target)
+            mount = require_smb_root(fd, target) if smb_group else verify_mount(fd, target)
             if not os.access(f'/proc/self/fd/{fd}', os.W_OK | os.X_OK, effective_ids=True):
                 raise TargetError('The job user cannot write to the backup mount.')
             # Even a lazy unmount cannot redirect this relative create to the underlying directory.
@@ -163,7 +187,7 @@ def checked_target(target, *, read_only=False, mount_fd=None):
         os.close(fd)
 
 
-def check_target(target, *, read_only=False, mount_fd=None):
+def check_target(target, *, read_only=False, mount_fd=None, smb_group=False):
     """Check a normalized target and create .mount_ok only within its verified mount."""
-    with checked_target(target, read_only=read_only, mount_fd=mount_fd):
+    with checked_target(target, read_only=read_only, mount_fd=mount_fd, smb_group=smb_group):
         pass

@@ -11,6 +11,10 @@
             'retention': (backup_retention | default({})).get(backup_kind,
                           backup_default_retention.get(backup_kind, backup_default_retention.default)),
             'target_check': backup_target_check_argv,
+            'publisher_root': backup_publisher_root,
+            'source': backup_target_source | default(''),
+            'fstype': backup_target_fstype | default(''),
+            'smb_group': (backup_smb_group_access | default(false)) is sameas true,
             'pinned_checker': true,
             'rotate': backup_retention_enabled | default(true) | bool,
             'preview': backup_retention_preview | default(false) | bool} | to_json }}
@@ -34,10 +38,19 @@
 
       def mount_check(config):
           command = config['target_check']
+          fstype, mounted = None, None
           if config.get('pinned_checker'):
               fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY)
               try:
                   subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]], pass_fds=(fd,), check=True)
+                  if config.get('publisher_root'):
+                      from backup_target import filesystem_type, mount_id
+                      try:
+                          fstype = filesystem_type(fd)
+                          mounted = mount_id(fd)
+                      except OSError:
+                          if sys.platform == 'linux' or config.get('smb_group') is True:
+                              raise
               finally:
                   os.close(fd)
           else:
@@ -46,6 +59,7 @@
           # If the verified mount disappears, do not fall through to the underlying path.
           if not os.path.samestat(os.stat('.'), os.stat(config['root'])):
               raise RuntimeError('Backup destination changed after it was opened')
+          return fstype, mounted
 
       def publish(config, partial, final):
           delays = (1, 2, 4, 8, 16)
@@ -151,6 +165,8 @@
               raise Protected('Manifest fehlt oder ist ein Link')
           try:
               record = json.loads(marker.read_text())
+              if record.get('access') == 'smb-group':
+                  raise Protected('SMB-Stand ist von automatischer Retention ausgeschlossen')
               if (record['owner'], record['host'], record['kind'], record['id']) != (OWNER, host, kind, folder.name):
                   raise Protected('Manifest gehoert zu einem anderen Stand')
               expected = {'backup.tar.gz', 'packages.txt'} if kind == 'openwrt' else {'backup.tar.gz'}
@@ -282,8 +298,29 @@
           if path.stat().st_mode & 0o077:
               raise RuntimeError('Backup-Ziel erlaubt Zugriff fuer Gruppe oder Andere: ' + str(path))
 
+      def receipt():
+          path = os.environ.get('ANSIBLE_BACKUP_RECEIPT')
+          if path:
+              flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
+              with os.fdopen(os.open(path, flags, 0o600), 'a') as stream:
+                  stream.write('published\n')
+
+      def publish_smb(config, destination, stage, checksums, now, mounted):
+          from backup_smb import publish as smb_publish
+          from backup_target import normalize_targets
+          target, = normalize_targets([{'path': config['root'], 'source': config['source'], 'fstype': config['fstype']}])
+          identifier = 'controller-auto-' + now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:12]
+          record = {'owner': OWNER, 'host': config['host'], 'kind': config['kind'], 'id': identifier,
+                    'created_at': now.isoformat(), 'files': checksums, 'access': 'smb-group'}
+          final = smb_publish(target, destination.parts, stage, record, mounted)
+          receipt()
+          print(json.dumps({'backup': str(final), 'rotation': False, 'removed': [], 'protected': {}, 'failed': {}}))
+
       def run(config, now=None):
           os.umask(0o077)
+          if config.get('publisher_root'):
+              publisher = Path(config['publisher_root'])
+              sys.path[:0] = [str(publisher / 'scripts'), str(publisher / 'artifacts/script-library/lib/python')]
           root = safe(config['root'])
           host, kind = config['host'], config['kind']
           if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]*', host) or not re.fullmatch('[a-z][a-z0-9-]*', kind):
@@ -296,7 +333,11 @@
           # Pin the opened mount before using any destination paths. The shared
           # checker still validates the configured absolute path on every gate.
           os.chdir(root)
-          mount_check(config)
+          filesystem, mounted = mount_check(config)
+          smb = config.get('smb_group') is True
+          if smb and filesystem != 'cifs':
+              raise RuntimeError('SMB-Gruppenzugriff erfordert einen verifizierten CIFS-Mount')
+          rotation_allowed = filesystem not in {'cifs', 'smb3'}
           if kind == 'openwrt':
               destination = Path('Confbackups/openwrt/autobackup') / host
           elif kind == 'certificates':
@@ -305,16 +346,26 @@
               destination = Path('Confbackups/autobackup') / host / kind
           safe(destination)
           if config.get('preview'):
-              preview(config, destination, host, kind, policy, now or datetime.now(timezone.utc))
+              if rotation_allowed:
+                  preview(config, destination, host, kind, policy, now or datetime.now(timezone.utc))
+              else:
+                  print(json.dumps({'preview': True, 'rotation': False, 'entries': {},
+                                    'reason': 'SMB-Manifeste autorisieren keine automatische Bereinigung'}))
               return
-          stage = Path(config['stage']).resolve(strict=True)
+          stage = safe(config['stage']) if smb else Path(config['stage']).resolve(strict=True)
           files = ['backup.tar.gz', 'packages.txt'] if kind == 'openwrt' else ['backup.tar.gz']
           for name in files:
               path = safe(stage / name)
               if not path.is_file() or path.stat().st_size == 0:
                   raise RuntimeError('Fehlende oder leere Sicherung: ' + name)
+              if smb:
+                  require_private(path)
           validate_archive(stage / 'backup.tar.gz')
           checksums = {name: digest(stage / name) for name in files}
+          if smb:
+              publish_smb(config, destination, stage, checksums, now or datetime.now(timezone.utc), mounted)
+              return
+          rotate = rotation_allowed and config.get('rotate', True)
           lockfile = lock_path(destination)
           lockfile.parent.mkdir(mode=0o700, exist_ok=True)
           with lockfile.open('a') as lock:
@@ -344,18 +395,14 @@
               records, entries = [], {}
               try:
                   verify(final, inspect(final, host, kind, now)[0])
-                  if config.get('rotate', True):
+                  if rotate:
                       records, entries = plan(destination, host, kind, policy, now)
                       if entries[final.name]['decision'] != 'behalten':
                           raise Protected(entries[final.name]['reason'])
               except (Protected, KeyError) as error:
                   raise RuntimeError('Neue Sicherung nach der Veroeffentlichung nicht bestaetigt; '
                                      'keine Retention ausgefuehrt: ' + str(final) + ': ' + str(error)) from error
-              receipt = os.environ.get('ANSIBLE_BACKUP_RECEIPT')
-              if receipt:
-                  flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
-                  with os.fdopen(os.open(receipt, flags, 0o600), 'a') as stream:
-                      stream.write('published\n')
+              receipt()
               removed, failed = [], {}
               for folder, record, _ in records:
                   if entries[folder.name]['decision'] != 'loeschkandidat':
@@ -371,7 +418,7 @@
                       break
               protected = {name: entry['reason'] for name, entry in entries.items() if entry['decision'] == 'geschuetzt'}
               print(json.dumps({'backup': str(final.absolute()), 'publish_attempts': publish_attempts,
-                                'rotation': bool(config.get('rotate', True)), 'removed': removed,
+                                'rotation': bool(rotate), 'removed': removed,
                                 'protected': protected, 'failed': failed}))
           if failed:
               raise SystemExit('Sicherung veroeffentlicht, Bereinigung unvollstaendig: ' + json.dumps(failed))

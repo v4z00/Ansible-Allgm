@@ -14,7 +14,8 @@
     backup_target_check_argv: >-
       {{ [backup_controller_python, backup_execution_library ~ '/bin/backup-target-check']
          + (['--source=' ~ backup_target_source] if backup_target_source | default('') else [])
-         + (['--fstype=' ~ backup_target_fstype] if backup_target_fstype | default('') else [])
+          + (['--fstype=' ~ backup_target_fstype] if backup_target_fstype | default('') else [])
+          + (['--smb-group-access'] if (backup_smb_group_access | default(false)) is sameas true else [])
          + (['--read-only'] if backup_retention_preview | default(false) | bool else [])
          + ['--', backup_root] }}
   no_log: true

@@ -56,6 +56,8 @@ features:
 # backup_root: /mnt/host-backups
 # backup_target_source: 'nas.example.invalid:/hosts'
 # backup_target_fstype: nfs4
+# Opt-in für root:root-CIFS (0770) mit exakter Quelle und Typ cifs; keine automatische Retention auf SMB.
+# backup_smb_group_access: false
 # backup_controller_library_root: /opt/script-library
 # ZFS-Eigenschaften nur im Inventar des jeweiligen Hosts konfigurieren:
 # zfs_property_settings:
