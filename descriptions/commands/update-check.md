@@ -540,7 +540,7 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
     "tools/migrate_local_extensions.py": "9ccc68c09fc510a38db990499c64b0ba452b8e619b6279614748984e469b3bec",
     "tools/local_extension.py": "c3805742c1e33243937942412826894c86b5fb6cf68b26a93a85cf41fa36480f",
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
-    "tools/release_trust.py": "9a922e46a5592806aadb6fde821dd416e3ad132d229423fdb25677fccc661fa2",
+    "tools/release_trust.py": "b39cc1b2a1d0857e45e5f0d2bf6006985a890f9e61b2d042045515de08d45364",
     "update_check/login_update.py": "4f45d4eb138ef481e424ad80201cfdc5845081d7f5b81ec013e507ab859990c9",
     "update_check/check.sh": "a46a8ad58accaab9b74e5cd4bc24884d77cc37649258669d8ef782e79cb82d83"
   },

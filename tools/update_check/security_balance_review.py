@@ -62,11 +62,24 @@ def current_homelab_replaces():
     with tempfile.TemporaryDirectory(prefix='allgm-ci-homelab-') as name:
         root = Path(name)
         policy = release_policy.load_or_provision(root / 'trust', approve=lambda _: True)
-        checkout = root / 'homelab'
-        release_trust.fetch_release(policy, 'Homelab', policy.source('Homelab'), 'stable', checkout, controller=root)
-        descriptor = release_trust.load_json(checkout / 'controller-overlay.json')
+        objects = root / 'homelab'
+        release = release_trust.fetch_release(
+            policy,
+            'Homelab',
+            policy.source('Homelab'),
+            'stable',
+            objects,
+            controller=root,
+            checkout=False,
+            fetch_objects=True,
+        )
+        result = release_trust.Git(root).run('show', f'{release.commit}:controller-overlay.json', cwd=objects)
+        if result.returncode or len(result.stdout) > 256 * 1024:
+            raise ValueError('Missing or oversized Homelab overlay descriptor.')
+        descriptor = json.loads(result.stdout, object_pairs_hook=release_trust.unique)
         if descriptor['profile'] != 'Homelab' or not isinstance(descriptor['replaces'], list):
             raise ValueError('Invalid Homelab overlay descriptor.')
+        print(f'Verified Homelab {release.tag} ({release.commit}) for replacement-path review.')
         return descriptor['replaces']
 
 
@@ -93,10 +106,13 @@ def main():
         return
     replaces = []
     if not args.offline:
+        os.umask(0o077)
         try:
             replaces = current_homelab_replaces()
+        except release_trust.ReleaseError as error:
+            warn(f'Could not verify the current Homelab release for replacement-path review ({error.code}).')
         except (OSError, KeyError, ValueError, subprocess.SubprocessError):
-            warn('Could not verify the current Homelab release for replacement-path review.')
+            warn('Could not read the verified Homelab overlay descriptor or its trust policy.')
     old_contract = json.loads(git('show', f'{before}:update_check/settings_contract.json'))
     new_contract = json.loads((ROOT / 'update_check/settings_contract.json').read_text())
     diff = git('diff', '--no-ext-diff', '--unified=0', before, 'HEAD', '--')

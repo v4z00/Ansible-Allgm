@@ -576,6 +576,7 @@ def fetch_release(
     token_file="",
     previous=None,
     checkout=True,
+    fetch_objects=False,
     timeout=120,
     bundle=None,
 ):
@@ -638,7 +639,7 @@ def fetch_release(
         key = FINGERPRINT.search(verified.stderr)
         if verified.returncode or key is None:
             raise ReleaseError("release.signature_untrusted", name, tag)
-        if checkout:
+        if checkout or fetch_objects:
             if bundle is None:
                 with credential_config(git, url, token) as config:
                     fetched = git.run(
@@ -650,6 +651,7 @@ def fetch_release(
             semver = ".".join(map(str, version[:3])).encode("ascii")
             if actual.returncode or actual.stdout.strip() != semver:
                 raise ReleaseError("release.binding", name, tag)
+        if checkout:
             if git.run("checkout", "--quiet", "--detach", commit, cwd=destination).returncode:
                 raise ReleaseError("release.fetch", name, tag)
             if git.run("config", "--local", "remote.origin.url", url, cwd=destination).returncode:

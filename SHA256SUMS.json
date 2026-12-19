@@ -1103,7 +1103,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "64d3caf94f1987e8b8d6a6d0a0d2761f4b7aaa8bec61b743bef500b69d7a416a",
+      "sha256": "8b9c79ee203f7cd82909c24dd847cabaeaabcd0a065c05a231329e90b17743bf",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -2907,7 +2907,7 @@
       "mode": "0644"
     },
     "tools/release_trust.py": {
-      "sha256": "9a922e46a5592806aadb6fde821dd416e3ad132d229423fdb25677fccc661fa2",
+      "sha256": "b39cc1b2a1d0857e45e5f0d2bf6006985a890f9e61b2d042045515de08d45364",
       "mode": "0644"
     },
     "tools/set-controller-language.py": {
@@ -2927,7 +2927,7 @@
       "mode": "0644"
     },
     "tools/update_check/security_balance_review.py": {
-      "sha256": "249c8aae59b2b6e01c11d6ced4a843c940d00a94cd719d286f47da6afe6bc376",
+      "sha256": "6c8a3feb5b65820aae90b1d1eb2747fbd5f2476937b3a3b7ff9bcf3c3c1d484a",
       "mode": "0644"
     },
     "tools/windows_tests/Send-Notification.Tests.ps1": {
@@ -3019,7 +3019,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "21f58948a22931437e0631e047659553402dee352eb070dcc5d8822d31006e81",
+      "sha256": "7e7b8fbdb4b1c12f9e08faf08e12397be09b05dc9db4e688f3a4cc6f607d613e",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3039,7 +3039,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "28bde341b3ed7c068a208c4fad7eb75c7bebf425b6078d71b38f4134ad53ed20",
+      "sha256": "c744031e0443fb8e863bb9b6f44f96dd18577b011cd31849ea96a7b503815b76",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3203,7 +3203,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "f52b3916b3a9290992bde091504661f281f4989cacaf36b1e6c98f55ef67799f",
+      "sha256": "48b23fbcef9ad46df36ca9cbb9fc8878fdc281a89941eb3720ca6c1cbc8e5134",
       "mode": "0644"
     },
     "update_check/tests/test_settings_catalog_sync.py": {

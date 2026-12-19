@@ -70,7 +70,12 @@ jobs:
 
       - name: Review automation and current Homelab replacement paths
         if: matrix.name == 'Ubuntu'
-        run: python3 tools/update_check/security_balance_review.py
+        run: |
+          args=()
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/staging ]]; then
+            args=(--base "$(git rev-parse refs/remotes/origin/main)")
+          fi
+          python3 tools/update_check/security_balance_review.py "${args[@]}"
 
       - name: ShellCheck
         run: |

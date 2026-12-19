@@ -180,6 +180,25 @@ class ReleaseTrustTest(unittest.TestCase):
         self.assertLess(commands.index("GET tag"), commands.index("verify-tag"))
         self.assertLess(commands.index("verify-tag"), commands.index("fetch"))
 
+    def test_online_review_verifies_objects_without_checking_out_files(self):
+        commands, metadata, source = self.online_fixture(self.key)
+        destination = self.root / "review"
+        with metadata, source:
+            verified = release.fetch_release(
+                release.Policy(self.trust),
+                "Allgm",
+                ORIGIN,
+                "stable",
+                destination,
+                controller=self.root / "controller",
+                checkout=False,
+                fetch_objects=True,
+            )
+        self.assertLess(commands.index("verify-tag"), commands.index("fetch"))
+        self.assertNotIn("checkout", commands)
+        self.assertEqual(self.git("show", f"{verified.commit}:VERSION.txt", cwd=destination).stdout, b"1.2.3\n")
+        self.assertEqual(list(destination.iterdir()), [destination / ".git"])
+
     def test_github_verified_flag_cannot_trigger_unauthorized_download(self):
         commands, metadata, source = self.online_fixture(self.other)
         with metadata, source, self.assertRaisesRegex(release.ReleaseError, "release.signature_untrusted"):

@@ -268,7 +268,7 @@
     "tools/release-publishers/stable.pub": "c53e6131e823317e1b58878cf3c1734a2fa03ecf81f2f84efcc1f977e3a91db1",
     "tools/release-publishers/staging.pub": "c9aae018d8946baa65700230c16aeaa1a8aa4e1985a0ad5fbc324a2f2fbea271",
     "scripts/addon_extensions.py": "63584922c21eacecdab4ad57677c9d637da17171baf3060fc69d122349d8da9b",
-    "tools/update_check/security_balance_review.py": "249c8aae59b2b6e01c11d6ced4a843c940d00a94cd719d286f47da6afe6bc376"
+    "tools/update_check/security_balance_review.py": "6c8a3feb5b65820aae90b1d1eb2747fbd5f2476937b3a3b7ff9bcf3c3c1d484a"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [
