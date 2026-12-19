@@ -102,11 +102,23 @@ einmal bestätigen.
   "i18n": {
     "de": {
       "title": "Signiertes Controller-Add-on hinzufügen",
-      "description": "Ein signiertes Add-on zur installierten Basis hinzufügen. Zuerst Vorschau prüfen, dann mit dem Plan-SHA übernehmen."
+      "description": "`bin/control addon add NAME=HTTPS_URL` zeigt die Vorschau für den bestehenden\nController. Kanal und registrierte Add-ons bleiben erhalten. Nach Prüfung des\nPlans mit `--apply PLAN_SHA256` übernehmen.",
+      "fields": {
+        "action": {"label": "Aktion", "description": "Registriert ein Add-on über die signierte Release-Vorschau."},
+        "source": {"label": "Add-on-Quelle", "description": "Modulname und HTTPS-Repository als NAME=HTTPS_URL."},
+        "publisher": {"label": "Öffentlicher Herausgeberschlüssel", "description": "Optionales NAME=PFAD für einen noch nicht vertrauten Herausgeber."},
+        "apply": {"label": "Geprüfter Plan", "description": "SHA-256 aus der Vorschau zur ausdrücklichen Übernahme."}
+      }
     },
     "en": {
       "title": "Add a signed controller add-on",
-      "description": "Preview a signed add-on for the installed controller, then apply using the reviewed plan SHA-256."
+      "description": "Run `bin/control addon add NAME=HTTPS_URL` to preview the addition to the\ninstalled controller. The existing channel and registered add-ons are\npreserved. Add `--apply PLAN_SHA256` only after reviewing the plan.",
+      "fields": {
+        "action": {"label": "Action", "description": "Preview registration of a signed add-on release."},
+        "source": {"label": "Add-on source", "description": "Module name and HTTPS repository as NAME=HTTPS_URL."},
+        "publisher": {"label": "Publisher public key", "description": "Optional NAME=PATH for an unknown publisher."},
+        "apply": {"label": "Reviewed plan", "description": "SHA-256 from the preview to approve application."}
+      }
     }
   }
 }
