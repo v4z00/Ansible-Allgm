@@ -176,16 +176,15 @@ def download_base(settings):
     tls = settings.get('tls_validate_certs', {})
     default_verify = settings.get('tls_validate_certs_default', True)
     keys = ('checkmk_agent_download', 'checkmk_plugin_download')
-    if (
-        not isinstance(tls, dict)
-        or os.environ.get('CHECKMK_DOWNLOAD_INSECURE', '0') != '0'
-        or any(tls.get(key, default_verify) is not True for key in keys)
-    ):
-        raise ValueError('Checkmk downloads require TLS certificate verification. Configure a trusted CA.')
-    return base
+    if not isinstance(tls, dict) or os.environ.get('CHECKMK_DOWNLOAD_INSECURE', '0') != '0':
+        raise ValueError('Configure Checkmk download TLS verification in the task settings.')
+    verify = tuple(tls.get(key, default_verify) for key in keys)
+    if not all(type(value) is bool for value in verify):
+        raise ValueError('Checkmk download TLS verification settings must be booleans.')
+    return base, verify
 
 
-def fetch(base, source, path):
+def fetch(base, source, path, verify):
     result = subprocess.run(  # noqa: S603 - Fixed curl options and validated HTTPS URL and filename.
         [  # noqa: S607 - Use the controller's curl from PATH.
             'curl',
@@ -195,6 +194,7 @@ def fetch(base, source, path):
             '--silent',
             '--show-error',
             '--globoff',
+            *([] if verify else ['--insecure']),
             '--proto',
             '=https',
             '--proto-redir',
@@ -250,9 +250,10 @@ def resolve(settings, platform, root, local=None, preview=False):
         pins[name] = digest
         artifacts[name] = source
 
-    # The explicit downloader always enforces the HTTPS policy, even for cache
-    # hits. A role using only verified local pins does not require HTTPS at all.
-    base = download_base(settings) if cli or set(existing) != set(artifacts) else ''
+    # Every downloaded byte must still match an independently obtained pin.
+    # A role with verified local files needs no download endpoint.
+    if cli or set(existing) != set(artifacts):
+        base, (verify_agent, verify_plugin) = download_base(settings)
     if preview:
         return {'paths': {key: str(path) for key, path in existing.items()}, 'pins': pins}
 
@@ -268,7 +269,7 @@ def resolve(settings, platform, root, local=None, preview=False):
             if name in existing:
                 shutil.copyfile(existing[name], staged)
             else:
-                fetch(base, source, staged)
+                fetch(base, source, staged, verify_plugin if '/plugins/' in f'/{name}' else verify_agent)
             if not matches(staged, pins[name]):
                 raise ValueError(f'Checkmk artifact checksum mismatch: {name}')
             staged.chmod(0o700 if name.startswith('plugins/') else 0o600)

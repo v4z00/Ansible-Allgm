@@ -134,7 +134,7 @@ run_base() {
     playbook_args+=(--limit all)
   fi
 
-  prepare_playbook_targets "$playbook" false "${playbook_args[@]}" || return
+  prepare_playbook_targets "$playbook" "${CONTROL_INCLUDE_LOCALHOST:-false}" "${playbook_args[@]}" || return
   if [[ -n "${CONTROL_OPERATION_NOTIFICATION_LABEL:-}" ]]; then
     run_playbook_notified "$category" "$CONTROL_OPERATION_NOTIFICATION_LABEL" "$playbook" "${playbook_target_args[@]}"
     return
@@ -165,6 +165,9 @@ prepare_playbook_targets() {
   selection=$(ANSIBLE_NOCOLOR=1 ansible-playbook "$playbook" "$@" --list-hosts) || return
   targets=$(selected_playbook_hosts <<< "$selection")
   if [[ -z "$targets" ]]; then
+    if [[ "${CONTROL_ALLOW_ONLY_LOCALHOST:-false}" == true ]] && grep -Eq '^      localhost$' <<< "$selection"; then
+      return 0
+    fi
     printf 'Keine passenden Zielhosts / No matching hosts (%s). --limit HOST\n' "$playbook" >&2
     return 2
   fi

@@ -38,8 +38,7 @@ class CheckmkDownloadsTest(unittest.TestCase):
         self.settings_path.parent.mkdir(parents=True)
         self.destination = self.root / "artifacts/checkmk"
         self.requests = self.root / "requests"
-        # A local executable substitutes for curl and rejects any invocation
-        # that could bypass TLS verification or permit non-HTTPS redirects.
+        # A local executable substitutes for curl and records per-task TLS settings.
         curl = scripts / "curl"
         curl.write_text(
             """#!/bin/sh
@@ -50,12 +49,15 @@ import sys
 
 args = sys.argv[1:]
 assert args[0] == "--disable"
-assert "--insecure" not in args and "-k" not in args
+assert "-k" not in args
 assert args[args.index("--proto") + 1] == "=https"
 assert args[args.index("--proto-redir") + 1] == "=https"
 url = args[args.index("--url") + 1]
 with Path("requests").open("a") as log:
     print(json.dumps(url), file=log)
+if "--insecure" in args:
+    with Path("unverified-requests").open("a") as log:
+        print(json.dumps(url), file=log)
 Path(args[args.index("--output") + 1]).write_text(url.split("/agents/")[-1])
 ' "$@"
 """,
@@ -111,11 +113,9 @@ Path(args[args.index("--output") + 1]).write_text(url.split("/agents/")[-1])
         self.assertIn("plugins/mk_apt", result.stderr)
         self.assertFalse(self.requests.exists())
 
-    def test_http_and_disabled_verification_are_rejected_before_fetching(self):
+    def test_http_and_legacy_tls_override_are_rejected_before_fetching(self):
         for overrides, env in (
             ({"checkmk_download_base_url": "http://checkmk.example.invalid/agents"}, {}),
-            ({"tls_validate_certs_default": False}, {}),
-            ({"tls_validate_certs": {"checkmk_agent_download": False}}, {}),
             ({}, {"CHECKMK_DOWNLOAD_INSECURE": "1"}),
         ):
             with self.subTest(settings=overrides, env=env):
@@ -125,6 +125,21 @@ Path(args[args.index("--output") + 1]).write_text(url.split("/agents/")[-1])
                 self.settings = settings
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse(self.requests.exists())
+
+    def test_transport_overrides_are_per_task_and_never_waive_the_sha256(self):
+        self.settings["tls_validate_certs_default"] = False
+        self.settings["tls_validate_certs"] = {"checkmk_plugin_download": True}
+        self.settings["checkmk_artifact_sha256"]["check_mk_agent.msi"] = "0" * 64
+        result = self.download("--platform", "windows")
+        self.assertIn("checksum mismatch: check_mk_agent.msi", result.stderr)
+        requests = self.root / "unverified-requests"
+        self.assertEqual(len(requests.read_text().splitlines()), 1)
+        self.settings["checkmk_artifact_sha256"]["check_mk_agent.msi"] = hashlib.sha256(
+            ARTIFACTS["check_mk_agent.msi"].encode()
+        ).hexdigest()
+        result = self.download("--platform", "windows")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("check.ps1", requests.read_text())
 
     def prepare_site(self):
         self.settings.update(

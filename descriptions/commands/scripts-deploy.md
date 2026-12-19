@@ -62,7 +62,7 @@ Run `bin/control scripts-deploy --limit HOST --check` to preview the configured 
   "source_hashes": {
     "bin/control.d/scripts-deploy.json": "36bd9a5ba2c2e6feeb18d08b1b7e24f74afe2258311edfdb296b655259737ce1",
     "bin/control.d/scripts-deploy.sh": "d0917586626c6071c711a69efbb929e992add813a703f6b178ea9bc80918f684",
-    "lib/control/helpers.sh": "d5670cb71a6e461a656116aa75b8b332f54cd78389b60ded1f38b7fcb2c86945",
+    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
     "playbooks/scripts/deploy_profiles.yml": "2c66b7960c83defc8b3653a22bee7c4430aa3924994e7dad2d199ee7c0fa0187",
     "playbooks/scripts/deploy_jobs.yml": "bc614abe5d40933c6ab218016935d53c85429e98c73f69c71ece1fd4f2965511",
     "playbooks/windows/deploy_profiles.yml": "e2b457ef4c619ec94a3a30cb6b0f92602eaded0301ebc83115c0a86b3d46d1ea"

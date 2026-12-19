@@ -1,31 +1,28 @@
-- name: Distribute the internal root CA
+---
+- name: Install the internal root CA in the controller system trust store
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: true
+  pre_tasks:
+    - &require_ca_targets
+      name: Require an explicit target
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Mit --limit HOST oder GRUPPE starten.
+      tags: [always]
+  tasks:
+    - name: Install the root on the controller
+      ansible.builtin.import_tasks: tasks/install_root_ca.yml
+
+- name: Distribute the internal root CA to Linux targets
   hosts: all_linux_systems
   gather_facts: false
   become: true
   pre_tasks:
-  - name: Require an explicit target
-    ansible.builtin.assert:
-      that:
-      - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
-      fail_msg: Mit --limit HOST oder GRUPPE starten.
-    tags: [always]
+    - *require_ca_targets
   tasks:
-  - name: Configure the local CA source
-    ansible.builtin.assert:
-      that:
-      - pki_root_ca_source | default('') | length > 0
-      - pki_root_ca_name | default('managed-root') is match('^[A-Za-z0-9_-]+$')
-  - name: Copy the CA certificate
-    ansible.builtin.copy:
-      src: '{{ pki_root_ca_source }}'
-      dest: /usr/local/share/ca-certificates/{{ pki_root_ca_name | default('managed-root') }}.crt
-      owner: root
-      group: root
-      mode: '0644'
-    register: ca_change
-  - name: Update the trust store
-    ansible.builtin.command:
-      argv:
-      - update-ca-certificates
-    when: ca_change.changed and not ansible_check_mode
-    changed_when: true
+    - name: Install the root on the selected Linux hosts
+      ansible.builtin.import_tasks: tasks/install_root_ca.yml
+      when: inventory_hostname != 'localhost'

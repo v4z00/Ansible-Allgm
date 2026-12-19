@@ -1,0 +1,45 @@
+---
+- name: Validate the configured local CA source
+  ansible.builtin.assert:
+    that:
+      - pki_root_ca_source | default('') | length > 0
+      - pki_root_ca_name | default('managed-root') is match('^[A-Za-z0-9_-]+$')
+
+- name: Resolve the controller root certificate through A0
+  ansible.builtin.command:
+    argv: >-
+      {{ [ansible_playbook_python, playbook_dir ~ '/../../scripts/trusted_source.py']
+         + (['--preview'] if ansible_check_mode else []) }}
+    stdin: >-
+      {{ {'path': pki_root_ca_source, 'name': 'pki/' ~ (pki_root_ca_name | default('managed-root')) ~ '.crt'} | to_json }}
+  delegate_to: localhost
+  become: false
+  changed_when: false
+  check_mode: false
+  register: ca_source
+
+- name: Verify that the trust anchor is a single public PEM certificate
+  ansible.builtin.assert:
+    that:
+      - >-
+        (lookup('file', ca_verified_path) | trim)
+        is match('-----BEGIN CERTIFICATE-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END CERTIFICATE-----\Z')
+  vars:
+    ca_verified_path: "{{ pki_root_ca_source if ansible_check_mode else (ca_source.stdout | from_json).path }}"
+  no_log: true
+
+- name: Copy the CA certificate
+  ansible.builtin.copy:
+    src: "{{ pki_root_ca_source if ansible_check_mode else (ca_source.stdout | from_json).path }}"
+    dest: "/usr/local/share/ca-certificates/{{ pki_root_ca_name | default('managed-root') }}.crt"
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/bin/openssl x509 -noout -in %s
+  register: ca_change
+
+- name: Update the system trust store
+  ansible.builtin.command:
+    argv: [update-ca-certificates]
+  when: ca_change.changed and not ansible_check_mode
+  changed_when: true

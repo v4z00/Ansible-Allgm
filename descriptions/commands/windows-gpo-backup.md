@@ -82,7 +82,7 @@ links or ownership.
   "source_hashes": {
     "bin/control.d/windows-gpo-backup.json": "36e323cd2c9261a8e35f0c95bc115885b69eaec7903cd64d8508763a84fc3180",
     "bin/control.d/windows-gpo-backup.sh": "970a9a3cec2f7c8f81b38f2c60813f2368d21f8001142993956c32e7f3c5eb54",
-    "lib/control/helpers.sh": "d5670cb71a6e461a656116aa75b8b332f54cd78389b60ded1f38b7fcb2c86945",
+    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
     "playbooks/windows/gpo_backup.yml": "c27dd4392381ab3497aff3517b735192cbc92ee6bbd81ff8f0da9687c0e8eacb",
     "roles/windows_gpo/tasks/backup.yml": "e1c0565c708fe58d49379fafbf8ed8e772e04270625b2e4a3ef39bbb9d360525",
     "roles/windows_gpo/files/Backup-NamedGpo.ps1": "82c32258c9072e4dc4e2169f105f94a1909c5b470ba383bc5f85fa72e2f17cd0"

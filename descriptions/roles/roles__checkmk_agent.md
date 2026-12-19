@@ -315,7 +315,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "roles/checkmk_agent/defaults/main.yml": "22fd54d18636e7314054518468afd4b128fd37bd6ca7154ad2a78a2cb9e2492b",
     "roles/checkmk_agent/tasks/main.yml": "ee42aabeff4560fc648891892954ca7ca04d0c46162fae9e73e365af381ace3a",
     "roles/checkmk_agent/tasks/verify_artifacts.yml": "0fdeb51bab2d7e3de57d3418b859c8552c842deb96d59de220cfb7074cd9087e",
-    "scripts/checkmk_artifacts.py": "8531c49a72a007284dc3903aec85cd9588a26dba1dfc4e0ae93bcc3bbd61956f",
+    "scripts/checkmk_artifacts.py": "010ca6423586899200dc899531b58d733d5ab8ffabfba12d08ad9e85fd39e21d",
     "roles/checkmk_agent/tasks/enroll.yml": "d58f072508a9b7e9c6e466fc03398f86df5f4d73d6906f3fdabe259dbd40249a",
     "roles/checkmk_agent/tasks/register_pull.yml": "c45618ce4dd83bfdff749f684cf58101c8317a86784a600eecf8e845bc499ce1",
     "roles/checkmk_agent/tasks/pull_status.yml": "7d4576fef98e93893428b204b7b7d6f75c871c7d4d1e58163b8608012aea4054",

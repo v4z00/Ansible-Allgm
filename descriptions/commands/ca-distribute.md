@@ -2,7 +2,9 @@
 
 Distribute the Ansible root CA
 
-Run: `bin/control ca-distribute [options]`.
+Run: `bin/control ca-distribute --limit HOST` (or `--all`). The controller
+installs the public root from `pki_root_ca_source` into its system trust store
+as well as on the selected Linux hosts. `--limit localhost` updates only the controller.
 
 Aliases: `ca-distribute`.
 
@@ -31,7 +33,10 @@ Maintain this description and its source hashes together when the code changes. 
 
 Ansible-Root-CA verteilen
 
-Aufruf: `bin/control ca-distribute [Optionen]`.
+Aufruf: `bin/control ca-distribute --limit HOST` (oder `--all`). Der Controller
+installiert die öffentliche Stamm-CA aus `pki_root_ca_source` sowohl im eigenen
+System-Truststore als auch auf den gewählten Linux-Hosts. `--limit localhost`
+aktualisiert nur den Controller.
 
 Vorhandene Kurzformen: `ca-distribute`.
 
@@ -106,13 +111,13 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   ],
   "source_hashes": {
     "bin/control.d/ca-distribute.json": "30590223bfe14861568491386e7349a1ced438f89745cc63c9c98fc5ab8465b0",
-    "bin/control.d/ca-distribute.sh": "772d5bd640d6b2c3e928955034154ec0102fb0861a3e4d890f272621ac5ad4d6",
-    "lib/control/helpers.sh": "d5670cb71a6e461a656116aa75b8b332f54cd78389b60ded1f38b7fcb2c86945"
+    "bin/control.d/ca-distribute.sh": "db83d9d619cbf97bf31cafc3458581887a32ccee1f54f26692d94fb4fb972abf",
+    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c"
   },
   "i18n": {
     "de": {
       "title": "Ansible-Root-CA verteilen",
-      "description": "# Ansible-Root-CA verteilen\n\nAnsible-Root-CA verteilen\n\nAufruf: `bin/control ca-distribute [Optionen]`.\n\nVorhandene Kurzformen: `ca-distribute`.\n\nFeature: kein zusaetzlicher Feature-Schalter. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/pki/distribute_root_ca.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/ca-distribute.json`\n- `bin/control.d/ca-distribute.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "description": "# Ansible-Root-CA verteilen\n\nAnsible-Root-CA verteilen\n\nAufruf: `bin/control ca-distribute --limit HOST` (oder `--all`). Der Controller\ninstalliert die öffentliche Stamm-CA aus `pki_root_ca_source` sowohl im eigenen\nSystem-Truststore als auch auf den gewählten Linux-Hosts. `--limit localhost`\naktualisiert nur den Controller.\n\nVorhandene Kurzformen: `ca-distribute`.\n\nFeature: kein zusaetzlicher Feature-Schalter. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/pki/distribute_root_ca.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/ca-distribute.json`\n- `bin/control.d/ca-distribute.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "targets": {
           "label": "targets",
@@ -126,7 +131,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     },
     "en": {
       "title": "Distribute the Ansible root CA",
-      "description": "# Distribute the Ansible root CA\n\nDistribute the Ansible root CA\n\nRun: `bin/control ca-distribute [options]`.\n\nAliases: `ca-distribute`.\n\nAvailable without a separate feature switch. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/pki/distribute_root_ca.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/ca-distribute.json`\n- `bin/control.d/ca-distribute.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "description": "# Distribute the Ansible root CA\n\nDistribute the Ansible root CA\n\nRun: `bin/control ca-distribute --limit HOST` (or `--all`). The controller\ninstalls the public root from `pki_root_ca_source` into its system trust store\nas well as on the selected Linux hosts. `--limit localhost` updates only the controller.\n\nAliases: `ca-distribute`.\n\nAvailable without a separate feature switch. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/pki/distribute_root_ca.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/ca-distribute.json`\n- `bin/control.d/ca-distribute.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "targets": {
           "label": "Target hosts or groups",

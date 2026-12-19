@@ -1,4 +1,6 @@
-# Bei privater Checkmk-CA das CA-Zertifikat in den Trust Store des Controllers aufnehmen.
+# Bei privater Checkmk-CA das öffentliche Stammzertifikat vorab mit
+# `bin/control ca-distribute --limit HOST` in den System-Truststore des Controllers
+# und der gewählten Linux-Hosts aufnehmen. Keine API-CA per SSH ableiten.
 # In den EINEN vorhandenen TLS-Block einfuegen.
 tls_validate_certs:
   checkmk_agent_download: true
@@ -6,4 +8,3 @@ tls_validate_certs:
   checkmk_folders: true
   checkmk_managed_host: true
   checkmk_agent_activation: true
-  telegram_notification: true
