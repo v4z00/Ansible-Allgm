@@ -2715,7 +2715,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_checkmk_enrollment.py": {
-      "sha256": "16f669730fe4c7380efa714b0aadf227457ecebab7e745b85255c0435c0986ab",
+      "sha256": "86f62ce4ce454d7911382e3e8e31783e85b75f552acc8df0fd83ffe8c024c01f",
       "mode": "0644"
     },
     "tools/job_tests/test_ci_matrix.py": {

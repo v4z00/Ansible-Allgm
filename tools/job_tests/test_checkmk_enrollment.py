@@ -245,6 +245,8 @@ def test_real_https_does_not_send_registration_credentials_to_a_different_leaf(t
     _, other, _ = certificate_authority(tmp_path, 'other', signer)
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(other)
+    # Do not let TLS 1.3 session tickets race the client's immediate pin rejection.
+    context.num_tickets = 0
     received = []
 
     def listener_worker(listener):
@@ -269,6 +271,7 @@ def test_real_https_does_not_send_registration_credentials_to_a_different_leaf(t
                 auth='user:fixture-secret',
             )
         thread.join(timeout=4)
+        assert not thread.is_alive()
     assert received == [b'']
 
 
