@@ -963,7 +963,7 @@
       "mode": "0644"
     },
     "descriptions/commands/addon.md": {
-      "sha256": "30ba23cd1ec397a42ed9d04337d01450936e2adced1b5f6eef0f581f20ab2861",
+      "sha256": "281a9ad6944c3b56c26eab08a0e428060cf09bc56432bf30c19f9e9bc6eff5c8",
       "mode": "0644"
     },
     "descriptions/commands/apache-certificate.md": {
@@ -1215,7 +1215,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "4340dbb2b65a70ca478d42a6c9272535e32ef70c29665d3b1fab93f02622a3ae",
+      "sha256": "f861251b7cbe0d6069809232107b9c0235aac3a4b606340353615c18694c0936",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -3127,7 +3127,7 @@
       "mode": "0644"
     },
     "tools/release_policy.py": {
-      "sha256": "dba3cbaedb15d9a62c1be8a90643f9147379cc678ad0a74b093715ea5c05015c",
+      "sha256": "30a0713272fb8950dc6d3eb7238303d2fb975b396d6eec6e5809518179d2095d",
       "mode": "0644"
     },
     "tools/release_trust.py": {
@@ -3243,7 +3243,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "63b60c2555a2bc6c505bc337cbb675a1a698b8e38b3111d508f9a9085ebf6095",
+      "sha256": "68d24e8bf2f8677cd06168fc1333a994a2d9c3313905e0f825fd111740d230f3",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3263,7 +3263,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "4b3356875d912b911fc5ce304cbd362fffad06fe15331edd4cde7603b7fe586a",
+      "sha256": "48e303e8e0a047e49d8f8af696d190edf34acac1b18b5c5393eb1d4da5a571a4",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3279,7 +3279,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "7a1c45f11e52e1c68e81d9652b70dd940e3709b3eb9f82d99e7894fafbfb37d8",
+      "sha256": "6323f7eff5ea22fa9096db92e3cd90aedfb96938e5d9a8863ac6d7691be7d982",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -3299,7 +3299,7 @@
       "mode": "0644"
     },
     "update_check/rollout.py": {
-      "sha256": "f107b245330ceac7efcf4a9f03e5cda859811926315da920175dfffa0517d6f9",
+      "sha256": "0dca338a1921a45c6d720912a260a5a0ea771d1427fa6338c95fcf80206ef055",
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {

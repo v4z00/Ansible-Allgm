@@ -27,7 +27,7 @@
     "update_check/legacy_sss.json": "5bebe1706ecfbccb4317aaebf4863aa018a118375b48ebd6d1fb20016615c50c",
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",
     "update_check/probes.py": "685b6f537921bc7b6e309a92805ce7f1ec1851652cfb8d8aa2fea22d9e043d2e",
-    "update_check/rollout.py": "f107b245330ceac7efcf4a9f03e5cda859811926315da920175dfffa0517d6f9",
+    "update_check/rollout.py": "0dca338a1921a45c6d720912a260a5a0ea771d1427fa6338c95fcf80206ef055",
     "update_check/staging_manifest.py": "20afab6d6ad9898b45b71c40d5ec634da2c20fa0568cd98068dc3275e6cf303c",
     "update_check/tests/test_addons.py": "89c78db6b7e2fa7e9d76cc7bf8f7cb3ac93700e661efe75a4c170267d5862212",
     "update_check/tests/test_apache_certificate_paths.py": "4888c94bad96f6c5fd9c9d492f29f30811450033ad55316ee09b6376776b18f7",

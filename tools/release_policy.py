@@ -193,6 +193,8 @@ def verify_successor(policy, module, url, channel, known, verify):
     release = verify(pending, module, None)
     if release.fingerprint != old.fingerprint:
         raise trust.ReleaseError('release.publisher_changed', module, release.tag)
+    # Check an existing rule first, but persist only the predecessor's signer set.
+    rule['allowed_signers'] = modules[old_module][channel]['allowed_signers']
     return pending, release
 
 

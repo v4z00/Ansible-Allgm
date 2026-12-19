@@ -97,7 +97,7 @@ einmal bestätigen.
     "bin/control.d/addon.json": "2c0cca3fc9cbc4d3a224cdba0b057f644461b07066eebd4ffb46d359cbb93468",
     "bin/control.d/addon.sh": "f83e4d0559045b09e61d9f1a7b8a9fd6b54e0dfa448fab1dc2f5ebe6c071e9d0",
     "tools/release_bootstrap.py": "8606a043b0b26eda15300b9f7e7f2ecaaedd0f084d59b5949434e2ec0bc94e23",
-    "tools/release_policy.py": "dba3cbaedb15d9a62c1be8a90643f9147379cc678ad0a74b093715ea5c05015c"
+    "tools/release_policy.py": "30a0713272fb8950dc6d3eb7238303d2fb975b396d6eec6e5809518179d2095d"
   },
   "i18n": {
     "de": {

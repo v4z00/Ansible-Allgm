@@ -26,7 +26,6 @@ import staging_manifest as manifest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import github_https
 import install_controller as install
-import release_policy
 import release_trust
 
 SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -127,6 +126,8 @@ def release_sources(folder, names, rows, root, channel, *, history=None, signed_
 
         known = (signed_catalog or {}).get(name, {})
         if "predecessor" in known:
+            import release_policy
+
             history.policy.rule(name, url, channel)
             _, releases[name] = release_policy.verify_successor(
                 history.policy, name, release_trust.canonical_url(url), channel, known, verify
