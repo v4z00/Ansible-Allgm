@@ -6,6 +6,7 @@ import subprocess
 from unittest.mock import patch
 
 import pytest
+import yaml
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,3 +81,17 @@ def test_ssh_receiver_port_and_shell_arguments_are_not_accepted():
         SOURCE.ssh_command('192.0.2.1:8000', ['cat'])
     with pytest.raises(SOURCE.SourceError):
         SOURCE.ssh_read('192.0.2.1', '/fixture/../secret', 'file')
+
+
+def test_windows_telegraf_copies_the_cache_output_not_the_original_source():
+    playbook = ROOT / 'playbooks/monitoring/deploy_telegraf_windows.yml'
+    play = yaml.safe_load(playbook.read_text())[0]
+    managed = next(task for task in play['tasks'] if 'block' in task)
+    tasks = {task['name']: task for task in managed['block']}
+    stage = tasks['Resolve the Telegraf controller executable through A0']
+    assert 'trusted_source.py' in stage['ansible.builtin.command']['argv']
+    assert "'pin': telegraf_explicit_pin" in stage['ansible.builtin.command']['stdin']
+    assert stage['delegate_to'] == 'localhost'
+    copy = tasks['Install the verified executable']['ansible.windows.win_copy']
+    assert copy['src'] == '{{ (telegraf_source.stdout | from_json).path }}'
+    assert copy['force'] is False

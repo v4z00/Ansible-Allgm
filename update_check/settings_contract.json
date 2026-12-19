@@ -557,6 +557,18 @@
       "feature": "checkmk"
     },
     {
+      "key": "windows_telegraf_exe_src",
+      "type": "string",
+      "required": false,
+      "feature": "telegraf"
+    },
+    {
+      "key": "windows_telegraf_exe_sha256",
+      "type": "string",
+      "required": false,
+      "feature": "telegraf"
+    },
+    {
       "key": "checkmk_artifact_ssh",
       "type": "string",
       "required": false,

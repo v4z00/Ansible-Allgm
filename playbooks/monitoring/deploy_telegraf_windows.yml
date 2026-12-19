@@ -3,7 +3,6 @@
   hosts: all_windows_systems
   gather_facts: false
   serial: 1
-  any_errors_fatal: true
   vars:
     telegraf_manage: "{{ windows_telegraf_manage | default(false) }}"
     telegraf_name: "{{ windows_telegraf_service | default('telegraf') }}"
@@ -12,6 +11,8 @@
     telegraf_exe: "{{ windows_telegraf_exe | default(telegraf_default_exe) }}"
     telegraf_state_dir: "{{ windows_telegraf_state_dir | default(telegraf_default_state_dir) }}"
     telegraf_conf: "{{ telegraf_state_dir }}\\telegraf.conf"
+    telegraf_source_path: "{{ windows_telegraf_exe_src | default('') }}"
+    telegraf_explicit_pin: "{{ windows_telegraf_exe_sha256 | default('', true) | lower }}"
   pre_tasks:
     - name: Require an explicit target limit
       ansible.builtin.assert:
@@ -19,10 +20,13 @@
         fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
       tags: [always]
 
-    - name: Require the Telegraf feature and validate its management switch
+    - name: Skip hosts with Telegraf disabled
+      ansible.builtin.meta: end_host
+      when: not (features | default({})).get('telegraf', false) | bool
+
+    - name: Validate the Telegraf management switch
       ansible.builtin.assert:
         that:
-          - features.telegraf | default(false) | bool
           - telegraf_manage is boolean
     - name: Verify Windows authentication prerequisites
       ansible.builtin.include_role:
@@ -93,30 +97,37 @@
             checksum_algorithm: sha256
           register: telegraf_installed_exe
 
-        - name: Require a pinned vendor executable if installation is needed
+        - name: Validate the configured Telegraf source or pin
           ansible.builtin.assert:
             that:
-              - telegraf_installed_exe.stat.exists or windows_telegraf_exe_src is defined
-              - windows_telegraf_exe_src is not defined or
-                (windows_telegraf_exe_sha256 | default('') is match('^[a-fA-F0-9]{64}$'))
-              - not telegraf_installed_exe.stat.exists or windows_telegraf_exe_src is not defined or
-                (telegraf_installed_exe.stat.checksum | default('') | lower == windows_telegraf_exe_sha256 | lower)
-            fail_msg: Choose a verified versioned executable path for a fresh install or binary upgrade.
+              - telegraf_installed_exe.stat.exists or telegraf_source_path | length > 0
+              - not telegraf_explicit_pin or telegraf_explicit_pin is match('^[a-f0-9]{64}$')
+            fail_msg: A fresh installation needs a controller executable; an explicit pin must be SHA-256.
 
-        - name: Get the controller artifact checksum
-          ansible.builtin.stat:
-            path: "{{ windows_telegraf_exe_src }}"
-            checksum_algorithm: sha256
+        - name: Resolve the Telegraf controller executable through A0
+          ansible.builtin.command:
+            argv: >-
+              {{ [ansible_playbook_python, playbook_dir ~ '/../../scripts/trusted_source.py']
+                 + (['--preview'] if ansible_check_mode else []) }}
+            stdin: "{{ {'path': telegraf_source_path, 'name': 'telegraf/telegraf.exe', 'pin': telegraf_explicit_pin} | to_json }}"
           delegate_to: localhost
+          become: false
           register: telegraf_source
-          when: not telegraf_installed_exe.stat.exists
+          changed_when: false
+          check_mode: false
+          when: telegraf_source_path | length > 0
 
-        - name: Verify the pinned controller artifact
+        - name: Check that the existing executable matches the selected version
           ansible.builtin.assert:
             that:
-              - telegraf_source.stat.isreg | default(false)
-              - telegraf_source.stat.checksum | default('') | lower == windows_telegraf_exe_sha256 | lower
-          when: not telegraf_installed_exe.stat.exists
+              - telegraf_installed_exe.stat.checksum | default('') | lower == telegraf_expected_digest
+            fail_msg: Telegraf executable checksum differs; use the configured versioned path for a replacement.
+          vars:
+            telegraf_expected_digest: >-
+              {{ (telegraf_source.stdout | from_json).sha256 if telegraf_source_path | length > 0 else telegraf_explicit_pin }}
+          when:
+            - telegraf_installed_exe.stat.exists
+            - telegraf_source_path | length > 0 or telegraf_explicit_pin | length > 0
 
         - name: Create the executable directory
           ansible.windows.win_file:
@@ -126,7 +137,7 @@
 
         - name: Install the verified executable
           ansible.windows.win_copy:
-            src: "{{ windows_telegraf_exe_src }}"
+            src: "{{ (telegraf_source.stdout | from_json).path }}"
             dest: "{{ telegraf_exe }}"
             force: false
           when: not telegraf_installed_exe.stat.exists and not ansible_check_mode
@@ -195,3 +206,17 @@
             - telegraf_service.exists
             - telegraf_service.services[0].state == 'started'
             - telegraf_config.changed or telegraf_windows_registration.changed
+      rescue:
+        - name: Collect this host's Telegraf failure
+          ansible.builtin.include_role:
+            name: operation_results
+            tasks_from: record
+          vars:
+            operation_result_scope: A3 · Telegraf
+            operation_result_reason: "{{ ansible_failed_task.name }} failed."
+
+  post_tasks:
+    - name: Report unsuccessful standalone Telegraf operations
+      ansible.builtin.import_role:
+        name: operation_results
+      when: not (telegraf_defer_results | default(false) | bool)

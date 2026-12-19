@@ -1103,7 +1103,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-base.md": {
-      "sha256": "57ed7817104fca93594e6b80ea6eb61a2720d15a5fe0b4214d89ae1371a8151d",
+      "sha256": "34982ad99fa484386e08a2a21e818f417b0adda5909e409d5f16add1b40f0d3e",
       "mode": "0644"
     },
     "descriptions/commands/windows-check.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__monitoring__deploy_telegraf_windows.md": {
-      "sha256": "2317ef6ae1ce5d446d14123569406ee5e4cbeb9c94c1ad455dd756d2fedaa7e1",
+      "sha256": "e28076544e8915ccb49fd3b3225fdcd21cded0a43237e3722d553f78f17c51a3",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__network__snmp_check.md": {
@@ -1775,7 +1775,7 @@
       "mode": "0644"
     },
     "playbooks/monitoring/deploy_telegraf_windows.yml": {
-      "sha256": "897fa379f64dff932949988992472c7bb53af3499f3c8d06317b425d0fd7dcc1",
+      "sha256": "3fd0646752037d4c8b1ec7b3b7c9871413974d79d6e00fa008a22b60330a06e0",
       "mode": "0644"
     },
     "playbooks/network/snmp_check.yml": {
@@ -1855,7 +1855,7 @@
       "mode": "0644"
     },
     "playbooks/windows/base.yml": {
-      "sha256": "cd45d9e34ebadb26dfee4c9f5db23bb7b4f8b0a730fd521d6036b1479f40f6cc",
+      "sha256": "06bacf22c5b156a40ad449185f65ab3decfd8c823d749e18600d3bf4958abc67",
       "mode": "0644"
     },
     "playbooks/windows/bootstrap.yml": {
@@ -2787,7 +2787,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_trusted_source.py": {
-      "sha256": "24897d4c0d49c33a00d6ec5e06bbcd1569f74a69f076708b5fe1ed7693e2703a",
+      "sha256": "0e832522eaee9ed0d173ae9def04c7c7a8dbe6fb162e5f5eb6faf9f67b7c9ed2",
       "mode": "0644"
     },
     "tools/local_callbacks/extension_receipt.py": {
@@ -2919,7 +2919,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "8c5790083c6ba03bca9627834f93958b5b85be299a1f1b444b7c90907998c923",
+      "sha256": "3b8b19db44f36960dc1c09d73ae11de3b5b749b7a98670be559dac66de06ebc9",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2959,7 +2959,7 @@
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "7631a3efeeb24468a780e9d165dc43a516e9aa38ee926e30c34cfd37be23bb8a",
+      "sha256": "e224f4b5c8ada03fba937178f40754b783677c8e477053638a7f516381c6619c",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -2983,7 +2983,7 @@
       "mode": "0644"
     },
     "update_check/settings_contract.json": {
-      "sha256": "15dd5f97ee6b3719c4932d670bffc367a5860a80ea9992fc6c464a1e5f2341cd",
+      "sha256": "6f94d16a9326399069ef9d435713a7ab7a84a2d6a6be4ccde1fa5736f3239d01",
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {

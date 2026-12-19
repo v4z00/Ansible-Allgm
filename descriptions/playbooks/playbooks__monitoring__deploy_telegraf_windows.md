@@ -5,8 +5,9 @@ Run `bin/control telegraf --platform windows --limit INVENTORY_HOST` with
 `windows_telegraf_manage: true` to deploy the Windows inputs and use the same
 VictoriaMetrics variables as the Linux deployment. Set `windows_telegraf_exe`
 to the existing executable when it uses a custom path. For a new installation
-or a versioned binary replacement, provide `windows_telegraf_exe_src` and
-`windows_telegraf_exe_sha256` on the controller.
+or a versioned binary replacement, provide `windows_telegraf_exe_src` on the
+controller. A0 computes and records the SHA-256 and copies the verified artifact
+from its controller cache. Optional `windows_telegraf_exe_sha256` must match.
 
 The managed service runs as LocalSystem and reads a private configuration.
 The role validates the candidate with `--test` before replacing a configuration.
