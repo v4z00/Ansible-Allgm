@@ -105,3 +105,25 @@ def test_native_mounted_backup_targets(tmp_path):
     subdirectory.mkdir()
     assert cli('backup-target-check', subdirectory).returncode == 1
     assert not (subdirectory / '.mount_ok').exists()
+    assert cli('backup-target-check', target).returncode == 0
+    assert marker.is_file()
+    marker.unlink()
+
+
+def test_lazy_unmount_cannot_redirect_marker_to_underlying_directory(monkeypatch):
+    fixture = os.environ.get('ALLGM_TEST_BACKUP_RACE_MOUNT')
+    if not fixture:
+        pytest.skip('disposable second tmpfs supplied by Ubuntu CI')
+    monkeypatch.syspath_prepend(str(BIN.parent / 'lib/python'))
+    import backup_target
+
+    original = backup_target.ensure_marker
+
+    def interrupt(fd, mount):
+        subprocess.run(['sudo', '-n', 'umount', '-l', fixture], check=True, timeout=15)
+        original(fd, mount)
+
+    monkeypatch.setattr(backup_target, 'ensure_marker', interrupt)
+    with pytest.raises(backup_target.TargetError, match='not an exact mounted backup target'):
+        backup_target.check_target({'path': fixture})
+    assert not (Path(fixture) / '.mount_ok').exists()

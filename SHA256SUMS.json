@@ -127,7 +127,7 @@
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/backup_target.py": {
-      "sha256": "3386ce26339e5ea494ed47e6ef638263135e3fe2b92cfa06b3cd430dbac2f225",
+      "sha256": "6ee6265556d2ea44e99f086340e3939e8b1b55b67710082b451a56614c959113",
       "mode": "0644"
     },
     "artifacts/script-library/lib/python/job_expectations.py": {
@@ -2795,7 +2795,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_backup_targets.py": {
-      "sha256": "deac65134c0d497302de766d9b923522bb4b22a64028e55c492042907a99c577",
+      "sha256": "28d63fa05daa2eac1446f84dc66add5f94c17a5b81f4f63a1bb2ff3d00259bf6",
       "mode": "0644"
     },
     "tools/job_tests/test_calendar_windows.py": {

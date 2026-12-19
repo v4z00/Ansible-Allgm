@@ -130,9 +130,17 @@ jobs:
           if [[ "${{ matrix.name }}" == Ubuntu ]]; then
             mount_root=$(mktemp -d "$RUNNER_TEMP/allgm-backup.XXXXXX")
             export ALLGM_TEST_BACKUP_MOUNT="$mount_root/test mount"
-            mkdir "$ALLGM_TEST_BACKUP_MOUNT"
+            export ALLGM_TEST_BACKUP_RACE_MOUNT="$mount_root/race"
+            mkdir "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT"
+            cleanup_mounts() {
+              for target in "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT"; do
+                if mountpoint -q "$target"; then sudo umount "$target" || return 1; fi
+                test ! -e "$target/.mount_ok" || return 1
+              done
+            }
+            trap cleanup_mounts EXIT
             sudo mount -t tmpfs -o size=1m,mode=1777 allgm-fixture "$ALLGM_TEST_BACKUP_MOUNT"
-            trap 'sudo umount "$ALLGM_TEST_BACKUP_MOUNT"' EXIT
+            sudo mount -t tmpfs -o size=1m,mode=1777 allgm-fixture "$ALLGM_TEST_BACKUP_RACE_MOUNT"
           fi
           python3 -m pytest -ra
 

@@ -72,28 +72,40 @@ def unescape(value):
 def verify_mount(fd, target):
     mount = mount_id(fd)
     path = target['path']
+    root = open_directory('/')
+    try:
+        root_mount = mount_id(root)
+    finally:
+        os.close(root)
     with open('/proc/self/mountinfo', encoding='utf-8', errors='surrogateescape') as stream:
+        entries = {}
         for line in stream:
             fields = line.rstrip('\n').split(' ')
-            if fields[0] != mount:
-                continue
-            if unescape(fields[4]) != path:
+            if fields[0] in (mount, root_mount):
+                entries[fields[0]] = fields
+            if len(entries) == 2:
                 break
-            fstype, source, options = fields[fields.index('-', 6) + 1 :]
-            if 'source' in target and target['source'] != unescape(source):
-                raise TargetError('Mounted source differs from the expected source.')
-            if 'fstype' in target and target['fstype'] != fstype:
-                raise TargetError('Mounted filesystem type differs from the expected type.')
-            if 'ro' in fields[5].split(',') or 'ro' in options.split(','):
-                raise TargetError('The backup mount is read-only.')
-            visible = open_directory(path)
-            try:
-                if mount_id(visible) != mount:
-                    raise TargetError('The backup mount changed during the check.')
-            finally:
-                os.close(visible)
-            return mount
-    raise TargetError('The path is not an exact mounted backup target.')
+    fields = entries.get(mount)
+    if fields is None or unescape(fields[4]) != path:
+        raise TargetError('The path is not an exact mounted backup target.')
+    if root_mount not in entries:
+        raise TargetError('Cannot identify the root filesystem.')
+    if fields[2] == entries[root_mount][2]:
+        raise TargetError('The backup mount uses the root filesystem.')
+    fstype, source, options = fields[fields.index('-', 6) + 1 :]
+    if 'source' in target and target['source'] != unescape(source):
+        raise TargetError('Mounted source differs from the expected source.')
+    if 'fstype' in target and target['fstype'] != fstype:
+        raise TargetError('Mounted filesystem type differs from the expected type.')
+    if 'ro' in fields[5].split(',') or 'ro' in options.split(','):
+        raise TargetError('The backup mount is read-only.')
+    visible = open_directory(path)
+    try:
+        if mount_id(visible) != mount:
+            raise TargetError('The backup mount changed during the check.')
+    finally:
+        os.close(visible)
+    return mount
 
 
 def ensure_marker(fd, mount):
