@@ -1,0 +1,65 @@
+---
+# Probes the relay with the trust anchors and name match that main.cf uses.
+# No credentials are sent: the probe stops after the TLS handshake.
+- name: Check the relay trust bundle on the target
+  ansible.builtin.stat:
+    path: "{{ postfix_relay_tls_cafile }}"
+    get_checksum: false
+  register: postfix_relay_tls_cafile_stat
+
+- name: Probe the relay certificate as Postfix verifies it
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - s_client
+      - -4
+      - -connect
+      - "{{ postfix_relay_host }}:{{ postfix_relay_port }}"
+      - -starttls
+      - smtp
+      - -noservername
+      - -CAfile
+      - "{{ postfix_relay_tls_cafile }}"
+      - -no-CApath
+      - -verify_hostname
+      - "{{ postfix_relay_tls_name }}"
+      - -verify_return_error
+      - -brief
+    stdin: QUIT
+  environment:
+    # Keep OpenSSL defaults out, like tls_append_default_CA = no.
+    SSL_CERT_FILE: "{{ postfix_relay_tls_cafile }}"
+    SSL_CERT_DIR: /nonexistent/postfix-relay-tls
+  register: postfix_relay_tls_probe
+  changed_when: false
+  failed_when: false
+  no_log: true
+  check_mode: false
+  timeout: 30
+  # In check mode a not yet installed bundle cannot be probed.
+  when: not ansible_check_mode or postfix_relay_tls_cafile_stat.stat.exists
+
+- name: Classify a failed relay TLS probe
+  ansible.builtin.set_fact:
+    postfix_relay_probe_reason: >-
+      {% if 'hostname mismatch' in postfix_probe_stderr %}Hostname mismatch.
+      {% elif 'verify error' in postfix_probe_stderr or 'certificate verify failed' in postfix_probe_stderr %}
+      Certificate verify failed.
+      {% else %}Could not connect or complete SMTP STARTTLS.{% endif %}
+  vars:
+    postfix_probe_stderr: "{{ postfix_relay_tls_probe.stderr | default('') | lower }}"
+  when:
+    - postfix_relay_tls_probe is not skipped
+    - postfix_relay_tls_probe.rc | default(1) != 0
+
+- name: Require a trusted relay certificate
+  ansible.builtin.assert:
+    that:
+      - postfix_relay_tls_probe.rc | default(1) == 0
+    fail_msg: >-
+      Relay certificate check failed for {{ postfix_relay_host }}:{{ postfix_relay_port }}
+      (name {{ postfix_relay_tls_name }}, trust
+      {{ 'postfix_relay_ca_src' if postfix_relay_ca_src | length > 0 else 'system CA bundle' }}).
+      Reason: {{ postfix_relay_probe_reason | default('Could not complete the TLS probe.') | trim }}
+    success_msg: Relay certificate verified for {{ postfix_relay_tls_name }}.
+  when: postfix_relay_tls_probe is not skipped

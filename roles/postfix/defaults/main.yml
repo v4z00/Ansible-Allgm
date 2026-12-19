@@ -2,3 +2,8 @@
 postfix_relay_auth_enabled: true
 postfix_relay_ca_src: ''
 postfix_relay_tls_name: "{{ postfix_relay_host }}"
+# Derived from the central TLS switches; not a separate setting.
+postfix_relay_verify_certs: >-
+  {{ (tls_validate_certs | default({})).get('postfix_relay', tls_validate_certs_default | default(true)) | bool }}
+postfix_relay_tls_cafile: >-
+  {{ '/etc/postfix/relay-ca.pem' if postfix_relay_ca_src | length > 0 else '/etc/ssl/certs/ca-certificates.crt' }}

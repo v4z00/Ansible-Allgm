@@ -1,92 +1,16 @@
 ---
-- name: Validate the Postfix configuration
-  ansible.builtin.assert:
-    that:
-      - postfix_relay_host | length > 0
-      - not postfix_relay_auth_enabled | bool or (postfix_relay_user | default('') | length > 0)
-      - not postfix_relay_auth_enabled | bool or (postfix_relay_password | default('') | length > 0)
-    fail_msg: "Postfix-Relay und Credentials zentral konfigurieren."
-  no_log: true
-
-- name: Validate peer verification settings
-  ansible.builtin.assert:
-    that:
-      - postfix_relay_ca_src | length == 0 or postfix_relay_ca_src is match('^/')
-      - postfix_relay_auth_enabled | bool or postfix_relay_ca_src | length > 0
-      - postfix_relay_tls_name is match(postfix_dns_name_pattern)
-      - postfix_relay_host is match('^[A-Za-z0-9][A-Za-z0-9.-]*\Z')
-      - postfix_relay_port | string is match('^[0-9]+\Z')
-      - postfix_relay_port | int >= 1 and postfix_relay_port | int <= 65535
-    fail_msg: >-
-      Configure a valid relay endpoint and certificate DNS name. A source-address
-      relay also needs the absolute controller path to its trusted public CA.
-  vars:
-    postfix_dns_label: '[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?'
-    postfix_dns_name_pattern: '^(?:{{ postfix_dns_label }}[.])+[A-Za-z](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\Z'
-
-- name: Verify that the controller trust bundle contains public certificates only
-  ansible.builtin.assert:
-    that:
-      - >-
-        (lookup('file', postfix_relay_ca_src) | trim)
-        is match('(?:-----BEGIN CERTIFICATE-----\r?\n(?:[A-Za-z0-9+/=]+\r?\n)+-----END CERTIFICATE-----\s*)+\Z')
-  when: postfix_relay_ca_src | length > 0
-  no_log: true
-
-- name: Install Postfix packages
-  ansible.builtin.apt:
-    name: [postfix, libsasl2-modules, mailutils, ca-certificates]
-    state: present
-
-- name: Install the relay CA certificate
-  ansible.builtin.copy:
-    src: "{{ postfix_relay_ca_src }}"
-    dest: /etc/postfix/relay-ca.pem
-    owner: root
-    group: root
-    mode: '0644'
-    validate: /usr/bin/openssl x509 -noout -in %s
-  when: postfix_relay_ca_src | length > 0
-  notify: Reload Postfix
-
-- name: Deploy Postfix main.cf
-  ansible.builtin.template:
-    src: main.cf.j2
-    dest: /etc/postfix/main.cf
-    owner: root
-    group: root
-    mode: '0644'
-    backup: true
-  notify: Reload Postfix
-
-- name: Determine the sender address for this host
-  ansible.builtin.set_fact:
-    postfix_sender_email: >-
-      {{ postfix_sender_aliases.get(inventory_hostname, 'lxc') }}@{{ postfix_mail_domain }}
-
-- name: Deploy the sender canonical map
-  ansible.builtin.template:
-    src: sender_canonical.j2
-    dest: /etc/postfix/sender_canonical
-    owner: root
-    group: root
-    mode: '0644'
-  notify: Update the Postfix canonical map
-
-- name: Write SASL credentials
-  ansible.builtin.template:
-    src: sasl_passwd.j2
-    dest: /etc/postfix/sasl_passwd
-    owner: root
-    group: root
-    mode: '0600'
-  no_log: true
-  diff: false
-  when: postfix_relay_auth_enabled | bool
-  notify: Update Postfix maps
-
-- name: Enable Postfix
-  ansible.builtin.systemd:
-    name: postfix
-    state: started
-    enabled: true
+- name: Manage Postfix for the configured relay
+  when: postfix_relay_host | default('') | length > 0
+  block:
+    - name: Apply the Postfix relay configuration
+      ansible.builtin.import_tasks: configure.yml
+  rescue:
+    - name: Collect this host's Postfix failure
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: A8 · Postfix
+        operation_result_reason: >-
+          {{ postfix_relay_probe_reason | trim if ansible_failed_task.name is search('Require a trusted relay certificate')
+             else ansible_failed_task.name ~ ' failed.' }}

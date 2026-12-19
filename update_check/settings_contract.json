@@ -383,6 +383,18 @@
       "feature": "postfix"
     },
     {
+      "key": "postfix_relay_ca_src",
+      "type": "string",
+      "required": false,
+      "feature": "postfix"
+    },
+    {
+      "key": "postfix_relay_tls_name",
+      "type": "string",
+      "required": false,
+      "feature": "postfix"
+    },
+    {
       "key": "postfix_mail_domain",
       "type": "string",
       "required": true,

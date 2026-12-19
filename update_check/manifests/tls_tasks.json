@@ -25,7 +25,9 @@
     "scripts/checkmk_registration.py": "3efddec1f073e362b434b60e4e5e86974f77948a4f1ac5059b735fd5a19cee13",
     "scripts/checkmk_registration_site.py": "ce1a4e3d838cbdaa05112d063458261e2317be3767840eb730a4c440f886ae03",
     "roles/checkmk_agent/tasks/verify_registration.yml": "eb4773fd483b94cc6ef9ac6bc63d55bcabe0919b2d22e2a10f059cde66fb76e3",
-    "roles/checkmk_agent/tasks/managed.yml": "4f107d3db613564976f72492ab7ec2a1779db6d078dc0a6109e866de0501e2af"
+    "roles/checkmk_agent/tasks/managed.yml": "4f107d3db613564976f72492ab7ec2a1779db6d078dc0a6109e866de0501e2af",
+    "roles/postfix/tasks/configure.yml": "fee4465632036f8a3aeb40196fc0dd8c4ecc69afb6cb4fc358ddf295d574e1ec",
+    "roles/postfix/tasks/verify_relay_tls.yml": "ff28a077456690e88cc3dd9a9b6793e4f0e52698a9af7245129a5161e089b9bc"
   },
   "scope": "Gepruefte neutrale Vorlagenquelle, kein Produktivexport",
   "version_files": [],

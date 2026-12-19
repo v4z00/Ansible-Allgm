@@ -23,3 +23,9 @@
     - role: kerberos
       when: features.kerberos | bool
       tags: [optional, kerberos, identity]
+
+  post_tasks:
+    - name: Report unsuccessful optional operations
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]

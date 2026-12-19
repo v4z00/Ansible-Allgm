@@ -34,6 +34,8 @@ NEW_COMPONENT_FILES = {
         'scripts/hyperv_inventory.py',
     ),
     'tls_tasks': (
+        'roles/postfix/tasks/configure.yml',
+        'roles/postfix/tasks/verify_relay_tls.yml',
         'roles/checkmk_agent/tasks/managed.yml',
         'roles/checkmk_agent/tasks/verify_artifacts.yml',
         'roles/checkmk_agent/tasks/verify_registration.yml',

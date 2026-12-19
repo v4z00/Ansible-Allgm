@@ -6,6 +6,8 @@ tls_validate_certs:
   ntfy_notification: true
 
   # Weitere Aufgabenschalter, auskommentiert: erben den Standortstandard.
+  # SMTP STARTTLS für den Postfix-Relay: false verschlüsselt weiterhin, prüft aber das Zertifikat nicht.
+  # postfix_relay: true
   # CheckMK-Ordner und Elternordner anlegen
   # checkmk_folders: true
   # Nicht-Linux-Host ohne Attribute anlegen oder im Zielordner sicherstellen

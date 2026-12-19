@@ -102,7 +102,8 @@ rsyslog_target_port: 514
 postfix_relay_host: ''
 postfix_relay_port: 587
 # postfix_relay_tls_name: mail.example.invalid  # Defaults to the relay hostname.
-# postfix_relay_ca_src: /absolute/path/to/relay-ca.pem  # Private CA; required for an IP-authorized relay.
+# postfix_relay_ca_src: /absolute/path/to/relay-ca.pem  # Optional public CA bundle; otherwise system trust.
+# Set tls_validate_certs.postfix_relay to override the site default; false still requires encryption.
 postfix_mail_domain: example.invalid
 postfix_sender_aliases: {}
 victoriametrics_url: ''
