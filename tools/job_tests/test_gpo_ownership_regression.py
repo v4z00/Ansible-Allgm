@@ -57,6 +57,9 @@ DOMAIN = 'example.invalid'
 PREFIX = 'Ansible: '
 OWN = '11111111-1111-4111-8111-111111111111'
 FOREIGN = '22222222-2222-4222-8222-222222222222'
+MISSING = '33333333-3333-4333-8333-333333333333'
+BOUND_PLAN = 'Migration bisher gebundener GPO'
+BACKUP_TAG = '[Ansible-Allgm-Backup:'
 
 # Contract names.
 GPO_SCOPE = 'windows_gpo'
@@ -82,6 +85,7 @@ MUTATING_COMMANDS = {
     'Set-NetFirewallRule',
     'Save-NetGPO',
     'Write-Sysvol',
+    'Remove-GpoBackupEntry',
 } | LINK_COMMANDS
 
 
@@ -135,9 +139,21 @@ function New-GPO { param($Name, $Comment, $Domain, $Server, $ErrorAction)
 }
 function Remove-GPO { param($Guid, $Name, $Domain, $Server, $ErrorAction, $Confirm) Record 'Remove-GPO' $Guid }
 function Rename-GPO { param($Guid, $Name, $TargetName, $Domain, $Server, $ErrorAction) Record 'Rename-GPO' $Guid }
-function Backup-GPO { param($Guid, $Name, $Path, $Domain, $Server, $ErrorAction)
-    Record 'Backup-GPO' $Guid
-    [pscustomobject]@{Id=[guid]::NewGuid()}
+function Backup-GPO { param($Guid, $Name, $Path, $Comment, $Domain, $Server, $ErrorAction)
+    Record 'Backup-GPO' $Guid @{comment=[string]$Comment}
+    $global:BackupClock++
+    $entry = [pscustomobject]@{
+        Id=[guid]::NewGuid(); GpoId=[guid]$Guid; Comment=[string]$Comment
+        Timestamp=([datetime]'2026-06-01').AddMinutes($global:BackupClock)
+    }
+    $global:Backups += @($entry)
+    $entry
+}
+# Stand-in for the GPMC COM layer in Get-GpoBackupCatalog.ps1.
+function Get-GpoBackupCatalog { param($BackupRoot) $global:Backups }
+function Remove-GpoBackupEntry { param($Entry)
+    Record 'Remove-GpoBackupEntry' $Entry.GpoId @{id=([guid]$Entry.Id).ToString()}
+    $global:Backups = @($global:Backups | Where-Object { $_.Id -ne $Entry.Id })
 }
 function Import-GPO { param($BackupId, $Path, $TargetGuid, $Domain, $Server, $ErrorAction)
     Record 'Import-GPO' $TargetGuid
@@ -189,6 +205,15 @@ function Initialize-World($World) {
     $global:Values = @{}
     $global:Linked = @{}
     $global:Extensions = @{}
+    $global:BackupClock = 0
+    $global:Backups = @(foreach ($item in @($World.backups)) {
+        if ($item) {
+            [pscustomobject]@{
+                Id=[guid]$item.id; GpoId=[guid]$item.gpo_id; Comment=[string]$item.comment
+                Timestamp=([datetime]'2026-01-01').AddMinutes([int]$item.minute)
+            }
+        }
+    })
     foreach ($item in $World.gpos) {
         $id = [guid]$item.id
         $global:Objects += @([pscustomobject]@{Id=$id; DisplayName=$item.name; Description=$item.description})
@@ -201,7 +226,15 @@ function Initialize-World($World) {
 }
 function Get-WorldState {
     @($global:Objects | ForEach-Object {
-        @{id=$_.Id.ToString(); name=$_.DisplayName; description=[string]$_.Description}
+        @{
+            id=$_.Id.ToString(); name=$_.DisplayName; description=[string]$_.Description
+            linked=[bool]$global:Linked[$_.Id]; values=$global:Values[$_.Id]
+        }
+    })
+}
+function Get-BackupState {
+    @($global:Backups | ForEach-Object {
+        @{id=([guid]$_.Id).ToString(); gpo_id=([guid]$_.GpoId).ToString(); comment=[string]$_.Comment}
     })
 }
 """
@@ -233,6 +266,7 @@ foreach ($checkMode in @($world.check_modes)) {
     $parameters = @{
         Plan=(Get-Content -Raw -LiteralPath $PlanPath); Domain=''; Server=''; BackupRoot=$world.backup_root
         Receipts=$world.receipts; PreviousReceipts=$world.previous_receipts; ShowDiff=$false
+        BackupKeep=[int]$world.backup_keep
     }
     # A writer without receipt support must fail on behaviour, not on parameter binding.
     $known = (Get-Command $Manager).Parameters
@@ -243,7 +277,9 @@ foreach ($checkMode in @($world.check_modes)) {
         error=$failure; changed=[bool]$global:Ansible.Changed; result=$global:Ansible.Result; first_call=$before
     })
 }
-$state = @{runs=@($runs.ToArray()); calls=@($global:Calls.ToArray()); gpos=@(Get-WorldState)}
+$state = @{
+    runs=@($runs.ToArray()); calls=@($global:Calls.ToArray()); gpos=@(Get-WorldState); backups=@(Get-BackupState)
+}
 [IO.File]::WriteAllText($OutPath, ($state | ConvertTo-Json -Depth 30))
 """
 )
@@ -328,6 +364,9 @@ for ($index = 0; $index -lt [int]$world.runs; $index++) {
     $parameters = @{}
     foreach ($p in $world.parameters.PSObject.Properties) { $parameters[$p.Name] = $p.Value }
     $parameters.RemoteAddress = @($world.parameters.RemoteAddress)
+    if ($world.run_parameters -and $index -lt @($world.run_parameters).Count) {
+        foreach ($p in @($world.run_parameters)[$index].PSObject.Properties) { $parameters[$p.Name] = $p.Value }
+    }
     # A writer without receipt support must fail on behaviour, not on parameter binding.
     $known = (Get-Command $Script).Parameters
     foreach ($name in @($parameters.Keys)) { if (-not $known.ContainsKey($name)) { $parameters.Remove($name) } }
@@ -338,7 +377,9 @@ for ($index = 0; $index -lt [int]$world.runs; $index++) {
     catch { $failure = $_.Exception.Message }
     $runs.Add(@{error=$failure; changed=[bool]$global:Ansible.Changed; output=$output; first_call=$before})
 }
-$state = @{runs=@($runs.ToArray()); calls=@($global:Calls.ToArray()); gpos=@(Get-WorldState)}
+$state = @{
+    runs=@($runs.ToArray()); calls=@($global:Calls.ToArray()); gpos=@(Get-WorldState); backups=@(Get-BackupState)
+}
 [IO.File]::WriteAllText($OutPath, ($state | ConvertTo-Json -Depth 30))
 """
 )
@@ -352,6 +393,18 @@ def as_list(value):
     if value is None:
         return []
     return value if isinstance(value, list) else [value]
+
+
+def backup_entry(backup_id, gpo_id, comment, minute):
+    return {'id': backup_id, 'gpo_id': gpo_id, 'comment': comment, 'minute': minute}
+
+
+def carry(state):
+    """GPO objects after a run, as input for the next independent run."""
+    return [
+        gpo_object(item['id'], item['name'], item['description'], item['linked'], item.get('values') or {})
+        for item in as_list(state['gpos'])
+    ]
 
 
 class OwnershipCase(unittest.TestCase):
@@ -408,6 +461,16 @@ class OwnershipCase(unittest.TestCase):
     def assert_no_creation(self, state):
         self.assertEqual([c for c in self.calls(state) if c['command'] == 'New-GPO'], [])
 
+    def assert_backup_first(self, state, gpo_id, owner, start=0):
+        """The first write of a run is a tagged Backup-GPO of the existing GPO."""
+        mutating = [c for c in self.calls(state, start) if c['command'] in MUTATING_COMMANDS]
+        self.assertTrue(mutating)
+        self.assertEqual((mutating[0]['command'], mutating[0]['guid']), ('Backup-GPO', gpo_id), mutating[:3])
+        self.assertEqual(mutating[0]['data']['comment'], BACKUP_TAG + owner + ']')
+
+    def backup_ids(self, state, gpo_id=None):
+        return {b['id'] for b in as_list(state.get('backups')) if gpo_id is None or b['gpo_id'] == gpo_id}
+
 
 @unittest.skipUnless(PWSH, 'PowerShell runtime required')
 class WindowsGpoOwnership(OwnershipCase):
@@ -417,10 +480,11 @@ class WindowsGpoOwnership(OwnershipCase):
         super().setUp()
         role = ROOT / 'roles/windows_gpo'
 
-        # Same rendering as tools/windows_tests/test_windows_gpo.py: only the SYSVOL
-        # snapshot reader is replaced by the fixture's in-memory mock.
+        # Same rendering as tools/windows_tests/test_windows_gpo.py: only the SYSVOL snapshot
+        # reader and the GPMC COM backup catalog are replaced by in-memory mocks.
         def lookup(kind, path, rstrip=False):
-            return '' if path.endswith('/Get-GpoRegistrySnapshot.ps1') else Path(path).read_text()
+            stubbed = ('/Get-GpoRegistrySnapshot.ps1', '/Get-GpoBackupCatalog.ps1')
+            return '' if path.endswith(stubbed) else Path(path).read_text()
 
         text = (role / 'templates/manage.ps1.j2').read_text()
         rendered = Environment(undefined=StrictUndefined).from_string(text).render(role_path=str(role), lookup=lookup)
@@ -442,7 +506,9 @@ class WindowsGpoOwnership(OwnershipCase):
     def matching(self):
         return {self.setting: self.desired}
 
-    def run_manager(self, gpos, receipts=None, check_modes=(False,), previous_receipts=None, profiles=None):
+    def run_manager(
+        self, gpos, receipts=None, check_modes=(False,), previous_receipts=None, profiles=None, backups=None, keep=10
+    ):
         (self.directory / 'plan.json').write_text(json.dumps({'schema': 1, 'profiles': profiles or [self.profile]}))
         world = {
             'gpos': gpos,
@@ -450,6 +516,8 @@ class WindowsGpoOwnership(OwnershipCase):
             'receipts': json.dumps(receipts or {}),
             'previous_receipts': json.dumps(previous_receipts or {}),
             'backup_root': str(self.directory / 'backups'),
+            'backup_keep': keep,
+            'backups': backups or [],
         }
         arguments = ['-Manager', str(self.manager), '-WorldPath', str(self.directory / 'world.json')]
         return self.run_pwsh(GPO_HARNESS, [*arguments, '-PlanPath', str(self.directory / 'plan.json')], world)
@@ -617,6 +685,154 @@ class WindowsGpoOwnership(OwnershipCase):
         self.assertTrue(any(UNLINKED_NOTICE in line for line in as_list(run['result']['summary'])))
         self.assertEqual(as_list(run['result']['receipts']), [row(created[0], GPO_PROFILE)])
 
+    # Part 2: GPOs bound by require_existing + expected_gpo_id, without marker, receipt or prefix.
+
+    def bound_profile(self, expected=OWN, bound=True):
+        topic = {'id': GPO_PROFILE, 'name': 'Security', 'prefix': '', 'settings': {'winrm_basic': False}}
+        if bound:
+            topic.update(require_existing=True, expected_gpo_id=expected)
+        return gpo_plan.plan([topic], PREFIX)['profiles'][0]
+
+    def test_bound_gpo_without_prefix_migrates_once_then_uses_the_receipt(self):
+        profile = self.bound_profile()
+        self.assertEqual(profile['name'], 'Security')
+        gpos = [gpo_object(OWN, 'Security', 'Manual policy', linked=True, values=self.drift())]
+        state = self.run_manager(gpos, profiles=[profile], check_modes=(True, False))
+        preview, apply = state['runs']
+
+        # --check: exact plan text, nothing written.
+        planned = self.profile_row(preview)
+        self.assertEqual((planned['status'], planned['plan']), ('migration_pending', BOUND_PLAN))
+        self.assertTrue(preview['changed'])
+        self.assertTrue(any(BOUND_PLAN in line for line in as_list(preview['result']['summary'])))
+        self.assertEqual([c.get('plan') for c in as_list(preview['result']['changes'])], [BOUND_PLAN])
+        self.assertNotIn(row(OWN, GPO_PROFILE), as_list(preview['result']['receipts']))
+        self.assert_no_mutation(state, preview['first_call'], apply['first_call'])
+
+        # First apply: backup before marker before settings, then the receipt is returned.
+        migrated = self.profile_row(apply)
+        self.assertEqual((migrated['status'], migrated['plan'], migrated['gpo_id']), ('migrated', BOUND_PLAN, OWN))
+        self.assertTrue(migrated['linked'])
+        self.assert_backup_first(state, OWN, 'windows_gpo:' + GPO_PROFILE, apply['first_call'])
+        commands = [c['command'] for c in self.calls(state, apply['first_call'])]
+        self.assertLess(commands.index('Set-ADObject'), commands.index('Set-GPRegistryValue'))
+        description = self.gpo(state, OWN)['description']
+        self.assertEqual(description, owner_marker(GPO_SCOPE, GPO_PROFILE) + ' Manual policy')
+        self.assertIn(row(OWN, GPO_PROFILE), as_list(apply['result']['receipts']))
+        self.assertEqual(self.writes(state), {OWN})
+        self.assert_no_creation(state)
+
+        # Second run: the receipt decides, with or without the former binding.
+        for variant in (profile, self.bound_profile(bound=False)):
+            with self.subTest(bound='expected_gpo_id' in variant):
+                again = self.run_manager(carry(state), stored(OWN, GPO_PROFILE), profiles=[variant])
+                result = self.profile_row(again['runs'][0])
+                self.assertEqual((result['status'], result['gpo_id']), ('matching', OWN))
+                self.assertNotIn('plan', result)
+                self.assertFalse(again['runs'][0]['changed'])
+                self.assertIn(row(OWN, GPO_PROFILE), as_list(again['runs'][0]['result']['receipts']))
+                self.assert_no_mutation(again)
+
+    def test_bound_migration_never_touches_foreign_or_wrong_guid_objects(self):
+        other_owner = owner_marker(GPO_SCOPE, 'other') + GPO_COMMENT
+        other_legacy = legacy_marker('other') + GPO_COMMENT
+        cases = {
+            'missing GUID, foreign namesake': (MISSING, [gpo_object(FOREIGN, 'Security', 'Manual policy')]),
+            'GUID owned by another profile': (FOREIGN, [gpo_object(FOREIGN, 'Security', other_owner)]),
+            'GUID with another legacy marker': (FOREIGN, [gpo_object(FOREIGN, 'Security', other_legacy)]),
+        }
+        for label, (expected, gpos) in cases.items():
+            for check in (True, False):
+                with self.subTest(case=label, check_mode=check):
+                    state = self.run_manager(gpos, profiles=[self.bound_profile(expected)], check_modes=(check,))
+                    self.assert_refused(state['runs'][0])
+                    self.assert_untouched(state, FOREIGN, gpos[0]['description'])
+                    self.assert_no_creation(state)
+                    self.assertEqual(self.backup_ids(state), set())
+
+    def test_bound_guid_wins_over_a_foreign_namesake(self):
+        gpos = [
+            gpo_object(OWN, 'Security (Servers)', 'Reviewed policy', values=self.drift()),
+            gpo_object(FOREIGN, 'Security', 'Manual policy', linked=True, values=self.drift()),
+        ]
+        state = self.run_manager(gpos, profiles=[self.bound_profile()])
+        result = self.profile_row(state['runs'][0])
+        self.assertEqual((result['gpo_id'], result['status']), (OWN, 'migrated'))
+        self.assertIn('foreign', result['notice'])
+        self.assert_untouched(state, FOREIGN, 'Manual policy')
+        self.assertEqual(self.writes(state), {OWN})
+
+    def test_receipt_conflicting_with_configured_guid_is_refused(self):
+        gpos = [
+            gpo_object(OWN, 'Security', self.owner, values=self.drift()),
+            gpo_object(FOREIGN, 'Security (Other)', 'Manual policy', values=self.drift()),
+        ]
+        state = self.run_manager(gpos, stored(OWN, GPO_PROFILE), profiles=[self.bound_profile(FOREIGN)])
+        self.assert_refused(state['runs'][0])
+        report = json.dumps(state['runs'][0]['result']['failures'])
+        self.assertIn(OWN, report)
+        self.assertIn(FOREIGN, report)
+        self.assert_untouched(state, OWN, self.owner)
+        self.assert_untouched(state, FOREIGN, 'Manual policy')
+
+    def test_unbound_unprefixed_namesake_is_never_adopted(self):
+        topic = {
+            'id': GPO_PROFILE,
+            'name': 'Security',
+            'prefix': '',
+            'require_existing': True,
+            'settings': {'winrm_basic': False},
+        }
+        profile = gpo_plan.plan([topic], PREFIX)['profiles'][0]
+        for description in ('Manual policy', self.legacy):
+            with self.subTest(description=description):
+                state = self.run_manager([gpo_object(FOREIGN, 'Security', description)], profiles=[profile])
+                self.assert_refused(state['runs'][0])
+                self.assert_untouched(state, FOREIGN, description)
+
+    def test_backup_precedes_changes_and_keeps_only_tagged_backups_per_guid(self):
+        tag = BACKUP_TAG + 'windows_gpo:' + GPO_PROFILE + ']'
+        old = ['aaaaaaaa-0000-4000-8000-00000000000' + str(n) for n in range(1, 4)]
+        manual = 'bbbbbbbb-0000-4000-8000-000000000001'
+        weekly = 'bbbbbbbb-0000-4000-8000-000000000002'
+        foreign = 'cccccccc-0000-4000-8000-000000000001'
+        other_role = 'cccccccc-0000-4000-8000-000000000002'
+        backups = [
+            backup_entry(manual, OWN, 'Manual backup', 0),
+            *(backup_entry(backup, OWN, tag, minute) for minute, backup in enumerate(old, 1)),
+            backup_entry(weekly, OWN, 'Weekly Backup', 4),
+            backup_entry(foreign, FOREIGN, BACKUP_TAG + 'windows_gpo:other]', 1),
+            backup_entry(other_role, OWN, BACKUP_TAG + 'winrm_https_gpo:other]', 1),
+        ]
+        gpos = [
+            gpo_object(OWN, self.name, self.owner, values=self.drift()),
+            gpo_object(FOREIGN, 'Other', 'Manual policy'),
+        ]
+        state = self.run_manager(gpos, stored(OWN, GPO_PROFILE), (True, False), backups=backups, keep=2)
+        preview, apply = state['runs']
+        self.assert_no_mutation(state, preview['first_call'], apply['first_call'])
+        self.assert_backup_first(state, OWN, 'windows_gpo:' + GPO_PROFILE, apply['first_call'])
+        commands = [c['command'] for c in self.calls(state, apply['first_call'])]
+        self.assertLess(
+            max(i for i, c in enumerate(commands) if c == 'Remove-GpoBackupEntry'),
+            commands.index('Set-GPRegistryValue'),
+        )
+        removed = {c['data']['id'] for c in self.calls(state) if c['command'] == 'Remove-GpoBackupEntry'}
+        self.assertEqual(removed, set(old[:2]))
+        remaining = self.backup_ids(state, OWN)
+        self.assertTrue({manual, weekly, other_role, old[2]} <= remaining)
+        self.assertEqual(len(remaining), 5)
+        self.assertEqual(self.backup_ids(state, FOREIGN), {foreign})
+        self.assertEqual([b['pruned'] for b in as_list(apply['result']['backups'])], [2])
+        self.assert_untouched(state, FOREIGN, 'Manual policy')
+
+    def test_backup_count_below_one_is_refused_before_any_access(self):
+        state = self.run_manager(
+            [gpo_object(OWN, self.name, self.owner, values=self.drift())], stored(OWN, GPO_PROFILE), keep=0
+        )
+        self.assertIsNotNone(state['runs'][0]['error'])
+        self.assert_no_mutation(state)
+
 
 @unittest.skipUnless(PWSH, 'PowerShell runtime required')
 class WinRmHttpsGpoOwnership(OwnershipCase):
@@ -632,15 +848,23 @@ class WinRmHttpsGpoOwnership(OwnershipCase):
         self.work.mkdir()
         self.owner = owner_marker(WINRM_SCOPE, WINRM_PROFILE) + ' ' + WINRM_LEGACY_DESCRIPTION
 
-    def run_script(self, gpos, parameters=None, runs=1):
+    def run_script(self, gpos, parameters=None, runs=1, backups=None, run_parameters=None):
         base = {
             'CertificateTemplate': 'WinRMHttps',
             'RemoteAddress': ['192.0.2.10'],
             'WorkerBase64': 'V3JpdGUtT3V0cHV0ICdleGFtcGxlJwo=',
             'WorkerSigner': 'A' * 40,
             'OwnershipHelper': (ROOT / 'roles/windows_gpo/files/Resolve-GpoOwnership.ps1').read_text(),
+            'BackupCatalogHelper': '',
+            'BackupRoot': 'C:\\ProgramData\\AnsibleGpo\\Backups',
         }
-        world = {'gpos': gpos, 'parameters': {**base, **(parameters or {})}, 'runs': runs}
+        world = {
+            'gpos': gpos,
+            'parameters': {**base, **(parameters or {})},
+            'runs': runs,
+            'backups': backups or [],
+            'run_parameters': run_parameters or [],
+        }
         arguments = ['-Script', str(self.script), '-WorldPath', str(self.directory / 'world.json')]
         return self.run_pwsh(WINRM_HARNESS, [*arguments, '-WorkRoot', str(self.work)], world)
 
@@ -755,6 +979,74 @@ class WinRmHttpsGpoOwnership(OwnershipCase):
         self.assertIn(row(OWN, WINRM_PROFILE), as_list(output['Receipts']))
         self.assert_no_creation(state)
 
+    # Part 2: a GPO with an attested previous binding, without a current marker or receipt.
+
+    def test_bound_gpo_id_migrates_once_with_backup_then_uses_the_receipt(self):
+        gpos = [gpo_object(OWN, 'Remote Management', 'Manual policy', linked=True)]
+        state = self.run_script(
+            gpos,
+            parameters={'PreviousReceipts': json.dumps(stored(OWN, WINRM_PROFILE))},
+            runs=3,
+            run_parameters=[{'GpoId': OWN, 'WhatIf': True}, {'GpoId': OWN}, self.receipts(OWN)],
+        )
+        preview, apply, second = state['runs']
+        planned = self.assert_success(preview)
+        self.assertEqual((planned['Plan'], planned['ID'], planned['Changed']), (BOUND_PLAN, OWN, True))
+        self.assert_no_mutation(state, preview['first_call'], apply['first_call'])
+
+        output = self.assert_success(apply)
+        self.assertEqual((output['Plan'], output['ID'], output['GPO']), (BOUND_PLAN, OWN, 'Remote Management'))
+        self.assertTrue(output['BackupId'])
+        self.assert_backup_first(state, OWN, 'winrm_https_gpo:' + WINRM_PROFILE, apply['first_call'])
+        self.assertEqual(
+            self.gpo(state, OWN)['description'], owner_marker(WINRM_SCOPE, WINRM_PROFILE) + ' Manual policy'
+        )
+        self.assertIn(row(OWN, WINRM_PROFILE), as_list(output['Receipts']))
+
+        again = self.assert_success(second)
+        self.assertFalse(second['changed'])
+        self.assertFalse(again.get('Plan'))
+        self.assert_no_mutation(state, second['first_call'])
+        self.assertEqual(self.policy_dirs(), {OWN})
+        self.assert_no_creation(state)
+
+    def test_explicit_winrm_guid_without_a_previous_binding_is_refused(self):
+        state = self.run_script([gpo_object(OWN, 'Remote Management', 'Manual policy')], {'GpoId': OWN})
+        self.assertIn('no previous controller record', state['runs'][0]['error'])
+        self.assert_untouched(state, OWN, 'Manual policy')
+        self.assert_no_creation(state)
+
+    def test_bound_gpo_id_with_another_owner_is_never_adopted(self):
+        for description in (owner_marker(GPO_SCOPE, 'security'), legacy_marker('other') + ' Manual policy'):
+            with self.subTest(description=description):
+                state = self.run_script([gpo_object(FOREIGN, WINRM_NAME, description, linked=True)], {'GpoId': FOREIGN})
+                self.assertIsNotNone(state['runs'][0]['error'])
+                self.assert_untouched(state, FOREIGN, description)
+                self.assert_no_creation(state)
+
+    def test_existing_owned_gpo_is_backed_up_first_with_per_guid_retention(self):
+        tag = BACKUP_TAG + 'winrm_https_gpo:' + WINRM_PROFILE + ']'
+        old = ['aaaaaaaa-0000-4000-8000-00000000000' + str(n) for n in range(1, 4)]
+        manual = 'bbbbbbbb-0000-4000-8000-000000000001'
+        backups = [
+            *(backup_entry(backup, OWN, tag, minute) for minute, backup in enumerate(old, 1)),
+            backup_entry(manual, OWN, 'Manual backup', 9),
+        ]
+        state = self.run_script(
+            [gpo_object(OWN, WINRM_NAME, self.owner, linked=True)],
+            {**self.receipts(OWN), 'BackupKeep': 1},
+            backups=backups,
+        )
+        output = self.assert_success(state['runs'][0])
+        self.assertEqual(output['BackupsPruned'], 3)
+        self.assert_backup_first(state, OWN, 'winrm_https_gpo:' + WINRM_PROFILE)
+        self.assertEqual(self.backup_ids(state, OWN), {manual, output['BackupId']})
+
+    def test_missing_backup_directory_blocks_changes_to_an_existing_gpo(self):
+        state = self.run_script([gpo_object(OWN, WINRM_NAME, self.owner)], {**self.receipts(OWN), 'BackupRoot': ''})
+        self.assertIsNotNone(state['runs'][0]['error'])
+        self.assert_no_mutation(state)
+
 
 class ControllerReceiptStorage(unittest.TestCase):
     def test_receipts_persist_without_replacing_proven_ownership(self):
@@ -776,9 +1068,14 @@ class ControllerReceiptStorage(unittest.TestCase):
             self.assertEqual(json.loads(invoke('read').stdout), {'current': {}, 'previous': {}})
             self.assertEqual(invoke('save', [row(OWN, GPO_PROFILE)]).returncode, 0)
             self.assertEqual(json.loads(invoke('save', [row(OWN, GPO_PROFILE)]).stdout), False)
-            self.assertNotEqual(invoke('save', [row(FOREIGN, GPO_PROFILE)]).returncode, 0)
-            self.assertEqual(json.loads(invoke('read').stdout)['current'], stored(OWN, GPO_PROFILE))
+            conflict = invoke('save', [row(FOREIGN, GPO_PROFILE)])
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn(OWN, conflict.stderr)
+            self.assertIn(FOREIGN, conflict.stderr)
             receipt = Path(home) / '.local/state/ansible-allgm/gpo/windows_gpo.json'
+            receipt.with_suffix('.lock').unlink()
+            self.assertEqual(json.loads(invoke('read').stdout)['current'], stored(OWN, GPO_PROFILE))
+            self.assertFalse(receipt.with_suffix('.lock').exists())
             self.assertEqual(receipt.stat().st_mode & 0o777, 0o600)
 
 

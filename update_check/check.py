@@ -960,6 +960,10 @@ def audit(root, here, only=None):
             catalog = load_json(here / 'settings_catalog.json')
             contract['fields'], _, _ = addon_extensions.merge(contract['fields'], catalog['fields'], {}, extensions)
         report['settings'] = check_settings(root, contract)
+        if {'windows_gpo_profiles', 'windows_gpo_baselines', 'winrm_gpo_id'} & (
+            values.keys() | scoped_definitions(root)
+        ):
+            report['hints'] = [{'id': 'gpo_guid_migration', 'message': tr('audit.gpo_guid_migration')}]
     extension_manifests = list(addon_manifests)
     for module in addon_manifests:
         if only is None or only == module["id"]:
@@ -1163,6 +1167,8 @@ def display(report, details, color='auto'):
             for issue in row.get('issues', []):
                 line('    ' + status_text(issue['status']) + ' ' + issue['path'], 'warning')
         print(tr("audit.requests", count=report["extended_checks"]["network_requests"]))
+    for hint in report.get('hints', []):
+        line(hint['message'], 'info')
     line(
         tr("audit.result", status=status_text(report["status"])),
         'ok' if report['status'] == 'OK' else 'warning',

@@ -22,7 +22,10 @@ param(
     [string]$Receipts = '{}',
     [string]$PreviousReceipts = '{}',
     [string]$LegacyPrefix = 'WinRM HTTPS',
-    [string]$OwnershipHelper
+    [string]$OwnershipHelper,
+    [string]$BackupCatalogHelper,
+    [string]$BackupRoot = '',
+    [ValidateRange(1, 1000)][int]$BackupKeep = 10
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,6 +33,11 @@ if ($OwnershipHelper) {
     . ([scriptblock]::Create($OwnershipHelper))
 } else {
     . "$PSScriptRoot/../../windows_gpo/files/Resolve-GpoOwnership.ps1"
+}
+if ($BackupCatalogHelper) {
+    . ([scriptblock]::Create($BackupCatalogHelper))
+} elseif (-not (Get-Command Get-GpoBackupCatalog -ErrorAction SilentlyContinue)) {
+    . "$PSScriptRoot/../../windows_gpo/files/Get-GpoBackupCatalog.ps1"
 }
 $ansibleContext = Get-Variable -Name Ansible -ValueOnly -ErrorAction SilentlyContinue
 if ($null -ne $ansibleContext) {
@@ -71,7 +79,8 @@ $previous = ($PreviousReceipts | ConvertFrom-Json).$domainName
 $expected = if ($PSCmdlet.ParameterSetName -eq 'Id') { $GpoId.ToString() }
 $existing = @(Get-GPO -All @gpTarget)
 $ownership = Resolve-GpoOwnership -Existing $existing -Name $GpoName -Marker $marker `
-    -Prefix $LegacyPrefix -Receipt $owned.$profile -PreviousReceipt $previous.$profile -ExpectedId $expected
+    -Prefix $LegacyPrefix -Receipt $owned.$profile -PreviousReceipt $previous.$profile -ExpectedId $expected `
+    -RequirePreviousBinding
 if ($ownership.error) {
     if ($null -ne $ansibleContext) { $ansibleContext.Result = @{ownership_error=$ownership.error} }
     throw $ownership.error
@@ -292,8 +301,24 @@ try {
         $changedArtifacts.Count -gt 0 -or $autoenrollmentChanged -or $settingsChanged
     if ($null -ne $ansibleContext) { $ansibleContext.Changed = $changed }
 
+    $backup = $null
     if ($changed) {
-        if (-not $created -and -not $PSCmdlet.ShouldProcess("$domainName / $GpoName ($id)", 'Update owned GPO')) { return }
+        if (-not $created -and -not $PSCmdlet.ShouldProcess("$domainName / $GpoName ($id)", 'Update owned GPO')) {
+            # Preview only: report the planned migration without any write.
+            return [pscustomobject]@{
+                GPO = $GpoName
+                ID = $gpo.Id.ToString()
+                Domain = $domainName
+                Linked = $linked
+                Changed = $true
+                Plan = $ownership.plan
+                Notice = (@($ownership.notice; if (-not $linked) { 'GPO is unlinked.' }) | Where-Object { $_ }) -join ' '
+            }
+        }
+        if (-not $created) {
+            # Back up the existing GPO before the ownership marker or any setting changes.
+            $backup = Backup-OwnedGpo $gpo $BackupRoot $gpTarget $BackupKeep ('winrm_https_gpo:' + $profile)
+        }
         if ($ownership.migrate) {
             Set-GpoOwnershipMarker $gpo $marker $adDomain.DistinguishedName $dc
         }
@@ -372,6 +397,9 @@ try {
         Linked = $linked
         Notice = (@($ownership.notice; if (-not $linked) { 'GPO is unlinked.' }) | Where-Object { $_ }) -join ' '
         Receipts = @(@{domain=$domainName;profile=$profile;guid=$gpo.Id.ToString()})
+        Plan = $ownership.plan
+        BackupId = $(if ($backup) { $backup.id })
+        BackupsPruned = $(if ($backup) { $backup.pruned } else { 0 })
         HtmlReportVerified = $true
         Changed = $changed
         CertificateTemplate = $CertificateTemplate

@@ -5,6 +5,8 @@
   ansible.builtin.assert:
     that:
     - windows_gpo_enabled is boolean
+    - windows_gpo_backup_keep | type_debug == 'int'
+    - windows_gpo_backup_keep >= 1 and windows_gpo_backup_keep <= 1000
     - windows_gpo_management_host | length > 0
     - inventory_hostname == windows_gpo_management_host
     - ansible_play_hosts_all | length == 1
@@ -51,6 +53,7 @@
       Receipts: '{{ (gpo_receipt_read.stdout | from_json).current | to_json }}'
       PreviousReceipts: '{{ (gpo_receipt_read.stdout | from_json).previous | to_json }}'
       ShowDiff: '{{ ansible_diff_mode }}'
+      BackupKeep: '{{ windows_gpo_backup_keep }}'
   become: true
   become_method: ansible.builtin.runas
   become_user: '{{ ansible_user }}'
@@ -87,6 +90,7 @@
           Domain: '{{ windows_gpo_domain }}'
           Server: '{{ windows_gpo_server }}'
           BackupRoot: '{{ windows_gpo_backup_root }}'
+          BackupKeep: '{{ windows_gpo_backup_keep }}'
           Receipts: '{{ (gpo_receipt_read.stdout | from_json).current | to_json }}'
           ProfileId: >-
             {{ windows_gpo_effective_firewall.profile_id | default(

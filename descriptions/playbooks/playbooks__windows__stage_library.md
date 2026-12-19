@@ -119,7 +119,7 @@ keine Fachaufgabe. SYSVOL, GPOs und ADMX bleiben getrennt.
     "artifacts/script-library/windows/lib/functions/Start-ScriptJob.ps1": "fbedfb018f998f38f4453232f5b926d17fcb3752cb6452d571291b4f5cc644ab",
     "playbooks/windows/stage_library.yml": "6642327b5783961cdb26d40dff588d39551ccfb8b729c2d7971ceda7dc436026",
     "roles/windows_private_paths/defaults/main.yml": "837dd13bfcadd8e9aa90d307c16f693d50f98c30665bdf007cf28d653713a2a0",
-    "roles/windows_private_paths/tasks/main.yml": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a",
+    "roles/windows_private_paths/tasks/main.yml": "fcbe34387f841a2c81a7be3ef1362fa9e3d31544d336eb9c4534df4318a4050e",
     "roles/windows_script_library/defaults/main.yml": "498c646175a7f392295d6cb65a15b36c9326837c1cc5b837d360a90238d933f5",
     "roles/windows_script_library/tasks/main.yml": "138987aa643778469e4be27ce317b44c10f2a7067a7153330eb938905e6a685c",
     "scripts/download_windows_sqlite.py": "c4eea7582ff0a09eddf7baa21cfaec1e66f7e54fdf2e2d1a900bc84b67753b95"

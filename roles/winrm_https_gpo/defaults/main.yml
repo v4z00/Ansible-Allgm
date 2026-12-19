@@ -8,3 +8,7 @@ winrm_gpo_certificate_template: ''
 winrm_gpo_remote_addresses: []
 winrm_gpo_manage_certificate_template: false
 winrm_gpo_ca_host: ''
+# Backup-GPO runs before every change to an existing owned GPO.
+winrm_gpo_backup_root: 'C:\ProgramData\AnsibleGpo\Backups'
+# Tagged role backups kept per GPO GUID; untagged or foreign backups are never removed.
+winrm_gpo_backup_keep: 10

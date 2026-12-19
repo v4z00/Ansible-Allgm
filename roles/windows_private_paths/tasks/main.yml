@@ -14,9 +14,16 @@
       if ($Path -notmatch '^[A-Za-z]:\\[^\r\n]+$' -or $Path -match '(?:^|[\\/])\.\.(?:[\\/]|$)') {
           throw 'An explicit local directory below the drive root is required.'
       }
-      $exists = Test-Path -LiteralPath $Path
-      if ($exists -and ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-          throw 'Private directories must not be reparse points.'
+      $directory = [IO.DirectoryInfo]::new($Path)
+      $Path = $directory.FullName
+      $exists = $false
+      for ($parent = $directory; $null -ne $parent; $parent = $parent.Parent) {
+          try { $item = Get-Item -LiteralPath $parent.FullName -Force -ErrorAction Stop }
+          catch [System.Management.Automation.ItemNotFoundException] { continue }
+          if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+              throw 'Private directories and their existing parents must be directories without reparse points.'
+          }
+          if ($parent.FullName -eq $Path) { $exists = $true }
       }
       $acl = New-Object Security.AccessControl.DirectorySecurity
       $acl.SetAccessRuleProtection($true, $false)

@@ -13,7 +13,7 @@
     ansible_connection: local
     ansible_shell_type: sh
   register: gpo_receipt_write
-  changed_when: gpo_receipt_write.stdout | from_json
+  changed_when: gpo_receipt_write.rc == 0 and (gpo_receipt_write.stdout | from_json)
   when:
     - not ansible_check_mode
     - gpo_receipt_rows | length > 0

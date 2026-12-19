@@ -158,7 +158,7 @@ Windows verwendet `bin/control bootstrap --platform windows --limit example-host
     "scripts/run_platform_bootstrap.py": "5c2fe066a79feffc4f7ee99b71db087249ad3846a352a699afc8fd7d04296f83",
     "playbooks/windows/bootstrap.yml": "d45c68198a24460ce454d1e89b24d19226be7da45f13f915eef738132fce8dea",
     "roles/windows_bootstrap/tasks/main.yml": "fea094022dbcfd894b29adcd041afb05b3d799d4c2ba6d3480cf6d864b5cc772",
-    "roles/windows_private_paths/tasks/main.yml": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a"
+    "roles/windows_private_paths/tasks/main.yml": "fcbe34387f841a2c81a7be3ef1362fa9e3d31544d336eb9c4534df4318a4050e"
   },
   "i18n": {
     "de": {

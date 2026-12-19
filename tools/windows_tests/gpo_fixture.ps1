@@ -36,7 +36,12 @@ function New-GPO {param($Name,$Comment,$Domain,$Server,$ErrorAction)
     $object=[pscustomobject]@{Id=[guid]::NewGuid();DisplayName=$Name;Description=$Comment}
     $global:Objects+=@($object);return $object
 }
-function Backup-GPO {param($Guid,$Path,$Domain,$Server,$ErrorAction);$global:BackupCount++;[pscustomobject]@{Id=[guid]::NewGuid()}}
+$global:BackupCatalog=@()
+function Backup-GPO {param($Guid,$Path,$Comment,$Domain,$Server,$ErrorAction);$global:BackupCount++
+    $entry=[pscustomobject]@{Id=[guid]::NewGuid();GpoId=[guid]$Guid;Timestamp=([datetime]'2026-01-01').AddMinutes($global:BackupCount);Comment=$Comment}
+    $global:BackupCatalog+=@($entry);$entry}
+function Get-GpoBackupCatalog {param($BackupRoot);$global:BackupCatalog}
+function Remove-GpoBackupEntry {param($Entry);$global:BackupCatalog=@($global:BackupCatalog|Where-Object Id -ne $Entry.Id)}
 function Import-GPO {param($BackupId,$Path,$TargetGuid,$Domain,$Server,$ErrorAction);$global:Imports++}
 function Set-GPRegistryValue {param($Guid,$Key,$ValueName,$Type,$Value,$Domain,$Server,$ErrorAction);$global:Writes++;$global:Values[($Key+'\'+$ValueName).ToLowerInvariant()]=$Value}
 function Get-GpoRegistrySnapshot {param($Root);return $global:Values}

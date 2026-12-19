@@ -907,7 +907,7 @@
       "mode": "0644"
     },
     "descriptions/commands/bootstrap.md": {
-      "sha256": "f076815ab8cb62f9628350cb4ad906652377de511e361c75c8b67e6c8ff83dbb",
+      "sha256": "77b56798854fb749744e62a8d8b06591a2cfc3b0ccaef8740291fa86b8c58774",
       "mode": "0644"
     },
     "descriptions/commands/ca-distribute.md": {
@@ -1111,7 +1111,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-check.md": {
-      "sha256": "8b9c79ee203f7cd82909c24dd847cabaeaabcd0a065c05a231329e90b17743bf",
+      "sha256": "6b447c96fbb2255aded537aba6106b1b62be31b5bf17e19c95df9e5bb683bc3e",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1139,7 +1139,7 @@
       "mode": "0644"
     },
     "descriptions/commands/windows-gpo.md": {
-      "sha256": "bce4dcf072cb6dd7f301b564b26ea101d89c67aab33af40b819a54a28016485b",
+      "sha256": "f65a0ec099f3c9f8a3d5bceb50fcf11fe1794a4da31394660dfce41b63e1e1be",
       "mode": "0644"
     },
     "descriptions/commands/windows-setup.md": {
@@ -1431,7 +1431,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__stage_library.md": {
-      "sha256": "4c23abc566dae44312b8e9df394dd08e6e99a48a5ac57c269a768d4ecf6d93bd",
+      "sha256": "23a85711c69982b99f576fda58442b14d07a6db68742427e2e064726892c1941",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__windows__updates.md": {
@@ -1555,7 +1555,7 @@
       "mode": "0644"
     },
     "lib/i18n/de.json": {
-      "sha256": "5709443e0170e8cc3b0f19c98eb919ad9022e05ed18dbf6dcc4478926c867579",
+      "sha256": "ffd94ba4ec65d23b0a93f1d11f0f315a686c8e26d0a12ed26d3563d92b81f127",
       "mode": "0644"
     },
     "lib/i18n/de/entrypoints.json": {
@@ -1579,7 +1579,7 @@
       "mode": "0644"
     },
     "lib/i18n/en.json": {
-      "sha256": "b7ef1402b45b51435cb52dd042bbf3ce9f0fc3c9c31c50ee6410fb29911685c9",
+      "sha256": "06555d9cafc4f651bccbb96687f10d26480cdb3a77a8d6d338db8c3c05abac54",
       "mode": "0644"
     },
     "lib/i18n/en/entrypoints.json": {
@@ -2403,11 +2403,15 @@
       "mode": "0644"
     },
     "roles/windows_gpo/defaults/main.yml": {
-      "sha256": "57539952a54d158cb7693fbf07b7f17730bd504c4d702f8ebf5cf57dc66a4136",
+      "sha256": "e5bfca6292d4bb647a9384739bac4c09aeed62f2c2aa21bd6dae80f5516cf272",
       "mode": "0644"
     },
     "roles/windows_gpo/files/Backup-NamedGpo.ps1": {
       "sha256": "82c32258c9072e4dc4e2169f105f94a1909c5b470ba383bc5f85fa72e2f17cd0",
+      "mode": "0644"
+    },
+    "roles/windows_gpo/files/Get-GpoBackupCatalog.ps1": {
+      "sha256": "a3654ac746eafab941ce07447afc05f7401158be092781bb70c26b3083a6f16a",
       "mode": "0644"
     },
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": {
@@ -2423,7 +2427,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/files/Resolve-GpoOwnership.ps1": {
-      "sha256": "02fdfb38a1c5fd035ea0440f8c60fda7be4028c887bfe5aecf2fe175feae980c",
+      "sha256": "514db4862d678063544f96461b0be3478f0c15ee1da19b19ce705589d3c6bf6d",
       "mode": "0644"
     },
     "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": {
@@ -2435,7 +2439,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/filter_plugins/gpo_plan.py": {
-      "sha256": "c731ddc68a8ba8a9a308dbd8643881efce4645776283b0069a1e3608e3d0aa65",
+      "sha256": "c9098bfae8c104300a0ee32460139c3f059d9744e05331967de0cca096e05931",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/backup.yml": {
@@ -2447,7 +2451,7 @@
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/main.yml": {
-      "sha256": "959564b2ac143a4d0066b5da8c587bcfcbd4c301dadda2f9f402e1532ac2c7e1",
+      "sha256": "ca4438d934d604dd09bf5859a1beee19a410ec2c86df816328eca6586b92abca",
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/read_receipts.yml": {
@@ -2455,15 +2459,15 @@
       "mode": "0644"
     },
     "roles/windows_gpo/tasks/save_receipts.yml": {
-      "sha256": "192438031e501486c7deaa5c817ff65a1252ac5894a36acd21de84f14e3a8277",
+      "sha256": "40925f287e50d2564da93186228be4c49f81b8bc7e105dbd1f3c6e9c2a159d34",
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": {
-      "sha256": "7e87175b840e3f4364683f72ce850ad1243470a46f36a27d8b9e782c07aa3e16",
+      "sha256": "9ac9183ef3b81807b8d12bc95edb0ce63353d3a07af4d25b7d6230719e29922b",
       "mode": "0644"
     },
     "roles/windows_gpo/templates/manage.ps1.j2": {
-      "sha256": "972ef3068a3bcc428cb086722e47ebe44db6d6443f3ed5a50c26899ba8eea26c",
+      "sha256": "0249e5ae717cb298c25792e900f361c3addc9ebfbb97d3fd1221fd659bac35df",
       "mode": "0644"
     },
     "roles/windows_laps_ad/defaults/main.yml": {
@@ -2483,7 +2487,7 @@
       "mode": "0644"
     },
     "roles/windows_private_paths/tasks/main.yml": {
-      "sha256": "6fb463427f7eb79cde90f4d4ae6bcb9b6421fb17c1444d741f12e7bc164e0d1a",
+      "sha256": "fcbe34387f841a2c81a7be3ef1362fa9e3d31544d336eb9c4534df4318a4050e",
       "mode": "0644"
     },
     "roles/windows_script_library/defaults/main.yml": {
@@ -2527,7 +2531,7 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/defaults/main.yml": {
-      "sha256": "b41a56bc17a428ba6c5fea194707643cf3226e0587bf12d695a5d6e2b9d6c32a",
+      "sha256": "ce28c21f285af3ec6e1c46637cbe46f3eb6b84c691a8234c18ee6d1189e9f4bd",
       "mode": "0644"
     },
     "roles/winrm_https_gpo/files/Publish-WinRMCertificateTemplate.ps1": {
@@ -2539,7 +2543,7 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/files/Set-WinRMHttpsGpo.ps1": {
-      "sha256": "415ebba8d6a4f9846c1432b3fbc24a8ba6ee930c5408bf19faefc0072633c43b",
+      "sha256": "69fc0b4c48a65a26b0ff1a8358ba259e1c11ba66f9d447fbb774e9a08f262406",
       "mode": "0644"
     },
     "roles/winrm_https_gpo/files/sysvol/Sync-WinRMHttpsListener.ps1": {
@@ -2555,7 +2559,7 @@
       "mode": "0644"
     },
     "roles/winrm_https_gpo/tasks/manage.yml": {
-      "sha256": "f9f195783eee7dbd3c17209088e5e6edeeeefa4f794ee6c7fb194658abbdab29",
+      "sha256": "bb2ee3dccf3af38c7fda14a75ff33cc35a188ffe49f5e324e85cb710fb6010a8",
       "mode": "0644"
     },
     "scripts/addon_extensions.py": {
@@ -2635,7 +2639,7 @@
       "mode": "0644"
     },
     "scripts/gpo_receipts.py": {
-      "sha256": "63a2098570657a392366356ee38dfc4ea3ce618446872d7af041e9d2fc461c2b",
+      "sha256": "482f67106108ff3dde779a54eacc2b2e42e3e0f1c42c069aabe76d58a1d76238",
       "mode": "0644"
     },
     "scripts/hyperv_inventory.py": {
@@ -2831,7 +2835,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_gpo_ownership_regression.py": {
-      "sha256": "d09be5aa62fe0c985fa0177501f520fc1d4fd4cd97ad1293d60d1917b9fbb106",
+      "sha256": "b7385ea298ed8df860cb0b958a0bad5dea989142b56b9e1f2c821f4bdb37ce62",
       "mode": "0644"
     },
     "tools/job_tests/test_host_update_reboot.py": {
@@ -2959,11 +2963,11 @@
       "mode": "0644"
     },
     "tools/windows_tests/gpo_firewall_fixture.ps1": {
-      "sha256": "9a92519ad1c1fd72eb6ff926992906b72b67826bd978c3c0e910e91cd2693dde",
+      "sha256": "39c0db95e25e88dde62dae3b92c9bcb35d7433dbff0fd5793ec3f6d740d4edaf",
       "mode": "0644"
     },
     "tools/windows_tests/gpo_fixture.ps1": {
-      "sha256": "1d4dedf798f226b46021f9b91d6ca75c80645d6afce52e98367eaa9d031aab98",
+      "sha256": "8dd45dc4cdb16826a548395807b0717d82f6f818ad83e58dabc8cea0ad8b2daf",
       "mode": "0644"
     },
     "tools/windows_tests/gpo_native_fixture.ps1": {
@@ -2991,7 +2995,7 @@
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_gpo.py": {
-      "sha256": "3fdbe003c86418b35477d13e9d9efb04e8134923fc8a23980803c6c9dffece3a",
+      "sha256": "419ddab9f8a083b06010ce6f9c86deeff1e832c3980b574bd3f2c4abd16a2126",
       "mode": "0644"
     },
     "tools/windows_tests/test_windows_signing.py": {
@@ -3011,7 +3015,7 @@
       "mode": "0644"
     },
     "update_check/check.py": {
-      "sha256": "01db4c72dff5fb6ce890bb96080ac38a56e664ef4dd9521dcfb4312361c6adc2",
+      "sha256": "01ef03f400997df7ea87465fe926bcbbdd4213f78bcdcb0f023c445f5bce4780",
       "mode": "0644"
     },
     "update_check/check.sh": {
@@ -3031,7 +3035,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "698bc6c56b90c4ccbaff1b8ca52de50b7f0dacf1749b1c76575ab0f7646daf24",
+      "sha256": "65a76e0bb5839637b56948491396b0ae9abf08d9bf93ae48cf71ae8731384cf9",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3051,7 +3055,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "ea3cd9e6e38a997ca7eebc9a7436b81fa7bd3bbb6c7334bd10ba53b72681d9c3",
+      "sha256": "20cf69cc5557e9cf36480b64b32bdea961232cb6bf13745f4d833ef7f3f4a497",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3067,11 +3071,11 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "da5f3ba249466ccfa8f3057ca0fdf947eaae3327ad1a409c91f914a3601f2e38",
+      "sha256": "7bfefe9b1be525248cc60c089302a6874b13bdc469865d7793f632103565a9d5",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
-      "sha256": "ab4e96f07ca0fc1377f8caa21b84130bb2d9776d41df698376cedadf62d5aa6e",
+      "sha256": "4f3f421730656fdaba206768721a5cf8c2872cb28a8223f56fa6ece2a39e304f",
       "mode": "0644"
     },
     "update_check/probes.py": {
@@ -3091,11 +3095,11 @@
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {
-      "sha256": "45d816aedc068d6f4a739085d30f600445cafb83202b6dedea4d40a2dcd163a5",
+      "sha256": "de1f20c53192e8af0c337549d855d7791e4e37785aef11402f9c1c95b3e9876d",
       "mode": "0644"
     },
     "update_check/settings_contract.json": {
-      "sha256": "61c43edadd3488cd6e5a969b5d102ef64b8cba487aeaa012f695098b6b2e5016",
+      "sha256": "4432f1d94d127dc2165aca006ff3775960b7d1b5f6d4fba8b9f63b29a51950c2",
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
@@ -3123,7 +3127,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_check.py": {
-      "sha256": "dca7362e3fc609796ae5a4a68c97331a6e3aed7def24026bf6ee2ea7efac10e7",
+      "sha256": "c5492a39b48c5870f16cc755b995e495eb468510f393b2fe2c81c477f688290b",
       "mode": "0644"
     },
     "update_check/tests/test_checkmk_backup_modes.py": {

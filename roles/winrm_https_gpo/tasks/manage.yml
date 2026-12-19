@@ -11,7 +11,12 @@
       - "'any' not in (winrm_gpo_remote_addresses | map('trim') | map('lower') | list)"
       - ansible_winrm_server_cert_validation | default('validate') == 'validate'
       - winrm_gpo_manage_certificate_template is boolean
-    fail_msg: Opt in on the single designated GPO writer with a published template, explicit firewall sources and TLS certificate validation.
+      - winrm_gpo_backup_root | length > 0
+      - winrm_gpo_backup_keep | type_debug == 'int'
+      - winrm_gpo_backup_keep >= 1 and winrm_gpo_backup_keep <= 1000
+    fail_msg: >-
+      Opt in on the single designated GPO writer with a published template, explicit firewall sources,
+      TLS certificate validation, a GPO backup directory and a backup count from 1 to 1000.
 
 - name: Validate Windows code signing and connection settings
   ansible.builtin.include_role:
@@ -58,6 +63,13 @@
   vars:
     gpo_receipt_scope: winrm_https_gpo
 
+- name: Protect local GPO recovery backups
+  ansible.builtin.include_role:
+    name: windows_private_paths
+  vars:
+    windows_private_paths:
+      - '{{ winrm_gpo_backup_root }}'
+
 - name: Stage or verify the WinRM HTTPS GPO
   ansible.windows.win_powershell:
     executable: powershell.exe
@@ -71,6 +83,9 @@
       PreviousReceipts: "{{ (gpo_receipt_read.stdout | from_json).previous | to_json }}"
       LegacyPrefix: "{{ winrm_gpo_legacy_prefix | default('WinRM HTTPS') }}"
       OwnershipHelper: "{{ lookup('ansible.builtin.file', role_path ~ '/../windows_gpo/files/Resolve-GpoOwnership.ps1') }}"
+      BackupCatalogHelper: "{{ lookup('ansible.builtin.file', role_path ~ '/../windows_gpo/files/Get-GpoBackupCatalog.ps1') }}"
+      BackupRoot: '{{ winrm_gpo_backup_root }}'
+      BackupKeep: '{{ winrm_gpo_backup_keep }}'
       CertificateTemplate: "{{ winrm_gpo_certificate_template }}"
       RemoteAddress: "{{ winrm_gpo_remote_addresses }}"
       WorkerBase64: '{{ winrm_gpo_worker.content }}'

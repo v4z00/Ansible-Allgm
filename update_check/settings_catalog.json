@@ -821,6 +821,29 @@
       "description": "Zusätzliche GPO-Profile; werden mit windows_gpo_profiles zusammengeführt.",
       "source": "settings_contract.json"
     },
+    "windows_gpo_profiles": {
+      "description": "Domänen-GPO-Profile. Eine passende bisherige GUID-Bindung bleibt nach der Migration gültig und ist dann entbehrlich.",
+      "source": "settings_contract.json"
+    },
+    "windows_gpo_backup_keep": {
+      "description": "Anzahl getaggter Rollen-Backups je GPO-GUID (1–1000). Alte ungetaggte Backups bleiben erhalten.",
+      "source": "settings_contract.json",
+      "default": 10
+    },
+    "winrm_gpo_id": {
+      "description": "Optionale explizite WinRM-HTTPS-GPO-GUID. Eine Migration erfordert zusätzlich den früheren GUID-Nachweis.",
+      "source": "settings_contract.json"
+    },
+    "winrm_gpo_backup_root": {
+      "description": "Geschütztes lokales Sicherungsverzeichnis auf dem GPO-Verwaltungshost. Wird bei Bedarf angelegt.",
+      "source": "settings_contract.json",
+      "default": "C:\\ProgramData\\AnsibleGpo\\Backups"
+    },
+    "winrm_gpo_backup_keep": {
+      "description": "Anzahl getaggter WinRM-HTTPS-GPO-Backups je GUID (1–1000).",
+      "source": "settings_contract.json",
+      "default": 10
+    },
     "windows_admx_source_ssh": {
       "description": "Optionale hostkey-verifizierte SSH-Quelle für das ADMX-Archiv.",
       "source": "settings_contract.json"

@@ -403,7 +403,7 @@ def native_settings(profile):
         if 'register_extension' in wrapper:
             if type(wrapper['register_extension']) is not bool:
                 raise ValueError('Set register_extension to a boolean')
-            if not wrapper['register_extension'] and (not profile.get('require_existing') or 'item_id' not in wrapper):
+            if not wrapper['register_extension'] and 'item_id' not in wrapper:
                 raise ValueError('Preserving extension registration requires an existing GPO and Files item GUID')
         guid = wrapper.get('item_id', str(uuid.uuid5(uuid.NAMESPACE_URL, 'ansible-gpo-wrapper:' + profile['id'])))
         if not isinstance(guid, str) or not re.fullmatch(r'[0-9a-fA-F-]{36}', guid):
@@ -488,20 +488,23 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
             topic[field] = compile_seed(profile[field])
         native = native_settings(profile)
         if native:
-            if scope != 'domain' or seeds or (not full.startswith(prefix) and not topic.get('require_existing')):
+            if scope != 'domain' or seeds:
                 raise ValueError('Native settings require an Ansible-owned domain GPO without an import')
             topic['native'] = native
+            if not full.startswith(prefix) or native.get('ps_wrapper', {}).get('register_extension') is False:
+                # Existing-only operations still need an owned object after the old inventory flags are removed.
+                topic['require_existing'] = True
         if 'expected_gpo_id' in profile:
             expected = profile['expected_gpo_id']
+            # The exact GUID is the binding evidence, so previously bound names without prefix stay valid.
             if (
                 scope != 'domain'
                 or seeds
-                or not topic.get('require_existing')
-                or not full.startswith(prefix)
+                or not profile.get('require_existing')
                 or not isinstance(expected, str)
                 or not re.fullmatch(r'[0-9a-fA-F-]{36}', expected)
             ):
-                raise ValueError('Only an existing Ansible-prefixed GPO can be bound by exact GUID')
+                raise ValueError('Only an existing domain GPO can be bound by exact GUID')
             topic['expected_gpo_id'] = str(uuid.UUID(expected))
         if values or native or seeds or topic.get('require_existing'):
             output.append(topic)

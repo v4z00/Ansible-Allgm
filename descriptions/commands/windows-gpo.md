@@ -15,16 +15,21 @@ duplicate IDs are errors. New GPOs get an ownership marker and a private
 controller receipt in `~/.local/state/ansible-allgm/gpo/`. The receipt binds
 domain, profile and GUID across renames. A foreign namesake is reported and
 ignored. A missing GUID or removed marker on a recorded GPO fails the profile.
-`adopt_existing` and `expected_gpo_id` grant no ownership.
+For a profile previously bound with `expected_gpo_id` and `require_existing`,
+keep both values for the first run. `--check` previews the exact GUID and
+migration; the first apply backs up that GPO before writing the ownership
+marker and verifies the marker before returning its receipt. After migration,
+both settings can be removed or left unchanged. If a GUID conflicts with an
+existing receipt, the role reports both GUIDs and leaves the receipt unchanged.
 
-For initial migration, the old name must carry the configured prefix and have
-either the former profile-specific ownership marker or a verified previous
-controller record. The separate `windows_gpo.legacy.json` and
-`winrm_https_gpo.legacy.json` files in the receipt directory can hold these
-historical controller records as `{"domain.example":{"profile-id":"GUID"}}`.
-Use only records from an earlier controller operation; a name or generic old
-WinRM installer comment alone is not proof. Active receipts take precedence
-over migration records. The role marks a migrated GPO before writing settings.
+A separate legacy path accepts a prefixed name only with the former
+profile-specific marker or a verified previous controller record.
+`adopt_existing`, a matching name and a generic old WinRM installer comment
+never establish ownership. WinRM HTTPS also needs evidence of the previous
+domain/profile/GUID binding; setting `winrm_gpo_id` today is not evidence that
+the GPO was managed before. The separate `windows_gpo.legacy.json` and
+`winrm_https_gpo.legacy.json` files can hold genuine previous records as
+`{"domain.example":{"profile-id":"GUID"}}`; the WinRM profile ID is `winrm-https`.
 
 Names default to `Ansible: Security`, `Ansible: Windows` or `Ansible: Tasks` as
 selected by the operator. Prefix and topic names are variables. Group by purpose:
@@ -40,6 +45,13 @@ Build ordinary signed SYSVOL tasks independently using the [GPO task framework](
 
 Use [windows-gpo-backup](windows-gpo-backup.md) to save existing domain
 policies separately from a deployment.
+
+Automatic backups use `windows_gpo_backup_root` or `winrm_gpo_backup_root`
+on the management host (both default to `C:\ProgramData\AnsibleGpo\Backups`).
+The roles create and protect missing directories when applying. The
+`windows_gpo_backup_keep` and `winrm_gpo_backup_keep` settings each default
+to `10` and accept `1`–`1000`. Only backups tagged by the same role/profile
+for that GUID are rotated; older untagged and manual backups remain.
 
 ## WinRM HTTPS firewall
 
@@ -179,6 +191,15 @@ Deutsch: Generische Bausteine bleiben in Allgm, Umgebungswerte privat. Pro Thema
 eine GPO mit Schaltern, keine GPO pro Kleinstfunktion. Verknuepfungen ausschliesslich
 in der GUI. Vorschau und Sicherung sind vorhanden.
 
+Die erste Übernahme sichert bisher explizit gebundene GPOs vor der Migration;
+`--check` zeigt die geplante Änderung ohne Sicherung oder Schreibzugriff.
+Nach erfolgreicher Migration sind `expected_gpo_id` und `require_existing`
+entbehrlich. Passende alte Angaben bleiben gültig. Für WinRM HTTPS genügt eine
+neu gesetzte `winrm_gpo_id` ohne vorherigen Nachweis nicht. Fehlende Backup-Ordner
+werden geschützt angelegt; je Rolle und GUID bleiben standardmäßig zehn
+getaggte Backups erhalten (`windows_gpo_backup_keep` bzw. `winrm_gpo_backup_keep`,
+1–1000). Alte ungetaggte Backups bleiben erhalten.
+
 > **WIP** — Die Wirksamkeit von Defender-, Update- und Fernzugriffsrichtlinien nach der Umstellung steht auf den vorgesehenen Zielen noch zur Abnahme aus.
 
 References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/grouppolicy/new-gpo),
@@ -249,6 +270,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "playbooks/windows/gpo.yml",
     "playbooks/windows/hardening_local.yml",
     "roles/windows_gpo/defaults/main.yml",
+    "roles/windows_gpo/files/Get-GpoBackupCatalog.ps1",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1",
@@ -265,17 +287,18 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "bin/control.d/windows-gpo.sh": "91d9f56657c27f9160103a037d779d20df3cab70d32c91ccaf51bec550bf959d",
     "playbooks/windows/gpo.yml": "b72d10756e6c9d944703271216ebd199e66b2827be5d0c9f1ccdac4e667a1d8c",
     "playbooks/windows/hardening_local.yml": "dc69fbf10c7a61e2653b646c065a6f403d5ecf4c868b38cf7bfe6a5faa4ffb47",
-    "roles/windows_gpo/defaults/main.yml": "57539952a54d158cb7693fbf07b7f17730bd504c4d702f8ebf5cf57dc66a4136",
+    "roles/windows_gpo/defaults/main.yml": "e5bfca6292d4bb647a9384739bac4c09aeed62f2c2aa21bd6dae80f5516cf272",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": "d051a041c5140779b493f8c7d5a3510ee31906d049bf462e726436b37a5d79a3",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "c731ddc68a8ba8a9a308dbd8643881efce4645776283b0069a1e3608e3d0aa65",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "c9098bfae8c104300a0ee32460139c3f059d9744e05331967de0cca096e05931",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
-    "roles/windows_gpo/tasks/main.yml": "959564b2ac143a4d0066b5da8c587bcfcbd4c301dadda2f9f402e1532ac2c7e1",
-    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7e87175b840e3f4364683f72ce850ad1243470a46f36a27d8b9e782c07aa3e16",
-    "roles/windows_gpo/templates/manage.ps1.j2": "972ef3068a3bcc428cb086722e47ebe44db6d6443f3ed5a50c26899ba8eea26c"
+    "roles/windows_gpo/tasks/main.yml": "ca4438d934d604dd09bf5859a1beee19a410ec2c86df816328eca6586b92abca",
+    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "9ac9183ef3b81807b8d12bc95edb0ce63353d3a07af4d25b7d6230719e29922b",
+    "roles/windows_gpo/templates/manage.ps1.j2": "0249e5ae717cb298c25792e900f361c3addc9ebfbb97d3fd1221fd659bac35df",
+    "roles/windows_gpo/files/Get-GpoBackupCatalog.ps1": "a3654ac746eafab941ce07447afc05f7401158be092781bb70c26b3083a6f16a"
   },
   "i18n": {
     "en": {

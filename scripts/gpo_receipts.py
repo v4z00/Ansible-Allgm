@@ -1,14 +1,20 @@
 """Persist controller-side GPO ownership by canonical domain and profile."""
 
 import argparse
+from contextlib import nullcontext
 import fcntl
 import json
 import os
 from pathlib import Path
 import re
+import stat
 import sys
 from tempfile import NamedTemporaryFile
 from uuid import UUID
+
+
+class ReceiptConflict(ValueError):
+    """Only conflicts containing normalized GPO GUIDs may reach the caller."""
 
 
 def update(root, scope, rows=None):
@@ -19,14 +25,18 @@ def update(root, scope, rows=None):
     if root.is_symlink() or root.stat().st_uid != os.getuid() or root.stat().st_mode & 0o077:
         raise ValueError('The controller GPO receipt directory is not private.')
     path = root / f'{scope}.json'
-    lock = os.open(root / f'{scope}.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-    with os.fdopen(lock, 'rb') as guard:
-        fcntl.flock(guard, fcntl.LOCK_EX)
+    lock_context = nullcontext()
+    if rows is not None:
+        lock = os.open(root / f'{scope}.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+        lock_context = os.fdopen(lock, 'rb')
+    with lock_context as guard:
+        if guard is not None:
+            fcntl.flock(guard, fcntl.LOCK_EX)
         if path.exists() or path.is_symlink():
-            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+            fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
             with os.fdopen(fd, encoding='utf-8') as receipt:
                 info = os.fstat(receipt.fileno())
-                if info.st_uid != os.getuid() or info.st_mode & 0o077:
+                if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
                     raise ValueError('A GPO receipt is not private.')
                 data = json.load(receipt)
             if not isinstance(data, dict):
@@ -45,7 +55,8 @@ def update(root, scope, rows=None):
             guid = str(UUID(row['guid']))
             entries = data.setdefault(domain, {})
             if profile in entries and entries[profile] != guid:
-                raise ValueError('Refusing to replace an existing GPO ownership receipt.')
+                stored = UUID(entries[profile])
+                raise ReceiptConflict(f'Refusing to replace receipt GUID {stored} with {guid}.')
             if any(other != profile and value == guid for other, value in entries.items()):
                 raise ValueError('The GPO GUID has an ownership receipt for another profile.')
             entries[profile] = guid
@@ -59,6 +70,11 @@ def update(root, scope, rows=None):
                 receipt.flush()
                 os.fsync(receipt.fileno())
                 temporary.replace(path)
+                directory = os.open(root, os.O_DIRECTORY | os.O_NOFOLLOW)
+                try:
+                    os.fsync(directory)
+                finally:
+                    os.close(directory)
             finally:
                 temporary.unlink(missing_ok=True)
         return True
@@ -77,6 +93,8 @@ def main():
         else:
             result = {'current': update(root, args.scope), 'previous': update(root, args.scope + '.legacy')}
         print(json.dumps(result))
+    except ReceiptConflict as error:
+        parser.exit(1, f'{error}\n')
     except (OSError, ValueError, TypeError, KeyError):
         parser.exit(1, 'The controller could not read or save the GPO ownership receipts.\n')
 

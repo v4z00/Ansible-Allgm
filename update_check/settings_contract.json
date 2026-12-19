@@ -601,6 +601,31 @@
       "required": false
     },
     {
+      "key": "windows_gpo_profiles",
+      "type": "list",
+      "required": false
+    },
+    {
+      "key": "windows_gpo_backup_keep",
+      "type": "integer",
+      "required": false
+    },
+    {
+      "key": "winrm_gpo_id",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "winrm_gpo_backup_root",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "winrm_gpo_backup_keep",
+      "type": "integer",
+      "required": false
+    },
+    {
       "key": "windows_admx_source_ssh",
       "type": "string",
       "required": false

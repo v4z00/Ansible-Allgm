@@ -9,6 +9,8 @@ windows_gpo_profiles: []
 windows_gpo_baselines: []
 windows_gpo_winrm_https_firewall: {}
 windows_gpo_backup_root: 'C:\ProgramData\AnsibleGpo\Backups'
+# Tagged role backups kept per GPO GUID; untagged or foreign backups are never removed.
+windows_gpo_backup_keep: 10
 windows_hardening_local_enabled: false
 windows_hardening_local_profiles: []
 windows_hardening_local_backup_root: 'C:\ProgramData\AnsibleWindowsHardening'

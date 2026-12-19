@@ -6,11 +6,13 @@ param(
     [AllowEmptyString()][string]$Server,
     [string]$Receipts = '{}',
     [string]$ProfileId,
-    [Parameter(Mandatory)][string]$BackupRoot
+    [Parameter(Mandatory)][string]$BackupRoot,
+    [ValidateRange(1, 1000)][int]$BackupKeep = 10
 )
 
 $ErrorActionPreference = 'Stop'
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Resolve-GpoOwnership.ps1', rstrip=False) }}
+{{ lookup('ansible.builtin.file', role_path ~ '/files/Get-GpoBackupCatalog.ps1', rstrip=False) }}
 Import-Module GroupPolicy, ActiveDirectory, NetSecurity -ErrorAction Stop
 
 function Get-GpoVersion($Gpo) {
@@ -100,9 +102,9 @@ try {
     $Ansible.Result = @{operation = $operation; rule = $ruleName; backup_id = $null}
     if (-not $Ansible.Changed -or $Ansible.CheckMode) { return }
 
-    $backup = Backup-GPO -Guid $gpo.Id -Path $BackupRoot @context
-    if (-not $backup.Id) { throw 'The GPO backup did not return a recovery ID.' }
-    $Ansible.Result.backup_id = $backup.Id.ToString()
+    $backup = Backup-OwnedGpo $gpo $BackupRoot $context $BackupKeep ('windows_gpo:' + $ProfileId)
+    $Ansible.Result.backup_id = $backup.id
+    $Ansible.Result.backups_pruned = $backup.pruned
     if ((Get-GpoVersion (Get-GPO -Guid $gpo.Id @context)) -ne $initialVersion) {
         throw 'The GPO changed during planning. Review it and retry.'
     }

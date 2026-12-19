@@ -1,11 +1,13 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[string]$Receipts='{}',[string]$PreviousReceipts='{}',[bool]$ShowDiff=$false)
+param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[string]$Receipts='{}',[string]$PreviousReceipts='{}',[bool]$ShowDiff=$false,[int]$BackupKeep=10)
 $ErrorActionPreference = 'Stop'
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoPolicyString.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoRegistryPolicy.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Get-GpoRegistrySnapshot.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Set-GpoNativeSettings.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Resolve-GpoOwnership.ps1', rstrip=False) }}
+{{ lookup('ansible.builtin.file', role_path ~ '/files/Get-GpoBackupCatalog.ps1', rstrip=False) }}
+if ($BackupKeep -lt 1) { throw 'Keep at least one GPO backup per GUID.' }
 Import-Module GroupPolicy -ErrorAction Stop
 Import-Module ActiveDirectory -ErrorAction Stop
 $domainObject = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
@@ -143,6 +145,7 @@ try {
             status='matching';registry_checked=0;registry_drift=0;native_checked=@();native_drift=@()
         }
         $row.notice = $ownership.notice
+        if ($ownership.plan) { $row.plan = $ownership.plan }
         $results.Add($row)
         if ($gpo) {
             [xml]$gpoReport = Get-GPOReport -Guid $gpo.Id @context -ReportType Xml
@@ -213,7 +216,9 @@ try {
         }
         if (-not $gpo -or $ownership.migrate -or $pending.Count -or $nativeChanges.Count) {
             $row.status = if ($ownership.migrate) {'migration_pending'} elseif ($gpo) {'update_pending'} else {'create_pending'}
-            $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object { $_.feature }) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
+            $change = @{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object { $_.feature }) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)}
+            if ($ownership.plan) { $change.plan = $ownership.plan }
+            $changed.Add($change)
             $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker;SeedMarker=$seedMarker;Migrate=$ownership.migrate;Pending=$pending;StringNames=$strings;Report=$row;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
         }
         } catch {
@@ -227,9 +232,9 @@ try {
             try {
             $gpo = $item.Gpo
             if ($gpo) {
-                # A full backup is a recovery artifact, never an import over manual contents.
-                $backup = Backup-GPO -Guid $gpo.Id -Path $BackupRoot @context
-                $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString()})
+                # A full backup precedes every change and is never imported over manual contents.
+                $backup = Backup-OwnedGpo $gpo $BackupRoot $context $BackupKeep ('windows_gpo:' + $item.Profile.id)
+                $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.id;pruned=$backup.pruned})
                 if ($item.Migrate) {
                     $phase = 'Mark previously managed GPO'
                     Set-GpoOwnershipMarker $gpo $item.Marker $domainObject.DistinguishedName $Server
@@ -309,6 +314,7 @@ try {
             if ($row.native_checked.Count) { $line += ' | native: ' + ($row.native_checked -join ', ') }
             if ($row.native_drift.Count) { $line += ' | native differences: ' + ($row.native_drift -join ', ') }
         }
+        if ($row.ContainsKey('plan')) { $line += ' | ' + $row.plan }
         if ($row.ContainsKey('linked') -and -not $row.linked) { $line += ' | unlinked' }
         if ($row.notice) { $line += ' | ' + $row.notice }
         $line

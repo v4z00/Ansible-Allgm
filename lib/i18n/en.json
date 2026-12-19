@@ -34,6 +34,7 @@
   "audit.registry": "Registry: {commands} commands; {issues} findings.",
   "audit.release": "Release file check: {status}",
   "audit.requests": "API requests: {count}. No messages sent or changes made.",
+  "audit.gpo_guid_migration": "Preview GPO migration with --check. The first apply backs up previously bound GPOs before migration. Afterwards expected_gpo_id and require_existing are optional; matching old settings remain valid. WinRM HTTPS requires a previous GUID record.",
   "audit.result": "Result: {status}. Audit completed without deploying or changing services.",
   "audit.settings": "Settings: {fields} fields; {error} errors, {warning} warnings, {info} informational.",
   "audit.sort_help": "Sort settings by catalog order. Preview and confirm with YES.",

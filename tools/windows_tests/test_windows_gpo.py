@@ -173,8 +173,8 @@ class Gpo(unittest.TestCase):
         self.assertEqual(named['advanced_audit'], {uid: 4})
         self.assertEqual(native['user_rights'][1]['sids'], [])
         self.assertEqual(native, gpo.plan([profile])['profiles'][0]['native'])
+        self.assertTrue(gpo.plan([{**profile, 'prefix': ''}])['profiles'][0]['require_existing'])
         for changes in (
-            {'prefix': ''},
             {'advanced_audit': {uid: 0}},
             {'user_rights': {'SeNetworkLogonRight': ['CHANGE_ME']}},
             {'ps_wrapper': {**profile['ps_wrapper'], 'source': r'..\Bad.exe'}},
@@ -196,8 +196,24 @@ class Gpo(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             gpo.plan([{**profile, 'expected_gpo_id': guid}])
-        with self.assertRaises(ValueError):
-            gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True, 'prefix': ''}])
+        # The exact GUID binds previously managed names that never carried the prefix.
+        unprefixed = gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True, 'prefix': ''}])
+        self.assertEqual(unprefixed['profiles'][0]['name'], 'Security')
+        self.assertEqual(unprefixed['profiles'][0]['expected_gpo_id'], guid)
+        for invalid in ({'expected_gpo_id': 'CHANGE_ME'}, {'initial_backup': {'path': 'C:\\T', 'id': guid}}):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                gpo.plan(
+                    [
+                        {
+                            'id': 'bound',
+                            'name': 'Bound',
+                            'prefix': '',
+                            'require_existing': True,
+                            'expected_gpo_id': guid,
+                            **invalid,
+                        }
+                    ]
+                )
 
         options = {
             'password_length': 20,
@@ -330,7 +346,10 @@ class Gpo(unittest.TestCase):
                 .from_string(template.read_text())
                 .render(
                     role_path=str(ROOT / 'roles/windows_gpo'),
-                    lookup=lambda _plugin, path, **_kwargs: Path(path).read_text(),
+                    # The fixture mocks the GPMC COM backup catalog.
+                    lookup=lambda _plugin, path, **_kwargs: (
+                        '' if path.endswith('/Get-GpoBackupCatalog.ps1') else Path(path).read_text()
+                    ),
                 )
             )
             result = subprocess.run(
@@ -348,9 +367,10 @@ class Gpo(unittest.TestCase):
             role = ROOT / 'roles/windows_gpo'
             text = (role / 'templates/manage.ps1.j2').read_text()
 
-            # Keep the fixture's snapshot mock; production uses its actual read-only function.
+            # Keep the fixture's snapshot and backup catalog mocks; production uses the real functions.
             def lookup(kind, path, rstrip=False):
-                return '' if path.endswith('/Get-GpoRegistrySnapshot.ps1') else Path(path).read_text()
+                stubbed = ('/Get-GpoRegistrySnapshot.ps1', '/Get-GpoBackupCatalog.ps1')
+                return '' if path.endswith(stubbed) else Path(path).read_text()
 
             rendered = (
                 Environment(undefined=StrictUndefined).from_string(text).render(role_path=str(role), lookup=lookup)

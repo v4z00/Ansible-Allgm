@@ -23,7 +23,11 @@ class CheckerTest(unittest.TestCase):
             path.write_text('# changed controller command\n')
             config = root / 'ansible.cfg'
             config.write_text('[defaults]\n')
+            settings = root / 'group_vars/all/settings.yml'
+            settings.parent.mkdir(parents=True)
+            settings.write_text('windows_gpo_profiles: [{id: private-fixture}]\n')
             before = path.read_bytes()
+            paths = set(root.rglob('*'))
             result = subprocess.run(
                 [sys.executable, '-B', SOURCE / 'check.py', '--root', root, '--check', '--offline', '--json'],
                 capture_output=True,
@@ -34,13 +38,16 @@ class CheckerTest(unittest.TestCase):
             report = json.loads(result.stdout)
             self.assertTrue(report['read_only'])
             self.assertFalse(report['network_accessed'])
+            self.assertEqual([hint['id'] for hint in report['hints']], ['gpo_guid_migration'])
+            self.assertNotIn('private-fixture', result.stdout)
             self.assertIn(
                 'bin/control',
                 {issue['path'] for component in report['components'] for issue in component['issues']},
             )
             self.assertEqual(path.read_bytes(), before)
             self.assertEqual(config.read_text(), '[defaults]\n')
-            self.assertEqual(set(root.rglob('*')), {config, path.parent, path})
+            self.assertEqual(settings.read_text(), 'windows_gpo_profiles: [{id: private-fixture}]\n')
+            self.assertEqual(set(root.rglob('*')), paths)
 
     def test_valid_type(self):
         self.assertTrue(check.good_type(False, 'boolean'))

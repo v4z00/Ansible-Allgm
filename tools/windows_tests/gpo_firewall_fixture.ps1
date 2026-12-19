@@ -36,12 +36,20 @@ function Get-NetFirewallRule {
 }
 function Get-NetFirewallPortFilter { param([Parameter(ValueFromPipeline)]$Rule); $Rule }
 function Get-NetFirewallAddressFilter { param([Parameter(ValueFromPipeline)]$Rule); $Rule }
+$state.Catalog = @()
 function Backup-GPO {
-    param($Guid, $Path, $Domain, $Server, $ErrorAction)
+    param($Guid, $Path, $Comment, $Domain, $Server, $ErrorAction)
     $state.Backups++
     if ($state.EditDuringBackup) { $policy.Computer.DSVersion++ }
-    @{Id = [guid]::NewGuid()}
+    $entry = [pscustomobject]@{
+        Id = [guid]::NewGuid(); GpoId = [guid]$Guid; Comment = $Comment
+        Timestamp = ([datetime]'2026-01-01').AddMinutes($state.Backups)
+    }
+    $state.Catalog += @($entry)
+    $entry
 }
+function Get-GpoBackupCatalog { param($BackupRoot) $state.Catalog }
+function Remove-GpoBackupEntry { param($Entry) $state.Catalog = @($state.Catalog | Where-Object Id -ne $Entry.Id) }
 function New-NetFirewallRule {
     param($PolicyStore, $Name, $Enabled, $Direction, $Action, $Profile, $Protocol, $LocalPort, $RemotePort,
           $LocalAddress, $RemoteAddress, $DisplayName, $Description)
