@@ -173,15 +173,18 @@ class Gpo(unittest.TestCase):
         self.assertEqual(native, gpo.plan([profile])['profiles'][0]['native'])
         for changes in (
             {'prefix': ''},
-            {'adopt_existing': True},
             {'advanced_audit': {uid: 0}},
-            {'user_rights': {'SeNetworkLogonRight': ['Domain Users']}},
+            {'user_rights': {'SeNetworkLogonRight': ['CHANGE_ME']}},
             {'ps_wrapper': {**profile['ps_wrapper'], 'source': r'..\Bad.exe'}},
         ):
             with self.subTest(changes=changes), self.assertRaises(ValueError):
                 gpo.plan([{**profile, **changes}])
         with self.assertRaises(ValueError):
             gpo.plan([profile], scope='workgroup')
+        rights = gpo.plan(
+            [{**profile, 'user_rights': {'SeNetworkLogonRight': ['Domain Users'], 'SeBatchLogonRight': None}}]
+        )['profiles'][0]['native']['user_rights']
+        self.assertEqual(rights, [{'name': 'SeNetworkLogonRight', 'sids': ['Domain Users']}])
         guid = '11111111-1111-4111-8111-111111111111'
         self.assertEqual(
             gpo.plan([{**profile, 'expected_gpo_id': guid, 'require_existing': True}])['profiles'][0][
@@ -320,7 +323,12 @@ class Gpo(unittest.TestCase):
         fixture = Path(__file__).with_name('gpo_firewall_fixture.ps1')
         with tempfile.TemporaryDirectory() as directory:
             manager = Path(directory) / 'manage-winrm-firewall.ps1'
-            manager.write_text(Environment(undefined=StrictUndefined).from_string(template.read_text()).render())
+            manager.write_text(
+                Environment(undefined=StrictUndefined).from_string(template.read_text()).render(
+                    role_path=str(ROOT / 'roles/windows_gpo'),
+                    lookup=lambda _plugin, path, **_kwargs: Path(path).read_text(),
+                )
+            )
             result = subprocess.run(
                 [PWSH, '-NoProfile', '-NonInteractive', '-File', str(fixture), '-Manager', str(manager)],
                 capture_output=True,

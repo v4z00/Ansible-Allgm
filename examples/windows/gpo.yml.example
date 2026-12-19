@@ -4,14 +4,9 @@ windows_gpo_management_host: INVENTORY_HOST
 windows_gpo_prefix: 'Ansible: '
 windows_gpo_domain: ''  # Discover the domain of the management session.
 windows_gpo_server: ''  # Discover its PDC emulator; pin all operations to that DC.
-windows_gpo_adopt_existing: false
 windows_gpo_profiles:
   - id: security
     name: Security
-    # prefix: ''  # Match this topic's exact existing display name.
-    # adopt_existing: true  # Opt this topic into adopting an existing object.
-    # require_existing: true  # Fail if the named GPO does not exist.
-    # expected_gpo_id: '11111111-1111-4111-8111-111111111111'  # Bind an existing prefixed GPO.
     settings:
       winrm_basic: false
       winrm_unencrypted: false
@@ -19,10 +14,11 @@ windows_gpo_profiles:
       smb_server_signing: true
       ntlm_outgoing: audit
 # Optional, leave empty to keep firewall rules unmanaged.
-# Select an existing GPO. Use the addresses as seen on the Windows targets.
+# Select an owned topic GPO. Use the addresses as seen on the Windows targets.
 windows_gpo_winrm_https_firewall: {}
 # windows_gpo_winrm_https_firewall:
-#   gpo_name: 'Existing Windows management policy'
+#   gpo_name: 'Ansible: Security'
+#   profile_id: security  # Optional for rename-safe selection.
 #   remote_addresses:
 #     - '192.0.2.10'
 #     - '2001:db8::10'
@@ -44,7 +40,7 @@ windows_gpo_winrm_https_firewall: {}
 # rdp_enabled: true
 # rdp_nla: true
 # rdp_disable_password_saving: true
-# powershell_execution_policy: remote_signed
+# powershell_execution_policy: all_signed
 #
 # Assign only to appropriate domain scopes. Review recovery prerequisites first:
 # ldap_server_signing: true
@@ -56,14 +52,14 @@ windows_gpo_winrm_https_firewall: {}
 #   post_authentication_reset_hours: 4
 #   password_age_days: 30
 #   administrator_account: 'ManagedAdmin'
-#   encryption_principal_sid: 'S-1-5-21-100000001-100000002-100000003-1234'
+#   encryption_principal: 'EXAMPLE\LapsReaders'
 #   backup_dsrm: false
 # bitlocker_ad_escrow: true
 #
 # An initial GPMC backup is an optional sibling of settings on a new topic:
 # initial_backup:
 #   path: 'C:\ProgramData\ReviewedGpoTemplates'
-#   id: '11111111-1111-4111-8111-111111111111'
+#   id: <reviewed backup ID from GPMC>
 
 #
 # Explicit Schannel and cipher configuration inside a Security topic:
@@ -81,7 +77,7 @@ windows_gpo_winrm_https_firewall: {}
 #
 # Alternative one-time seed from a reviewed GPO in the target domain:
 # initial_source:
-#   id: '22222222-2222-4222-8222-222222222222'
+#   id: <reviewed source ID from GPMC>
 #   computer_version: 22
 #   user_version: 4
 
@@ -91,7 +87,8 @@ windows_gpo_winrm_https_firewall: {}
 # advanced_audit:
 #   '0cce9215-69ae-11d9-bed3-505054503030': success_and_failure
 # user_rights:
-#   SeDenyInteractiveLogonRight: ['S-1-5-32-546']
+#   SeDenyInteractiveLogonRight: ['Guests']
+#   SeRemoteInteractiveLogonRight: ['Domain Admins', 'EXAMPLE\AllowedOperators']
 #
 # A separate Ansible-owned topic can deploy a site-provided wrapper:
 # - id: ps-wrapper
@@ -99,7 +96,6 @@ windows_gpo_winrm_https_firewall: {}
 #   ps_wrapper:
 #     source: 'Tools\Wrapper.exe'  # Relative to the domain SYSVOL scripts folder.
 #     destination: 'C:\Program Files\Wrapper\Wrapper.exe'
-#     # item_id: '11111111-1111-4111-8111-111111111111'  # Match an existing item.
 #     # sha256: '…'  # Optional pin for a reviewed artifact, otherwise require Authenticode.
 #
 # laps_ad also accepts a qualified encryption_principal in place of

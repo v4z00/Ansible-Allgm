@@ -1,13 +1,12 @@
 #Requires -Version 5.1
 #Requires -RunAsAdministrator
 #Requires -Modules ActiveDirectory, GroupPolicy, NetSecurity
-# Stages the unlinked GPO and verifies identical linked policies.
+# Reconciles an owned GPO without changing links.
 # The worker is signed and verified before it is written to the domain scripts directory.
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Name')]
 param(
     [ValidateNotNullOrEmpty()]
     [string]$Domain,
-    [Parameter(ParameterSetName = 'Name')]
     [ValidatePattern('^[^\\]+$')]
     [string]$GpoName = 'WinRM HTTPS',
     [Parameter(Mandatory, ParameterSetName = 'Id')]
@@ -19,10 +18,19 @@ param(
     [string[]]$RemoteAddress = @('Any'),
     [Parameter(Mandatory)][string]$WorkerBase64,
     [Parameter(Mandatory)][ValidatePattern('^[0-9A-Fa-f]{40}$')][string]$WorkerSigner,
-    [bool]$ManagedCertificateTemplate = $false
+    [bool]$ManagedCertificateTemplate = $false,
+    [string]$Receipts = '{}',
+    [string]$PreviousReceipts = '{}',
+    [string]$LegacyPrefix = 'WinRM HTTPS',
+    [string]$OwnershipHelper
 )
 
 $ErrorActionPreference = 'Stop'
+if ($OwnershipHelper) {
+    . ([scriptblock]::Create($OwnershipHelper))
+} else {
+    . "$PSScriptRoot/../../windows_gpo/files/Resolve-GpoOwnership.ps1"
+}
 $ansibleContext = Get-Variable -Name Ansible -ValueOnly -ErrorAction SilentlyContinue
 if ($null -ne $ansibleContext) {
     $ansibleContext.Changed = $false
@@ -53,22 +61,23 @@ $adDomain = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain 
 $domainName = $adDomain.DNSRoot
 $dc = $adDomain.PDCEmulator
 $gpTarget = @{ Domain = $domainName; Server = $dc }
-$managedDescription = 'Managed by Set-WinRMHttpsGpo.ps1.'
+$profile = 'winrm-https'
+$marker = '[Ansible-Allgm-Owner:winrm_https_gpo:' + $profile + ']'
+$managedDescription = $marker + ' Managed by Set-WinRMHttpsGpo.ps1.'
 $linked = $false
 $linkXPath = '/*[local-name()="GPO"]/*[local-name()="LinksTo"]'
-if ($PSCmdlet.ParameterSetName -eq 'Id') {
-    $gpo = Get-GPO -Guid $GpoId @gpTarget
-    $GpoName = $gpo.DisplayName
-} else {
-    $matchingGpos = @(Get-GPO -All @gpTarget | Where-Object DisplayName -eq $GpoName)
-    if ($matchingGpos.Count -gt 1) {
-        throw "Multiple GPOs have the name '$GpoName'. Specify -GpoId."
-    }
-    $gpo = $matchingGpos | Select-Object -First 1
-}
+$owned = ($Receipts | ConvertFrom-Json).$domainName
+$previous = ($PreviousReceipts | ConvertFrom-Json).$domainName
+$expected = if ($PSCmdlet.ParameterSetName -eq 'Id') { $GpoId.ToString() }
+$existing = @(Get-GPO -All @gpTarget)
+$ownership = Resolve-GpoOwnership -Existing $existing -Name $GpoName -Marker $marker `
+    -Prefix $LegacyPrefix -Receipt $owned.$profile -PreviousReceipt $previous.$profile -ExpectedId $expected
+if ($ownership.error) { throw $ownership.error }
+$gpo = $ownership.gpo
 if ($gpo) {
-    if ($gpo.Description -ne $managedDescription) {
-        throw "The GPO '$GpoName' was created outside this installer. Choose a new GPO name."
+    $GpoName = $gpo.DisplayName
+    if (@($existing | Where-Object DisplayName -eq $GpoName).Count -ne 1) {
+        throw 'The owned WinRM HTTPS GPO display name is ambiguous on the selected DC.'
     }
     [xml]$report = Get-GPOReport -Guid $gpo.Id @gpTarget -ReportType Xml
     $linked = $null -ne $report.SelectSingleNode($linkXPath)
@@ -273,18 +282,15 @@ try {
 
     $autoenrollmentChanged = $existingAutoenrollment.Value -ne 7
     $settingsChanged = $existingSettings.Value -cne $settings
-    $changed = $created -or -not $workerExists -or $firewallChanged -or $extensionsChanged -or
+    $changed = $created -or $ownership.migrate -or -not $workerExists -or $firewallChanged -or $extensionsChanged -or
         $changedArtifacts.Count -gt 0 -or $autoenrollmentChanged -or $settingsChanged
     if ($null -ne $ansibleContext) { $ansibleContext.Changed = $changed }
 
     if ($changed) {
-        if (-not $created) {
-            [xml]$currentReport = Get-GPOReport -Guid $gpo.Id @gpTarget -ReportType Xml
-            if ($linked -or $currentReport.SelectSingleNode($linkXPath)) {
-                throw "The linked GPO '$GpoName' differs from the requested WinRM settings. Stage the change in an unlinked GPO."
-            }
+        if (-not $created -and -not $PSCmdlet.ShouldProcess("$domainName / $GpoName ($id)", 'Update owned GPO')) { return }
+        if ($ownership.migrate) {
+            Set-GpoOwnershipMarker $gpo $marker $adDomain.DistinguishedName $dc
         }
-        if (-not $created -and -not $PSCmdlet.ShouldProcess("$domainName / $GpoName ($id)", 'Update unlinked GPO')) { return }
         if (-not $workerExists) {
             $workerDirectory = Split-Path -Path $workerPath -Parent
             New-Item -Path $workerDirectory -ItemType Directory -Force | Out-Null
@@ -358,6 +364,8 @@ try {
         ID = $gpo.Id.ToString()
         Domain = $domainName
         Linked = $linked
+        Notice = (@($ownership.notice; if (-not $linked) { 'GPO is unlinked.' }) | Where-Object { $_ }) -join ' '
+        Receipts = @(@{domain=$domainName;profile=$profile;guid=$gpo.Id.ToString()})
         HtmlReportVerified = $true
         Changed = $changed
         CertificateTemplate = $CertificateTemplate

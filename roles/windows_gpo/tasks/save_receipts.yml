@@ -1,0 +1,16 @@
+---
+- name: Store verified GPO GUID ownership on the controller
+  ansible.builtin.command:
+    argv: [ "{{ ansible_playbook_python }}", "{{ role_path }}/../../scripts/gpo_receipts.py",
+            "{{ gpo_receipt_scope }}", save ]
+    stdin: "{{ gpo_receipt_rows | to_json }}"
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_connection: local
+    ansible_shell_type: sh
+  register: gpo_receipt_write
+  changed_when: gpo_receipt_write.stdout | from_json
+  when:
+    - not ansible_check_mode
+    - gpo_receipt_rows | length > 0

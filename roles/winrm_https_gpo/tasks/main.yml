@@ -1,77 +1,16 @@
 ---
-- name: Require opt-in on the designated writer and scoped HTTPS settings
-  ansible.builtin.assert:
-    that:
-      - winrm_gpo_enabled is boolean and winrm_gpo_enabled
-      - inventory_hostname == winrm_gpo_management_host
-      - ansible_limit | default('') | trim | length > 0
-      - winrm_gpo_certificate_template is match('^[A-Za-z0-9][A-Za-z0-9_-]*$')
-      - winrm_gpo_remote_addresses | type_debug == 'list'
-      - winrm_gpo_remote_addresses | length > 0
-      - "'any' not in (winrm_gpo_remote_addresses | map('trim') | map('lower') | list)"
-      - ansible_winrm_server_cert_validation | default('validate') == 'validate'
-      - winrm_gpo_manage_certificate_template is boolean
-    fail_msg: Opt in on the single designated GPO writer with a published template, explicit firewall sources and TLS certificate validation.
-
-- name: Validate Windows code signing and connection settings
-  ansible.builtin.include_role:
-    name: windows_code_signing
-    tasks_from: validate
-
-- name: Require authorized signing for code distributed through SYSVOL
-  ansible.builtin.assert:
-    that: windows_signing_effective.enabled
-    fail_msg: Configure the existing Windows signing workflow before distributing PowerShell through SYSVOL.
-
-- name: Resolve the unsigned WinRM worker source
-  ansible.builtin.set_fact:
-    winrm_gpo_worker_root: '{{ role_path }}/files/sysvol'
-
-- name: Sign the WinRM worker and verify its signing receipt
-  ansible.builtin.include_role:
-    name: windows_code_signing
-    tasks_from: bundle
-  vars:
-    windows_signing_source_kind: code-root
-    windows_signing_source_path: '{{ winrm_gpo_worker_root }}'
-  when: not ansible_check_mode
-
-- name: Read the exact worker bytes for deployment
-  ansible.builtin.slurp:
-    src: "{{ (winrm_gpo_worker_root if ansible_check_mode else windows_signed_bundle_root) ~ '/Sync-WinRMHttpsListener.ps1' }}"
-  delegate_to: localhost
-  become: false
-  vars:
-    ansible_connection: local
-    ansible_become: false
-    ansible_shell_type: sh
-  register: winrm_gpo_worker
-
-- name: Stage and publish the site certificate template
-  ansible.builtin.include_tasks: certificate.yml
-  when: winrm_gpo_manage_certificate_template
-
-- name: Stage or verify the WinRM HTTPS GPO
-  ansible.windows.win_powershell:
-    executable: powershell.exe
-    path: Set-WinRMHttpsGpo.ps1
-    error_action: stop
-    parameters:
-      Domain: "{{ winrm_gpo_domain | default(omit, true) }}"
-      GpoName: "{{ omit if winrm_gpo_id else winrm_gpo_name }}"
-      GpoId: "{{ winrm_gpo_id | default(omit, true) }}"
-      CertificateTemplate: "{{ winrm_gpo_certificate_template }}"
-      RemoteAddress: "{{ winrm_gpo_remote_addresses }}"
-      WorkerBase64: '{{ winrm_gpo_worker.content }}'
-      WorkerSigner: '{{ (windows_signing_public_info.stdout | from_json).thumbprint }}'
-      ManagedCertificateTemplate: '{{ winrm_gpo_manage_certificate_template }}'
-  vars:
-    ansible_become: true
-    ansible_become_method: runas
-    ansible_become_user: '{{ ansible_user }}'
-    ansible_become_password: '{{ ansible_password }}'
-  register: winrm_gpo_result
-
-- name: Show the WinRM HTTPS policy result
-  ansible.builtin.debug:
-    msg: '{{ winrm_gpo_result.output }}'
+- name: Apply WinRM HTTPS policy only on the designated writer
+  when:
+    - winrm_gpo_enabled | default(false) | bool
+    - inventory_hostname == winrm_gpo_management_host
+  block:
+    - name: Manage the WinRM HTTPS GPO
+      ansible.builtin.import_tasks: manage.yml
+  rescue:
+    - name: Collect the WinRM HTTPS GPO operation failure
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: A5 · WinRM HTTPS GPO
+        operation_result_reason: "{{ ansible_failed_task.name }} failed."

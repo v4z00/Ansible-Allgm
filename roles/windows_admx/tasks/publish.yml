@@ -1,0 +1,18 @@
+---
+- name: Inspect, stage or activate the reviewed Central Store
+  ansible.windows.win_powershell:
+    script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Publish-AdmxCentralStore.ps1') }}"
+    parameters:
+      Source: "{{ windows_admx_publish_source }}"
+      Version: "{{ windows_admx_version }}"
+      Activate: "{{ windows_admx_activate }}"
+  vars:
+    ansible_become_password: "{{ ansible_password }}"
+  become: true
+  become_method: ansible.builtin.runas
+  become_user: "{{ ansible_user }}"
+  register: windows_admx_result
+
+- name: Show the Central Store plan and previous version
+  ansible.builtin.debug:
+    msg: "{{ windows_admx_result.result }}"

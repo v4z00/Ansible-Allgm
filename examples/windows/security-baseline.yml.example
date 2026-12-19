@@ -3,8 +3,7 @@
 windows_gpo_enabled: true
 windows_gpo_management_host: INVENTORY_HOST
 windows_gpo_prefix: 'Ansible: '
-windows_gpo_adopt_existing: false
-windows_gpo_profiles:
+windows_gpo_baselines:
   - id: security
     name: Security
     settings:

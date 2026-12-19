@@ -1,0 +1,41 @@
+---
+- name: Create a temporary PDC workspace for the verified archive
+  ansible.windows.win_tempfile:
+    state: directory
+    prefix: allgm-admx-
+  register: windows_admx_temp
+  changed_when: false
+
+- name: Transfer and publish the verified ADMX archive
+  block:
+    - name: Transfer the verified archive from the controller cache
+      ansible.windows.win_copy:
+        src: "{{ (windows_admx_archive.stdout | from_json).path }}"
+        dest: "{{ windows_admx_temp.path }}\\admx.zip"
+      changed_when: false
+
+    - name: Verify the transferred archive and extract its reviewed source
+      ansible.windows.win_powershell:
+        script: |
+          param([string]$Workspace,[string]$ExpectedSha256)
+          $ErrorActionPreference = 'Stop'
+          $Ansible.Changed = $false
+          $archive = Join-Path $Workspace 'admx.zip'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $ExpectedSha256) {
+            throw 'The ADMX archive checksum changed during transfer.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $Workspace 'templates')
+        parameters:
+          Workspace: "{{ windows_admx_temp.path }}"
+          ExpectedSha256: "{{ (windows_admx_archive.stdout | from_json).sha256 }}"
+
+    - name: Apply the Central Store from the verified templates
+      ansible.builtin.include_tasks: publish.yml
+      vars:
+        windows_admx_publish_source: "{{ windows_admx_temp.path }}\\templates"
+  always:
+    - name: Remove the temporary archive and extracted files
+      ansible.windows.win_file:
+        path: "{{ windows_admx_temp.path }}"
+        state: absent
+      changed_when: false

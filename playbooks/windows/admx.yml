@@ -11,5 +11,14 @@
       tags: [always]
 
   roles:
-    - windows_admx
+    - role: windows_admx
+      when:
+        - windows_admx_enabled | bool
+        - windows_admx_source | length > 0
+        - windows_admx_writer | length == 0 or windows_admx_writer == inventory_hostname
+  post_tasks:
+    - name: Report unsuccessful Central Store operations
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]
   tags: [windows, admx]

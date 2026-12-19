@@ -1,10 +1,11 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[bool]$AdoptExisting,[bool]$ShowDiff=$false)
+param([string]$Plan,[string]$Domain,[string]$Server,[string]$BackupRoot,[string]$Receipts='{}',[string]$PreviousReceipts='{}',[bool]$ShowDiff=$false)
 $ErrorActionPreference = 'Stop'
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoPolicyString.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Read-GpoRegistryPolicy.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Get-GpoRegistrySnapshot.ps1', rstrip=False) }}
 {{ lookup('ansible.builtin.file', role_path ~ '/files/Set-GpoNativeSettings.ps1', rstrip=False) }}
+{{ lookup('ansible.builtin.file', role_path ~ '/files/Resolve-GpoOwnership.ps1', rstrip=False) }}
 Import-Module GroupPolicy -ErrorAction Stop
 Import-Module ActiveDirectory -ErrorAction Stop
 $domainObject = if ($Domain) { Get-ADDomain -Identity $Domain } else { Get-ADDomain }
@@ -12,10 +13,14 @@ $Domain = $domainObject.DNSRoot
 if (-not $Server) { $Server = $domainObject.PDCEmulator }
 $context = @{Domain=$Domain;Server=$Server;ErrorAction='Stop'}
 $spec = $Plan | ConvertFrom-Json
+$domainReceipts = ($Receipts | ConvertFrom-Json).$Domain
+$previousDomainReceipts = ($PreviousReceipts | ConvertFrom-Json).$Domain
 if ($spec.schema -ne 1) { throw 'Unsupported GPO plan.' }
 $changed = New-Object 'System.Collections.Generic.List[object]'
 $backups = New-Object 'System.Collections.Generic.List[object]'
 $results = New-Object 'System.Collections.Generic.List[object]'
+$failures = New-Object 'System.Collections.Generic.List[object]'
+$ownershipReceipts = New-Object 'System.Collections.Generic.List[object]'
 $mutex = New-Object Threading.Mutex($false,'Global\AnsibleAllgmGpoProfiles')
 $held = $false
 
@@ -29,6 +34,30 @@ function Assert-GpoSourceVersion($Gpo, $Source) {
 
 function Get-PolicyKey($Value) {
     return ($Value.key + '\' + $Value.name).ToLowerInvariant()
+}
+
+function Resolve-GpoPrincipal([string]$Principal) {
+    $known = @{
+        'Administrators'='S-1-5-32-544'; 'Users'='S-1-5-32-545'; 'Guests'='S-1-5-32-546'
+        'Backup Operators'='S-1-5-32-551'; 'Remote Desktop Users'='S-1-5-32-555'
+        'SYSTEM'='S-1-5-18'; 'Authenticated Users'='S-1-5-11'; 'Everyone'='S-1-1-0'
+        'Domain Admins'="$($domainObject.DomainSID)-512"; 'Domain Users'="$($domainObject.DomainSID)-513"
+        'Domain Computers'="$($domainObject.DomainSID)-515"; 'Domain Controllers'="$($domainObject.DomainSID)-516"
+    }
+    if ($Principal -match '^S-\d+(?:-\d+)+$') { return $Principal }
+    if ($known.ContainsKey($Principal)) { return $known[$Principal] }
+    $group = $Principal
+    if ($Principal.Contains('\')) {
+        $qualifier, $group = $Principal -split '\\', 2
+        if ($qualifier -notin @($Domain,$domainObject.NetBIOSName)) {
+            throw 'The group must belong to the selected domain.'
+        }
+    }
+    $account = Get-ADGroup -Identity $group -Server $Server -ErrorAction Stop
+    if ($account.GroupCategory -ne 'Security' -or -not $account.SID.Value) {
+        throw 'A selected principal is not a security group on the selected DC.'
+    }
+    return $account.SID.Value
 }
 
 function Test-RegistryValue($Snapshot, $Value) {
@@ -70,8 +99,8 @@ function Get-NativeReport($Native, $Changes) {
     }
     if ($Native.PSObject.Properties['user_rights']) {
         $rights = @{}
-        foreach ($right in $Native.user_rights) { $rights[$right.name] = @($right.sids).Count }
-        @{setting='user_rights'; desired_principal_counts=$rights; state=$(if ('user_rights' -in $Changes) {'different'} else {'matching'})}
+        foreach ($right in $Native.user_rights) { $rights[$right.name] = @($right.sids) }
+        @{setting='user_rights'; desired_sids=$rights; state=$(if ('user_rights' -in $Changes) {'different'} else {'matching'})}
     }
     if ($Native.PSObject.Properties['ps_wrapper']) {
         @{
@@ -92,44 +121,44 @@ try {
     $existing = @(Get-GPO -All @context)
     $work = @()
     foreach ($profile in $spec.profiles) {
-        $found = @($existing | Where-Object DisplayName -eq $profile.name)
-        if ($found.Count -gt 1) { throw 'GPO name is ambiguous; use a distinct topic name.' }
-        $gpo = if ($found.Count) { $found[0] } else { $null }
+        $phase = 'Read GPO ownership'
+        try {
         $native = if ($profile.PSObject.Properties['native']) { $profile.native }
         $requiresExisting = $profile.PSObject.Properties['require_existing'] -and $profile.require_existing
         $bound = $profile.PSObject.Properties['expected_gpo_id']
-        if ($bound -and (-not $gpo -or $gpo.Id -ne [guid]$bound.Value)) {
-            throw 'The GPO does not match the explicitly configured ownership GUID.'
+        $legacy = '[Ansible-Allgm:' + $profile.id + ']'
+        $marker = '[Ansible-Allgm-Owner:windows_gpo:' + $profile.id + ']'
+        $receiptId = if ($domainReceipts) { $domainReceipts.($profile.id) }
+        $previousId = if ($previousDomainReceipts) { $previousDomainReceipts.($profile.id) }
+        $ownership = Resolve-GpoOwnership -Existing $existing -Name $profile.name -Marker $marker `
+            -LegacyMarker $legacy -Prefix $profile.prefix -Receipt $receiptId -PreviousReceipt $previousId `
+            -ExpectedId $bound.Value -RequireExisting $requiresExisting
+        if ($ownership.error) {
+            $failures.Add(@{profile=$profile.id;reason=$ownership.error})
+            continue
         }
+        $gpo = $ownership.gpo
         $row = @{
-            profile=$profile.id;name=$profile.name;gpo_id=$(if ($gpo) {$gpo.Id.ToString()})
+            profile=$profile.id;name=$(if ($gpo) {$gpo.DisplayName} else {$profile.name});gpo_id=$(if ($gpo) {$gpo.Id.ToString()})
             status='matching';registry_checked=0;registry_drift=0;native_checked=@();native_drift=@()
         }
+        $row.notice = $ownership.notice
         $results.Add($row)
-        if ($requiresExisting) {
-            if (-not $gpo) { throw ('The existing GPO was not found: ' + $profile.name) }
-            if (-not $native -and -not $profile.values.Count -and -not $profile.PSObject.Properties['initial_backup'] -and
-                -not $profile.PSObject.Properties['initial_source']) {
-                $row.status = 'exists'
-                continue
+        if ($gpo) {
+            [xml]$gpoReport = Get-GPOReport -Guid $gpo.Id @context -ReportType Xml
+            $row.linked = $null -ne $gpoReport.SelectSingleNode('/*[local-name()="GPO"]/*[local-name()="LinksTo"]')
+            if (-not $ownership.migrate) {
+                $ownershipReceipts.Add(@{domain=$Domain;profile=$profile.id;guid=$gpo.Id.ToString()})
             }
         }
-        $marker = '[Ansible-Allgm:' + $profile.id + ']'
         $seed = if ($profile.PSObject.Properties['initial_backup']) { $profile.initial_backup } else { $null }
         $source = if ($profile.PSObject.Properties['initial_source']) { $profile.initial_source } else { $null }
+        $phase = 'Verify reviewed GPO template'
         $seedMarker = if ($seed) { ' [InitialBackup:' + $seed.id + ']' } else { '' }
         if ($source) { $seedMarker = ' [InitialSource:{0}/{1}/{2}]' -f $source.id, $source.computer_version, $source.user_version }
-        $allowAdoption = if ($profile.PSObject.Properties['adopt_existing']) {
-            [bool]$profile.adopt_existing
-        } else { $AdoptExisting }
-        if ($gpo -and $native -and -not $bound -and -not ([string]$gpo.Description).Contains($marker)) {
-            throw 'Native settings may only modify an Ansible-owned GPO.'
-        }
-        if ($gpo -and -not $bound -and -not ([string]$gpo.Description).Contains($marker) -and -not $allowAdoption) {
-            throw 'A GPO with this name already exists and has not been adopted explicitly.'
-        }
         if ($seed -or $source) {
-            if ($gpo -and -not ([string]$gpo.Description).Contains($marker + $seedMarker)) {
+            if ($gpo -and -not ([string]$gpo.Description).Contains($legacy + $seedMarker) -and
+                      -not ([string]$gpo.Description).Contains($marker + $seedMarker)) {
                 throw 'Use a new, unlinked target for a different or first GPO template.'
             }
             if ($seed -and -not $gpo) {
@@ -141,17 +170,18 @@ try {
                 Assert-GpoSourceVersion $sourceGpo $source
             }
         }
+        $phase = 'Resolve GPO principals and read current policy'
         $snapshot = @{}
         $root = $null
-        $principal = ($profile.values | Where-Object {
+        $principal = $profile.values | Where-Object {
             $_.feature -eq 'laps_ad' -and $_.name -eq 'ADPasswordEncryptionPrincipal'
-        }).value
+        }
         if ($principal) {
-            if ($principal -like 'S-1-*') {
-                $null = [Security.Principal.SecurityIdentifier]::new($principal).Translate([Security.Principal.NTAccount])
-            }
-            else {
-                $null = [Security.Principal.NTAccount]::new($principal).Translate([Security.Principal.SecurityIdentifier])
+            $principal.value = Resolve-GpoPrincipal $principal.value
+        }
+        if ($native -and $native.PSObject.Properties['user_rights']) {
+            foreach ($right in $native.user_rights) {
+                $right.sids = @($right.sids | ForEach-Object { Resolve-GpoPrincipal $_ } | Select-Object -Unique)
             }
         }
         $strings = @(foreach ($value in $profile.values) {
@@ -181,20 +211,30 @@ try {
             })
             if ($native) { $row.settings += @(Get-NativeReport $native $nativeChanges) }
         }
-        if (-not $gpo -or $pending.Count -or $nativeChanges.Count) {
-            $row.status = if ($gpo) {'update_pending'} else {'create_pending'}
+        if (-not $gpo -or $ownership.migrate -or $pending.Count -or $nativeChanges.Count) {
+            $row.status = if ($ownership.migrate) {'migration_pending'} elseif ($gpo) {'update_pending'} else {'create_pending'}
             $changed.Add(@{profile=$profile.id;name=$profile.name;settings=@($pending | ForEach-Object { $_.feature }) + $nativeChanges;initial_import=[bool](($seed -or $source) -and -not $gpo)})
-            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker + $seedMarker;Pending=$pending;StringNames=$strings;Report=$row;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
+            $work += @{Profile=$profile;Gpo=$gpo;Marker=$marker;SeedMarker=$seedMarker;Migrate=$ownership.migrate;Pending=$pending;StringNames=$strings;Report=$row;NativePatch=if ($nativeChanges.Count) { $patch };Seed=$seed;Source=$source}
+        }
+        } catch {
+            $failures.Add(@{profile=$profile.id;reason="$phase failed."})
         }
     }
     $Ansible.Changed = $changed.Count -gt 0
     if (-not $Ansible.CheckMode) {
         foreach ($item in $work) {
+            $phase = 'Back up or create GPO'
+            try {
             $gpo = $item.Gpo
             if ($gpo) {
                 # A full backup is a recovery artifact, never an import over manual contents.
                 $backup = Backup-GPO -Guid $gpo.Id -Path $BackupRoot @context
                 $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString()})
+                if ($item.Migrate) {
+                    $phase = 'Mark previously managed GPO'
+                    Set-GpoOwnershipMarker $gpo $item.Marker $domainObject.DistinguishedName $Server
+                    $ownershipReceipts.Add(@{domain=$Domain;profile=$item.Profile.id;guid=$gpo.Id.ToString()})
+                }
             }
             else {
                 $seed = $item.Seed
@@ -207,7 +247,7 @@ try {
                     $backups.Add(@{profile=$item.Profile.id;backup_id=$backup.Id.ToString();source=$true})
                 }
                 # New-GPO creates an unlinked object. No OU/domain/site action follows.
-                $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + ' Managed policy settings; unrelated entries preserved.') @context
+                $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + $item.SeedMarker + ' Managed policy settings; unrelated entries preserved.') @context
                 if ($seed) {
                     try {
                         $null = Import-GPO -BackupId ([guid]$seed.id) -Path $seed.path -TargetGuid $gpo.Id @context
@@ -217,7 +257,10 @@ try {
                         throw
                     }
                 }
+                $ownershipReceipts.Add(@{domain=$Domain;profile=$item.Profile.id;guid=$gpo.Id.ToString()})
+                $item.Report.linked = $false
             }
+            $phase = 'Apply and verify GPO settings'
             $guidText = '{' + $gpo.Id.ToString().ToUpperInvariant() + '}'
             $root = '\\' + $Server + '\SYSVOL\' + $Domain + '\Policies\' + $guidText
             if ($item.NativePatch) {
@@ -243,11 +286,15 @@ try {
                 }
             }
             $item.Report.gpo_id = $gpo.Id.ToString()
-            $item.Report.status = if ($item.Gpo) {'updated'} else {'created'}
+            $item.Report.status = if ($item.Migrate) {'migrated'} elseif ($item.Gpo) {'updated'} else {'created'}
             if ($ShowDiff) {
                 foreach ($setting in $item.Report.settings) {
                     if ($setting.state -eq 'different') { $setting.state = 'applied' }
                 }
+            }
+            } catch {
+                $item.Report.status = 'failed'
+                $failures.Add(@{profile=$item.Profile.id;reason="$phase failed."})
             }
         }
     }
@@ -259,11 +306,14 @@ try {
             if ($row.native_checked.Count) { $line += ' | native: ' + ($row.native_checked -join ', ') }
             if ($row.native_drift.Count) { $line += ' | native differences: ' + ($row.native_drift -join ', ') }
         }
+        if ($row.ContainsKey('linked') -and -not $row.linked) { $line += ' | unlinked' }
+        if ($row.notice) { $line += ' | ' + $row.notice }
         $line
     })
     $Ansible.Result = @{
         schema=1;changes=@($changed.ToArray());backups=@($backups.ToArray());summary=$summary
         profiles=@($results.ToArray());links_managed=$false
+        failures=@($failures.ToArray());receipts=@($ownershipReceipts.ToArray())
     }
 }
 finally { if ($held) { $mutex.ReleaseMutex() }; $mutex.Dispose() }

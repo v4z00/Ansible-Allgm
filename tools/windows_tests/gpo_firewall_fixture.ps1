@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 $policy = [pscustomobject]@{
     Id = [guid]::NewGuid()
     DisplayName = 'Existing policy'
+    Description = '[Ansible-Allgm-Owner:windows_gpo:management]'
     ModificationTime = [datetime]::UtcNow
     Computer = @{DSVersion = 1; SysvolVersion = 1}
     User = @{DSVersion = 0; SysvolVersion = 0}
@@ -21,9 +22,8 @@ function Get-ADDomain {
     @{DNSRoot = 'example.invalid'; PDCEmulator = 'dc.example.invalid'}
 }
 function Get-GPO {
-    param($Name, [guid]$Guid, $Domain, $Server, $ErrorAction)
+    param([switch]$All, [guid]$Guid, $Domain, $Server, $ErrorAction)
     if ($Domain -ne 'example.invalid' -or $Server -ne 'dc.example.invalid') { throw 'GPO access was not pinned' }
-    if ($Name -eq 'Missing policy') { throw 'GPO unavailable' }
     $policy
 }
 function Assert-PolicyStore($PolicyStore) {
@@ -99,11 +99,7 @@ try {
     if ($_.Exception.Message -notlike 'The WinRM firewall rule name is already in use*') { throw }
 }
 $params.Name = 'Missing policy'
-try {
-    & $Manager @params
-    throw 'Missing GPO accepted'
-} catch {
-    if ($_.Exception.Message -ne 'GPO unavailable') { throw }
-}
+& $Manager @params
+if (-not $Ansible.Result.error) { throw 'Missing GPO accepted' }
 if ($state.Saves -ne 2 -or $state.Backups -ne 3) { throw 'Failure path wrote to the policy' }
 'WinRM firewall lifecycle fixture OK'

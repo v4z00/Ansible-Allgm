@@ -63,6 +63,13 @@ NEW_COMPONENT_FILES = {
         'roles/winrm_https_gpo/files/sysvol/Sync-WinRMHttpsListener.ps1',
         'roles/winrm_https_gpo/tasks/certificate.yml',
         'roles/winrm_https_gpo/tasks/main.yml',
+        'roles/winrm_https_gpo/tasks/manage.yml',
+        'roles/windows_gpo/files/Resolve-GpoOwnership.ps1',
+        'roles/windows_gpo/tasks/read_receipts.yml',
+        'roles/windows_gpo/tasks/save_receipts.yml',
+        'roles/windows_admx/tasks/archive.yml',
+        'roles/windows_admx/tasks/publish.yml',
+        'scripts/gpo_receipts.py',
     ),
 }
 

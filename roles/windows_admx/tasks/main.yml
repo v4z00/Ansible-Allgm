@@ -1,34 +1,84 @@
 ---
-- name: Require opt-in and exactly one configured writer for the Central Store
+- name: Validate configured ADMX overrides
   ansible.builtin.assert:
     that:
-      - windows_admx_enabled is sameas true
       - windows_admx_activate is boolean
-      - windows_admx_writer == inventory_hostname
-      - ansible_play_hosts_all | length == 1
-      - ansible_limit | default('') == windows_admx_writer
       - windows_admx_source | length > 0
-      - windows_admx_version is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}[a-zA-Z0-9]$')
-    fail_msg: Set the private ADMX source, version and writer, enable ADMX, and limit the run to that writer.
+      - not windows_admx_version or windows_admx_version is match('^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}[a-zA-Z0-9]$')
+    fail_msg: Configure a valid ADMX source and optional version override.
 
 - name: Verify the configured Windows management transport
   ansible.builtin.include_role:
     name: windows_connection_guard
 
-- name: Inspect, stage or activate the reviewed Central Store
+- name: Detect whether this selected host is the domain PDC writer
   ansible.windows.win_powershell:
-    script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Publish-AdmxCentralStore.ps1') }}"
-    parameters:
-      Source: "{{ windows_admx_source }}"
-      Version: "{{ windows_admx_version }}"
-      Activate: "{{ windows_admx_activate }}"
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param()
+      $Ansible.Changed = $false
+      $domain = Get-ADDomain -ErrorAction Stop
+      $Ansible.Result = @{writer=(($domain.PDCEmulator -split '\.')[0] -eq $env:COMPUTERNAME)}
   vars:
     ansible_become_password: "{{ ansible_password }}"
   become: true
   become_method: ansible.builtin.runas
   become_user: "{{ ansible_user }}"
-  register: windows_admx_result
+  register: windows_admx_domain_probe
 
-- name: Show the Central Store plan and previous version
-  ansible.builtin.debug:
-    msg: "{{ windows_admx_result.result }}"
+- name: Require exactly one selected PDC writer
+  ansible.builtin.assert:
+    that: >-
+      ansible_play_hosts_all | map('extract', hostvars, 'windows_admx_domain_probe')
+      | select('defined') | selectattr('result', 'defined') | selectattr('result.writer', 'defined')
+      | selectattr('result.writer') | list | length == 1
+    fail_msg: Select the domain PDC or configure its inventory host as the ADMX writer.
+
+- name: Apply ADMX only on the unique PDC
+  when: windows_admx_domain_probe.result.writer
+  block:
+    - name: Acquire the site ADMX ZIP through A0
+      ansible.builtin.command:
+        argv: >-
+          {{ [ansible_playbook_python, role_path ~ '/../../scripts/trusted_source.py']
+             + (['--preview'] if ansible_check_mode else []) }}
+        stdin: >-
+          {{ {'ssh': windows_admx_source_ssh, 'path': windows_admx_source,
+              'name': 'windows/admx.zip', 'pin': windows_admx_source_sha256,
+              'version': windows_admx_version | default(none, true)} | to_json }}
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      changed_when: false
+      vars:
+        ansible_connection: local
+        ansible_shell_type: sh
+      register: windows_admx_archive
+      when: windows_admx_source_ssh | length > 0
+
+    - name: Show the verified archive in check mode without writing on the PDC
+      ansible.builtin.debug:
+        msg: "ADMX source SHA-256: {{ (windows_admx_archive.stdout | from_json).sha256 }}. ZIP inspection on the PDC requires apply mode."
+      when:
+        - ansible_check_mode
+        - windows_admx_source_ssh | length > 0
+
+    - name: Apply the trusted archive using a temporary PDC workspace
+      ansible.builtin.include_tasks: archive.yml
+      when:
+        - not ansible_check_mode
+        - windows_admx_source_ssh | length > 0
+
+    - name: Use the configured Windows directory override
+      ansible.builtin.include_tasks: publish.yml
+      vars:
+        windows_admx_publish_source: "{{ windows_admx_source }}"
+      when: windows_admx_source_ssh | length == 0
+  rescue:
+    - name: Collect the ADMX writer failure
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: A5 · ADMX
+        operation_result_reason: "{{ ansible_failed_task.name }} failed."

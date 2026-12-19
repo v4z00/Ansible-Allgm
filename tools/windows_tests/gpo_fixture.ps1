@@ -31,6 +31,7 @@ function Get-GPO {param([switch]$All,$Guid,$Domain,$Server,$ErrorAction)
     if ($All) { return $global:Objects }
     return $global:Objects | Where-Object Id -eq $Guid
 }
+function Get-GPOReport {param($Guid,$Domain,$Server,$ErrorAction,$ReportType);'<GPO />'}
 function New-GPO {param($Name,$Comment,$Domain,$Server,$ErrorAction)
     $object=[pscustomobject]@{Id=[guid]::NewGuid();DisplayName=$Name;Description=$Comment}
     $global:Objects+=@($object);return $object
@@ -41,30 +42,34 @@ function Set-GPRegistryValue {param($Guid,$Key,$ValueName,$Type,$Value,$Domain,$
 function Get-GpoRegistrySnapshot {param($Root);return $global:Values}
 $plan=@{schema=1;profiles=@(@{id='security';name='Ansible: Security';values=@(@{feature='test';key='HKLM\Software\Example';name='Enabled';value=1})})}|ConvertTo-Json -Depth 10
 $global:Ansible=@{CheckMode=$true}
-& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory
 if (-not $Ansible.Changed -or $Objects.Count -or $Writes) {throw 'Check mode mutated state'}
 $Ansible.CheckMode=$false
-& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory
 if ($Objects.Count -ne 1 -or $Writes -ne 1) {throw 'Creation failed'}
-& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory
 if ($Ansible.Changed -or $Writes -ne 1 -or $BackupCount) {throw 'Second deployment was not idempotent'}
 $plan=$plan -replace '"value": 1','"value": 0'
-& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory
 if ($BackupCount -ne 1 -or $Writes -ne 2 -or $Values['hklm\manual\keep'] -ne 19) {throw 'Update lost a manual value or skipped its backup'}
+$ownedDescription=$Objects[0].Description
 $Objects[0].Description='Manual policy'
-try { & $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false;throw 'Foreign object accepted' } catch {if ($_.Exception.Message -eq 'Foreign object accepted'){throw}}
+& $Manager -Plan $plan -Domain '' -Server '' -BackupRoot $Directory
+if (-not $Ansible.Result.failures -or $Writes -ne 2) { throw 'Foreign object accepted' }
+$Objects[0].Description=$ownedDescription
 $origin = [pscustomobject]@{Id=[guid]'22222222-2222-4222-8222-222222222222';DisplayName='Original';Computer=@{DSVersion=9;SysvolVersion=9};User=@{DSVersion=4;SysvolVersion=4}}
 $Objects += $origin
 $seeded = @{schema=1;profiles=@(@{id='audit';name='Ansible: Security Audit';values=@();initial_source=@{id=$origin.Id;computer_version=9;user_version=4}})} | ConvertTo-Json -Depth 10
 $Ansible.CheckMode=$true
-& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory
 if (-not $Ansible.Result.changes[0].initial_import -or $BackupCount -ne 1 -or $Imports) {throw 'Seed preview must be read-only'}
 $origin.Computer.SysvolVersion=8
-try { & $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false;throw 'Outdated source accepted' } catch {if ($_.Exception.Message -eq 'Outdated source accepted'){throw}}
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory
+if (-not $Ansible.Result.failures) { throw 'Outdated source accepted' }
 $origin.Computer.SysvolVersion=9
 $Ansible.CheckMode=$false
-& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
-& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory
+& $Manager -Plan $seeded -Domain '' -Server '' -BackupRoot $Directory
 if ($Ansible.Changed -or $Objects.Count -ne 3 -or $BackupCount -ne 2 -or $Imports -ne 1) {throw 'First import or idempotence failed'}
 $existingOnly = @{
     schema = 1
@@ -73,22 +78,20 @@ $existingOnly = @{
         values = @(@{feature='winrm_basic';key='HKLM\Software\Example';name='AllowBasic';value=0})
     })
 } | ConvertTo-Json -Depth 10
-try {
-    & $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
-    throw 'Missing existing-only profile was created'
-}
-catch {
-    if ($_.Exception.Message -ne 'The existing GPO was not found: WIN-RM') { throw }
-}
+& $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory
+if (-not $Ansible.Result.failures) { throw 'Missing existing-only profile was accepted' }
 $remote = [pscustomobject]@{Id=[guid]::NewGuid();DisplayName='WIN-RM';Description='Manual policy'}
 $Objects += $remote
-& $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
-if ($Objects.Count -ne 4 -or $BackupCount -ne 3 -or $Values['hklm\software\example\allowbasic'] -ne 0) {
-    throw 'A profile could not update a single opted-in literal GPO'
+& $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory
+if (-not $Ansible.Result.failures -or $BackupCount -ne 2 -or $Values.ContainsKey('hklm\software\example\allowbasic')) {
+    throw 'A foreign policy was adopted from an opt-in'
 }
+$remote.Description='[Ansible-Allgm-Owner:windows_gpo:winrm-live]'
+& $Manager -Plan $existingOnly -Domain '' -Server '' -BackupRoot $Directory
+if ($Ansible.Result.failures -or $BackupCount -ne 3 -or $Values['hklm\software\example\allowbasic'] -ne 0) { throw 'Owned GPO was not updated' }
 $verifyOnly = @{schema=1;profiles=@(@{id='inventory-only';name='WIN-RM';require_existing=$true;values=@()})} |
     ConvertTo-Json -Depth 10
-& $Manager -Plan $verifyOnly -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $verifyOnly -Domain '' -Server '' -BackupRoot $Directory
 if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'Existence checks must not adopt or update a policy' }
 $cipher = @{
     schema = 1
@@ -98,12 +101,11 @@ $cipher = @{
     })
 } | ConvertTo-Json -Depth 10
 $Values['hklm\software\example\functions'] = 'TLS_A,TLS_B'
-& $Manager -Plan $cipher -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $cipher -Domain '' -Server '' -BackupRoot $Directory
 if ($Ansible.Changed -or $BackupCount -ne 3) { throw 'TLS terminal comma caused a write' }
 'GPO parser/check/update fixture OK'
 
 $known = $Objects[0]
-$known.Description = 'Previously reviewed policy'
 $details = @{
     schema=1
     profiles=@(@{id='security';name=$known.DisplayName;require_existing=$true;expected_gpo_id=$known.Id.ToString();values=@(
@@ -112,7 +114,7 @@ $details = @{
     )})
 } | ConvertTo-Json -Depth 10
 $Ansible.CheckMode=$true
-& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false -ShowDiff $true
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -ShowDiff $true
 $r = $Ansible.Result.profiles[0]
 if ($r.gpo_id -ne $known.Id -or $r.status -ne 'update_pending' -or
         $r.registry_checked -ne 2 -or $r.registry_drift -ne 2 -or $r.settings[0].before -ne 0 -or
@@ -120,19 +122,16 @@ if ($r.gpo_id -ne $known.Id -or $r.status -ne 'update_pending' -or
     throw 'Preview lacked the verified GPO GUID, bounded values or status.'
 }
 $Ansible.CheckMode=$false
-& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false -ShowDiff $true
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -ShowDiff $true
 $r = $Ansible.Result.profiles[0]
 if ($r.status -ne 'updated' -or $r.settings[0].state -ne 'applied') {
     throw 'Apply failed to report the verified update.'
 }
-& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $false
+& $Manager -Plan $details -Domain '' -Server '' -BackupRoot $Directory
 $r = $Ansible.Result.profiles[0]
 if ($Ansible.Changed -or $r.status -ne 'matching' -or $r.registry_drift -or $r.ContainsKey('settings')) {
     throw 'A matching GPO must be visible and idempotent without logging detailed values.'
 }
 $guarded = $details.Replace($known.Id.ToString(), '11111111-1111-4111-8111-111111111111')
-try {
-    & $Manager -Plan $guarded -Domain '' -Server '' -BackupRoot $Directory -AdoptExisting $true
-    throw 'A name match bypassed the pinned GUID.'
-}
-catch { if ($_.Exception.Message -notlike '*ownership GUID*') { throw } }
+& $Manager -Plan $guarded -Domain '' -Server '' -BackupRoot $Directory
+if (-not $Ansible.Result.failures) { throw 'A name match bypassed the pinned GUID.' }

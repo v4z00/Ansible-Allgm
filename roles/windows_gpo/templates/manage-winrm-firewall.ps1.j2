@@ -4,10 +4,13 @@ param(
     [Parameter(Mandatory)][string[]]$RemoteAddresses,
     [AllowEmptyString()][string]$Domain,
     [AllowEmptyString()][string]$Server,
+    [string]$Receipts = '{}',
+    [string]$ProfileId,
     [Parameter(Mandatory)][string]$BackupRoot
 )
 
 $ErrorActionPreference = 'Stop'
+{{ lookup('ansible.builtin.file', role_path ~ '/files/Resolve-GpoOwnership.ps1', rstrip=False) }}
 Import-Module GroupPolicy, ActiveDirectory, NetSecurity -ErrorAction Stop
 
 function Get-GpoVersion($Gpo) {
@@ -52,7 +55,27 @@ try {
     try { $held = $mutex.WaitOne(30000) } catch [Threading.AbandonedMutexException] { $held = $true }
     if (-not $held) { throw 'Another GPO deployment is still running.' }
 
-    $gpo = Get-GPO -Name $Name @context
+    $objects = @(Get-GPO -All @context)
+    if (-not $ProfileId) {
+        $matches = @($objects | Where-Object DisplayName -eq $Name)
+        if ($matches.Count -eq 1 -and $matches[0].Description -cmatch '^\[Ansible-Allgm-Owner:windows_gpo:([a-z][a-z0-9_-]{0,63})\]') {
+            $ProfileId = $Matches[1]
+        }
+    }
+    if (-not $ProfileId) {
+        $Ansible.Result = @{error='No owned GPO profile was found for this firewall rule.'}
+        $Ansible.Changed = $false
+        return
+    }
+    $owned = ($Receipts | ConvertFrom-Json).$Domain
+    $ownership = Resolve-GpoOwnership -Existing $objects -Name $Name `
+        -Marker ('[Ansible-Allgm-Owner:windows_gpo:' + $ProfileId + ']') -Receipt $owned.$ProfileId -RequireExisting $true
+    if ($ownership.error -or @($objects | Where-Object DisplayName -eq $ownership.gpo.DisplayName).Count -ne 1) {
+        $Ansible.Result = @{error='The firewall GPO is foreign, missing or ambiguous.'}
+        $Ansible.Changed = $false
+        return
+    }
+    $gpo = $ownership.gpo
     $initialVersion = Get-GpoVersion $gpo
     $policyStore = "$Domain\$($gpo.DisplayName)"
     $rules = @(Get-NetFirewallRule -PolicyStore $policyStore | Where-Object Name -eq $ruleName)

@@ -1,5 +1,5 @@
 ---
-- name: Manage unlinked GPO topic objects on one explicitly selected host
+- name: Manage owned GPO topic objects on one explicitly selected host
   hosts: all_windows_systems
   gather_facts: false
   become: false
@@ -11,5 +11,13 @@
       tags: [always]
 
   roles:
-    - windows_gpo
+    - role: windows_gpo
+      when:
+        - windows_gpo_enabled | default(false) | bool
+        - (windows_gpo_profiles + windows_gpo_baselines) | length > 0 or windows_gpo_winrm_https_firewall | length > 0
+  post_tasks:
+    - name: Report unsuccessful GPO profiles
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]
   tags: [windows, gpo, hardening]

@@ -329,7 +329,7 @@ SID = r'S-1-(?:0|[1-9][0-9]{0,14})(?:-(?:0|[1-9][0-9]{0,9})){1,15}'
 
 def native_settings(profile):
     native = {}
-    if 'advanced_audit' in profile:
+    if profile.get('advanced_audit') is not None:
         rules = profile['advanced_audit']
         if not isinstance(rules, dict) or not 1 <= len(rules) <= 128:
             raise ValueError('Supply audit subcategory GUIDs and audit modes')
@@ -345,25 +345,33 @@ def native_settings(profile):
                 raise ValueError('Use unique Windows audit subcategory GUIDs and supported audit modes')
             audit[guid.lower()] = AUDIT_MODES[mode]
         native['advanced_audit'] = audit
-    if 'user_rights' in profile:
+    if profile.get('user_rights') is not None:
         rules = profile['user_rights']
         if not isinstance(rules, dict) or not 1 <= len(rules) <= 64:
             raise ValueError('Supply user-right names and the full SID list per right')
         rights = {}
         for name, principals in rules.items():
+            if principals is None:
+                continue
             if (
                 not isinstance(name, str)
                 or not re.fullmatch(r'Se[A-Za-z]{2,56}(?:Right|Privilege)', name)
                 or name.lower() in rights
                 or not isinstance(principals, list)
                 or len(principals) > 128
-                or any(not isinstance(sid, str) or not re.fullmatch(SID, sid) for sid in principals)
+                or any(
+                    not isinstance(principal, str)
+                    or not re.fullmatch(rf'(?:{SID}|(?:[A-Za-z0-9_.-]+\\)?[A-Za-z0-9_$ .-]{{1,128}})', principal)
+                    or principal.upper().startswith(('S-', 'CHANGE_ME'))
+                    and not re.fullmatch(SID, principal)
+                    for principal in principals
+                )
                 or len(set(principals)) != len(principals)
             ):
                 raise ValueError('Use unique Windows user-right names and lists of unique SIDs')
             rights[name.lower()] = {'name': name, 'sids': principals}
         native['user_rights'] = list(rights.values())
-    if 'ps_wrapper' in profile:
+    if profile.get('ps_wrapper') is not None:
         wrapper = profile['ps_wrapper']
         if not isinstance(wrapper, dict) or not {'source', 'destination'} <= wrapper.keys() <= {
             'source',
@@ -454,6 +462,8 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
                     raise ValueError('Select only one Workgroup profile per setting')
                 local_keys.add(key)
         topic = {'id': identity, 'name': full, 'values': values}
+        if scope == 'domain':
+            topic['prefix'] = profile_prefix
         for flag in ('adopt_existing', 'require_existing'):
             if flag in profile:
                 if type(profile[flag]) is not bool:
@@ -477,8 +487,6 @@ def plan(profiles, prefix='Ansible: ', transport='ntlm', scope='domain'):
         if native:
             if scope != 'domain' or seeds or (not full.startswith(prefix) and not topic.get('require_existing')):
                 raise ValueError('Native settings require an Ansible-owned domain GPO without an import')
-            if topic.get('adopt_existing'):
-                raise ValueError('Use the ownership marker or bind the existing Ansible GPO by exact GUID')
             topic['native'] = native
         if 'expected_gpo_id' in profile:
             expected = profile['expected_gpo_id']
@@ -519,7 +527,7 @@ def winrm_https_firewall(config):
         raise ValueError('WinRM HTTPS firewall configuration must be a mapping')
     if not config:
         return {}
-    if set(config) != {'gpo_name', 'remote_addresses'}:
+    if not {'gpo_name', 'remote_addresses'} <= set(config) <= {'gpo_name', 'remote_addresses', 'profile_id'}:
         raise ValueError('Set the existing GPO name and the permitted controller addresses')
 
     name = config['gpo_name']
@@ -546,7 +554,13 @@ def winrm_https_firewall(config):
         if network.prefixlen == 0 or network.network_address.is_unspecified:
             raise ValueError('WinRM HTTPS must be limited to explicit controller sources')
         addresses.add(str(network.network_address) if network.num_addresses == 1 else str(network))
-    return {'gpo_name': name, 'remote_addresses': sorted(addresses)}
+    result = {'gpo_name': name, 'remote_addresses': sorted(addresses)}
+    if 'profile_id' in config:
+        profile_id = config['profile_id']
+        if not isinstance(profile_id, str) or not re.fullmatch(r'[a-z][a-z0-9_-]{0,63}', profile_id):
+            raise ValueError('Specify the stable profile ID of the owned firewall GPO')
+        result['profile_id'] = profile_id
+    return result
 
 
 class FilterModule:

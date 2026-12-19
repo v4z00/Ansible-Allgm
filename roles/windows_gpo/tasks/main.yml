@@ -5,7 +5,6 @@
   ansible.builtin.assert:
     that:
     - windows_gpo_enabled is boolean
-    - windows_gpo_adopt_existing is boolean
     - windows_gpo_management_host | length > 0
     - inventory_hostname == windows_gpo_management_host
     - ansible_play_hosts_all | length == 1
@@ -19,16 +18,20 @@
 - name: Require at least one configured GPO operation
   ansible.builtin.assert:
     that:
-    - windows_gpo_profiles | length > 0 or windows_gpo_winrm_https_firewall | length > 0
+    - (windows_gpo_profiles + windows_gpo_baselines) | length > 0 or windows_gpo_winrm_https_firewall | length > 0
     fail_msg: >-
       Set windows_gpo_profiles or windows_gpo_winrm_https_firewall in private
       inventory variables. See examples/windows/gpo.yml.example.
 - name: Compile the selected policies and WinRM HTTPS firewall rule
   ansible.builtin.set_fact:
-    windows_gpo_effective_plan: '{{ windows_gpo_profiles | windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport
+    windows_gpo_effective_plan: '{{ (windows_gpo_profiles + windows_gpo_baselines) | windows_gpo_plan(windows_gpo_prefix, ansible_winrm_transport
       | default(''ntlm'')) }}'
     windows_gpo_effective_firewall: '{{ windows_gpo_winrm_https_firewall | windows_gpo_winrm_https_plan }}'
   no_log: true
+- name: Load the domain and profile ownership records
+  ansible.builtin.import_tasks: read_receipts.yml
+  vars:
+    gpo_receipt_scope: windows_gpo
 - name: Protect local GPO recovery backups
   ansible.builtin.include_role:
     name: windows_private_paths
@@ -45,7 +48,8 @@
       Domain: '{{ windows_gpo_domain }}'
       Server: '{{ windows_gpo_server }}'
       BackupRoot: '{{ windows_gpo_backup_root }}'
-      AdoptExisting: '{{ windows_gpo_adopt_existing }}'
+      Receipts: '{{ (gpo_receipt_read.stdout | from_json).current | to_json }}'
+      PreviousReceipts: '{{ (gpo_receipt_read.stdout | from_json).previous | to_json }}'
       ShowDiff: '{{ ansible_diff_mode }}'
   become: true
   become_method: ansible.builtin.runas
@@ -55,27 +59,57 @@
   when: windows_gpo_effective_plan.profiles | length > 0
   no_log: true
   register: windows_gpo_result
-- name: Manage the controller-scoped WinRM HTTPS firewall rule in an existing GPO
-  ansible.windows.win_powershell:
-    script: '{{ lookup(''ansible.builtin.template'', ''manage-winrm-firewall.ps1.j2'') }}'
-    parameters:
-      Name: '{{ windows_gpo_effective_firewall.gpo_name }}'
-      RemoteAddresses: '{{ windows_gpo_effective_firewall.remote_addresses }}'
-      Domain: '{{ windows_gpo_domain }}'
-      Server: '{{ windows_gpo_server }}'
-      BackupRoot: '{{ windows_gpo_backup_root }}'
-  become: true
-  become_method: ansible.builtin.runas
-  become_user: '{{ ansible_user }}'
+- name: Store returned domain and profile ownership records
+  ansible.builtin.import_tasks: save_receipts.yml
   vars:
-    ansible_become_password: '{{ ansible_password }}'
+    gpo_receipt_scope: windows_gpo
+    gpo_receipt_rows: "{{ windows_gpo_result.result.receipts | default([]) }}"
+- name: Collect each failed GPO profile without blocking other profiles
+  ansible.builtin.include_role:
+    name: operation_results
+    tasks_from: record
+  vars:
+    operation_result_scope: "A5 · GPO {{ gpo_failure.profile }}"
+    operation_result_reason: "{{ gpo_failure.reason }}"
+  loop: "{{ windows_gpo_result.result.failures | default([]) }}"
+  loop_control:
+    loop_var: gpo_failure
+    label: "{{ gpo_failure.profile }}"
+- name: Manage the selected controller-scoped WinRM HTTPS firewall rule
   when: windows_gpo_effective_firewall | length > 0
-  no_log: true
-  register: windows_gpo_firewall_result
+  block:
+    - name: Apply the firewall rule in the owned GPO
+      ansible.windows.win_powershell:
+        script: '{{ lookup(''ansible.builtin.template'', ''manage-winrm-firewall.ps1.j2'') }}'
+        parameters:
+          Name: '{{ windows_gpo_effective_firewall.gpo_name }}'
+          RemoteAddresses: '{{ windows_gpo_effective_firewall.remote_addresses }}'
+          Domain: '{{ windows_gpo_domain }}'
+          Server: '{{ windows_gpo_server }}'
+          BackupRoot: '{{ windows_gpo_backup_root }}'
+          Receipts: '{{ (gpo_receipt_read.stdout | from_json).current | to_json }}'
+          ProfileId: "{{ windows_gpo_effective_firewall.profile_id | default('') }}"
+      become: true
+      become_method: ansible.builtin.runas
+      become_user: '{{ ansible_user }}'
+      vars:
+        ansible_become_password: '{{ ansible_password }}'
+      no_log: true
+      register: windows_gpo_firewall_result
+      failed_when: windows_gpo_firewall_result is failed or windows_gpo_firewall_result.result.error is defined
+  rescue:
+    - name: Collect a refused or failed firewall operation without changing foreign GPOs
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: A5 · WinRM HTTPS firewall
+        operation_result_reason: >-
+          {{ windows_gpo_firewall_result.result.error | default('Could not verify or configure the owned firewall GPO.') }}
 - name: Show the WinRM HTTPS firewall plan and recovery reference
   ansible.builtin.debug:
     msg: '{{ windows_gpo_firewall_result.result }}'
-  when: windows_gpo_effective_firewall | length > 0
+  when: windows_gpo_effective_firewall | length > 0 and windows_gpo_firewall_result.result is defined
 - name: Show the bounded plan and recovery references without credentials
   ansible.builtin.debug:
     msg:

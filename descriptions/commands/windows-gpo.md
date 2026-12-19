@@ -1,7 +1,7 @@
 # Windows GPO hardening / GPO-Basishardening
 
 `bin/control windows-gpo --limit INVENTORY_HOST --check` reads the selected domain
-and previews grouped, unlinked policy objects. Remove `--check` to apply the
+and previews owned policy objects. Remove `--check` to apply the
 reviewed settings. Configure exactly one `windows_gpo_management_host`, explicitly
 set `windows_gpo_enabled: true` and supply `windows_gpo_profiles` in private host or
 group variables. The example is `examples/windows/gpo.yml.example`. Install the
@@ -10,13 +10,21 @@ uses the configured account via Windows runas to obtain a network logon; this
 needs valid `ansible_user`/`ansible_password` and the required AD/GPO permissions.
 Credentials are consumed by Ansible and never included in source or output.
 
-Set `prefix: ''` on an individual profile to use its existing display name
-verbatim. A topic can also override `adopt_existing` explicitly. This allows
-narrow adoption of a specific existing object while all other profiles continue
-to require their ownership marker. Set `require_existing: true` for a profile
-that may update an existing object only. Without settings or an import source,
-this profile simply checks that the GPO exists. Seed imports still require the
-matching source marker on existing targets.
+The controller merges `windows_gpo_profiles` and `windows_gpo_baselines`;
+duplicate IDs are errors. New GPOs get an ownership marker and a private
+controller receipt in `~/.local/state/ansible-allgm/gpo/`. The receipt binds
+domain, profile and GUID across renames. A foreign namesake is reported and
+ignored. A missing GUID or removed marker on a recorded GPO fails the profile.
+`adopt_existing` and `expected_gpo_id` grant no ownership.
+
+For initial migration, the old name must carry the configured prefix and have
+either the former profile-specific ownership marker or a verified previous
+controller record. The separate `windows_gpo.legacy.json` and
+`winrm_https_gpo.legacy.json` files in the receipt directory can hold these
+historical controller records as `{"domain.example":{"profile-id":"GUID"}}`.
+Use only records from an earlier controller operation; a name or generic old
+WinRM installer comment alone is not proof. Active receipts take precedence
+over migration records. The role marks a migrated GPO before writing settings.
 
 Names default to `Ansible: Security`, `Ansible: Windows` or `Ansible: Tasks` as
 selected by the operator. Prefix and topic names are variables. Group by purpose:
@@ -38,7 +46,8 @@ policies separately from a deployment.
 > **WIP** — The domain-client HTTPS pilot and certificate revocation checks in the SYSTEM context are pending. Der HTTPS-Clientpilot und die Sperrlistenprüfung im SYSTEM-Kontext stehen aus.
 
 Set `windows_gpo_winrm_https_firewall` in private variables to manage one inbound
-TCP 5986 allow rule in an existing GPO. Set `gpo_name` to its display name and
+TCP 5986 allow rule in an owned GPO. Set `gpo_name` to its display name, optionally
+set the stable `profile_id` to locate the GPO across renames, and set
 `remote_addresses` to the controller's IPv4/IPv6 addresses or CIDR networks.
 The rule applies to the Domain profile. An empty mapping leaves the rule
 unmanaged. The role owns the rule named `Ansible-Allgm-WinRM-HTTPS-In`.
@@ -91,11 +100,10 @@ Each run reports the matched GPO's GUID, the number of registry settings
 checked and the native sections inspected. A matching policy requires no
 write. Run `bin/control windows-gpo --limit HOST --check --diff` to see
 registry values before and after the planned update and audit modes per
-subcategory. The report includes principal counts for assigned user rights.
-Site-specific strings, full principal lists and wrapper paths remain private.
+subcategory. The report includes resolved SIDs for assigned user rights.
+Site-specific registry strings and wrapper paths remain private.
 Use `--diff` without `--check` to apply and verify the configured values
-after writing them. Older Ansible-prefixed objects can be bound to their
-existing GUID with `expected_gpo_id` and `require_existing: true`.
+after writing them.
 
 On an Ansible-owned topic, add the following keys beside `settings` in
 private inventory. The same `windows-gpo` run previews and applies them.
@@ -103,7 +111,9 @@ private inventory. The same `windows-gpo` run previews and applies them.
 - `advanced_audit` maps Windows audit subcategory GUIDs to `success`,
   `failure`, `success_and_failure` or `none`. Use `force_advanced_audit`
   separately if the topic should override legacy category policy.
-- `user_rights` maps a Windows right name to its complete list of SIDs.
+- `user_rights` maps a Windows right name to its complete list of SIDs or named
+  groups. Well-known groups are derived; custom security groups are resolved on
+  the selected DC. `null` leaves a right unmanaged.
   An empty list assigns no principal. Review service and remote logon
   assignments before applying. Omitted rights are preserved.
 - `ps_wrapper` sets the executable source beneath the domain SYSVOL scripts
@@ -117,9 +127,7 @@ private inventory. The same `windows-gpo` run previews and applies them.
   deployment mechanism that already installs the wrapper.
 
 Windows LAPS accepts a resolvable fully qualified `encryption_principal` or
-`encryption_principal_sid`. AD schema, delegation and GPO linking remain
-separate. For a reviewed existing Ansible-prefixed policy that predates ownership markers,
-set `require_existing: true` and its exact `expected_gpo_id` in private inventory.
+`encryption_principal_sid`. AD schema, delegation and GPO linking remain separate.
 Native settings preserve unrelated file entries and update computer
 GPO revisions in AD and SYSVOL on the selected DC. Resolve revision
 mismatches before running again. Avoid editing the same GPO in GPMC during
@@ -154,10 +162,7 @@ receipt contains the changed settings and their previous values. Set
 preview the restore first. A later external change to a selected setting stops the
 restore for review. Local policy refresh can override these registry settings.
 
-Existing GPO names require the matching creation marker or explicit
-`windows_gpo_adopt_existing: true`. Adoption allows only the listed values to be
-updated and does not rename/delete the object or mark all its contents as owned.
-Unrelated values, manual settings and files remain. Before changing an existing
+Unrelated values, manual settings and files remain. Before changing an owned
 object, `Backup-GPO` creates a protected local recovery backup. No full import is
 used for merging. A failure may leave a partially updated object; review the
 backup and changed values before retry. A full restore would also replace manual
@@ -258,19 +263,19 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
   "source_hashes": {
     "bin/control.d/windows-gpo.json": "cc86ecd7c202c714aed8f5d645fae211fdf0a0a7fc04c4d499dba218e82ab322",
     "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
-    "playbooks/windows/gpo.yml": "f5c6ad1c40ada7b6cb4e4089bdbc81fc787817ac874a3da39a2370e2147c0982",
+    "playbooks/windows/gpo.yml": "b72d10756e6c9d944703271216ebd199e66b2827be5d0c9f1ccdac4e667a1d8c",
     "playbooks/windows/hardening_local.yml": "dc69fbf10c7a61e2653b646c065a6f403d5ecf4c868b38cf7bfe6a5faa4ffb47",
-    "roles/windows_gpo/defaults/main.yml": "39a53bb48b93c7c527c46c37cc34f01b0972f97ac230e956a26da3822996749c",
+    "roles/windows_gpo/defaults/main.yml": "57539952a54d158cb7693fbf07b7f17730bd504c4d702f8ebf5cf57dc66a4136",
     "roles/windows_gpo/files/Get-GpoRegistrySnapshot.ps1": "da9804d61fdf0017e566a9e79b4975e5121f5fb3841e266f946075ae47861272",
     "roles/windows_gpo/files/Read-GpoPolicyString.ps1": "040111e1c864b8b31385d10444fac4e38eb3d2eb0ce140c6376e37f6ebcb2905",
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": "d051a041c5140779b493f8c7d5a3510ee31906d049bf462e726436b37a5d79a3",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "29515620e3093f60bf76cb0c9e3ae01c5323bc3bfb126aa163352f6a643ad636",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "1066ccdab37ab799b8356b4fa56d3100df35a41bbc42daef4d1729441e2448a9",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
-    "roles/windows_gpo/tasks/main.yml": "045fd07c59358644205410bd98560146a44f5cba76e843b285696efd60c15c37",
-    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7a280d23cf46d32500e88b8ce69a6d12b58d8269597882408b521a6ddc3af67f",
-    "roles/windows_gpo/templates/manage.ps1.j2": "73fffe0a3bcd71d8c340d5463684e4e4f074df4943f6094b5a5646a5d1df0152"
+    "roles/windows_gpo/tasks/main.yml": "d03d871250451d364f65083691e214051afc71ec22cb0f8b5cd4ea739ba35d0f",
+    "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7e87175b840e3f4364683f72ce850ad1243470a46f36a27d8b9e782c07aa3e16",
+    "roles/windows_gpo/templates/manage.ps1.j2": "9d39069b03dab3cea07d646ac8d32f7ffba5c06a187c7fd01a6f8ce06c031022"
   },
   "i18n": {
     "en": {

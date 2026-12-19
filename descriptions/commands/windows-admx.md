@@ -31,6 +31,14 @@ missing from the candidate. A new stage verifies XML, the English resources
 and the template hashes. The framework never downloads or executes MSI files
 on a domain controller.
 
+For a first-party ZIP, set `windows_admx_source_ssh` to a known-hostkey SSH
+source and `windows_admx_source` to its absolute ZIP path. Include the ADMX
+files, language folders and `version.json` with `{"version":"24H2"}` at the
+archive root. A0 verifies the ZIP; `windows_admx_source_sha256` can pin it.
+`windows_admx_version` can override the metadata version. Without SSH the
+source remains the configured PDC directory or UNC share. If
+`windows_admx_writer` is omitted, the selection must contain exactly one PDC.
+
 [Microsoft Central Store](https://learn.microsoft.com/en-us/troubleshoot/windows-client/group-policy/create-and-manage-central-store)
 
 <details>
@@ -86,10 +94,10 @@ on a domain controller.
     "bin/control.d/windows-admx.json": "eea1c373b0d3363febf67ebb8c98911cdd3c59eace5cc49d43b62157b6f283a5",
     "bin/control.d/windows-admx.sh": "6bda8486a6efc0f948c82f02825806fc1b69a47c03800cb7714017aa058dd016",
     "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
-    "playbooks/windows/admx.yml": "4ca7fcca77abfec96e156061221d56ff4042cbd49990370cefb8ee86b3cc654d",
-    "roles/windows_admx/defaults/main.yml": "e3a9d9e07838b9ba48931bfd33a201630f1d6c37c53c5542df7a592a25b0783f",
-    "roles/windows_admx/tasks/main.yml": "faae8fa225203130bb407afe74b6b69f0d4b94755e92cc5577f08b4f5d145ca2",
-    "roles/windows_admx/files/Publish-AdmxCentralStore.ps1": "60c706f892efb3b2c763377e85c9fe08b064395030c311afea2b3890d19a5953"
+    "playbooks/windows/admx.yml": "98fd421626413862dae2cfad7db72b6c778cc64f63b2c3a6773ebdecbb68e847",
+    "roles/windows_admx/defaults/main.yml": "e4e877c5f09e4173705fa0b6b27198f6459fead3c3a03f5cd0372212a87dfbeb",
+    "roles/windows_admx/tasks/main.yml": "ed792cdfa1f98ba0aec00f7694773e47ce70fde47da94695d2aa00676b484bdc",
+    "roles/windows_admx/files/Publish-AdmxCentralStore.ps1": "c718ea5fb634cd38e841d11793236f047aba0b77cd762c1fc0c6c78d6be7d485"
   },
   "i18n": {
     "en": {

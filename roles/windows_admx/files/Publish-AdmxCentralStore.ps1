@@ -1,8 +1,7 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [Parameter(Mandatory)][string]$Source,
-    [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}[a-zA-Z0-9]$')]
-    [string]$Version,
+    [string]$Version = '',
     [bool]$Activate = $false
 )
 $ErrorActionPreference = 'Stop'
@@ -11,6 +10,13 @@ $domain = Get-ADDomain
 $server = $domain.PDCEmulator
 if (($server -split '\.')[0] -ne $env:COMPUTERNAME) {
     throw 'Select the current PDC emulator as the Central Store writer.'
+}
+if (-not $Version) {
+    $metadata = Get-Content -LiteralPath (Join-Path $Source 'version.json') -Raw | ConvertFrom-Json
+    $Version = $metadata.version
+}
+if ($Version -notmatch '^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}[a-zA-Z0-9]$') {
+    throw 'Set a valid ADMX version or provide version.json with a valid version field.'
 }
 $policies = '\\{0}\SYSVOL\{1}\Policies' -f $server, $domain.DNSRoot
 $active = Join-Path $policies 'PolicyDefinitions'

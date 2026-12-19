@@ -21,6 +21,10 @@ A9: Die CA-Verteilung installiert das Stammzertifikat auch im System-Truststore
 des Controllers. Checkmk-Paket- und Plugin-Downloads respektieren die
 jeweiligen Zertifikatsprüfschalter; die SHA-256-Prüfung bleibt verpflichtend.
 
+A5: GPOs behalten ihre belegte GUID bei Umbenennung; bisherige Besitznachweise
+können migriert werden. Fremde GPOs und Verknüpfungen bleiben unangetastet.
+ADMX kann ein A0-geprüftes Archiv über den eindeutigen PDC veröffentlichen.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

@@ -181,6 +181,26 @@ def stage_local(root, path, name, pin=None, *, preview=False):
     return {'path': str(target), 'sha256': digest}
 
 
+def stage_ssh(root, destination, path, name, pin=None, *, version=None, preview=False):
+    digest = verify_override(ssh_read(destination, path, 'sha256'), pin)
+    if preview:
+        return {'sha256': digest}
+    with locked_cache(root) as cache:
+        target = cache_path(cache, digest, name)
+        if not matches(target, digest):
+            payload = ssh_read(destination, path, 'file')
+            if hashlib.sha256(payload).hexdigest() != digest:
+                raise SourceError('The SSH artifact changed during verification.')
+            with TemporaryDirectory(dir=cache) as workspace:
+                staged = Path(workspace) / 'artifact'
+                staged.write_bytes(payload)
+                staged.chmod(0o600)
+                target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
+                staged.replace(target)
+        audit(cache, 'ssh', name, version, digest)
+    return {'path': str(target), 'sha256': digest}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--preview', action='store_true')
@@ -188,13 +208,23 @@ def main():
     os.umask(0o077)
     try:
         request = json.load(sys.stdin)
-        print(
-            json.dumps(
-                stage_local(ROOT, Path(request['path']), request['name'], request.get('pin'), preview=args.preview)
+        if request.get('ssh'):
+            result = stage_ssh(
+                ROOT,
+                request['ssh'],
+                request['path'],
+                request['name'],
+                request.get('pin'),
+                version=request.get('version'),
+                preview=args.preview,
             )
-        )
-    except (OSError, ValueError, TypeError, KeyError):
-        parser.exit(1, 'Could not verify the controller source file or explicit SHA-256 pin.\n')
+        else:
+            result = stage_local(ROOT, Path(request['path']), request['name'], request.get('pin'), preview=args.preview)
+        print(json.dumps(result))
+    except SourceError as error:
+        parser.exit(1, f'{error}\n')
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        parser.exit(1, 'Could not verify the configured source file or explicit SHA-256 pin.\n')
 
 
 if __name__ == '__main__':

@@ -581,6 +581,21 @@
       "feature": "telegraf"
     },
     {
+      "key": "windows_gpo_baselines",
+      "type": "list",
+      "required": false
+    },
+    {
+      "key": "windows_admx_source_ssh",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "windows_admx_source_sha256",
+      "type": "string",
+      "required": false
+    },
+    {
       "key": "checkmk_artifact_ssh",
       "type": "string",
       "required": false,
