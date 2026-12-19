@@ -6,6 +6,7 @@
       "description": "Controller-Zeitplaene ueber script-jobs abgleichen",
       "handler": "bin/control.d/schedules.sh",
       "feature": "schedules",
+      "schedule_policy": "disabled",
       "requires": [
         "lib/control/helpers.sh",
         "playbooks/maintenance/manage_controller_schedules.yml",

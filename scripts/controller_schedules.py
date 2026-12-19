@@ -34,17 +34,21 @@ ARGUMENT = re.compile(r'[A-Za-z0-9_./:,=+@-]{1,200}')
 USER = re.compile(r'[a-z_][a-z0-9_-]{0,31}')
 PATH = re.compile(r'/[A-Za-z0-9_./-]{1,4095}')
 CRON_FIELDS = ('minute', 'hour', 'day', 'month', 'weekday')
-# Commands that can restart systems or depend on an inventory reboot switch.
-REBOOT_COMMANDS = {'windows-updates'}
-REBOOT_WORDS = re.compile(r'(reboot|restart|shutdown|poweroff|neustart)')
 # Arguments that could override inventory settings such as reboot switches.
-FORBIDDEN_ARGUMENTS = re.compile(r'(-e|--extra-vars(=.*)?|--install|-e.+)')
+FORBIDDEN_ARGUMENTS = re.compile(r'-e.*|--extra-vars(?:=.*)?|--install(?:=.*)?')
 SPECIAL_TIMES = {'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'annually'}
 REDIRECT = re.compile(r'\s+(?:>>?|1>>?)\s*[A-Za-z0-9_./-]+(?:\s+2>&1)?\s*$')
 LEADING_CD = re.compile(r'^cd\s+[A-Za-z0-9_./-]+\s+&&\s+')
 SHELL_SYNTAX = re.compile(r'[;&|<>`$()\\\n]')
 FIELDS = {'name', 'state', 'user', 'command', 'args', 'cron', 'legacy_command', 'mode', 'approval'}
 APPROVAL_FIELDS = ('target', 'reason', 'interruption', 'manual_steps')
+DEFAULT_APPROVAL = {
+    'target': 'Zielauswahl des Zeitplans im Inventar prüfen',
+    'reason': 'Geplanter Eingriff',
+    'interruption': 'Erwartete Unterbrechung für die ausgewählten Ziele vorab klären',
+    'manual_steps': 'Ziel und Zeitpunkt prüfen, Freigabe einholen und den manuellen Ablauf bestätigen',
+}
+MODES = {'automatic', 'approval'}
 WEEKDAYS = {'sun': 0, 'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6}
 
 
@@ -87,19 +91,50 @@ def cron_schedule(entry):
     return schedule, last_weekday
 
 
-def automatic_allowed(command, args, policy=None, addon=False):
-    if (
-        policy == 'approval'
-        or command in REBOOT_COMMANDS
-        or REBOOT_WORDS.search(command)
-        or command == 'schedules'
-        or any(arg.startswith('-') and REBOOT_WORDS.search(arg) for arg in args)
-    ):
-        raise EntryError('This command can restart systems or reschedule itself and is not scheduled automatically')
-    if policy not in (None, 'automatic') or (addon and policy != 'automatic'):
-        raise EntryError('An exported add-on command needs an explicit automatic scheduling policy')
+def schedule_policy(value, addon=False):
+    if value is None and addon:
+        raise EntryError('An exported add-on command needs an explicit scheduling policy')
+    if value is None or value == 'automatic':
+        return ('approval', 'automatic'), 'automatic'
+    if value == 'approval':
+        return ('approval',), 'approval'
+    if value == 'disabled':
+        raise EntryError('This command is not schedulable')
+    if isinstance(value, dict) and value.keys() == {'modes', 'default'}:
+        modes, default = value['modes'], value['default']
+        if (
+            isinstance(modes, list)
+            and all(isinstance(mode, str) and mode in MODES for mode in modes)
+            and len(modes) == len(set(modes))
+            and default in modes
+        ):
+            return tuple(sorted(modes)), default
+    raise EntryError('Unknown command scheduling policy')
+
+
+def scheduled_arguments(args):
+    if not isinstance(args, list) or not all(isinstance(arg, str) and ARGUMENT.fullmatch(arg) for arg in args):
+        raise EntryError('args must be a list of plain arguments without spaces or shell characters')
     if any(FORBIDDEN_ARGUMENTS.fullmatch(arg) for arg in args):
         raise EntryError('Inventory overrides such as -e/--extra-vars and --install are not scheduled')
+
+
+def policy_ticket(job, command, args, mode, policy):
+    payload = json.dumps([job, command, args, mode, policy], separators=(',', ':'))
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def check_execution(job, command, args, mode, value, addon, ticket):
+    policy = schedule_policy(value, addon)
+    modes, default = policy
+    scheduled_arguments(args)
+    if mode not in modes:
+        raise EntryError('Scheduling policy no longer permits this mode')
+    if ticket is None:
+        if mode == 'automatic' and default != 'automatic':
+            raise EntryError('Automatic mode needs a newly rendered schedule with explicit approval')
+    elif ticket != policy_ticket(job, command, args, mode, policy):
+        raise EntryError('Scheduled command, arguments or policy changed; review and render the schedule again')
 
 
 def registry_owners(root):
@@ -181,10 +216,10 @@ def normalize(entry, root, database, python, registry=None):
     if not isinstance(command, str) or not COMMAND.fullmatch(command):
         raise EntryError('command must be a bin/control command name')
     args = entry.get('args', [])
-    if not isinstance(args, list) or not all(isinstance(arg, str) and ARGUMENT.fullmatch(arg) for arg in args):
-        raise EntryError('args must be a list of plain arguments without spaces or shell characters')
+    scheduled_arguments(args)
     canonical, policy, addon = command, None, False
     fixed = []
+    aliases = {}
     if registry is not None:
         commands, aliases, owners = registry
         if command in aliases and command not in commands:
@@ -192,18 +227,16 @@ def normalize(entry, root, database, python, registry=None):
         if canonical not in commands:
             raise EntryError('The command is not in the installed Controller registry')
         policy = commands[canonical].get('schedule_policy')
-        if policy not in (None, 'automatic', 'approval'):
-            raise EntryError('Unknown command scheduling policy')
         addon = is_extension(canonical, owners)
-    mode = entry.get('mode', 'automatic')
-    if mode not in ('automatic', 'approval'):
-        raise EntryError('mode must be automatic or approval')
-    if mode == 'automatic':
-        if 'approval' in entry:
-            raise EntryError('Approval text requires mode: approval')
-        automatic_allowed(canonical, fixed + args, policy, addon)
-    elif addon and policy not in ('approval', 'automatic'):
-        raise EntryError('An exported add-on command needs an explicit scheduling policy')
+    effective = fixed + args
+    scheduled_arguments(effective)
+    policy = schedule_policy(policy, addon)
+    modes, default = policy
+    mode = entry.get('mode', default)
+    if mode not in modes:
+        raise EntryError('Scheduling policy does not permit the requested mode')
+    if mode == 'automatic' and 'approval' in entry:
+        raise EntryError('Approval text requires mode: approval')
     schedule, weekday = cron_schedule(entry)
     if 'legacy_command' in entry:
         if mode == 'approval':
@@ -211,16 +244,26 @@ def normalize(entry, root, database, python, registry=None):
         legacy = entry['legacy_command']
         if not isinstance(legacy, str) or not legacy.strip() or '\n' in legacy or legacy != legacy.strip():
             raise EntryError('legacy_command must be the exact command part of one cron line')
-        if simple_invocation(legacy) != (command, args):
+        invocation = simple_invocation(legacy)
+        if invocation is None:
+            raise EntryError('legacy_command must plainly call bin/control with the same command and arguments')
+        previous, previous_args = invocation
+        if previous in aliases and previous not in commands:
+            previous, previous_fixed = aliases[previous]
+            previous_args = previous_fixed + previous_args
+        if (previous, previous_args) != (canonical, effective):
             raise EntryError('legacy_command must plainly call bin/control with the same command and arguments')
         item['legacy_command'] = legacy
     scheduler = root + '/scripts/controller_schedules.py'
+    job = 'controller.' + name
+    ticket = policy_ticket(job, canonical, effective, mode, policy)
     if mode == 'approval':
-        payload = approval_payload(entry.get('approval'), canonical)
+        fields = json.loads(approval_payload(entry.get('approval', DEFAULT_APPROVAL), canonical))
+        payload = json.dumps(fields | {'args': effective, 'policy': ticket}, sort_keys=True, ensure_ascii=False)
         digest = hashlib.sha256(payload.encode()).hexdigest()
         request = Path(database).parent / 'schedule-approvals' / f'{name}-{digest}.json'
         item.update(approval_payload=base64.b64encode(payload.encode()).decode('ascii'), approval_file=str(request))
-        runner = [python, scheduler, '--remind', str(request), '--database', database, '--job', 'controller.' + name]
+        runner = [python, scheduler, '--remind', str(request), '--database', database, '--job', job]
     else:
         runner = [
             python,
@@ -229,7 +272,7 @@ def normalize(entry, root, database, python, registry=None):
             database,
             'run',
             '--job',
-            'controller.' + name,
+            job,
             '--program',
             root + '/bin/control',
             '--category',
@@ -239,13 +282,17 @@ def normalize(entry, root, database, python, registry=None):
             *args,
         ]
     log = str(Path(database).parent / 'controller-schedules.log')
-    line = 'umask 077; cd ' + shlex.quote(root) + ' && ' + ' '.join(shlex.quote(part) for part in runner)
+    launch = f'CONTROLLER_SCHEDULE_POLICY={ticket} ' if mode == 'automatic' else ''
+    line = 'umask 077; cd ' + shlex.quote(root) + ' && ' + launch + ' '.join(shlex.quote(part) for part in runner)
     line += ' >> ' + shlex.quote(log) + ' 2>&1'
     if weekday is not None:
         gate = shlex.join([python, scheduler, '--last-weekday', str(weekday)])
         line = f'if {gate}; then {line}; fi'
     item.update(
-        script='controller.' + name if mode == 'approval' else command,
+        script=job if mode == 'approval' else canonical,
+        script_aliases=[]
+        if mode == 'approval'
+        else sorted(alias for alias, (target, _) in aliases.items() if target == canonical and alias != canonical),
         schedule_command=None if mode == 'approval' else canonical,
         args=args,
         cron=schedule,
@@ -326,7 +373,17 @@ def reminder(path, database, job):
     command = fields.pop('command')
     if not COMMAND.fullmatch(command):
         raise EntryError('Invalid approval command name')
+    args, ticket = fields.pop('args', []), fields.pop('policy', None)
     approval_payload(fields, command)
+    check_execution(
+        job,
+        command,
+        args,
+        'approval',
+        commands[command].get('schedule_policy'),
+        is_extension(command, registry_owners(root)),
+        ticket,
+    )
     scheduled_at = datetime.now().astimezone().isoformat(timespec='minutes')
     summary = (
         f'Einzelfreigabe erforderlich ({command}, {scheduled_at}); nichts ausgeführt.\n'

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.12 Staging – eigenständige Zeitplanbefehle
+
+Die kanonische Registry bestimmt zulässige Zeitplanmodi und den Standard.
+Eigenständige Neustartjobs können explizites `automatic` anbieten und ohne
+Modus nur erinnern. Aliasse erben die Entscheidung; geänderte Richtlinien
+stoppen alte Ausführungen. Nach-Update-Neustarts werden nicht aktiviert.
+
 ## 1.1.12 – 2026-12-19
 
 The Checkmk role enrolls new Checkmk 2.5 Debian-family and Windows agents in Standard Pull during the normal run. It verifies the Receiver against the host-key-authenticated site and proves the imported UUID with mutual TLS. Existing direct registrations are left intact. See the [one-time site prerequisites](../roles/roles__checkmk_agent.md#enroll-a-new-agent).

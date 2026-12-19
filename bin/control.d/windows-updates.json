@@ -5,6 +5,7 @@
       "name": "windows-updates",
       "description": "Windows-Updates suchen oder ausdrücklich installieren",
       "handler": "bin/control.d/windows-updates.sh",
+      "schedule_policy": "approval",
       "requires": [
         "lib/control/helpers.sh",
         "playbooks/windows/updates.yml"

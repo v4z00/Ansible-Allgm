@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import sqlite3
 import subprocess
 import sys
@@ -42,6 +43,7 @@ APPROVAL = {
     'manual_steps': 'Unlock storage',
 }
 ADDON_JOB = {'name': 'addon-job', 'command': 'fixture-maintenance', 'cron': CRON}
+DUAL_POLICY = {'modes': ['approval', 'automatic'], 'default': 'approval'}
 SUMMARY_LINE = (
     '#Ansible: script-jobs-summary\n30 8 * * * /srv/controller/bin/control dns-check >> /var/log/s.log 2>&1\n'
 )
@@ -50,7 +52,9 @@ LEGACY = 'cd /root/ansible && /root/ansible/bin/control inventory-check --check 
 
 
 def render(entries):
-    return cs.render(entries, PROJECT, DB, PY)
+    commands = {entry['command']: {} for entry in entries if 'command' in entry}
+    commands['schedules'] = {'schedule_policy': 'disabled'}
+    return cs.render(entries, PROJECT, DB, PY, (commands, {}, None))
 
 
 class RenderTest(unittest.TestCase):
@@ -85,9 +89,13 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(item['name'], 'controller:inv')
         self.assertEqual(item['script'], 'inventory-check')
         self.assertEqual(item['cron'], {'minute': '0', 'hour': '4', 'day': '*', 'month': '*', 'weekday': '0'})
+        ticket = cs.policy_ticket(
+            'controller.inv', 'inventory-check', ['--check'], 'automatic', cs.schedule_policy(None)
+        )
         self.assertEqual(
             item['command_line'],
-            'umask 077; cd /srv/controller && /usr/bin/python3 /srv/controller/artifacts/script-library/bin/script-jobs'
+            f'umask 077; cd /srv/controller && CONTROLLER_SCHEDULE_POLICY={ticket} '
+            '/usr/bin/python3 /srv/controller/artifacts/script-library/bin/script-jobs'
             ' --db /var/lib/script-jobs/jobs.sqlite3 run --job controller.inv'
             ' --program /srv/controller/bin/control --category general -- inventory-check --check'
             ' >> /var/lib/script-jobs/controller-schedules.log 2>&1',
@@ -96,12 +104,10 @@ class RenderTest(unittest.TestCase):
     def test_invalid_entries_are_rejected_individually(self):
         cases = {
             'free-job': {'job': '/srv/controller/bin/control ping', 'cron': CRON},
-            'reboot': {'command': 'device-reboot', 'cron': CRON},
-            'wifi': {'command': 'wifi-reboot', 'cron': CRON},
-            'winupd': {'command': 'windows-updates', 'cron': CRON},
             'self': {'command': 'schedules', 'cron': CRON},
             'extra-vars': {'command': 'updates', 'args': ['-e', 'x=1'], 'cron': CRON},
             'extra-vars-long': {'command': 'updates', 'args': ['--extra-vars=x=1'], 'cron': CRON},
+            'install-long': {'command': 'updates', 'args': ['--install=yes'], 'cron': CRON},
             'shell-arg': {'command': 'ping', 'args': ['a;b'], 'cron': CRON},
             'percent': {'command': 'ping', 'args': ['%d'], 'cron': CRON},
             'at-boot': {'command': 'ping', 'cron': {'special_time': 'reboot'}},
@@ -123,7 +129,7 @@ class RenderTest(unittest.TestCase):
         self.assertEqual(sorted(reasons), sorted('controller:' + name for name in cases))
         self.assertEqual([item['label'] for item in result['present']], ['fine'])
         self.assertIn('legacy_command', reasons['controller:free-job'])
-        self.assertIn('restart', reasons['controller:reboot'])
+        self.assertIn('not schedulable', reasons['controller:self'])
 
     def test_exact_plain_legacy_command_is_accepted(self):
         entry = {'name': 'inv', 'command': 'inventory-check', 'args': ['--check'], 'cron': CRON}
@@ -229,6 +235,7 @@ class PlaybookTest(unittest.TestCase):
             'bin/control.d/schedules.json',
             'bin/control.d/schedules.sh',
             'lib/control/helpers.sh',
+            'lib/controller_environment.sh',
         ):
             (self.project / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / relative, self.project / relative)
@@ -246,7 +253,7 @@ class PlaybookTest(unittest.TestCase):
         self.settings.write_text('features: {schedules: true}\n')
         base_commands = ('inventory-check', 'syntax', 'dns-check', 'device-reboot')
         for command in base_commands:
-            self.write_command(command)
+            self.write_command(command, 'approval' if command == 'device-reboot' else None)
         self.write_command('fixture-maintenance', 'approval')
         (self.project / '.controller-install.json').write_text(
             json.dumps(
@@ -260,7 +267,9 @@ class PlaybookTest(unittest.TestCase):
         )
         self.fakebin = self.tmp / 'fakebin'
         self.fakebin.mkdir()
-        (self.fakebin / 'python3').symlink_to(sys.executable)
+        python = self.fakebin / 'python3'
+        python.write_text('#!/bin/sh\nexec ' + shlex.quote(sys.executable) + ' "$@"\n')
+        python.chmod(0o700)
         (self.fakebin / 'crontab').write_text(FAKE_CRONTAB)
         (self.fakebin / 'crontab').chmod(0o700)
         self.crondir = self.tmp / 'cron'
@@ -420,9 +429,11 @@ class PlaybookTest(unittest.TestCase):
         self.assertEqual(self.crontab, FOREIGN_LINE)
         self.assertFalse(self.db.exists())
         self.assertFalse((self.tmp / 'cron-writes.log').exists())
-        result, output = self.run_playbook([{'name': 'ap', 'command': 'device-reboot', 'cron': CRON}])
+        result, output = self.run_playbook(
+            [{'name': 'ap', 'command': 'device-reboot', 'cron': CRON, 'mode': 'automatic'}]
+        )
         self.assertNotEqual(result.returncode, 0, output)
-        self.assertIn('A10 · Cron controller:ap: This command can restart systems', output)
+        self.assertIn('A10 · Cron controller:ap: Scheduling policy does not permit', output)
         self.assertEqual(self.crontab, FOREIGN_LINE)
 
     def test_addon_policy_is_checked_when_scheduling_and_before_running(self):
@@ -430,7 +441,7 @@ class PlaybookTest(unittest.TestCase):
         env = dict(self.env, HM_JOB_NAME='controller.addon-job', HM_JOB_MANAGED='1')
         for policy in (None, 'approval'):
             self.write_command(ADDON_JOB['command'], policy)
-            result, output = self.run_playbook([ADDON_JOB], check=True)
+            result, output = self.run_playbook([dict(ADDON_JOB, mode='automatic')], check=True)
             self.assertNotEqual(result.returncode, 0, output)
             run = subprocess.run(runtime, env=env, capture_output=True, text=True)
             self.assertNotEqual(run.returncode, 0, run.stderr)
@@ -442,6 +453,81 @@ class PlaybookTest(unittest.TestCase):
         run = subprocess.run(runtime, env=env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn('handler started', run.stdout)
+
+    def test_calendar_cron_calls_only_the_stub_with_explicit_mode_and_current_policy(self):
+        control = self.project / 'bin/control'
+        shutil.copy2(ROOT / 'bin/control', control)
+        clock = self.tmp / 'sitecustomize.py'
+        clock.write_text(
+            'import datetime, os\n'
+            'class Clock(datetime.datetime):\n'
+            ' @classmethod\n'
+            ' def now(cls, tz=None):\n'
+            '  return cls.combine(datetime.date.fromisoformat(os.environ["FIXTURE_DAY"]), datetime.time(4), '
+            'tzinfo=tz or datetime.UTC)\n'
+            'datetime.datetime = Clock\n'
+        )
+        command = 'fixture-maintenance'
+        aliases = [{'name': 'fixture-restart', 'args': []}]
+        self.write_command(command, DUAL_POLICY, aliases)
+        calls = self.project / 'calls.log'
+        handler = self.project / 'bin/control.d/fixture-handler.sh'
+        handler.write_text('test "$CONTROL_SCHEDULE_AUTOMATIC" = 1\nprintf "%s\\n" "$*" >> calls.log\n')
+        entry = dict(ADDON_JOB, cron=dict(CRON, month_week='last'), args=['--restart-fixture'])
+
+        def execute(day):
+            return subprocess.run(
+                ['/bin/sh', '-c', self.managed_job('addon-job')],
+                env=dict(self.env, PYTHONPATH=str(self.tmp), FIXTURE_DAY=day),
+                check=False,
+                timeout=30,
+            ).returncode
+
+        for selected in (command, 'fixture-restart'):
+            with self.subTest(selected=selected):
+                result, output = self.run_playbook([dict(entry, command=selected, mode='automatic')])
+                self.assertEqual(result.returncode, 0, output)
+                self.assertEqual(execute('2026-12-20'), 0)
+                self.assertFalse(calls.exists())
+                self.assertEqual(execute('2026-12-27'), 0)
+                self.assertEqual(calls.read_text().splitlines(), ['--restart-fixture'])
+                if selected != command:
+                    self.write_command(command, DUAL_POLICY, [{'name': selected, 'args': ['--extra-vars=x=1']}])
+                    self.assertNotEqual(execute('2026-12-27'), 0)
+                    self.assertEqual(calls.read_text().splitlines(), ['--restart-fixture'])
+                self.write_command(command, 'automatic', aliases)
+                handler.write_text('printf "unexpected" >> calls.log\n')
+                self.assertNotEqual(execute('2026-12-27'), 0)
+                self.assertEqual(calls.read_text().splitlines(), ['--restart-fixture'])
+                self.write_command(command, DUAL_POLICY, aliases)
+                handler.write_text('test "$CONTROL_SCHEDULE_AUTOMATIC" = 1\nprintf "%s\\n" "$*" >> calls.log\n')
+                calls.unlink()
+                result, output = self.run_playbook([dict(entry, command=selected)])
+                self.assertEqual(result.returncode, 0, output)
+                self.assertEqual(execute('2026-12-20'), 0)
+                self.assertEqual(execute('2026-12-27'), 0)
+                self.assertFalse(calls.exists())
+        with sqlite3.connect(self.db) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM runs WHERE status='warning'").fetchone()[0], 2)
+
+    def test_aliases_cannot_schedule_twice_or_smuggle_forbidden_arguments(self):
+        aliases = [
+            {'name': 'fixture-restart', 'args': []},
+            {'name': 'fixture-extra', 'args': ['-eignore=1']},
+        ]
+        self.write_command(ADDON_JOB['command'], DUAL_POLICY, aliases)
+        auto = dict(ADDON_JOB, mode='automatic')
+        duplicate = dict(auto, command='fixture-restart', name='duplicate')
+        unsafe = dict(auto, command='fixture-extra', name='unsafe', mode='approval')
+        result, output = self.run_playbook([auto, duplicate, unsafe], check=True)
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn('Same command is also scheduled', output)
+        self.assertIn('Inventory overrides', output)
+        self.assertFalse((self.tmp / 'cron-writes.log').exists())
+        self.crontab = FOREIGN_LINE + '0 4 * * 0 /root/ansible/bin/control fixture-restart\n'
+        result, output = self.run_playbook([auto], check=True)
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn('Cron conflict', output)
 
     def test_approval_reminds_only_and_leaves_existing_cron_untouched(self):
         legacy = '#Ansible: foreign\n0 4 * * 0 /srv/controller/bin/control fixture-maintenance\n'

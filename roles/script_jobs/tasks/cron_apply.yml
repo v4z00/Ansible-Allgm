@@ -51,6 +51,9 @@
           --name {{ script_jobs_cron_item.name | quote }} --state {{ script_jobs_cron_state | quote }}
           {% if script_jobs_cron_state == 'present' %}
           --script {{ script_jobs_cron_item.script | quote }}
+          {% if script_jobs_cron_item.script_aliases | default([]) %}
+          --script-aliases {{ script_jobs_cron_item.script_aliases | to_json | quote }}
+          {% endif %}
           --schedule-json {{ script_jobs_cron_item.cron | to_json | quote }}
           --job {{ script_jobs_cron_job | quote }}
           {% if script_jobs_cron_item.legacy_command is defined %}--legacy {{ script_jobs_cron_item.legacy_command | quote }}{% endif %}

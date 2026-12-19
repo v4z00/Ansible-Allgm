@@ -35,7 +35,12 @@ def cron_command(line):
     return parts[-1] if len(parts) == (2 if line.startswith('@') else 6) else ''
 
 
-def plan(text, name, script, legacy=None, planned_absent=()):
+def invocation_pattern(names):
+    alternatives = '|'.join(map(re.escape, names))
+    return re.compile(r'(?<![A-Za-z0-9_.-])(?:' + alternatives + r')(?![A-Za-z0-9_.-])')
+
+
+def plan(text, name, script, legacy=None, planned_absent=(), aliases=()):
     lines = text.splitlines(keepends=True)
     matches = []
     removed = []
@@ -43,7 +48,7 @@ def plan(text, name, script, legacy=None, planned_absent=()):
     own = managed_entry(lines, name)
     ignored = {managed_entry(lines, entry) for entry in planned_absent}
     old_tag = '#Ansible: ' + name.removeprefix('controller:')
-    pattern = re.compile(r'(?<![A-Za-z0-9_.-])' + re.escape(script) + r'(?![A-Za-z0-9_.-])')
+    pattern = invocation_pattern((script, *aliases))
     for index, line in enumerate(lines):
         stripped = line.strip()
         if stripped.startswith('#Ansible: '):
@@ -183,6 +188,7 @@ def main():
     p.add_argument('--user', required=True)
     p.add_argument('--name', required=True)
     p.add_argument('--script')
+    p.add_argument('--script-aliases', default='[]')
     p.add_argument('--legacy')
     p.add_argument('--schedule-json')
     p.add_argument('--planned-absent', default='[]')
@@ -198,6 +204,11 @@ def main():
     if not re.fullmatch(r'[A-Za-z0-9_.-]+', a.user) or not re.fullmatch(r'[A-Za-z0-9_.:-]+', a.name):
         raise ValueError('Invalid user')
     planned_absent = json.loads(a.planned_absent)
+    aliases = json.loads(a.script_aliases)
+    if not isinstance(aliases, list) or not all(
+        isinstance(alias, str) and re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9-]*', alias) for alias in aliases
+    ):
+        raise CronError('Invalid cron command aliases.')
     if (
         not isinstance(planned_absent, list)
         or any(
@@ -237,7 +248,8 @@ def main():
     # Refuse a duplicate rather than modifying a foreign schedule.
     references = []
     system = [Path('/etc/crontab')] + list(Path('/etc/cron.d').glob('*')) if a.script else ()
-    pattern = re.compile(r'(?<![A-Za-z0-9_.-])' + re.escape(a.script or '') + r'(?![A-Za-z0-9_.-])')
+    names = (a.script or '', *aliases)
+    pattern = invocation_pattern(names)
     for file in system:
         if not file.is_file():
             continue
@@ -246,11 +258,7 @@ def main():
                 references.append(file)
     for directory in ('/etc/cron.hourly', '/etc/cron.daily', '/etc/cron.weekly', '/etc/cron.monthly'):
         for file in Path(directory).glob('*'):
-            if (
-                a.script
-                and file.is_file()
-                and (file.name == a.script or pattern.search(file.read_text(errors='replace')))
-            ):
+            if a.script and file.is_file() and (file.name in names or pattern.search(file.read_text(errors='replace'))):
                 references.append(file)
     if a.script and references:
         raise ValueError('Conflicting system Cron invocation requires explicit separate migration')
@@ -259,11 +267,11 @@ def main():
         if a.state == 'absent':
             updated = reconcile(text, a.name, None, {}, 'absent')
             return updated, updated
-        plan(text, a.name, a.script, a.legacy, planned_absent)
+        plan(text, a.name, a.script, a.legacy, planned_absent, aliases)
         if a.state is None:
             return text, text
         staged = reconcile(text, a.name, a.job, schedule, 'present')
-        final, _ = plan(staged, a.name, a.script, a.legacy, planned_absent)
+        final, _ = plan(staged, a.name, a.script, a.legacy, planned_absent, aliases)
         return staged, final
 
     if a.preview or a.state is None:

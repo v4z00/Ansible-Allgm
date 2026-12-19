@@ -94,7 +94,7 @@
     "roles/script_security_alerts/tasks/windows.yml": "34493a2b3e42a9e5fc64e432cf3547b26f63c25de0753670dd24323f70561a95",
     "scripts/get_systemd_scripts.py": "d8d46de76051c874b1bf63c3e0653c42f2a45e6461a31dfd291062bf15818e72",
     "scripts/job_console.py": "9e213b2e4912b38b774ef849d8a36d5a5ca774ff7292f20cb923f6848536e50d",
-    "scripts/job_cron_guard.py": "be0bb2445117bbb1e863e779b272a39af1e27b86b6b8222dcaa2b8f5072dc50d",
+    "scripts/job_cron_guard.py": "7ac6c76c814c2f14876fb0ee085fac2abe879a5e764e559db152bfb4fee32ff7",
     "scripts/job_local_check.py": "e3e74a651455ecf9affd462db3214b1b2cb9aff076537d50ec0b31828dc3c710",
     "scripts/job_profile_apply.py": "28cd342cb5ad640913f4676a25992441265df6cb3a8b3747446838e65b0596f9",
     "scripts/job_profile_guard.py": "92176b2cd9a9fa9360556c644c8c3210d48795d22b27075f8d77adeb58a4718c",
@@ -121,8 +121,8 @@
     "roles/notification_channels/tasks/main.yml": "f5deb1461820c02695128907423d5f32d3b1faeacc5e11c63bcc102727a32319",
     "artifacts/script-library/lib/python/notification_delivery.py": "2e3ae45c8610c4b5ae32cf8f12d829e7ad672b27cae0d50c768a42d7e7848fd0",
     "artifacts/script-library/lib/python/notify_shell.py": "6faee6645c5eacebaebfb253a16bd7d42fd16db282b948d31a61542eef399101",
-    "roles/script_jobs/tasks/cron_apply.yml": "c01e01ee1b27ae7dd95638f3dec78d121f9ba29ced42071aa7b371b417cb1573",
-    "roles/script_jobs/tasks/cron_guard.yml": "19bedb1b1066db223f51245ae8ce94e8152ecf18d15048f440d87ac4bda85024"
+    "roles/script_jobs/tasks/cron_apply.yml": "15f5dbace42df58411e4a5438883056e51544cb482d4b4abdaa8b1601e98a775",
+    "roles/script_jobs/tasks/cron_guard.yml": "02171472401159b7d38ddb1bfa7c798d6f38d574a7f3cfb34b1246299469f51a"
   },
   "scope": "Neutrale Library und generische Jobverwaltung; keine produktiven Skripte oder Hostwerte",
   "version_files": [],

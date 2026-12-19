@@ -29,22 +29,34 @@ and existing managed jobs do not invoke their handlers. The crontab is unchanged
 
 ## Exported commands and approvals
 
-An installed add-on declares `schedule_policy` in the command object of its
-exported `bin/control.d/COMMAND.json`. Use `automatic` only if the handler
-cannot restart a system under any supported argument or configuration.
-Use `approval` for commands that can restart a system. Without a declaration,
-an add-on command cannot be scheduled. The policy is checked again before an
-automatic invocation, so a later change to `approval` stops existing autojobs.
+An installed add-on declares `schedule_policy` on its canonical command.
+Aliases inherit that policy, including checks on their fixed arguments.
+The string `automatic` allows both modes and defaults to automatic; `approval`
+allows reminders only; `disabled` rejects both. An add-on without a declaration
+cannot be scheduled. Existing base commands without a declaration keep their
+automatic default. For a standalone reboot command that should default to a
+reminder but accept explicit automatic authorization, declare:
+
+```text
+{"schedule_policy": {"modes": ["approval", "automatic"], "default": "approval"}}
+```
+
+In the job, only `mode: automatic` opts into its handler. Both the registry
+policy and the canonical arguments are checked again at execution; a changed
+policy requires a new plan. Inventory overrides (`-e`, `--extra-vars` including
+attached values), `--install` and scheduling `schedules` itself remain blocked.
+Post-update restarts are not enabled by this feature.
 
 `mode: approval` records an individual approval reminder at each due time.
-Provide `approval.target`, `approval.reason`, `approval.interruption` and
+Optionally provide `approval.target`, `approval.reason`, `approval.interruption` and
 `approval.manual_steps` as short, single-line text. Use the same controller
 account that manages the private job database. The reminder records the time
 with its UTC offset and the four fields as a warning in the Script Jobs
 database. Configured Script Jobs reports can carry the reminder; otherwise
 it is available in the local database. No handler or command arguments are
-executed. Any actual restart requires separate approval for that target and
-time, followed by manual execution. Approval reminders do not adopt legacy jobs.
+executed. With no `approval` block, the reminder asks the operator to check the
+target, window and manual steps. Approval reminders do not adopt legacy jobs.
+Follow the site's separate authorization rules before enabling a real restart job.
 
 ## Calendar rules and legacy entries
 
@@ -95,11 +107,11 @@ jobs are not adopted or activated.
     "scripts/job_cron_guard.py"
   ],
   "source_hashes": {
-    "bin/control.d/schedules.json": "103c9bab33b6778927482bbfe98609d7eac2d9ea2e15908d519253a9da928c82",
+    "bin/control.d/schedules.json": "8468527a5a21c924230f76953fa7812228b359ae8ef252047d2ac85ab1dd1117",
     "bin/control.d/schedules.sh": "fd2f75482a85192639ed152ef402af36bc2258b439f449c8d603b0ba011f666b",
     "playbooks/maintenance/manage_controller_schedules.yml": "76ce69980b404658671bb755555ff8776e88f8a0c7ba6e11a93bc0478b058086",
-    "scripts/controller_schedules.py": "8d6790be0284378ec7f96cde0e5b23a2da43df2addb8429bbba7c20456bffa72",
-    "scripts/job_cron_guard.py": "be0bb2445117bbb1e863e779b272a39af1e27b86b6b8222dcaa2b8f5072dc50d"
+    "scripts/controller_schedules.py": "13836346e73f870f61a802c1945892bbfde5b1bf37e93e44bcf6be389f537b76",
+    "scripts/job_cron_guard.py": "7ac6c76c814c2f14876fb0ee085fac2abe879a5e764e559db152bfb4fee32ff7"
   },
   "i18n": {
     "de": {

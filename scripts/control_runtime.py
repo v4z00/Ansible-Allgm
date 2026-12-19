@@ -295,14 +295,25 @@ def main():
         print(tr('control.unknown', name=name), file=sys.stderr)
         return 2
     command = commands[name]
-    if os.environ.get('HM_JOB_NAME', '').startswith('controller.') and os.environ.get('HM_JOB_MANAGED') == '1':
-        from controller_schedules import automatic_allowed, is_extension, registry_owners
+    job = os.environ.get('HM_JOB_NAME', '')
+    scheduled = job.startswith('controller.') and os.environ.get('HM_JOB_MANAGED') == '1'
+    ticket = os.environ.get('CONTROLLER_SCHEDULE_POLICY')
+    if scheduled:
+        from controller_schedules import check_execution, is_extension, registry_owners
 
         schedule_status, schedule_reason = command_state(commands['schedules'])
         if schedule_status != 'ready':
             print(schedule_reason, file=sys.stderr)
             return 0 if schedule_status == 'skip' else 2
-        automatic_allowed(name, args, command.get('schedule_policy'), is_extension(name, registry_owners(ROOT)))
+        check_execution(
+            job,
+            name,
+            args,
+            'automatic',
+            command.get('schedule_policy'),
+            is_extension(name, registry_owners(ROOT)),
+            ticket,
+        )
     if args in (['--help'], ['-h']) and 'usage' in command:
         command_help(name, command)
         return 0
@@ -314,6 +325,7 @@ def main():
     spec = command.get('menu', {})
     if (
         not from_menu
+        and not scheduled
         and sys.stdin.isatty()
         and sys.stdout.isatty()
         and not diagnostic.intersection(args)
@@ -327,6 +339,9 @@ def main():
             return 0
     # Handler sources shared helpers and preserves original command arguments.
     env = dict(os.environ, CONTROL_PROJECT_ROOT=str(ROOT))
+    env.pop('CONTROL_SCHEDULE_AUTOMATIC', None)
+    if scheduled and ticket is not None:
+        env['CONTROL_SCHEDULE_AUTOMATIC'] = '1'
     # Use the controller PATH and resolve registered handlers inside the checkout.
     result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)  # noqa: S603, S607
     return result.returncode

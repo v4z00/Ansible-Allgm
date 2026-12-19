@@ -3,9 +3,9 @@
   "id": "host_updates",
   "version": "1.1.0",
   "files": {
-    "bin/control.d/windows-updates.json": "37a5864dfff12774a3fe6e1eac67c764ba2294399f7019997fd9778f62d0e0e9",
+    "bin/control.d/windows-updates.json": "3ea875bbd0a19de9c01541cd4d0605222dc9638d44bf62afef3280657294d613",
     "bin/control.d/windows-updates.sh": "937d99fd6fced53606f02b08db66808ac0bceacff3d8262d87e8f9773b9bf43b",
-    "descriptions/commands/windows-updates.md": "bb08257c736d9d4a2e65ec541250988663687e3c2f3249ed50011d9e0914de09",
+    "descriptions/commands/windows-updates.md": "6ec04ca9ce96fca046d302177e527165982b02cac57f52df2d5b4dd7bb3171fd",
     "playbooks/maintenance/update_hosts.yaml": "36b3b3e366e7d4b929dacf285d9f1f99a46e80af72726fde0107b310d185d491",
     "scripts/run_host_updates.sh": "28a25093d20d06afd3bd674d7f359844cbcfc6749b597932dd3f92e9954f1ef2"
   },

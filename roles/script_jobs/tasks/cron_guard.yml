@@ -7,6 +7,9 @@
           {{ (role_path ~ '/../../scripts/job_cron_guard.py') | quote }}
           --user {{ script_jobs_cron_item.user | default(script_jobs_owner) | quote }}
           --name {{ script_jobs_cron_item.name | quote }} --script {{ script_jobs_cron_item.script | quote }}
+          {% if script_jobs_cron_item.script_aliases | default([]) %}
+          --script-aliases {{ script_jobs_cron_item.script_aliases | to_json | quote }}
+          {% endif %}
           --schedule-json {{ script_jobs_cron_item.cron | to_json | quote }}
           {% if script_jobs_cron_item.legacy_command is defined %}--legacy {{ script_jobs_cron_item.legacy_command | quote }}{% endif %}
           {% if ansible_check_mode %}
