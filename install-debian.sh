@@ -103,7 +103,11 @@ for package in ca-certificates curl git openssh-client python3 python3-venv pyth
     fail "Missing Debian package: $package. See INSTALL.md for the required packages."
 done
 bootstrap=/usr/local/lib/ansible-controller/tools/release_bootstrap.py
-[[ -r $bootstrap ]] || fail 'Provision the trusted release bootstrap and policy first; see INSTALL.md.'
+if [[ ! -r $bootstrap ]]; then
+  installer_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
+  bootstrap="$installer_root/tools/release_bootstrap.py"
+  [[ -r $bootstrap ]] || fail 'Use the authorized installer bundle with its public release keys; see INSTALL.md.'
+fi
 
 # Check the original leaf before canonicalizing parent paths and trailing slashes.
 while [[ $target == */ && $target != / ]]; do target=${target%/}; done

@@ -1,6 +1,8 @@
 """Exercise the OpenSSH verification path with temporary signing keys and Git bundles."""
 
+import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +16,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "update_check"))
 import release_trust as release  # noqa: E402 - Use the verifier from this checkout.
 import release_bootstrap  # noqa: E402 - Exercise the bootstrap from this checkout.
+import release_policy  # noqa: E402 - Exercise policy provisioning and rotation.
 import login_update  # noqa: E402 - Use the login renderer from this checkout.
 
 ORIGIN = "https://github.com/v4z00/ansible-allgm.git"
@@ -25,6 +28,7 @@ def command(*args, cwd=None):
 
 class ReleaseTrustTest(unittest.TestCase):
     def setUp(self):
+        self.addCleanup(os.umask, os.umask(0o077))
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name).resolve()
@@ -551,6 +555,79 @@ class ReleaseTrustTest(unittest.TestCase):
                 release_bootstrap.invoke_installer(args, policy, history, controller, scratch)
             execution.run.assert_not_called()
         self.assertFalse(controller.exists())
+
+    def test_publisher_bootstrap_confirms_once_and_separates_channels(self):
+        publishers = self.root / "publishers"
+        publishers.mkdir()
+        (publishers / "stable.pub").write_bytes(self.key.with_suffix(".pub").read_bytes())
+        (publishers / "staging.pub").write_bytes(self.other.with_suffix(".pub").read_bytes())
+        (publishers / "sources.json").write_text(json.dumps({"Allgm": {"url": ORIGIN, "floor": "1.0.0"}}))
+        (publishers / "sources.json").chmod(0o600)
+        directory = self.root / "first-trust"
+        prompts = []
+        authorize = lambda prompt: prompts.append(prompt) or True  # noqa: E731 - Record interactions in this fixture.
+        policy = release_policy.load_or_provision(directory, publishers=publishers, approve=authorize)
+        release_policy.load_or_provision(directory, publishers=publishers, approve=authorize)
+        self.assertEqual(len(prompts), 1)
+        for channel in release_policy.CHANNELS:
+            self.assertIn(f"{channel}: SHA256:", prompts[0])
+        self.assertNotEqual(policy.rule("Allgm", ORIGIN, "stable")[0], policy.rule("Allgm", ORIGIN, "staging")[0])
+
+    def test_addon_trust_uses_signed_catalog_or_a_single_new_publisher_confirmation(self):
+        policy = release.Policy(self.trust)
+        sss = "https://github.com/v4z00/ansible-sss.git"
+        with patch.object(release_policy, "confirm", side_effect=AssertionError):
+            policy = release_policy.authorize_addon(
+                policy, "SSS", sss, "stable", signed_catalog={"SSS": {"url": sss, "floor": "0.1.0"}}
+            )
+        self.assertEqual(policy.rule("SSS", sss, "stable")[0], policy.rule("Allgm", ORIGIN, "stable")[0])
+        prompts = []
+        extra = "https://github.com/v4z00/ansible-extra.git"
+        for _ in range(2):
+            policy = release_policy.authorize_addon(
+                policy,
+                "Extra",
+                extra,
+                "stable",
+                key_path=self.other.with_suffix(".pub"),
+                approve=lambda prompt: prompts.append(prompt) or True,
+            )
+        self.assertEqual(len(prompts), 1)
+        self.assertIn("SHA256:", prompts[0])
+
+    def test_rotation_requires_both_old_channel_signatures_and_unchanged_files(self):
+        source = self.root / "rotation"
+        source.mkdir(mode=0o700)
+        for name in ("policy.json", "allowed", "allowed-test", "revoked"):
+            (source / name).write_bytes((self.trust / name).read_bytes())
+            (source / name).chmod(0o600)
+        policy_path = source / "policy.json"
+        data = json.loads(policy_path.read_bytes())
+        data["generation"] = 2
+        policy_path.write_text(json.dumps(data))
+        manifest = source / "rotation.json"
+        manifest.write_text(
+            json.dumps(
+                {
+                    "schema": "ansible-controller-release-policy-v1",
+                    "files": {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in source.iterdir()},
+                }
+            )
+        )
+        manifest.chmod(0o600)
+        for channel, key in (("stable", self.key), ("staging", self.other)):
+            command("/usr/bin/ssh-keygen", "-Y", "sign", "-f", str(key), "-n", "git", str(manifest))
+            (source / "rotation.json.sig").rename(source / f"{channel}.sig")
+            (source / f"{channel}.sig").chmod(0o600)
+        policy = release.Policy(self.trust)
+        policy_path.write_text("{}")
+        with self.assertRaisesRegex(ValueError, "signed manifest"):
+            release_policy.rotate(policy, source)
+        policy_path.write_text(json.dumps(data))
+        rotated = release_policy.rotate(policy, source)
+        self.assertEqual(rotated.generation, 2)
+        with self.assertRaisesRegex(ValueError, "must increase"):
+            release_policy.rotate(rotated, source)
 
 
 if __name__ == "__main__":

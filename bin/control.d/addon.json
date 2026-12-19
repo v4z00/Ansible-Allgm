@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "addon",
+      "description": "Signiertes Add-on zur installierten Basis hinzufügen",
+      "handler": "bin/control.d/addon.sh",
+      "feature": null,
+      "requires": ["tools/release_bootstrap.py", "tools/release_policy.py"],
+      "aliases": [{"name": "addon", "args": []}]
+    }
+  ]
+}

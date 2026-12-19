@@ -25,6 +25,11 @@ A5: GPOs behalten ihre belegte GUID bei Umbenennung; bisherige Besitznachweise
 können migriert werden. Fremde GPOs und Verknüpfungen bleiben unangetastet.
 ADMX kann ein A0-geprüftes Archiv über den eindeutigen PDC veröffentlichen.
 
+A6: Der Installer bündelt öffentliche Release-Schlüssel, richtet die
+Vertrauensbasis nach einmaliger Bestätigung ein und akzeptiert Rotation nur
+über die bisherigen Signierer. `bin/control addon add` nutzt die signierte
+Herausgeberliste und die vorhandene Update-Vorschau.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

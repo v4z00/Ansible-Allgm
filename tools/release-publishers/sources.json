@@ -1,0 +1,5 @@
+{
+  "Allgm": {"url": "https://github.com/v4z00/Ansible-Allgm.git", "floor": "1.1.0"},
+  "Homelab": {"url": "https://github.com/v4z00/Ansible-Homelab.git", "floor": "0.5.0"},
+  "SSS": {"url": "https://github.com/v4z00/Ansible-SSS.git", "floor": "0.1.0"}
+}

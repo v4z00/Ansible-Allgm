@@ -11,7 +11,7 @@
     "release.json": "eb32a245caf35f87c8d9dc566672ea2ee9c92ccfac36832d4f857903f30003f1",
     "settings_contract.json": "74f7e368f865a2c7d379af5c838d9e3490e7f1d15217a8c06a0dee721d8b1ae0",
     "settings_catalog.json": "33ed789bdf5af468018f8889f792626ea7ba9dabd42d8ca7b191e6af213753fd",
-    "manifests/controller_basis.json": "6b0119f6188132f2087116a87a265c259274cf5d96b4acd1750fb87895649c71",
+    "manifests/controller_basis.json": "bd7b47969adf95f3bf88aa1ad03133e67e4a4dfabd302edc6198fab8ad12691a",
     "manifests/host_updates.json": "d9d9e82d102a8c3a1218401a1e9e4f4edfcce71b497f57fd81c84c6675a0fce6",
     "manifests/tls_tasks.json": "96da6a8d59dae6273ffee1d06e8833648f2f05a8b9e5471d6c5afa95053398c7",
     "manifests/bootstrap.json": "7fffbc55516e5bcbe978a748e8822af83d4c49cce3c545f44b6eb79003601a61",

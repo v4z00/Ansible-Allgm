@@ -13,7 +13,13 @@ For `staging/v1.1.0-test.1`, use the `staging` channel and its dedicated key. Ke
 
 ## Provision controller trust
 
-Use the existing independently authenticated provisioning channel to distribute the bootstrap and public key fingerprints. Install the trusted `tools/release_bootstrap.py`, `tools/release_trust.py`, `scripts/controller_i18n.py` and `lib/i18n/` under `/usr/local/lib/ansible-controller/`. Keep these files root-owned and protected against writes by other accounts. Install `ca-certificates`, `curl`, `git`, `openssh-client` and `python3` from Debian before the first check.
+Use the independently authenticated provisioning channel to obtain the installer
+bundle and the authorized fingerprints. The bundle includes
+`tools/release_bootstrap.py`, `tools/release_trust.py`, `tools/release_policy.py`,
+`tools/release-publishers/`, `scripts/controller_i18n.py` and `lib/i18n/`.
+Compare the two public fingerprints and confirm once. A previously installed
+controller policy is reused. Keep the provisioning copy root-owned and protected
+against writes by other accounts.
 
 For GitHub sources the checker reads the tag reference and its signed tag object metadata first. It verifies the tag ID and SSH signature locally against the policy, then requests the exact commit. Login checks stop after verifying the tag. A missing, invalid or revoked signature blocks the code download.
 
@@ -35,7 +41,21 @@ Install the independently authenticated policy and keys under `/etc/ansible-cont
 
 Each signer file contains an allowed principal, `namespaces="git"` and the public key. An initially empty `revoked` file may later contain public keys, one per line without principal, or an OpenSSH KRL. Increase `generation` when replacing the policy and key files. Use independently authenticated delivery for the rotation and allow the two verification keys during the overlap. For an incident, pause configured cron updates, deploy the revised policy and revoke the old key before resuming updates. Keep the highest installed releases and policy generation under `/var/lib/ansible-controller/releases/` outside the controller backup.
 
-Register per-module URLs and keys locally before adding Homelab or an add-on with `--addon-url NAME=HTTPS_URL`. For private modules, use the existing protected external token file. An optional `unsigned_preview_until` ISO date on the policy allows a transition warning in preview mode. Installation, apply and any configured cron job still require signatures.
+For rotation, `release_bootstrap.py --rotate-trust DIRECTORY` verifies a
+`rotation.json` manifest with schema `ansible-controller-release-policy-v1`
+and a `files` mapping from names to SHA-256. Include `policy.json` and every
+referenced allowed-signers and revocation file. Both `stable.sig` and
+`staging.sig` must be OpenSSH detached signatures over the exact manifest
+bytes (`git` namespace) from their previously authorized channel keys.
+The new generation must increase. No private key is deployed.
+
+`bin/control addon add NAME=HTTPS_URL` previews an addition to the signed
+installed controller. The bootstrap reuses the publisher trust from the
+signed Allgm catalog or an installed rule. For an unknown publisher,
+pass `--publisher-key NAME=PATH_TO_PUBLIC_KEY` and confirm the fingerprint
+once for the selected channel. For private modules, use the protected external
+token file. An optional `unsigned_preview_until` ISO date allows a transition
+warning in preview; installation, apply and cron still require signatures.
 
 ## Install and preview
 

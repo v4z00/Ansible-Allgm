@@ -20,13 +20,13 @@ Use Debian 12 or 13 with `ca-certificates`, `curl`, `git`, `openssh-client`,
 Debian packages separately.
 The installer does not run APT, configure an update cron job, or restart the host.
 
-Obtain the bootstrap and its public release policy through your independently
-authenticated provisioning channel. Install the bootstrap under
-`/usr/local/lib/ansible-controller/` and the policy under
-`/etc/ansible-controller/release-trust/` as described in
-[Signed releases](descriptions/configurations/signed-releases.md). The launcher
-does not supply or change trusted keys. Use only a launcher from your reviewed
-checkout or verified against a SHA-256 digest received independently.
+Obtain the installer bundle from your authorized provisioning channel. It
+includes the stable and staging **public** release keys. Compare their
+fingerprints with the authorized publisher and confirm once. The bootstrap
+creates the controller policy under `/etc/ansible-controller/release-trust/`.
+An existing independently provisioned policy is reused. See
+[Signed releases](descriptions/configurations/signed-releases.md) for rotation
+and add-on publisher enrollment.
 
 ## One command
 

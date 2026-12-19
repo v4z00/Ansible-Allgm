@@ -11,6 +11,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(BASE / "tools"), str(BASE / "scripts")]
 from controller_i18n import configure, release_error_text, tr  # noqa: E402 - Load the provisioned catalog.
 import release_trust as trust  # noqa: E402 - Load the independently provisioned verifier.
+import release_policy  # noqa: E402 - Same independently provisioned bootstrap.
 
 
 def assignments(values):
@@ -23,22 +24,62 @@ def assignments(values):
     return result
 
 
+def add_to_installed(args, policy, target):
+    receipt = trust.load_json(target / ".controller-install.json", trust.RECEIPT_LIMIT)
+    if receipt.get("verification") == "unverified":
+        raise trust.ReleaseError("release.install")
+    modules = receipt["modules"]
+    installed = {name.casefold(): meta for name, meta in modules.items()}
+    if not args.addon_url or any(name in installed for name in assignments(args.addon_url)):
+        raise trust.ReleaseError("release.bad_source")
+    args.staging = modules["Allgm"]["release"]["channel"] == "staging"
+    channel = "staging" if args.staging else "stable"
+    saved = {}
+    for line in trust.read_protected(target / "versions.txt", trust.RECEIPT_LIMIT).decode().splitlines():
+        if not line.startswith("#") and len(parts := line.split("|")) == 4:
+            saved[parts[0].casefold()] = parts[3]
+    for name, meta in modules.items():
+        release = trust.Release.from_record(name, meta["release"])
+        if release.channel != channel:
+            raise trust.ReleaseError("release.install")
+        policy.rule(name, release.url, channel)
+        if meta["kind"] == "addon":
+            args.addon_url.append(f"{name}={release.url}")
+            if token := saved.get(name.casefold()):
+                args.addon_token_file.append(f"{name}={token}")
+        elif meta["kind"] == "profile":
+            args.profile = name
+            args.token_file = saved.get(name.casefold(), "")
+    args.update = True
+
+
 def invoke_installer(args, policy, history, target, scratch):
     addons = assignments(args.addon_url)
     addon_tokens = assignments(args.addon_token_file)
+    publisher_keys = assignments(getattr(args, "publisher_key", []))
     bundles = assignments(args.bundle)
     profile = args.profile
     channel = "staging" if args.staging else "stable"
     origins = {"Allgm": policy.source("Allgm")}
     if profile != "Allgm":
         origins[profile] = policy.source(profile)
-    if set(addons) & {name.casefold() for name in origins} or addon_tokens.keys() - addons.keys():
+    if (
+        set(addons) & {name.casefold() for name in origins}
+        or (addon_tokens.keys() | publisher_keys.keys()) - addons.keys()
+    ):
         raise trust.ReleaseError("release.bad_source")
     origins.update(addons.values())
     if set(bundles) - {name.casefold() for name in origins} or (args.token_file and profile in {"Allgm", "Homelab"}):
         raise trust.ReleaseError("release.bad_source")
     releases = {}
     for module, url in origins.items():
+        if module.casefold() in addons:
+            sources = scratch / "Allgm/tools/release-publishers/sources.json"
+            signed_catalog = trust.load_json(sources) if sources.is_file() else {}
+            key = publisher_keys.get(module.casefold())
+            policy = release_policy.authorize_addon(
+                policy, module, url, channel, signed_catalog=signed_catalog, key_path=Path(key[1]) if key else None
+            )
         _, bundle = bundles.get(module.casefold(), (module, ""))
         _, token = addon_tokens.get(module.casefold(), (module, ""))
         if module == profile and profile != "Allgm":
@@ -117,6 +158,9 @@ def main():
     parser.add_argument("--lang", choices=("de", "en"))
     parser.add_argument("--addon-url", "--addon", action="append", default=[], metavar="NAME=HTTPS_URL")
     parser.add_argument("--addon-token-file", action="append", default=[], metavar="NAME=PATH")
+    parser.add_argument("--publisher-key", action="append", default=[], metavar="ADDON=PUBLIC_KEY")
+    parser.add_argument("--rotate-trust", type=Path, metavar="SIGNED_POLICY_DIRECTORY")
+    parser.add_argument("--add-to-installed", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--token-file", default="")
     parser.add_argument("--bundle", action="append", default=[], metavar="NAME=PATH")
     parser.add_argument("--staging", action="store_true", help="Use signed staging releases")
@@ -130,10 +174,19 @@ def main():
     try:
         if os.geteuid() != 0:
             raise trust.ReleaseError("release.root")
-        if not trust.NAME.fullmatch(args.profile) or args.target.is_symlink() or (args.apply and not args.update):
+        if (
+            not trust.NAME.fullmatch(args.profile)
+            or args.target.is_symlink()
+            or (args.apply and not (args.update or args.add_to_installed))
+        ):
             raise trust.ReleaseError("release.install")
         target = args.target.resolve()
-        policy = trust.Policy()
+        if args.rotate_trust:
+            release_policy.rotate(trust.Policy(), args.rotate_trust)
+            return 0
+        policy = release_policy.load_or_provision()
+        if args.add_to_installed:
+            add_to_installed(args, policy, target)
         with tempfile.TemporaryDirectory(prefix="controller-bootstrap-") as temporary:
             return invoke_installer(args, policy, trust.History(policy, target), target, Path(temporary))
     except trust.ReleaseError as error:

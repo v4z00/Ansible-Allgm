@@ -16,6 +16,10 @@ CATALOG_REFERENCES = 'descriptions/reference/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
     'controller_basis': (
+        'tools/release_policy.py',
+        'tools/release-publishers/sources.json',
+        'tools/release-publishers/stable.pub',
+        'tools/release-publishers/staging.pub',
         'scripts/trusted_source.py',
         'descriptions/configurations/group_vars__all__host_credentials.example.md',
         'descriptions/configurations/group_vars__all__settings.md',
