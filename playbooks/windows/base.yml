@@ -40,6 +40,12 @@
 - name: Report unsuccessful Checkmk steps after the other Windows Base work
   hosts: all_windows_systems
   gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target selection for the Windows result
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Use windows-base or base-all with --limit or --all.
+      tags: [always]
   tasks:
     - name: Report the Checkmk A1 skip as a host failure
       ansible.builtin.fail:
