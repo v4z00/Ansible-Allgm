@@ -40,6 +40,12 @@ bleiben erwartete Skips; auch einzelne Cron-Schreibfehler blockieren keine
 anderen Jobs. Betriebsbenachrichtigungen übernehmen bereinigte Gründe aus
 dem regulären Ergebnisweg.
 
+Controller-Zeitpläne unterstützen exportierte Add-on-Befehle mit deklarierter
+Zeitplan-Policy und Kalenderregeln wie „letzter Sonntag im Monat“. Der
+Freigabemodus erfasst Ziel, Grund, Unterbrechung und manuelle Schritte als
+Script-Jobs-Erinnerung, ohne den Befehl zu starten. Siehe
+[Controller-Zeitpläne](../commands/schedules.md).
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

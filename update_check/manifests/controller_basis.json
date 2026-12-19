@@ -224,7 +224,7 @@
     "scripts/apache_certificate_files.py": "786dedc1ab0a936c0062670be5848bb1f947fc38179ff16c3532b4b1ab0759b3",
     "scripts/check_docker.sh": "13f0374176bfcfc1dcf887a4773fcf59ff51eb45cd7bfa4d9feef9afba57479d",
     "scripts/check_docker_sources.py": "0a66f1b15f41c73e74226c3a51dcd312916da8455ff9e18b09786b659d96354b",
-    "scripts/control_runtime.py": "527ce805d58f79df1efab6a380449b95502d6c1f898462ffbb80fc1270d44648",
+    "scripts/control_runtime.py": "39043e3b8f3b4c96b0199c55d499138b4faf56cffb9bb1a6103cfc6bcf8c73f0",
     "scripts/controller_i18n.py": "87c3fbc9bc3f8696af9971d899f97c6a7cd7412d793a33dd2b71ac644c5a6e3d",
     "scripts/deploy_apache_certificate.sh": "e94115ec8e07b758a6a6b4b72cd9fac5ce5c6c308b9b8f98f9e1bcc360e17b6f",
     "scripts/doctor.sh": "9190dfd9692d01537758723b30c04c80c88763a67fd45cc2310878c2971320b9",

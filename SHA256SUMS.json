@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "CONTRACTS.md": {
-      "sha256": "cca5512a2b7e1c235888dd8db09937dd9d256aca56506ddb7b89ec3475176be3",
+      "sha256": "97386906390345ba232b125f2ebe3acb453fb2459adc421b3537593981ff6a92",
       "mode": "0644"
     },
     "SECURITY-BALANCE.md": {
@@ -23,7 +23,7 @@
       "mode": "0755"
     },
     "artifacts/script-library/bin/script-jobs": {
-      "sha256": "747a6c5fbe13b87a8fa13d59d89c333f0ec5f50ed65cfad0537637b50e914d4d",
+      "sha256": "ed3e630e263eda0e965181189bcbb3fbdbe531db8ca34c529191a0c92e47469b",
       "mode": "0755"
     },
     "artifacts/script-library/lib/common/hm_check_mount.sh": {
@@ -1183,7 +1183,7 @@
       "mode": "0644"
     },
     "descriptions/commands/schedules.md": {
-      "sha256": "08fd41f2132cfa67078d1558b3743d880ed51ffd1b22c0be292cb546f02db299",
+      "sha256": "8bbdc90b5216ea665bab53369d8507c77540c4990f4e9511e201a8bb3524df50",
       "mode": "0644"
     },
     "descriptions/commands/scripts-deploy.md": {
@@ -1291,7 +1291,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/script_jobs.md": {
-      "sha256": "44150c96688a97194736dad702b8a97b9d0971e601a455372dba5ca89b0f6ed5",
+      "sha256": "7763d71a1990d7c0d2b3e0ea5d13c0aec7346a3147c9a484455c67068bea7385",
       "mode": "0644"
     },
     "descriptions/configurations/security-alerts.md": {
@@ -1307,7 +1307,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "678fff4126cc7d37f5cbdf2ea387e76136deb7d61c4c039cf634074a10ed4544",
+      "sha256": "af2f760f204fef93113ff6e93f4df147a9491a7a301e5c057fdd6dbe1f8c582a",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1567,7 +1567,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a94fd09ba4cb9d7f37a16f7fb7d306c562be240a5cf0dfaa70ddeaba7501f35d",
+      "sha256": "33206efe7eb752c3249dc8452017f06a4ac1f474f6b014ecbeca155da6898065",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1927,7 +1927,7 @@
       "mode": "0644"
     },
     "playbooks/maintenance/manage_controller_schedules.yml": {
-      "sha256": "27c6c9d2e1ca6784022b1d8feb2c9c54315a923497bb67323c4e761e6cd8170a",
+      "sha256": "76ce69980b404658671bb755555ff8776e88f8a0c7ba6e11a93bc0478b058086",
       "mode": "0644"
     },
     "playbooks/maintenance/mount_all.yaml": {
@@ -2323,7 +2323,7 @@
       "mode": "0644"
     },
     "roles/script_jobs/tasks/cron_apply.yml": {
-      "sha256": "cc59a719f16b5fde83613595fb642df39777885c2e78143366ef1818c787df2d",
+      "sha256": "c01e01ee1b27ae7dd95638f3dec78d121f9ba29ced42071aa7b371b417cb1573",
       "mode": "0644"
     },
     "roles/script_jobs/tasks/cron_guard.yml": {
@@ -2775,7 +2775,7 @@
       "mode": "0644"
     },
     "scripts/control_runtime.py": {
-      "sha256": "527ce805d58f79df1efab6a380449b95502d6c1f898462ffbb80fc1270d44648",
+      "sha256": "39043e3b8f3b4c96b0199c55d499138b4faf56cffb9bb1a6103cfc6bcf8c73f0",
       "mode": "0644"
     },
     "scripts/controller_backup.py": {
@@ -2787,7 +2787,7 @@
       "mode": "0644"
     },
     "scripts/controller_schedules.py": {
-      "sha256": "a8e7027b5814108e492163e44802457326fc0c4e42f3a86a8274d95960d1de60",
+      "sha256": "8d6790be0284378ec7f96cde0e5b23a2da43df2addb8429bbba7c20456bffa72",
       "mode": "0644"
     },
     "scripts/deploy_apache_certificate.sh": {
@@ -3023,7 +3023,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_controller_schedules.py": {
-      "sha256": "cec28a24e46c8cc025b2b34d048379ee6fdcee6fcb9546037b6d953305ca358b",
+      "sha256": "dff1e7e3718de073b87174760faa75dd02adfd00b4e5e6959be2498cf51e7b5b",
       "mode": "0644"
     },
     "tools/job_tests/test_cron_isolation_balance.py": {
@@ -3139,7 +3139,7 @@
       "mode": "0755"
     },
     "tools/update_check/build_catalog.py": {
-      "sha256": "aa052cb7499900c681e879b23a5743be41da280a63052157043f8be7a7f33d2b",
+      "sha256": "543a0e32425672013888c1b90fc805e02fd66df5e6a924851456de3d690fb075",
       "mode": "0644"
     },
     "tools/update_check/build_release.py": {
@@ -3243,7 +3243,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "d7361ad62b5d4b7263db51f3e6a9d600f3c769f8db2f3412b93aa46a796b8dc5",
+      "sha256": "ee18a6fe73f59811f1bb09a7546bfe219264f100cde015532bf575a5bb7dbc2f",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3263,7 +3263,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "570b58dbd24505e245a1889aca0c41f3edbece6b92005190e67fb882a88e4fd4",
+      "sha256": "ada45aa6603c5a910ba531a8df0c0f310f7bb1b4d22b5fd8f5e1ea2b6546f048",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3271,7 +3271,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "eaca567f86bfbd4ecf0a1264590141a52581d2dbd38591f4905327b6e1a9928d",
+      "sha256": "d6adeffc8b173217525f2b29d626bec07a8a8398b14c69a59d9622d698e14285",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -3303,7 +3303,7 @@
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {
-      "sha256": "05770f4d821444a7d25d3493e0234041e8f5b03f5fcbf4f8ce235df6cd2cee9f",
+      "sha256": "a692192ed62bda0b066a127cd909d9e747f5b9139d21b611d45434942657a5eb",
       "mode": "0644"
     },
     "update_check/settings_contract.json": {

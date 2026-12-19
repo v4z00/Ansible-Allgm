@@ -3,19 +3,25 @@
 
 Reads ``controller_schedules`` as JSON on stdin and prints items for the shared
 script_jobs cron tasks (cron_guard.yml, cron_apply.yml). It never reads or writes
-a crontab. Each item runs ``bin/control COMMAND ARGS`` through ``script-jobs run``
-(job lock, local job database) under the cron marker
-``script-jobs:controller:NAME``. The cron guard uses COMMAND as its conflict
-token, so any other invocation of that command blocks the entry. An existing
-job is adopted only via ``legacy_command``, the exact command part of its cron
+a crontab. Automatic jobs run ``bin/control COMMAND ARGS`` under the shared
+Script Jobs lock. Approval jobs only record a reminder in its local database.
+An automatic job can adopt an existing entry only via its exact legacy command
 line, which must call the same command with the same arguments.
 """
 
 import argparse
+import base64
+import calendar
+from contextlib import closing
+from datetime import datetime
+import hashlib
 import json
+import os
 from pathlib import Path
+import pwd
 import re
 import shlex
+import stat
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -37,7 +43,9 @@ SPECIAL_TIMES = {'hourly', 'daily', 'weekly', 'monthly', 'yearly', 'annually'}
 REDIRECT = re.compile(r'\s+(?:>>?|1>>?)\s*[A-Za-z0-9_./-]+(?:\s+2>&1)?\s*$')
 LEADING_CD = re.compile(r'^cd\s+[A-Za-z0-9_./-]+\s+&&\s+')
 SHELL_SYNTAX = re.compile(r'[;&|<>`$()\\\n]')
-FIELDS = {'name', 'state', 'user', 'command', 'args', 'cron', 'legacy_command'}
+FIELDS = {'name', 'state', 'user', 'command', 'args', 'cron', 'legacy_command', 'mode', 'approval'}
+APPROVAL_FIELDS = ('target', 'reason', 'interruption', 'manual_steps')
+WEEKDAYS = {'sun': 0, 'mon': 1, 'tue': 2, 'wed': 3, 'thu': 4, 'fri': 5, 'sat': 6}
 
 
 class EntryError(ValueError):
@@ -49,10 +57,11 @@ def cron_schedule(entry):
     cron = entry.get('cron')
     if not isinstance(cron, dict):
         raise EntryError('cron must be a mapping with minute, hour and weekday or special_time')
-    unknown = set(cron) - set(CRON_FIELDS) - {'special_time'}
+    unknown = set(cron) - set(CRON_FIELDS) - {'special_time', 'month_week'}
     if unknown:
         raise EntryError('Unknown cron fields: ' + ', '.join(sorted(unknown)))
     cron = {key: str(value) for key, value in cron.items()}
+    month_week = cron.pop('month_week', None)
     if 'special_time' in cron:
         if cron['special_time'] not in SPECIAL_TIMES:
             raise EntryError('special_time must be one of: ' + ', '.join(sorted(SPECIAL_TIMES)))
@@ -62,9 +71,67 @@ def cron_schedule(entry):
         validate_schedule(cron)
     except ValueError as error:
         raise EntryError(str(error)) from None
-    if 'special_time' in cron:
-        return {'special_time': cron['special_time']}
-    return {key: cron.get(key, '*') for key in CRON_FIELDS}
+    last_weekday = None
+    if month_week is not None:
+        weekday = cron.get('weekday', '').lower()
+        if (
+            month_week != 'last'
+            or 'special_time' in cron
+            or cron.get('day', '*') != '*'
+            or not re.fullmatch(r'[0-7]|sun|mon|tue|wed|thu|fri|sat', weekday)
+            or not all(cron.get(field, '').isdigit() for field in ('minute', 'hour'))
+        ):
+            raise EntryError('month_week: last requires one weekday and a fixed hour and minute, without a day field')
+        last_weekday = int(weekday) % 7 if weekday.isdigit() else WEEKDAYS[weekday]
+    schedule = cron if 'special_time' in cron else {key: cron.get(key, '*') for key in CRON_FIELDS}
+    return schedule, last_weekday
+
+
+def automatic_allowed(command, args, policy=None, addon=False):
+    if (
+        policy == 'approval'
+        or command in REBOOT_COMMANDS
+        or REBOOT_WORDS.search(command)
+        or command == 'schedules'
+        or any(arg.startswith('-') and REBOOT_WORDS.search(arg) for arg in args)
+    ):
+        raise EntryError('This command can restart systems or reschedule itself and is not scheduled automatically')
+    if policy not in (None, 'automatic') or (addon and policy != 'automatic'):
+        raise EntryError('An exported add-on command needs an explicit automatic scheduling policy')
+    if any(FORBIDDEN_ARGUMENTS.fullmatch(arg) for arg in args):
+        raise EntryError('Inventory overrides such as -e/--extra-vars and --install are not scheduled')
+
+
+def registry_owners(root):
+    path = Path(root) / '.controller-install.json'
+    if not path.exists():
+        return None
+    with path.open() as stream:
+        receipt = json.load(stream)
+    return receipt.get('owners', {})
+
+
+def is_extension(command, owners):
+    # In a source checkout there is no installed add-on ownership receipt.
+    # When a receipt exists, only a positively identified base command is exempt.
+    return owners is not None and owners.get(f'bin/control.d/{command}.json') != 'Allgm'
+
+
+def approval_payload(fields, command):
+    if (
+        not isinstance(fields, dict)
+        or set(fields) != set(APPROVAL_FIELDS)
+        or any(
+            not isinstance(value, str) or not value.strip() or len(value) > 160 or not value.isprintable()
+            for value in fields.values()
+        )
+    ):
+        raise EntryError('approval requires target, reason, interruption and manual_steps as short single-line text')
+    return json.dumps({'command': command, **fields}, sort_keys=True, ensure_ascii=False)
+
+
+def last_weekday(today, weekday):
+    return (today.weekday() + 1) % 7 == weekday and today.day + 7 > calendar.monthrange(today.year, today.month)[1]
 
 
 def simple_invocation(command_line):
@@ -84,7 +151,7 @@ def simple_invocation(command_line):
     return words[1], words[2:]
 
 
-def normalize(entry, root, database, python):
+def normalize(entry, root, database, python, registry=None):
     """Validate one entry and return a script_jobs cron item."""
     if not isinstance(entry, dict):
         raise EntryError('Entry must be a mapping')
@@ -107,61 +174,97 @@ def normalize(entry, root, database, python):
         raise EntryError('user is invalid')
     item = {'name': PREFIX + name, 'label': name, 'state': state, 'user': user}
     if state == 'absent':
-        if 'legacy_command' in entry:
-            raise EntryError('legacy_command applies only to present entries')
+        if 'legacy_command' in entry or 'approval' in entry:
+            raise EntryError('legacy_command and approval apply only to present entries')
         return item
     command = entry.get('command')
     if not isinstance(command, str) or not COMMAND.fullmatch(command):
         raise EntryError('command must be a bin/control command name')
-    if command in REBOOT_COMMANDS or REBOOT_WORDS.search(command) or command == 'schedules':
-        raise EntryError('This command can restart systems or reschedule itself and is not scheduled automatically')
     args = entry.get('args', [])
     if not isinstance(args, list) or not all(isinstance(arg, str) and ARGUMENT.fullmatch(arg) for arg in args):
         raise EntryError('args must be a list of plain arguments without spaces or shell characters')
-    if any(FORBIDDEN_ARGUMENTS.fullmatch(arg) for arg in args):
-        raise EntryError('Inventory overrides such as -e/--extra-vars and --install are not scheduled')
-    if any(arg.startswith('-') and REBOOT_WORDS.search(arg) for arg in args):
-        raise EntryError('Restart arguments are not scheduled automatically')
-    schedule = cron_schedule(entry)
+    canonical, policy, addon = command, None, False
+    fixed = []
+    if registry is not None:
+        commands, aliases, owners = registry
+        if command in aliases and command not in commands:
+            canonical, fixed = aliases[command]
+        if canonical not in commands:
+            raise EntryError('The command is not in the installed Controller registry')
+        policy = commands[canonical].get('schedule_policy')
+        if policy not in (None, 'automatic', 'approval'):
+            raise EntryError('Unknown command scheduling policy')
+        addon = is_extension(canonical, owners)
+    mode = entry.get('mode', 'automatic')
+    if mode not in ('automatic', 'approval'):
+        raise EntryError('mode must be automatic or approval')
+    if mode == 'automatic':
+        if 'approval' in entry:
+            raise EntryError('Approval text requires mode: approval')
+        automatic_allowed(canonical, fixed + args, policy, addon)
+    elif addon and policy not in ('approval', 'automatic'):
+        raise EntryError('An exported add-on command needs an explicit scheduling policy')
+    schedule, weekday = cron_schedule(entry)
     if 'legacy_command' in entry:
+        if mode == 'approval':
+            raise EntryError('An approval reminder never adopts a legacy execution job')
         legacy = entry['legacy_command']
         if not isinstance(legacy, str) or not legacy.strip() or '\n' in legacy or legacy != legacy.strip():
             raise EntryError('legacy_command must be the exact command part of one cron line')
         if simple_invocation(legacy) != (command, args):
             raise EntryError('legacy_command must plainly call bin/control with the same command and arguments')
         item['legacy_command'] = legacy
-    runner = [
-        python,
-        root + '/artifacts/script-library/bin/script-jobs',
-        '--db',
-        database,
-        'run',
-        '--job',
-        'controller.' + name,
-        '--program',
-        root + '/bin/control',
-        '--category',
-        'general',
-        '--',
-        command,
-        *args,
-    ]
+    scheduler = root + '/scripts/controller_schedules.py'
+    if mode == 'approval':
+        payload = approval_payload(entry.get('approval'), canonical)
+        digest = hashlib.sha256(payload.encode()).hexdigest()
+        request = Path(database).parent / 'schedule-approvals' / f'{name}-{digest}.json'
+        item.update(approval_payload=base64.b64encode(payload.encode()).decode('ascii'), approval_file=str(request))
+        runner = [python, scheduler, '--remind', str(request), '--database', database, '--job', 'controller.' + name]
+    else:
+        runner = [
+            python,
+            root + '/artifacts/script-library/bin/script-jobs',
+            '--db',
+            database,
+            'run',
+            '--job',
+            'controller.' + name,
+            '--program',
+            root + '/bin/control',
+            '--category',
+            'general',
+            '--',
+            command,
+            *args,
+        ]
     log = str(Path(database).parent / 'controller-schedules.log')
     line = 'umask 077; cd ' + shlex.quote(root) + ' && ' + ' '.join(shlex.quote(part) for part in runner)
     line += ' >> ' + shlex.quote(log) + ' 2>&1'
-    # "script" is the cron guard's conflict token: the bin/control command name.
-    item.update(script=command, args=args, cron=schedule, command_line=line)
+    if weekday is not None:
+        gate = shlex.join([python, scheduler, '--last-weekday', str(weekday)])
+        line = f'if {gate}; then {line}; fi'
+    item.update(
+        script='controller.' + name if mode == 'approval' else command,
+        schedule_command=None if mode == 'approval' else canonical,
+        args=args,
+        cron=schedule,
+        command_line=line,
+    )
     return item
 
 
-def render(entries, root, database, python):
+def render(entries, root, database, python, registry=None, controller_user=None):
     items, failed = [], []
     for index, entry in enumerate(entries):
         label = entry.get('name') if isinstance(entry, dict) else None
         if not isinstance(label, str) or not NAME.fullmatch(label):
             label = None
         try:
-            items.append(normalize(entry, root, database, python))
+            item = normalize(entry, root, database, python, registry)
+            if controller_user is not None and 'approval_file' in item and item['user'] != controller_user:
+                raise EntryError('Approval reminders must use the controller account that manages the private database')
+            items.append(item)
         except EntryError as error:
             failed.append({'job': PREFIX + (label or f'#{index + 1}'), 'status': 'failed', 'reason': str(error)})
     names = [item['name'] for item in items]
@@ -172,8 +275,9 @@ def render(entries, root, database, python):
         if names.count(item['name']) > 1:
             reason = 'Duplicate schedule name'
         elif item['state'] == 'present':
-            twins = [o['label'] for o in present if o is not item and o['script'] == item['script']]
-            if twins:
+            command = item['schedule_command']
+            twins = [other['label'] for other in present if other is not item and other['schedule_command'] == command]
+            if command is not None and twins:
                 reason = 'Same command is also scheduled as: ' + ', '.join(sorted(twins))
             elif [o.get('legacy_command') for o in present].count(item.get('legacy_command')) > 1 and item.get(
                 'legacy_command'
@@ -191,25 +295,93 @@ def render(entries, root, database, python):
     }
 
 
+def reminder(path, database, job):
+    root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root / 'artifacts/script-library/lib/python'))
+    from control_runtime import command_state, registry
+    from job_store import Store
+
+    commands, _ = registry()
+    status, reason = command_state(commands['schedules'])
+    if status == 'skip':
+        return 0
+    if status != 'ready':
+        raise EntryError(reason)
+    if not job or not job.startswith('controller.') or not NAME.fullmatch(job.removeprefix('controller.')):
+        raise EntryError('Invalid approval job name')
+    request = Path(path)
+    expected = Path(database).parent / 'schedule-approvals'
+    if request.parent != expected or not re.fullmatch(r'[A-Za-z0-9_.-]+-[0-9a-f]{64}\.json', request.name):
+        raise EntryError('Invalid approval request path')
+    fd = os.open(request, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as handle:
+        info = os.fstat(handle.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise EntryError('Approval request must be private and owned by the scheduled user')
+        data = handle.read(4097)
+    digest = hashlib.sha256(data).hexdigest()
+    if len(data) > 4096 or request.name != f"{job.removeprefix('controller.')}-{digest}.json":
+        raise EntryError('Approval request no longer matches the scheduled reminder')
+    fields = json.loads(data)
+    command = fields.pop('command')
+    if not COMMAND.fullmatch(command):
+        raise EntryError('Invalid approval command name')
+    approval_payload(fields, command)
+    scheduled_at = datetime.now().astimezone().isoformat(timespec='minutes')
+    summary = (
+        f'Einzelfreigabe erforderlich ({command}, {scheduled_at}); nichts ausgeführt.\n'
+        f"Ziel: {fields['target']}\nGrund: {fields['reason']}\n"
+        f"Erwartete Unterbrechung: {fields['interruption']}\nNötige Schritte: {fields['manual_steps']}"
+    )
+    with closing(Store(database)) as store:
+        store.update(store.begin(job), 'warning', summary, exit_code=0)
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--root', required=True, help='Controller project root')
-    parser.add_argument('--database', required=True, help='Local script-jobs database')
-    parser.add_argument('--python', required=True, help='Interpreter for script-jobs')
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument('--last-weekday', type=int, choices=range(7), help=argparse.SUPPRESS)
+    modes.add_argument('--remind', help=argparse.SUPPRESS)
+    parser.add_argument('--job', help=argparse.SUPPRESS)
+    parser.add_argument('--root', help='Controller project root')
+    parser.add_argument('--database', help='Local script-jobs database')
+    parser.add_argument('--python', help='Interpreter for script-jobs')
     args = parser.parse_args()
+    if args.last_weekday is not None:
+        return int(not last_weekday(datetime.now().astimezone().date(), args.last_weekday))
+    os.umask(0o077)
+    if args.remind is not None:
+        if not args.database or not PATH.fullmatch(args.database) or '..' in args.database.split('/'):
+            raise EntryError('Invalid local job database path')
+        return reminder(args.remind, args.database, args.job)
     for value in (args.root, args.database, args.python):
-        if not PATH.fullmatch(value) or '..' in value.split('/'):
+        if not value or not PATH.fullmatch(value) or '..' in value.split('/'):
             raise SystemExit('Paths must be absolute and plain')
     entries = json.load(sys.stdin)
     if not isinstance(entries, list):
         raise SystemExit('controller_schedules must be a list')
-    print(json.dumps(render(entries, args.root, args.database, args.python), sort_keys=True))
+    from control_runtime import registry
+
+    commands, aliases = registry()
+    entries = render(
+        entries,
+        args.root,
+        args.database,
+        args.python,
+        (commands, aliases, registry_owners(args.root)),
+        pwd.getpwuid(os.geteuid()).pw_name,
+    )
+    print(json.dumps(entries, sort_keys=True))
     return 0
 
 
 if __name__ == '__main__':
     try:
         sys.exit(main())
-    except (ValueError, json.JSONDecodeError):
+    except EntryError as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(2)
+    except (OSError, ValueError, KeyError, TypeError):
         print('Invalid schedule input; no crontab was changed.', file=sys.stderr)
         sys.exit(2)

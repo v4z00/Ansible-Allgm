@@ -25,6 +25,24 @@
                 else [script_jobs_program])
                + (script_jobs_cron_item.args | default([]))) | map('quote') | join(' ') }}
   block:
+    - name: Prepare the private approval request before writing its cron entry
+      when:
+        - not ansible_check_mode
+        - script_jobs_cron_item.approval_file is defined
+      no_log: true
+      block:
+        - name: Create the private approval directory
+          ansible.builtin.file:
+            path: "{{ script_jobs_cron_item.approval_file | dirname }}"
+            state: directory
+            mode: '0700'
+
+        - name: Store the request without altering a previous cron entry's payload
+          ansible.builtin.copy:
+            dest: "{{ script_jobs_cron_item.approval_file }}"
+            content: "{{ script_jobs_cron_item.approval_payload | b64decode }}"
+            mode: '0600'
+
     - name: Preview or apply the managed entry and its verified legacy mapping
       ansible.builtin.script:
         cmd: >-
@@ -51,9 +69,11 @@
           {{ script_jobs_a10_failures + [{'job': script_jobs_cron_item.name, 'status': 'failed',
              'reason': script_jobs_cron_reason}] }}
       vars:
-        script_jobs_cron_diagnostic: "{{ (script_jobs_cron_write.stderr | default('')) ~ (script_jobs_cron_write.stdout | default('')) }}"
+        script_jobs_cron_diagnostic: "{{ (ansible_failed_result.stderr | default('')) ~ (ansible_failed_result.stdout | default('')) }}"
         script_jobs_cron_reason: >-
-          {{ 'Legacy entry could not be removed; previous crontab restored.'
+          {{ 'Could not prepare the private approval request.'
+             if script_jobs_cron_item.approval_file is defined and ansible_failed_task.action != 'ansible.builtin.script'
+             else 'Legacy entry could not be removed; previous crontab restored.'
              if 'previous crontab restored' in script_jobs_cron_diagnostic
              else 'Crontab could not be restored safely; review both entries manually.'
              if ('Could not restore' in script_jobs_cron_diagnostic or 'Crontab changed' in script_jobs_cron_diagnostic)

@@ -2,8 +2,8 @@
 # Controller schedules use the script_jobs cron tasks (no separate cron writer):
 # cron_guard.yml checks conflicts, cron_apply.yml writes or removes the entry
 # "script-jobs:controller:NAME" and replaces an exactly mapped legacy_command only
-# after the new entry exists. Each entry runs bin/control through script-jobs
-# (job lock, local job database). A failed entry never blocks the others; all
+# after the new entry exists. Entries run bin/control through script-jobs or
+# record a reminder in its database. A failed entry never blocks the others; all
 # failures are reported at the end.
 - name: Manage controller schedules through script-jobs
   hosts: localhost
@@ -16,21 +16,21 @@
     controller_schedules_db: >-
       {{ controller_schedules_database | default(script_jobs_database_path | default('/var/lib/script-jobs/jobs.sqlite3')) }}
     controller_schedules_entries: "{{ controller_schedules | default([]) }}"
+    controller_schedules_enabled: "{{ features.schedules | default(false) | bool }}"
   pre_tasks:
     - name: Require this controller and explicit schedule settings
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'localhost'
-          - controller_schedules_entries | type_debug == 'list'
-          - controller_schedules_db is match('^/[A-Za-z0-9_./-]+$')
+          - not controller_schedules_enabled or controller_schedules_entries | type_debug == 'list'
+          - not controller_schedules_enabled or controller_schedules_db is match('^/[A-Za-z0-9_./-]+$')
         fail_msg: Supply controller_schedules as a list and use an absolute controller job database path.
       tags: [always]
 
-    - name: Check the feature flag
-      ansible.builtin.assert:
-        that:
-          - features.schedules | default(false) | bool
-        fail_msg: Enable features.schedules in group_vars/all/settings.yml to manage controller schedules.
+    - name: End successfully when features.schedules is disabled
+      ansible.builtin.meta: end_play
+      when: not controller_schedules_enabled
+      tags: [always]
   tasks:
     - name: Validate and render schedule entries without touching cron
       ansible.builtin.command:
@@ -47,6 +47,7 @@
       register: controller_schedules_render
       changed_when: false
       check_mode: false
+      no_log: true
 
     - name: Start the per-entry failure list with rejected entries
       ansible.builtin.set_fact:

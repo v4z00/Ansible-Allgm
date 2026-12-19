@@ -149,7 +149,7 @@
       "default": false
     },
     "controller_schedules": {
-      "description": "Zeitpläne mit name, command, args, cron, state und optional legacy_command.",
+      "description": "Zeitpläne mit command und cron; optional mode, approval und legacy_command.",
       "source": "settings_contract.json"
     },
     "controller_schedules_database": {

@@ -295,6 +295,14 @@ def main():
         print(tr('control.unknown', name=name), file=sys.stderr)
         return 2
     command = commands[name]
+    if os.environ.get('HM_JOB_NAME', '').startswith('controller.') and os.environ.get('HM_JOB_MANAGED') == '1':
+        from controller_schedules import automatic_allowed, is_extension, registry_owners
+
+        schedule_status, schedule_reason = command_state(commands['schedules'])
+        if schedule_status != 'ready':
+            print(schedule_reason, file=sys.stderr)
+            return 0 if schedule_status == 'skip' else 2
+        automatic_allowed(name, args, command.get('schedule_policy'), is_extension(name, registry_owners(ROOT)))
     if args in (['--help'], ['-h']) and 'usage' in command:
         command_help(name, command)
         return 0

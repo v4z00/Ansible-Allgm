@@ -166,6 +166,7 @@ def run_job(args, store):
         env = os.environ.copy()
         env.update(
             HM_JOB_RUN_ID=run,
+            HM_JOB_NAME=args.job,
             HM_JOB_DB=str(store.path),
             HM_JOB_CONFIGFILES=json.dumps(args.config),
             HM_JOB_HELPER=str(Path(__file__).resolve()),

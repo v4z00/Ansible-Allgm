@@ -93,7 +93,7 @@ def build(package, home=False):
         'features.backup': 'Explizit aktivierter Linux-Host-Backup- und Aufbewahrungspfad.',
         'features.zfs_optimize': 'Expliziter Abgleich konfigurierter ZFS-Eigenschaften auf ausgewählten Hosts.',
         'features.schedules': 'Verwaltete Controller-Zeitpläne ausdrücklich aktivieren.',
-        'controller_schedules': 'Zeitpläne mit name, command, args, cron, state und optional legacy_command.',
+        'controller_schedules': 'Zeitpläne mit command und cron; optional mode, approval und legacy_command.',
         'controller_schedules_database': 'script_jobs_database_path oder /var/lib/script-jobs/jobs.sqlite3.',
         'controller_backup_target': 'Exakter lokaler Mountpunkt für Controller-Konfiguration und -Zustand.',
         'controller_backup_target_source': 'Optionale erwartete Controller-Backup-Quelle, wie von Linux gemeldet.',

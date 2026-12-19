@@ -24,6 +24,13 @@ An add-on can declare the following optional keys in `controller-addon.json`:
 See [signed releases](descriptions/configurations/signed-releases.md) for
 publisher enrollment.
 
+For time planning, set `schedule_policy` in the exported command's registry
+entry. `automatic` is an explicit declaration that the command cannot restart
+a system for any supported input or configuration. `approval` permits only
+an individual approval reminder; the scheduler never invokes that handler.
+Omit the field for commands that should not be schedulable. See
+[Controller schedules](descriptions/commands/schedules.md).
+
 ## Linux backup destinations
 
 Install the `script_library` role with `script_library_root`, owner and group

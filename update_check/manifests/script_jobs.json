@@ -4,7 +4,7 @@
   "version": "0.6.9",
   "files": {
     "artifacts/script-library/bin/job-status": "48e59321a3f8cd7e907205e00fbf48fa4a4c42d4ffa6c0165f3243fdf202bbf0",
-    "artifacts/script-library/bin/script-jobs": "747a6c5fbe13b87a8fa13d59d89c333f0ec5f50ed65cfad0537637b50e914d4d",
+    "artifacts/script-library/bin/script-jobs": "ed3e630e263eda0e965181189bcbb3fbdbe531db8ca34c529191a0c92e47469b",
     "artifacts/script-library/lib/common/hm_check_mount.sh": "cba2e85dd764ccc9700ca29d49d2c66257c8d8f25f7a1e20fc1f59520ded752d",
     "artifacts/script-library/lib/common/hm_gpg_encrypt.sh": "f38be7f05ddd5c3aa4eea9271f979f8e2d10795e7ea64f9c0f9abb708e553417",
     "artifacts/script-library/lib/common/hm_job_event.sh": "c4a0201b7336835a221969054d6a17f588b2f6b3941231292dea2a00695a8aa1",
@@ -56,7 +56,7 @@
     "descriptions/configurations/job-local-checks.md": "846f4d2d15ab3e44527a9685b719c2664b0aaba3a457673bf72b00d22972882c",
     "descriptions/configurations/security-alerts.md": "e990140cc9884a1b4dee0be46fcff2438733adeaa7970362824eeec13a02b72e",
     "descriptions/configurations/systemd-job-deployment.md": "6035ad0180a87b2a4ea90a5d9fe712c48696cb104a0c2c0228ea5f41d6c13d91",
-    "descriptions/configurations/systemd-job-status.md": "678fff4126cc7d37f5cbdf2ea387e76136deb7d61c4c039cf634074a10ed4544",
+    "descriptions/configurations/systemd-job-status.md": "af2f760f204fef93113ff6e93f4df147a9491a7a301e5c057fdd6dbe1f8c582a",
     "descriptions/playbooks/playbooks__scripts__deploy_systemd.md": "fc06ee48cb0f35926195577b01708d55f438ae4008c610165b762cd719ef16a1",
     "playbooks/scripts/checkmk_jobs.yml": "63b4f12a0d7160b644f737ac7b557bfcd55b8517ff4ee78aad6f958715126e05",
     "playbooks/scripts/deploy_jobs.yml": "bc614abe5d40933c6ab218016935d53c85429e98c73f69c71ece1fd4f2965511",
@@ -121,7 +121,7 @@
     "roles/notification_channels/tasks/main.yml": "f5deb1461820c02695128907423d5f32d3b1faeacc5e11c63bcc102727a32319",
     "artifacts/script-library/lib/python/notification_delivery.py": "2e3ae45c8610c4b5ae32cf8f12d829e7ad672b27cae0d50c768a42d7e7848fd0",
     "artifacts/script-library/lib/python/notify_shell.py": "6faee6645c5eacebaebfb253a16bd7d42fd16db282b948d31a61542eef399101",
-    "roles/script_jobs/tasks/cron_apply.yml": "cc59a719f16b5fde83613595fb642df39777885c2e78143366ef1818c787df2d",
+    "roles/script_jobs/tasks/cron_apply.yml": "c01e01ee1b27ae7dd95638f3dec78d121f9ba29ced42071aa7b371b417cb1573",
     "roles/script_jobs/tasks/cron_guard.yml": "19bedb1b1066db223f51245ae8ce94e8152ecf18d15048f440d87ac4bda85024"
   },
   "scope": "Neutrale Library und generische Jobverwaltung; keine produktiven Skripte oder Hostwerte",
