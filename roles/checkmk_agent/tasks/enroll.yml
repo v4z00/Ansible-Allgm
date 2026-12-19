@@ -1,0 +1,68 @@
+---
+- name: Validate the agent registration status
+  ansible.builtin.assert:
+    that:
+      - checkmk_registration_state is mapping
+      - checkmk_registration_state.connections is defined
+      - checkmk_registration_state.connections is sequence
+      - checkmk_registration_state.connections is not string
+      - checkmk_registration_state.connections is not mapping
+    fail_msg: The Checkmk agent returned an unknown registration status.
+
+- name: Identify an imported Checkmk Pull connection
+  ansible.builtin.set_fact:
+    checkmk_agent_is_imported: >-
+      {{ checkmk_registration_state.connections | length == 1
+         and checkmk_registration_state.connections[0].remote | default('') == 'imported_connection' }}
+    checkmk_agent_pull_target:
+      address: "{{ ansible_host }}"
+      port: "{{ (checkmk_windows_agent_port if checkmk_agent_enrollment_windows else checkmk_linux_agent_port | default(6556)) | int }}"
+      site: "{{ checkmk_agent_enrollment_site }}"
+
+- name: Verify the existing direct Checkmk registration
+  ansible.builtin.include_tasks: verify_registration.yml
+  when:
+    - checkmk_registration_state.connections | length > 0
+    - not checkmk_agent_is_imported
+
+- name: Perform first-time Checkmk Pull enrollment
+  ansible.builtin.include_tasks: register_pull.yml
+  when: checkmk_registration_state.connections | length == 0
+
+- name: Verify the imported Checkmk Pull connection
+  when: checkmk_agent_is_imported or checkmk_registration_state.connections | length == 0
+  block:
+    - name: Read current agent state after enrolling or finding a Pull import
+      ansible.builtin.include_tasks: pull_status.yml
+
+    - name: Require exactly one local TLS Pull connection
+      ansible.builtin.assert:
+        that:
+          - checkmk_agent_pull_state.connections | length == 1
+          - checkmk_agent_pull_state.allow_legacy_pull is sameas false
+          - checkmk_agent_pull_state.connections[0].remote == 'imported_connection'
+          - checkmk_agent_pull_state.connections[0].local.connection_mode == 'pull-agent'
+          - checkmk_agent_pull_state.connections[0].local.cert_info is mapping
+          - checkmk_agent_pull_state.connections[0].uuid is match('^[a-f0-9-]{36}$')
+          - >-
+            checkmk_registration_state.connections | length > 0
+            or checkmk_agent_pull_state.connections[0].uuid == (checkmk_agent_enrollment.stdout | from_json).connection.uuid
+        fail_msg: The imported Checkmk Pull connection is missing, ambiguous or does not require TLS.
+      no_log: true
+
+    - name: Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site
+      ansible.builtin.command:
+        argv: "{{ checkmk_agent_enrollment_command }}"
+        stdin: >-
+          {{ {'operation': 'verify', 'settings': checkmk_agent_pull_origin.site, 'hostname': cmk_hostname,
+              'uuid': checkmk_agent_pull_state.connections[0].uuid, 'address': checkmk_agent_pull_origin.address,
+              'port': checkmk_agent_pull_origin.port | int} | to_json }}
+      vars:
+        checkmk_agent_pull_origin: "{{ hostvars[inventory_hostname].checkmk_agent_pull_target }}"
+      delegate_to: localhost
+      become: false
+      changed_when: false
+      register: checkmk_agent_pull_proof
+      until: checkmk_agent_pull_proof.rc == 0
+      retries: 4
+      delay: 3

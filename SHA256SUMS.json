@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "VERSION.txt": {
-      "sha256": "75fe54d226c17e2ffce72aca63fa1e5066db0d41560e8b6dd746b2361b82574e",
+      "sha256": "d343770461504b96bbf75486480dcc6840092fe6e29d3e56063b486efb42d819",
       "mode": "0644"
     },
     "artifacts/script-library/bin/job-status": {
@@ -891,7 +891,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk-download.md": {
-      "sha256": "70e0ec46061dd47d0ccf51b9017eec507f576cdd012dad5b5e89126446a92efc",
+      "sha256": "e85243df0f8dec4ab2d205cb8bd48c56f0adda0d62f6c1ef0fdd8055d7366449",
       "mode": "0644"
     },
     "descriptions/commands/checkmk-migration-apply.md": {
@@ -907,7 +907,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk.md": {
-      "sha256": "34cf191e0ff743656dcf078e8c53acf9c27dc56fb8c1eb25ce1427103b4808fa",
+      "sha256": "93d9bc1c5cecaf97875e254f1175c73468180a1468e30086831ee650e32aec1c",
       "mode": "0644"
     },
     "descriptions/commands/chrony-uninstall.md": {
@@ -1139,7 +1139,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/job-local-checks.md": {
-      "sha256": "e066c43175c1f1c28a9a8b1599a70cd1b6f91f11a32c55266e803ab6bc968f85",
+      "sha256": "173ebed41d29532d1f55f91db7e31e8767b3d449c0ce5409fc857ecfdb7e90b3",
       "mode": "0644"
     },
     "descriptions/configurations/notifications.md": {
@@ -1431,7 +1431,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a2cba8743690b696324c55b9481d6da1b5cb109dfe1f6bb9e07b697a0a7890c0",
+      "sha256": "b7eb26fa5ed86e4c3cba9dcddd83776c9483f6c746d2934b154cd25ecd9d8630",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1451,7 +1451,7 @@
       "mode": "0644"
     },
     "descriptions/roles/roles__checkmk_agent.md": {
-      "sha256": "fc253cfaf558f431d76f55d7bc01db4c8ea9f2f8c149466339e72cd511898658",
+      "sha256": "5a8b35a43bb459c4a446d336599e9c0c7fee54a4bb3da463ff645e28bb638911",
       "mode": "0644"
     },
     "descriptions/roles/roles__fail2ban.md": {
@@ -1943,15 +1943,27 @@
       "mode": "0644"
     },
     "roles/checkmk_agent/defaults/main.yml": {
-      "sha256": "33f4a7291b6f6df8672281c6659ed58ea8e6efa807b497bf4fc00197d609e572",
+      "sha256": "cb4831859114fce93e478941da686841187b4bc3962ab8aef4b076a7fed772a2",
+      "mode": "0644"
+    },
+    "roles/checkmk_agent/tasks/enroll.yml": {
+      "sha256": "d58f072508a9b7e9c6e466fc03398f86df5f4d73d6906f3fdabe259dbd40249a",
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/linux.yml": {
-      "sha256": "a722ea9bcd8b4604a6de4d59581e4b3a4f13610feffcb16da8e8972b62012660",
+      "sha256": "0510d1234b293950e102f1e5c9b7c1cb38667d05204f4db90d195abf1bdb626a",
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/main.yml": {
       "sha256": "dc7524c06bcae95d51155d4b12b2e8ae05bedccbd6aaaffb0d42ed1b82cf2893",
+      "mode": "0644"
+    },
+    "roles/checkmk_agent/tasks/pull_status.yml": {
+      "sha256": "7d4576fef98e93893428b204b7b7d6f75c871c7d4d1e58163b8608012aea4054",
+      "mode": "0644"
+    },
+    "roles/checkmk_agent/tasks/register_pull.yml": {
+      "sha256": "6e78aaefe2737dedb7b616b9ff8d4704f4c612f4136aee808e2aebb983982f3f",
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/verify_artifacts.yml": {
@@ -1963,7 +1975,7 @@
       "mode": "0644"
     },
     "roles/checkmk_agent/tasks/windows.yml": {
-      "sha256": "43b4183356dc46f43db37534aa808e481e2430622e7896e9bfd18b7f51099a85",
+      "sha256": "8e05086e8211fd8fa4d5827681ba8b64ffff2ebc3fc582eb504093fee21e4e11",
       "mode": "0644"
     },
     "roles/fail2ban/defaults/main.yml": {
@@ -2475,7 +2487,15 @@
       "mode": "0644"
     },
     "scripts/checkmk_artifacts.py": {
-      "sha256": "d60c49e0664dbce97f6fca3234a1c2d4d31e093f8a4952f8538365d2038525d1",
+      "sha256": "dbffebae2a68a16a17d57e5dad50fecaf298d7b292acfd6473d9b3832d38dcda",
+      "mode": "0644"
+    },
+    "scripts/checkmk_registration.py": {
+      "sha256": "0b5be5c19cbb7056e13003ccff50e441e4c511466883087d4b61ce9871561234",
+      "mode": "0644"
+    },
+    "scripts/checkmk_registration_site.py": {
+      "sha256": "1abb229b6d5117bf0b355f5b20f4bfbbb628bef4b2e6295f0fecf0c204fc9851",
       "mode": "0644"
     },
     "scripts/control_notify.py": {
@@ -2690,6 +2710,10 @@
       "sha256": "57fad53c2a32323d706b0efbda66c1fa8a7d75d375db31ab4f6e158617f507ff",
       "mode": "0644"
     },
+    "tools/job_tests/test_checkmk_enrollment.py": {
+      "sha256": "35519eae89d4ed80156184c1626c97b027ec63f971041654dcab8a30d300c37a",
+      "mode": "0644"
+    },
     "tools/job_tests/test_ci_matrix.py": {
       "sha256": "a44278e1df06d33277eeb970a94094de2247af2f4182e88e1975b165bb4e3531",
       "mode": "0644"
@@ -2871,7 +2895,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "f2d4eb1f36b80bd96c4a7fde244f28378cba21a09abcdfbb4d261063110d95d4",
+      "sha256": "52fb74cbc6ce3ad75357728ebb4cbd2503b84e638794b1dffb53737a9ccd1d34",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -2891,7 +2915,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "9876818a33680c46f8e1eebf96c7d376736cc7ef685e98994145693102fc44d3",
+      "sha256": "d3eeed4a21e41a3bd35bd1fa7d3911f016ea6b4ad3bdea02a337fa25a17ef7fe",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -2899,11 +2923,11 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "09e9cfd6c0368a53968102b6c72cb1c2679fa6af7f25cb87cd06e265f1ae3717",
+      "sha256": "4186b8d5980a2ea74b934bf9205b04f494cd6cfc63c396890a208d542a4ae206",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
-      "sha256": "49e37138c8c0e769e23164f8b5e05dd5261846f00a2ad5910a1a49f9eadce3c2",
+      "sha256": "a318b72b9fd9e1cca47c1554fbbb9114f6f4894065c44db315d83bbc2672d484",
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {

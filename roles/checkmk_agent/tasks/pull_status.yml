@@ -1,0 +1,23 @@
+---
+- name: Read Checkmk Pull state on Linux without querying other receivers
+  ansible.builtin.command:
+    argv: [cmk-agent-ctl, status, --json, --no-query-remote]
+  register: checkmk_agent_pull_linux
+  changed_when: false
+  no_log: true
+  when: not checkmk_agent_enrollment_windows
+
+- name: Read Checkmk Pull state on Windows without querying other receivers
+  ansible.windows.win_command:
+    argv: ["{{ checkmk_windows_agent_controller }}", status, --json, --no-query-remote]
+  register: checkmk_agent_pull_windows
+  changed_when: false
+  no_log: true
+  when: checkmk_agent_enrollment_windows
+
+- name: Decode the Checkmk Pull state for this platform
+  ansible.builtin.set_fact:
+    checkmk_agent_pull_state: >-
+      {{ (checkmk_agent_pull_windows.stdout if checkmk_agent_enrollment_windows
+          else checkmk_agent_pull_linux.stdout) | from_json }}
+  no_log: true

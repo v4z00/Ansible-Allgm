@@ -1,0 +1,79 @@
+---
+- name: Require Checkmk 2.5 and the trusted site for first enrollment
+  ansible.builtin.assert:
+    that:
+      - checkmk_registration_state.version | default('') is match('^2[.]5[.]0(p[0-9]+)?$')
+      - checkmk_server_url | urlsplit('scheme') == 'https'
+      - cmk_hostname is match('^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}\Z')
+      - checkmk_artifact_ssh | default('') | length > 0
+      - checkmk_registration_user | default('') | length > 0
+      - checkmk_registration_password | default('') | length > 0
+    fail_msg: Pull enrollment needs Checkmk 2.5, a valid hostname, trusted HTTPS and SSH, and registration credentials.
+
+- name: Read the effective Checkmk host configuration over verified HTTPS
+  ansible.builtin.uri:
+    url: >-
+      {{ checkmk_server_url | regex_replace('/+$', '') }}/{{ checkmk_site }}/check_mk/api/1.0/objects/host_config/{{
+         cmk_hostname | urlencode }}?effective_attributes=true
+    headers:
+      Authorization: "Bearer {{ checkmk_api_user }} {{ checkmk_api_password }}"
+      Accept: application/json
+    validate_certs: true
+    follow_redirects: none
+    status_code: 200
+  delegate_to: localhost
+  become: false
+  register: checkmk_agent_host_config
+  no_log: true
+
+- name: Require the exact managed host to be configured for Standard Pull
+  ansible.builtin.assert:
+    that:
+      - checkmk_agent_host_config.json.id == cmk_hostname
+      - checkmk_agent_host_config.json.extensions.is_cluster is sameas false
+      - checkmk_agent_host_config.json.extensions.effective_attributes is mapping
+      - checkmk_agent_host_config.json.extensions.effective_attributes.cmk_agent_connection | default('pull-agent') == 'pull-agent'
+    fail_msg: The Checkmk host could not be verified as an existing Standard Pull host.
+
+- name: Register the empty agent on the trusted Checkmk site
+  ansible.builtin.command:
+    argv: "{{ checkmk_agent_enrollment_command }}"
+    stdin: >-
+      {{ {'operation': 'enroll', 'settings': hostvars[inventory_hostname].checkmk_agent_pull_target.site, 'hostname': cmk_hostname,
+          'server': checkmk_server, 'version': checkmk_registration_state.version,
+          'user': checkmk_registration_user, 'password': checkmk_registration_password} | to_json }}
+  delegate_to: localhost
+  become: false
+  register: checkmk_agent_enrollment
+  changed_when: true
+  no_log: true
+
+- name: Recheck the target before importing Checkmk credentials
+  ansible.builtin.include_tasks: pull_status.yml
+
+- name: Refuse to append a Checkmk Pull connection if target state changed
+  ansible.builtin.assert:
+    that:
+      - checkmk_agent_pull_state.connections is sequence
+      - checkmk_agent_pull_state.connections is not string
+      - checkmk_agent_pull_state.connections is not mapping
+      - checkmk_agent_pull_state.connections | length == 0
+    fail_msg: Target now has a Checkmk connection. Review the site and target; no import was attempted.
+
+- name: Import the Checkmk Pull connection from stdin on Linux
+  ansible.builtin.command:
+    argv: [cmk-agent-ctl, import]
+    stdin: "{{ checkmk_agent_enrollment.stdout }}"
+  vars:
+    ansible_pipelining: true
+  no_log: true
+  changed_when: true
+  when: not checkmk_agent_enrollment_windows
+
+- name: Import the Checkmk Pull connection from stdin on Windows
+  ansible.windows.win_command:
+    argv: ["{{ checkmk_windows_agent_controller }}", import]
+    stdin: "{{ checkmk_agent_enrollment.stdout }}"
+  no_log: true
+  changed_when: true
+  when: checkmk_agent_enrollment_windows

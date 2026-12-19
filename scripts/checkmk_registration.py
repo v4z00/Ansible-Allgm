@@ -1,0 +1,53 @@
+"""Use the trusted Checkmk artifact SSH source for Standard-Pull enrollment."""
+
+import json
+from pathlib import Path
+import re
+import socket
+import subprocess
+import sys
+
+from checkmk_artifacts import site_command
+from checkmk_registration_site import EnrollmentError, endpoint_tls, require_receiver
+
+
+SITE_HELPER = Path(__file__).with_name('checkmk_registration_site.py')
+SERVER = re.compile(r'(?P<host>[A-Za-z0-9][A-Za-z0-9_.-]*|\[[0-9a-fA-F:]+\])(?::(?P<port>[0-9]{1,5}))?')
+
+
+def site_request(settings, request):
+    command = site_command(settings, ['/usr/bin/python3', '-c', SITE_HELPER.read_text(), settings['checkmk_site']])
+    result = subprocess.run(  # noqa: S603 - Fixed site helper via the preverified OpenSSH configuration.
+        command, input=json.dumps(request), capture_output=True, text=True, timeout=160, check=False
+    )
+    if result.returncode:
+        # Never pass remote stderr, which need not have been written by our site helper.
+        raise EnrollmentError('The trusted Checkmk site did not complete the requested operation.')
+    return json.loads(result.stdout)
+
+
+def run(request):
+    settings = request['settings']
+    if request['operation'] == 'enroll':
+        anchor = site_request(settings, {'operation': 'anchor'})
+        server = SERVER.fullmatch(request['server'])
+        if not server:
+            raise EnrollmentError('Invalid configured Checkmk Agent Receiver address.')
+        host = server['host'].strip('[]')
+        port = int(server['port']) if server['port'] else anchor['port']
+        with (
+            socket.create_connection((host, port), timeout=12) as stream,
+            endpoint_tls(anchor['ca']).wrap_socket(stream, server_hostname=host) as tls,
+        ):
+            require_receiver(tls, anchor['leaf'])
+        request = {**request, 'leaf': anchor['leaf']}
+    return site_request(settings, {key: value for key, value in request.items() if key != 'settings'})
+
+
+if __name__ == '__main__':
+    try:
+        print(json.dumps(run(json.load(sys.stdin))))
+    except EnrollmentError as error:
+        sys.exit(str(error))
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        sys.exit('Checkmk enrollment failed; check the trusted site, Receiver and TLS paths.')

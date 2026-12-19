@@ -93,25 +93,23 @@ def selected_artifacts(settings, platform):
     return artifacts
 
 
-def site_manifest(settings, sources):
+def site_command(settings, arguments):
     destination = settings.get('checkmk_artifact_ssh')
     if not valid(destination, rf'(?:{NAME}@)?[A-Za-z0-9:\[][A-Za-z0-9_.:\[\]-]*'):
-        raise ValueError(
-            'Set checkmk_artifact_ssh to a trusted OpenSSH destination for missing Checkmk pins or versions.'
-        )
+        raise ValueError('Set checkmk_artifact_ssh to a trusted OpenSSH destination for the Checkmk site.')
     site = settings.get('checkmk_site')
     if not valid(site, NAME):
         raise ValueError('Set checkmk_site to the installed Checkmk site name.')
     mode = settings.get('checkmk_backup_mode', 'docker')
     if mode not in ('docker', 'native'):
         raise ValueError('checkmk_backup_mode must be docker or native.')
-    remote = ['bash', '-s', '--', site, *sources.values()]
+    remote = arguments
     if mode == 'docker':
         container = settings.get('checkmk_container_name')
         if not valid(container, NAME):
             raise ValueError('Set checkmk_container_name for the Docker checksum source.')
         remote = ['docker', 'exec', '-i', container, *remote]
-    command = [
+    return [
         'ssh',
         '-T',
         '-a',
@@ -127,6 +125,10 @@ def site_manifest(settings, sources):
         destination,
         shlex.join(remote),
     ]
+
+
+def site_manifest(settings, sources):
+    command = site_command(settings, ['bash', '-s', '--', settings.get('checkmk_site') or '', *sources.values()])
     result = subprocess.run(  # noqa: S603 - Fixed SSH client, validated and quoted remote arguments.
         command, input=SITE_MANIFEST, capture_output=True, text=True, timeout=120, check=False
     )

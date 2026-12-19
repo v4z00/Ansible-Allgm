@@ -79,8 +79,8 @@
   no_log: true
   when: not ansible_check_mode
 
-- name: Verify the Linux agent registration
-  ansible.builtin.include_tasks: verify_registration.yml
+- name: Ensure the Linux agent is registered with verified TLS
+  ansible.builtin.include_tasks: enroll.yml
   vars:
     checkmk_registration_state: "{{ checkmk_linux_registration.stdout | from_json }}"
     checkmk_registration_site_ids: "{{ checkmk_linux_site_ids }}"

@@ -8,9 +8,9 @@ Run `bin/control checkmk --limit HOST --check` to preview one target and its
 controller steps. The command includes the local folder step automatically.
 
 Managed agents need [verified packages and plugins](checkmk-download.md).
-Enroll each new agent interactively using the
-[agent role instructions](../roles/roles__checkmk_agent.md#enroll-a-new-agent),
-then reapply the deployment.
+The normal apply enrolls new Checkmk 2.5 Standard Pull agents in the same run
+when the [site trust prerequisites](../roles/roles__checkmk_agent.md#enroll-a-new-agent)
+are in place.
 
 Aliases: `checkmk`.
 
@@ -41,8 +41,9 @@ Maintain this description and its source hashes together when the code changes. 
 Ordnereinrichtung läuft für die Auswahl automatisch mit.
 
 Verwaltete Agents benötigen [geprüfte Pakete und Plugins](checkmk-download.md).
-Neue Agents nach der [Anleitung der Rolle](../roles/roles__checkmk_agent.md#neuen-agenten-registrieren)
-interaktiv registrieren und den Befehl danach erneut ausführen.
+Neue Checkmk-2.5-Agenten im Standard-Pull-Modus registriert der normale Lauf
+automatisch, wenn die [Site-Voraussetzungen](../roles/roles__checkmk_agent.md#neuen-agenten-registrieren)
+erfüllt sind.
 
 CheckMK ausrollen
 
@@ -127,7 +128,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "i18n": {
     "de": {
       "title": "CheckMK ausrollen",
-      "description": "# CheckMK ausrollen\n\n`bin/control checkmk --limit HOST --check` zeigt die Vorschau. Die lokale\nOrdnereinrichtung läuft für die Auswahl automatisch mit.\n\nVerwaltete Agents benötigen [geprüfte Pakete und Plugins](checkmk-download.md).\nNeue Agents nach der [Anleitung der Rolle](../roles/roles__checkmk_agent.md#neuen-agenten-registrieren)\ninteraktiv registrieren und den Befehl danach erneut ausführen.\n\nCheckMK ausrollen\n\nAufruf: `bin/control checkmk [Optionen]`.\n\nVorhandene Kurzformen: `checkmk`.\n\nFeature: checkmk. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "description": "# CheckMK ausrollen\n\n`bin/control checkmk --limit HOST --check` zeigt die Vorschau. Die lokale\nOrdnereinrichtung läuft für die Auswahl automatisch mit.\n\nVerwaltete Agents benötigen [geprüfte Pakete und Plugins](checkmk-download.md).\nNeue Checkmk-2.5-Agenten im Standard-Pull-Modus registriert der normale Lauf\nautomatisch, wenn die [Site-Voraussetzungen](../roles/roles__checkmk_agent.md#neuen-agenten-registrieren)\nerfüllt sind.\n\nCheckMK ausrollen\n\nAufruf: `bin/control checkmk [Optionen]`.\n\nVorhandene Kurzformen: `checkmk`.\n\nFeature: checkmk. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "targets": {
           "label": "targets",
@@ -141,7 +142,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     },
     "en": {
       "title": "Deploy Checkmk",
-      "description": "# Deploy Checkmk\n\nDeploy Checkmk\n\nRun: `bin/control checkmk [options]`.\n\nRun `bin/control checkmk --limit HOST --check` to preview one target and its\ncontroller steps. The command includes the local folder step automatically.\n\nManaged agents need [verified packages and plugins](checkmk-download.md).\nEnroll each new agent interactively using the\n[agent role instructions](../roles/roles__checkmk_agent.md#enroll-a-new-agent),\nthen reapply the deployment.\n\nAliases: `checkmk`.\n\nFeature: checkmk. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "description": "# Deploy Checkmk\n\nDeploy Checkmk\n\nRun: `bin/control checkmk [options]`.\n\nRun `bin/control checkmk --limit HOST --check` to preview one target and its\ncontroller steps. The command includes the local folder step automatically.\n\nManaged agents need [verified packages and plugins](checkmk-download.md).\nThe normal apply enrolls new Checkmk 2.5 Standard Pull agents in the same run\nwhen the [site trust prerequisites](../roles/roles__checkmk_agent.md#enroll-a-new-agent)\nare in place.\n\nAliases: `checkmk`.\n\nFeature: checkmk. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/checkmk.yml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/checkmk.json`\n- `bin/control.d/checkmk.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "targets": {
           "label": "Target hosts or groups",
