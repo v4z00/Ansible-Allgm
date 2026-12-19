@@ -46,6 +46,11 @@ Freigabemodus erfasst Ziel, Grund, Unterbrechung und manuelle Schritte als
 Script-Jobs-Erinnerung, ohne den Befehl zu starten. Siehe
 [Controller-Zeitpläne](../commands/schedules.md).
 
+`Homelab-Addon` ist ab Add-on-Version `1.0.0` im signierten Herausgeberkatalog
+für die bestehende Homelab-Quelle eingetragen. Der reguläre `addon add`-Weg
+verwendet die bereits autorisierten Allgm-Kanalschlüssel; der signierte Tag
+bleibt an die neue Modulkennung gebunden.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

@@ -20,6 +20,8 @@ import release_policy  # noqa: E402 - Exercise policy provisioning and rotation.
 import login_update  # noqa: E402 - Use the login renderer from this checkout.
 
 ORIGIN = "https://github.com/v4z00/ansible-allgm.git"
+HOMELAB_ORIGIN = "https://github.com/v4z00/ansible-homelab.git"
+HOMELAB_ADDON = "Homelab-Addon"
 
 
 def command(*args, cwd=None):
@@ -613,6 +615,111 @@ class ReleaseTrustTest(unittest.TestCase):
             )
         self.assertEqual(len(prompts), 1)
         self.assertIn("SHA256:", prompts[0])
+
+    def test_homelab_addon_enrollment_reuses_only_the_existing_channel_rules_for_its_source(self):
+        catalog = json.loads((ROOT / "tools/release-publishers/sources.json").read_bytes())
+        path = self.trust / "policy.json"
+        data = release.load_json(path)
+        data["modules"]["Homelab"] = release_policy.first_party_rules(catalog["Homelab"])
+        for channel in release_policy.CHANNELS:
+            data["modules"]["Homelab"][channel]["allowed_signers"] = data["modules"]["Allgm"][channel][
+                "allowed_signers"
+            ]
+        path.write_text(json.dumps(data))
+        policy = release.Policy(self.trust)
+        original = path.read_bytes()
+        wrong_url = "https://github.com/v4z00/ansible-other.git"
+        with self.assertRaisesRegex(ValueError, "reviewed public release key"):
+            release_policy.authorize_addon(policy, HOMELAB_ADDON, wrong_url, "stable", signed_catalog=catalog)
+        self.assertEqual(path.read_bytes(), original)
+        enrolled = release_policy.authorize_addon(
+            policy,
+            HOMELAB_ADDON,
+            HOMELAB_ORIGIN,
+            "staging",
+            signed_catalog=catalog,
+            approve=lambda _: self.fail("A known source needs no new key confirmation"),
+        )
+        for channel, floor in (("stable", "v1.0.0"), ("staging", "staging/v1.0.0-test.1")):
+            old_signers, old_revoked, old_floor = policy.rule("Homelab", HOMELAB_ORIGIN, channel)
+            signers, revoked, minimum = enrolled.rule("Homelab", HOMELAB_ORIGIN, channel)
+            self.assertEqual(
+                (signers.read_bytes(), revoked, minimum), (old_signers.read_bytes(), old_revoked, old_floor)
+            )
+            signers, revoked, minimum = enrolled.rule(HOMELAB_ADDON, HOMELAB_ORIGIN, channel)
+            self.assertEqual(
+                (signers.read_bytes(), revoked, minimum),
+                (
+                    policy.rule("Allgm", ORIGIN, channel)[0].read_bytes(),
+                    None,
+                    release.tag_version(channel, floor),
+                ),
+            )
+            with self.assertRaisesRegex(release.ReleaseError, "release.policy"):
+                enrolled.rule(HOMELAB_ADDON, wrong_url, channel)
+
+    def test_add_to_installed_verifies_homelab_addon_binding_without_a_new_key(self):
+        catalog_path = self.repo / "tools/release-publishers/sources.json"
+        catalog_path.parent.mkdir(parents=True)
+        catalog_path.write_bytes((ROOT / "tools/release-publishers/sources.json").read_bytes())
+        self.git("add", "tools/release-publishers/sources.json")
+        self.git("commit", "-qm", "Include the first-party publisher catalog")
+        self.sign()
+        bundle = self.root / "allgm.bundle"
+        self.git("bundle", "create", str(bundle), "refs/tags/v1.2.3")
+        old_allgm = self.fetch()
+        controller = self.root / "controller"
+        controller.mkdir()
+        (controller / ".controller-install.json").write_text(
+            json.dumps(
+                {
+                    "modules": {"Allgm": {"kind": "base", "release": old_allgm.record()}},
+                }
+            )
+        )
+        (controller / "versions.txt").write_text(f"Allgm|1.2.3|{ORIGIN}|\n")
+        (self.repo / "VERSION.txt").write_text("1.0.0\n")
+        self.git("commit", "-qam", "Add-on version")
+        addon_bundle = self.root / "addon.bundle"
+        self.sign("v1.0.0", module="Homelab", origin=HOMELAB_ORIGIN)
+        self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.0.0")
+        args = SimpleNamespace(
+            addon_url=[f"{HOMELAB_ADDON}={HOMELAB_ORIGIN}"],
+            addon_token_file=[],
+            publisher_key=[],
+            token_file="",
+            bundle=[f"Allgm={bundle}", f"{HOMELAB_ADDON}={addon_bundle}"],
+            lang="en",
+            apply=None,
+            skip_runtime=True,
+        )
+        policy = release.Policy(self.trust)
+        release_bootstrap.add_to_installed(args, policy, controller)
+        history = release.History(policy, controller, self.root / "state")
+        wrong = self.root / "wrong"
+        wrong.mkdir()
+        with (
+            patch.object(release_bootstrap, "subprocess") as execution,
+            self.assertRaisesRegex(release.ReleaseError, "release.binding"),
+        ):
+            release_bootstrap.invoke_installer(args, policy, history, controller, wrong)
+        execution.run.assert_not_called()
+
+        self.git("tag", "-d", "v1.0.0")
+        self.sign("v1.0.0", module=HOMELAB_ADDON, origin=HOMELAB_ORIGIN)
+        addon_bundle.unlink()
+        self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.0.0")
+        candidate = self.root / "candidate"
+        candidate.mkdir()
+        with patch.object(release_bootstrap, "subprocess") as execution:
+            release_bootstrap.invoke_installer(args, policy, history, controller, candidate)
+        argv = execution.run.call_args.args[0]
+        self.assertIn("--update", argv)
+        self.assertNotIn("--apply", argv)
+        self.assertIn(f"{HOMELAB_ADDON}={HOMELAB_ORIGIN}", argv)
+        evidence = release.load_json(candidate / "verified-releases.json")
+        self.assertEqual(evidence["modules"][HOMELAB_ADDON]["fingerprint"], old_allgm.fingerprint)
+        self.assertEqual(evidence["modules"][HOMELAB_ADDON]["tag"], "v1.0.0")
 
     def test_rotation_requires_both_old_channel_signatures_and_unchanged_files(self):
         source = self.root / "rotation"

@@ -264,7 +264,7 @@
     "descriptions/reference/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f",
     "scripts/trusted_source.py": "5e296ea2f11789ab3aad45cf8a2b884e4d74abdd4c9145302642c905b83ef8af",
     "tools/release_policy.py": "6cdc99e0a2cace69d59fd3e5db395b254d0b64fe164a9b737aedae1f8a9f11c4",
-    "tools/release-publishers/sources.json": "d1855ce15b54590f985ea4503d407afa2f1edeb0a4c35198567dc9fcf555b403",
+    "tools/release-publishers/sources.json": "b0b7d09f9dfa96dec5df01619ee1d013179b941b0ea99bda97440318004fa2e6",
     "tools/release-publishers/stable.pub": "c53e6131e823317e1b58878cf3c1734a2fa03ecf81f2f84efcc1f977e3a91db1",
     "tools/release-publishers/staging.pub": "c9aae018d8946baa65700230c16aeaa1a8aa4e1985a0ad5fbc324a2f2fbea271",
     "scripts/addon_extensions.py": "63584922c21eacecdab4ad57677c9d637da17171baf3060fc69d122349d8da9b",

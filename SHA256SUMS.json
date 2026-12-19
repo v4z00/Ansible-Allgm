@@ -1299,7 +1299,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/signed-releases.md": {
-      "sha256": "fff4fed1f1a315236e1f8ac5e8a6465bba6b32be88c0bd8321c533f27e719e7c",
+      "sha256": "2bed59fa2fcc76e5d21163dd72f280452a12f07618cc2e8b88ca563d8fbea6c6",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-deployment.md": {
@@ -1567,7 +1567,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "33206efe7eb752c3249dc8452017f06a4ac1f474f6b014ecbeca155da6898065",
+      "sha256": "277c65269666ef373c40eecd1f9641c9b11aa3accfed40582f28c1488847a395",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -3111,7 +3111,7 @@
       "mode": "0644"
     },
     "tools/release-publishers/sources.json": {
-      "sha256": "d1855ce15b54590f985ea4503d407afa2f1edeb0a4c35198567dc9fcf555b403",
+      "sha256": "b0b7d09f9dfa96dec5df01619ee1d013179b941b0ea99bda97440318004fa2e6",
       "mode": "0644"
     },
     "tools/release-publishers/stable.pub": {
@@ -3243,7 +3243,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "ee18a6fe73f59811f1bb09a7546bfe219264f100cde015532bf575a5bb7dbc2f",
+      "sha256": "37f3686ec793b2e300085e6a69eff7a0421d8e1201b6a9b565f69869601ef2c0",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3263,7 +3263,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "ada45aa6603c5a910ba531a8df0c0f310f7bb1b4d22b5fd8f5e1ea2b6546f048",
+      "sha256": "877159ed2fa770b2964f68612ef5b38a19d453fb796d53af63c3aaaaa31113ef",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3427,7 +3427,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "48b23fbcef9ad46df36ca9cbb9fc8878fdc281a89941eb3720ca6c1cbc8e5134",
+      "sha256": "95fcd2045b9ce99a9674596e54116a6d5a031d374f05719253d1a51ee0532ead",
       "mode": "0644"
     },
     "update_check/tests/test_settings_catalog_sync.py": {

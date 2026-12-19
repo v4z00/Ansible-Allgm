@@ -57,6 +57,18 @@ once for the selected channel. For private modules, use the protected external
 token file. An optional `unsigned_preview_until` ISO date allows a transition
 warning in preview; installation, apply and cron still require signatures.
 
+For the optional Homelab add-on, use
+`bin/control addon add Homelab-Addon=https://github.com/v4z00/Ansible-Homelab.git`
+once the channel has a signed Allgm release containing this catalog entry and
+a signed add-on release at or above `1.0.0`. No publisher-key file is needed
+for this source. An existing Allgm policy supplies the same authorized
+channel keys and revocation files. The bundled Git namespace principal is
+`ansible-controller-release`; the tag message must bind the module
+`Homelab-Addon` and canonical origin `https://github.com/v4z00/ansible-homelab.git`.
+An old `Homelab` tag cannot authenticate the add-on. Both module IDs use the
+same remote tag namespace: if the newest tag in a channel binds the new ID,
+an old profile client rejects it rather than falling back to an older tag.
+
 ## Install and preview
 
 ```bash
