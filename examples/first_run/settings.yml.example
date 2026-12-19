@@ -36,6 +36,8 @@ features:
   kerberos: false
   kerberos_keytabs: false
   telegraf: false
+  backup: false
+  zfs_optimize: false
 system_timezone: Europe/Berlin
 chrony_ntp_servers:
 - pool.ntp.org

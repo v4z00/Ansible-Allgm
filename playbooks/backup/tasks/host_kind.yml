@@ -1,0 +1,22 @@
+---
+- name: Process one configured backup kind
+  block:
+    - name: Preview retention for one archive kind
+      ansible.builtin.include_tasks: preview.yml
+      when: backup_retention_preview | default(false) | bool
+
+    - name: Collect and publish one archive kind
+      ansible.builtin.include_tasks: linux.yml
+      vars:
+        backup_paths: "{{ backup_linux_sources[backup_kind] }}"
+      when: not (backup_retention_preview | default(false) | bool)
+  rescue:
+    - name: Collect the failed stage without source paths or command output
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: >-
+          Backup {{ backup_kind if (backup_kind is string and backup_kind is regex('[a-z][a-z0-9-]*', match_type='fullmatch'))
+                    else 'configuration' }}
+        operation_result_reason: "{{ ansible_failed_task.name }}"

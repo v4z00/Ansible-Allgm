@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "backup-playbook",
+      "description": "Back up Linux host configurations without a separate operation notification",
+      "handler": "bin/control.d/backup-playbook.sh",
+      "feature": "backup",
+      "feature_default": false,
+      "requires": ["bin/control.d/backup.sh", "lib/control/helpers.sh", "playbooks/backup/backup_all.yml"],
+      "aliases": [],
+      "usage": "[--limit HOST] [--check]"
+    }
+  ]
+}

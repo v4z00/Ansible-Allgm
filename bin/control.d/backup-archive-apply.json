@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "backup-archive-apply",
+    "description": "Manually archive the legacy automatic backup directories",
+    "handler": "bin/control.d/backup-archive-apply.sh",
+    "feature": "backup",
+    "feature_default": false,
+    "requires": ["lib/control/helpers.sh", "playbooks/backup/archive_legacy.yml", "playbooks/backup/tasks/load_defaults.yml", "playbooks/backup/tasks/preflight.yml"],
+    "aliases": [{"name": "backup-archive-apply", "args": []}],
+    "usage": "[ANSIBLE_OPTIONS]"
+  }]
+}

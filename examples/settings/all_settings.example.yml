@@ -36,6 +36,19 @@ features:
   kerberos: false
   kerberos_keytabs: false
   telegraf: false
+  backup: false
+  zfs_optimize: false
+# Controller- und Host-Sicherungen: nur auf einem echten Controller-Mount.
+# controller_backup_target: /mnt/controller-backup
+# controller_backup_target_source: 'nas.example.invalid:/controllers'
+# controller_backup_target_fstype: nfs4
+# backup_root: /mnt/host-backups
+# backup_target_source: 'nas.example.invalid:/hosts'
+# backup_target_fstype: nfs4
+# backup_controller_library_root: /opt/script-library
+# ZFS-Eigenschaften nur im Inventar des jeweiligen Hosts konfigurieren:
+# zfs_property_settings:
+#   - {dataset: tank/data, property: compression, value: 'lz4'}
 system_timezone: Europe/Berlin
 chrony_ntp_servers:
 - pool.ntp.org

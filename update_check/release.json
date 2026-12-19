@@ -15,6 +15,7 @@
   "checker_release": "1.5.7",
   "delivery_scope": "workspace",
   "feature_defaults": {
+    "backup": false,
     "checkmk": false,
     "chrony": false,
     "docker": false,
@@ -23,6 +24,7 @@
     "lynis": false,
     "postfix": false,
     "rsyslog": false,
-    "telegraf": false
+    "telegraf": false,
+    "zfs_optimize": false
   }
 }

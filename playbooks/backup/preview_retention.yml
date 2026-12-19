@@ -1,0 +1,16 @@
+---
+- name: Preview retention for selected host archives
+  hosts: all_linux_systems
+  gather_facts: false
+  vars:
+    backup_retention_preview: true
+  tasks:
+    - name: Require preview mode before evaluating retention
+      ansible.builtin.assert:
+        that: backup_retention_preview | bool
+
+    - name: Read current archive retention decisions for this host
+      ansible.builtin.include_tasks: tasks/host.yml
+      when:
+        - features.backup | default(false) | bool
+        - not ansible_check_mode

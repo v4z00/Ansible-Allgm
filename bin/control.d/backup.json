@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "backup",
+      "description": "Back up Linux host configurations and report the result",
+      "handler": "bin/control.d/backup.sh",
+      "feature": "backup",
+      "feature_default": false,
+      "requires": ["lib/control/helpers.sh", "playbooks/backup/backup_all.yml", "playbooks/backup/notify.yml"],
+      "aliases": [{"name": "backup-full", "args": []}],
+      "usage": "[--limit HOST] [--check]"
+    }
+  ]
+}

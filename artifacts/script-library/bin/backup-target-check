@@ -14,10 +14,12 @@ def main():
     parser.add_argument('path')
     parser.add_argument('--source', help='Exact source as reported by Linux mountinfo')
     parser.add_argument('--fstype', help='Expected Linux filesystem type')
+    parser.add_argument('--read-only', action='store_true', help='Check readiness without creating the marker')
+    parser.add_argument('--mount-fd', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
-        target = {key: value for key, value in vars(args).items() if value is not None}
-        check_target(normalize_targets([target])[0])
+        target = {key: getattr(args, key) for key in ('path', 'source', 'fstype') if getattr(args, key) is not None}
+        check_target(normalize_targets([target])[0], read_only=args.read_only, mount_fd=args.mount_fd)
     except TargetError as error:
         print(f'Backup target unavailable: {error}', file=sys.stderr)
         return 1

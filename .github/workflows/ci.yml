@@ -131,9 +131,11 @@ jobs:
             mount_root=$(mktemp -d "$RUNNER_TEMP/allgm-backup.XXXXXX")
             export ALLGM_TEST_BACKUP_MOUNT="$mount_root/test mount"
             export ALLGM_TEST_BACKUP_RACE_MOUNT="$mount_root/race"
-            mkdir "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT"
+            export ALLGM_TEST_HOST_BACKUP_MOUNT="$mount_root/host"
+            export ALLGM_TEST_LEGACY_BACKUP_MOUNT="$mount_root/legacy"
+            mkdir "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT" "$ALLGM_TEST_HOST_BACKUP_MOUNT" "$ALLGM_TEST_LEGACY_BACKUP_MOUNT"
             cleanup_mounts() {
-              for target in "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT"; do
+              for target in "$ALLGM_TEST_BACKUP_MOUNT" "$ALLGM_TEST_BACKUP_RACE_MOUNT" "$ALLGM_TEST_HOST_BACKUP_MOUNT" "$ALLGM_TEST_LEGACY_BACKUP_MOUNT"; do
                 if mountpoint -q "$target"; then sudo umount "$target" || return 1; fi
                 test ! -e "$target/.mount_ok" || return 1
               done
@@ -141,6 +143,8 @@ jobs:
             trap cleanup_mounts EXIT
             sudo mount -t tmpfs -o size=1m,mode=1777 allgm-fixture "$ALLGM_TEST_BACKUP_MOUNT"
             sudo mount -t tmpfs -o size=1m,mode=1777 allgm-fixture "$ALLGM_TEST_BACKUP_RACE_MOUNT"
+            sudo mount -t tmpfs -o size=4m,mode=1777 allgm-fixture "$ALLGM_TEST_HOST_BACKUP_MOUNT"
+            sudo mount -t tmpfs -o size=1m,mode=1777 allgm-fixture "$ALLGM_TEST_LEGACY_BACKUP_MOUNT"
           fi
           python3 -m pytest -ra
 

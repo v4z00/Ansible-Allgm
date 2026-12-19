@@ -85,6 +85,25 @@ def build(package, home=False):
         'windows_telegraf_exe_src': 'Bereitgestellte Telegraf-Datei auf dem Controller; A0 ermittelt ihren SHA-256.',
         'windows_telegraf_exe_sha256': 'Optionaler SHA-256-Pin für die bereitgestellte Telegraf-Datei.',
         'windows_gpo_baselines': 'Zusätzliche GPO-Profile; werden mit windows_gpo_profiles zusammengeführt.',
+        'windows_gpo_profiles': 'Domänen-GPO-Profile. Nach Migration ist eine passende alte GUID-Bindung optional.',
+        'windows_gpo_backup_keep': 'Getaggte Backups je GPO-GUID (1–1000). Ungetaggte Backups bleiben erhalten.',
+        'winrm_gpo_id': 'Optionale WinRM-HTTPS-GUID. Migration setzt einen früheren GUID-Nachweis voraus.',
+        'winrm_gpo_backup_root': 'Geschütztes lokales Sicherungsverzeichnis auf dem GPO-Verwaltungshost.',
+        'winrm_gpo_backup_keep': 'Anzahl getaggter WinRM-HTTPS-GPO-Backups je GUID (1–1000).',
+        'features.backup': 'Explizit aktivierter Linux-Host-Backup- und Aufbewahrungspfad.',
+        'features.zfs_optimize': 'Expliziter Abgleich konfigurierter ZFS-Eigenschaften auf ausgewählten Hosts.',
+        'controller_backup_target': 'Exakter lokaler Mountpunkt für Controller-Konfiguration und -Zustand.',
+        'controller_backup_target_source': 'Optionale erwartete Controller-Backup-Quelle, wie von Linux gemeldet.',
+        'controller_backup_target_fstype': 'Optional erwarteter Dateisystemtyp am Controller-Backup-Mount.',
+        'backup_root': 'Exakter Controller-Mountpunkt für die Host-Sicherungen.',
+        'backup_target_source': 'Optionale erwartete Mountquelle für die Host-Sicherungen.',
+        'backup_target_fstype': 'Optional erwarteter Dateisystemtyp für die Host-Sicherungen.',
+        'backup_controller_library_root': 'Alternative Script-Library statt der mitgelieferten Bibliothek.',
+        'host_backup_paths': 'Absolute Host-Quellen je Sicherungstyp, etwa certificates oder bond-monitor.',
+        'host_backup_kinds': 'Für diesen Host ausgewählte Sicherungstypen.',
+        'backup_retention': 'Aufbewahrungsregeln je Host-Sicherungstyp: days, weeks und months.',
+        'backup_retention_enabled': 'Nur ältere verifizierte eigene Sicherungen nach Veröffentlichung rotieren.',
+        'zfs_property_settings': 'Liste aus dataset, property und value pro ZFS-Host. Werte als Zeichenketten.',
         'windows_admx_source_ssh': 'Optionale hostkey-verifizierte SSH-Quelle für das ADMX-Archiv.',
         'windows_admx_source_sha256': 'Optionaler SHA-256-Pin für das ADMX-Archiv der SSH-Quelle.',
         'system_timezone': 'Zeitzone fuer die verwalteten Systeme, zum Beispiel Europe/Berlin.',
@@ -141,6 +160,19 @@ def build(package, home=False):
         'portainer_check_timeout': (5, False),
         'postfix_relay_ca_src': ('/absolute/path/to/relay-ca.pem', True),
         'postfix_relay_tls_name': ('mail.example.invalid', True),
+        'controller_backup_target': ('/mnt/controller-backup', True),
+        'controller_backup_target_source': ('nas.example.invalid:/controllers', True),
+        'controller_backup_target_fstype': ('nfs4', True),
+        'backup_root': ('/mnt/host-backups', True),
+        'backup_target_source': ('nas.example.invalid:/hosts', True),
+        'backup_target_fstype': ('nfs4', True),
+        'backup_controller_library_root': ('/opt/script-library', True),
+    }
+    portable_defaults = {
+        'windows_gpo_backup_keep': 10,
+        'winrm_gpo_backup_root': r'C:\ProgramData\AnsibleGpo\Backups',
+        'winrm_gpo_backup_keep': 10,
+        'backup_retention_enabled': True,
     }
     descriptions['checkmk_artifact_ssh'] = (
         'OpenSSH-Alias oder USER@HOST der Checkmk-Site bzw. des Docker-Hosts; Hostschluessel vorab verifizieren.'
@@ -239,6 +271,8 @@ def build(package, home=False):
             info['choices'] = ['sudo', 'su']
         if rule.get('choices'):
             info['choices'] = rule['choices']
+        if key in portable_defaults:
+            info['default'] = portable_defaults[key]
         if info.get('source') == paths_example:
             # This file only describes public path names and feature defaults.
             info['example'] = data[key][0]

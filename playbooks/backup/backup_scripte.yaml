@@ -1,0 +1,5 @@
+---
+- name: Select script backups
+  ansible.builtin.import_playbook: backup_all.yml
+  vars:
+    backup_requested_kind: scripts

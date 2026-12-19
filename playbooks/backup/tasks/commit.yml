@@ -1,0 +1,393 @@
+---
+- name: Archiv veröffentlichen und alte Stände bereinigen oder nur die Aufbewahrung anzeigen
+  ansible.builtin.command:
+    expand_argument_vars: false
+    argv:
+      - "{{ backup_controller_python }}"
+      - '-'
+      - >-
+        {{ {'root': backup_root, 'host': inventory_hostname, 'kind': backup_kind,
+            'stage': (backup_local_temp | default({})).path | default(''),
+            'retention': (backup_retention | default({})).get(backup_kind,
+                          backup_default_retention.get(backup_kind, backup_default_retention.default)),
+            'target_check': backup_target_check_argv,
+            'pinned_checker': true,
+            'rotate': backup_retention_enabled | default(true) | bool,
+            'preview': backup_retention_preview | default(false) | bool} | to_json }}
+    stdin: |
+      import contextlib, errno, fcntl, gzip, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, uuid, zlib
+      from datetime import datetime, timezone, timedelta
+      Path = pathlib.Path
+      OWNER = 'controller-autobackup-v1'
+      NAME = re.compile(r'controller-auto-(?P<stamp>[0-9]{8}T[0-9]{6}Z)-[0-9a-f]{12}')
+      METADATA = 'CONTROLLER-BACKUP.json'
+      SSS_OUTPUT = ('root', 'rescue', 'SSS', 'ausgaben')
+
+      class Protected(Exception):
+          """Der Eintrag bleibt unangetastet; der Text nennt den Grund."""
+
+      def safe(path):
+          path = Path(path)
+          if path.resolve() != path.absolute():
+              raise RuntimeError('Symlink oder unerwarteter Pfad: ' + str(path))
+          return path
+
+      def mount_check(config):
+          command = config['target_check']
+          if config.get('pinned_checker'):
+              fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY)
+              try:
+                  subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]], pass_fds=(fd,), check=True)
+              finally:
+                  os.close(fd)
+          else:
+              subprocess.run(command, check=True)
+          # All storage operations use paths relative to the pinned working directory.
+          # If the verified mount disappears, do not fall through to the underlying path.
+          if not os.path.samestat(os.stat('.'), os.stat(config['root'])):
+              raise RuntimeError('Backup destination changed after it was opened')
+
+      def publish(config, partial, final):
+          delays = (1, 2, 4, 8, 16)
+          retryable = {errno.EACCES, errno.EPERM, errno.EBUSY, errno.ETXTBSY}
+          for attempt in range(len(delays) + 1):
+              mount_check(config)
+              safe(partial)
+              safe(final)
+              if os.path.lexists(final):
+                  raise RuntimeError('Ziel existiert bereits; nichts ueberschrieben: ' + str(final))
+              try:
+                  partial.rename(final)
+                  return attempt + 1
+              except OSError as error:
+                  if error.errno not in retryable:
+                      raise
+                  if attempt == len(delays):
+                      raise RuntimeError(
+                          'Speicher verweigert die Freigabe der Sicherung nach 6 Versuchen. '
+                          'Archiv bleibt in ' + str(partial) + '. '
+                          'Keine Retention ausgefuehrt. Offene Handles und Speicherrechte pruefen. '
+                          'Letzter Fehler: ' + str(error)) from error
+                  delay = delays[attempt]
+                  print('Umbenennen blockiert; neuer Versuch in ' + str(delay) + 's.', file=sys.stderr)
+                  time.sleep(delay)
+
+      def remove_empty(folder):
+          delays = (1, 2, 4, 8, 16)
+          retryable = {errno.EACCES, errno.EPERM, errno.EBUSY, errno.ENOTEMPTY, errno.EEXIST}
+          for attempt in range(len(delays) + 1):
+              try:
+                  folder.rmdir()
+                  return attempt + 1
+              except OSError as error:
+                  if error.errno not in retryable:
+                      raise
+                  if attempt == len(delays):
+                      remaining = []
+                      try:
+                          remaining = sorted(entry.name for entry in folder.iterdir())
+                      except OSError:
+                          pass
+                      raise RuntimeError(
+                          'Altes Sicherungsverzeichnis konnte nach 6 Versuchen nicht entfernt werden: '
+                          + str(folder) + '. Verbleibende Eintraege: ' + repr(remaining)
+                          + '. Loeschrechte des Mount-Benutzers und offene Handles pruefen. '
+                          'Letzter Fehler: ' + str(error)) from error
+                  delay = delays[attempt]
+                  print('Storage verweigert rmdir; neuer Versuch in ' + str(delay) + 's.', file=sys.stderr)
+                  time.sleep(delay)
+
+      def digest(path):
+          result = hashlib.sha256()
+          with path.open('rb') as stream:
+              for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                  result.update(chunk)
+          return result.hexdigest()
+
+      def is_payload(member):
+          return member.isfile() and member.size > 0 and pathlib.PurePosixPath(member.name).parts != (METADATA,)
+
+      def validate_archive(path):
+          with gzip.open(path, 'rb') as stream:
+              while stream.read(1024 * 1024):
+                  pass
+          with tarfile.open(path, 'r:gz') as archive:
+              payload = False
+              paths, symlinks, hardlinks = set(), set(), set()
+              for member in archive:
+                  parts = pathlib.PurePosixPath(member.name).parts
+                  if member.name.startswith('/') or '..' in parts:
+                      raise RuntimeError('Ungueltiger Archivpfad')
+                  if parts[:4] == SSS_OUTPUT:
+                      raise RuntimeError('Archiv enthaelt geschuetzte SSS-Ausgaben')
+                  if member.issym():
+                      symlinks.add(parts)
+                  else:
+                      paths.add(parts)
+                      if member.islnk():
+                          target = pathlib.PurePosixPath(member.linkname)
+                          if target.is_absolute() or '..' in target.parts:
+                              raise RuntimeError('Ungueltiges Ziel eines Archiv-Hardlinks')
+                          hardlinks.add(target.parts)
+                      elif not (member.isfile() or member.isdir()):
+                          raise RuntimeError('Nicht unterstuetzter Eintrag im Archiv')
+                  payload = payload or is_payload(member)
+              if (symlinks & (paths | hardlinks) or any(
+                      parts[:index] in symlinks
+                      for parts in paths | hardlinks | symlinks for index in range(1, len(parts)))):
+                  raise RuntimeError('Archivpfad fuehrt durch einen Symlink')
+              if not payload:
+                  raise RuntimeError('Archiv ohne Nutzdaten; nichts veroeffentlicht oder bereinigt')
+
+      def inspect(folder, host, kind, now):
+          """Nur eigene, vollstaendige Staende liefern; alles andere ist geschuetzt."""
+          if folder.is_symlink() or not folder.is_dir():
+              raise Protected('Kein regulaerer Ordner')
+          name = NAME.fullmatch(folder.name)
+          if not name:
+              raise Protected('Fremder oder unvollstaendiger Name')
+          marker = folder / 'manifest.json'
+          if marker.is_symlink() or not marker.is_file():
+              raise Protected('Manifest fehlt oder ist ein Link')
+          try:
+              record = json.loads(marker.read_text())
+              if (record['owner'], record['host'], record['kind'], record['id']) != (OWNER, host, kind, folder.name):
+                  raise Protected('Manifest gehoert zu einem anderen Stand')
+              expected = {'backup.tar.gz', 'packages.txt'} if kind == 'openwrt' else {'backup.tar.gz'}
+              if set(record['files']) != expected or {p.name for p in folder.iterdir()} != expected | {'manifest.json'}:
+                  raise Protected('Dateisatz weicht ab oder wurde teilweise entfernt')
+              for filename, checksum in record['files'].items():
+                  path = folder / filename
+                  if path.is_symlink() or not path.is_file() or not re.fullmatch('[0-9a-f]{64}', checksum):
+                      raise Protected('Link, Sonderdatei oder ungueltige Pruefsumme')
+              created = datetime.fromisoformat(record['created_at'])
+              if created.tzinfo is None:
+                  raise Protected('Zeitstempel ohne Zeitzone')
+              created = created.astimezone(timezone.utc)
+              if created.strftime('%Y%m%dT%H%M%SZ') != name['stamp']:
+                  raise Protected('Zeitstempel passt nicht zum Namen')
+          except (AttributeError, KeyError, ValueError, TypeError, OverflowError, OSError) as error:
+              raise Protected('Manifest ungueltig oder nicht lesbar') from error
+          if created > now:
+              raise Protected('Zeitstempel liegt in der Zukunft')
+          return record, created
+
+      def verify(folder, record):
+          try:
+              intact = all(digest(folder / name) == checksum for name, checksum in record['files'].items())
+          except OSError:
+              intact = False
+          if not intact:
+              raise Protected('Pruefsumme weicht ab oder Datei nicht lesbar')
+          try:
+              validate_archive(folder / 'backup.tar.gz')
+          except (OSError, EOFError, tarfile.TarError, RuntimeError, zlib.error) as error:
+              raise Protected('Archiv ohne Nutzdaten oder nicht lesbar') from error
+
+      def keep_reasons(records, policy, now):
+          keep, weeks, months = {}, set(), set()
+          this_week = now.date() - timedelta(days=now.weekday())
+          for index, (folder, _, created) in enumerate(sorted(records, key=lambda x: x[2], reverse=True)):
+              reasons = []
+              if index == 0:
+                  reasons.append('Neuester intakter Stand')
+              if created >= now - timedelta(days=policy['days']):
+                  reasons.append('Tagesfrist')
+              week_start = created.date() - timedelta(days=created.weekday())
+              week_age = (this_week - week_start).days // 7
+              if 0 <= week_age < policy['weeks'] and week_start not in weeks:
+                  weeks.add(week_start)
+                  reasons.append('Wochenstand')
+              month = (created.year, created.month)
+              month_age = (now.year - created.year) * 12 + now.month - created.month
+              if 0 <= month_age < policy['months'] and month not in months:
+                  months.add(month)
+                  reasons.append('Monatsstand')
+              if reasons:
+                  keep[folder.name] = ', '.join(reasons)
+          return keep
+
+      def plan(destination, host, kind, policy, now):
+          """Gemeinsame Entscheidung fuer Vorschau und Echtlauf; liest nur."""
+          records, entries = [], {}
+          for folder in sorted(destination.iterdir()):
+              try:
+                  record, created = inspect(folder, host, kind, now)
+                  # Veraenderte oder leere Archive duerfen keinen brauchbaren Stand verdraengen.
+                  verify(folder, record)
+              except Protected as error:
+                  entries[folder.name] = {'decision': 'geschuetzt', 'reason': str(error)}
+                  continue
+              records.append((folder, record, created))
+          keep = keep_reasons(records, policy, now)
+          for folder, record, created in records:
+              kept = folder.name in keep
+              entries[folder.name] = {
+                  'decision': 'behalten' if kept else 'loeschkandidat',
+                  'reason': keep[folder.name] if kept else 'Ausserhalb aller Aufbewahrungsfristen',
+                  'created_at': created.isoformat(), 'files': record['files']}
+          return records, entries
+
+      def signature(path):
+          state = path.lstat()
+          return state.st_mode, state.st_size, state.st_mtime_ns
+
+      def remove(config, folder, record, host, kind, now):
+          """Kandidaten erneut bestaetigen und nur seine bekannten Dateien loeschen."""
+          deleted = []
+          try:
+              mount_check(config)
+              safe(folder)
+              paths = [folder / name for name in (*record['files'], 'manifest.json')]
+              before = [signature(path) for path in paths]
+              if inspect(folder, host, kind, now)[0] != record:
+                  raise Protected('Manifest seit der Planung veraendert')
+              verify(folder, record)
+              for path, known in zip(paths, before):
+                  mount_check(config)
+                  safe(path)
+                  if signature(path) != known:
+                      raise Protected('Datei waehrend der Bereinigung veraendert: ' + path.name)
+                  path.unlink()
+                  deleted.append(path.name)
+              mount_check(config)
+              remove_empty(folder)
+          except (Protected, OSError, RuntimeError, subprocess.CalledProcessError) as error:
+              if isinstance(error, Protected) and not deleted:
+                  raise
+              raise RuntimeError('Bereits entfernt: ' + (', '.join(deleted) or 'nichts') + '. ' + str(error)) from error
+
+      def lock_path(destination):
+          locks = safe(Path(tempfile.gettempdir()).resolve() / ('controller-backup-locks-' + str(os.getuid())))
+          return safe(locks / (hashlib.sha256(str(destination.absolute()).encode()).hexdigest() + '.lock'))
+
+      def preview(config, destination, host, kind, policy, now):
+          """Aktuellen Bestand bewerten, ohne Ordner, Sperrdatei oder Quittung anzulegen."""
+          mount_check(config)
+          entries = {}
+          if destination.exists():
+              lockfile = lock_path(destination)
+              with lockfile.open() if lockfile.exists() else contextlib.nullcontext() as lock:
+                  if lock:
+                      try:
+                          fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                      except BlockingIOError as error:
+                          raise RuntimeError('Fuer dieses Ziel laeuft gerade eine Sicherung') from error
+                  entries = plan(destination, host, kind, policy, now)[1]
+              mount_check(config)
+          print(json.dumps({'preview': True, 'host': host, 'kind': kind, 'target': str(destination.absolute()),
+                            'exists': destination.exists(), 'entries': entries}))
+
+      def require_private(path):
+          if path.stat().st_mode & 0o077:
+              raise RuntimeError('Backup-Ziel erlaubt Zugriff fuer Gruppe oder Andere: ' + str(path))
+
+      def run(config, now=None):
+          os.umask(0o077)
+          root = safe(config['root'])
+          host, kind = config['host'], config['kind']
+          if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]*', host) or not re.fullmatch('[a-z][a-z0-9-]*', kind):
+              raise RuntimeError('Ungueltiger Host oder Backup-Typ')
+          policy = config['retention']
+          if set(policy) != {'days', 'weeks', 'months'} or any(type(n) is not int or n < 0 for n in policy.values()):
+              raise RuntimeError('Ungueltige Retention')
+          if policy['days'] < 1:
+              raise RuntimeError('Mindestens ein Tag Aufbewahrung erforderlich')
+          # Pin the opened mount before using any destination paths. The shared
+          # checker still validates the configured absolute path on every gate.
+          os.chdir(root)
+          mount_check(config)
+          if kind == 'openwrt':
+              destination = Path('Confbackups/openwrt/autobackup') / host
+          elif kind == 'certificates':
+              destination = Path('Cert/autobackup') / host
+          else:
+              destination = Path('Confbackups/autobackup') / host / kind
+          safe(destination)
+          if config.get('preview'):
+              preview(config, destination, host, kind, policy, now or datetime.now(timezone.utc))
+              return
+          stage = Path(config['stage']).resolve(strict=True)
+          files = ['backup.tar.gz', 'packages.txt'] if kind == 'openwrt' else ['backup.tar.gz']
+          for name in files:
+              path = safe(stage / name)
+              if not path.is_file() or path.stat().st_size == 0:
+                  raise RuntimeError('Fehlende oder leere Sicherung: ' + name)
+          validate_archive(stage / 'backup.tar.gz')
+          checksums = {name: digest(stage / name) for name in files}
+          lockfile = lock_path(destination)
+          lockfile.parent.mkdir(mode=0o700, exist_ok=True)
+          with lockfile.open('a') as lock:
+              fcntl.flock(lock, fcntl.LOCK_EX)
+              mount_check(config)
+              safe(destination).mkdir(parents=True, exist_ok=True)
+              safe(destination)
+              now = now or datetime.now(timezone.utc)
+              identifier = 'controller-auto-' + now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:12]
+              partial = destination / ('.partial-' + identifier)
+              final = destination / identifier
+              partial.mkdir(mode=0o700)
+              require_private(partial)
+              for name in files:
+                  shutil.copyfile(stage / name, partial / name)
+                  require_private(partial / name)
+                  if digest(partial / name) != checksums[name]:
+                      raise RuntimeError('Pruefsumme stimmt nicht: ' + name)
+              record = {'owner': OWNER, 'host': host, 'kind': kind, 'id': identifier,
+                        'created_at': now.isoformat(), 'files': checksums}
+              with (partial / 'manifest.json').open('x') as stream:
+                  json.dump(record, stream, indent=2)
+                  stream.flush()
+                  os.fsync(stream.fileno())
+              require_private(partial / 'manifest.json')
+              publish_attempts = publish(config, partial, final)
+              records, entries = [], {}
+              try:
+                  verify(final, inspect(final, host, kind, now)[0])
+                  if config.get('rotate', True):
+                      records, entries = plan(destination, host, kind, policy, now)
+                      if entries[final.name]['decision'] != 'behalten':
+                          raise Protected(entries[final.name]['reason'])
+              except (Protected, KeyError) as error:
+                  raise RuntimeError('Neue Sicherung nach der Veroeffentlichung nicht bestaetigt; '
+                                     'keine Retention ausgefuehrt: ' + str(final) + ': ' + str(error)) from error
+              receipt = os.environ.get('ANSIBLE_BACKUP_RECEIPT')
+              if receipt:
+                  flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
+                  with os.fdopen(os.open(receipt, flags, 0o600), 'a') as stream:
+                      stream.write('published\n')
+              removed, failed = [], {}
+              for folder, record, _ in records:
+                  if entries[folder.name]['decision'] != 'loeschkandidat':
+                      continue
+                  try:
+                      remove(config, folder, record, host, kind, now)
+                      removed.append(folder.name)
+                  except Protected as error:
+                      entries[folder.name] = {'decision': 'geschuetzt', 'reason': str(error)}
+                  except RuntimeError as error:
+                      # Bei Speicherfehlern keine weiteren Kandidaten anfassen.
+                      failed[folder.name] = str(error)
+                      break
+              protected = {name: entry['reason'] for name, entry in entries.items() if entry['decision'] == 'geschuetzt'}
+              print(json.dumps({'backup': str(final.absolute()), 'publish_attempts': publish_attempts,
+                                'rotation': bool(config.get('rotate', True)), 'removed': removed,
+                                'protected': protected, 'failed': failed}))
+          if failed:
+              raise SystemExit('Sicherung veroeffentlicht, Bereinigung unvollstaendig: ' + json.dumps(failed))
+
+      if __name__ == '__main__':
+          run(json.loads(sys.argv[1]))
+  environment:
+    ANSIBLE_BACKUP_RECEIPT: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BACKUP_RECEIPT') }}"
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  register: backup_commit
+  changed_when: not (backup_retention_preview | default(false) | bool)
+  no_log: true
+
+- name: Sicherungsergebnis anzeigen
+  ansible.builtin.debug:
+    msg: "{{ backup_commit.stdout | from_json }}"

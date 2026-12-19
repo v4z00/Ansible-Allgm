@@ -1,0 +1,16 @@
+---
+- name: Resolve backup defaults for this host
+  ansible.builtin.set_fact:
+    backup_controller_python: "{{ backup_controller_python | default(ansible_playbook_python) }}"
+    backup_execution_library: "{{ backup_controller_library_root | default(backup_builtin_library) }}"
+    backup_remote_python: "{{ backup_remote_python | default('/usr/bin/python3') }}"
+    backup_default_retention:
+      cron: {days: 14, weeks: 0, months: 0}
+      fstab: {days: 14, weeks: 0, months: 0}
+      openwrt: {days: 30, weeks: 0, months: 12}
+      default: {days: 30, weeks: 12, months: 12}
+  vars:
+    backup_builtin_library: >-
+      {{ (lookup('ansible.builtin.env', 'CONTROL_PROJECT_ROOT') | default(
+           (ansible_config_file | dirname) if ansible_config_file else (playbook_dir ~ '/../..'), true))
+         ~ '/artifacts/script-library' }}

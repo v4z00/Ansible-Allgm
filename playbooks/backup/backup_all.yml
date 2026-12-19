@@ -1,0 +1,11 @@
+---
+- name: Back up selected Linux host configurations
+  hosts: all_linux_systems
+  gather_facts: false
+  become: true
+  tasks:
+    - name: Back up the configured sources for this host
+      ansible.builtin.include_tasks: tasks/host.yml
+      when:
+        - features.backup | default(false) | bool
+        - not ansible_check_mode

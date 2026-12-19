@@ -132,6 +132,20 @@
         "playbooks/identity/generate_keytabs.yml"
       ]
     },
+    "backup": {
+      "sources": [
+        "group_vars/all/settings.yml",
+        "bin/control.d/backup.json",
+        "playbooks/backup/backup_all.yml"
+      ]
+    },
+    "zfs_optimize": {
+      "sources": [
+        "group_vars/all/settings.yml",
+        "bin/control.d/zfs-optimize.json",
+        "playbooks/storage/zfs/optimize.yml"
+      ]
+    },
     "telegraf": {
       "sources": [
         "group_vars/all/settings.yml",

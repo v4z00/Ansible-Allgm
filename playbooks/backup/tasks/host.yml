@@ -1,0 +1,40 @@
+---
+- name: Load defaults shared by file collectors and external collectors
+  ansible.builtin.include_tasks: load_defaults.yml
+
+- name: Resolve built-in and inventory-configured sources
+  ansible.builtin.set_fact:
+    backup_linux_sources: >-
+      {{ {'cron': none}
+         | combine({'fstab': ['/etc/fstab'], 'scripts': [script_path | default('/scripte')]}
+                   if inventory_hostname in groups.get('all_script_hosts', []) else {})
+         | combine({'root': ['/root']} if inventory_hostname in groups.get('checkmk_proxmox_hosts', []) else {})
+         | combine(host_backup_paths | default({})) }}
+  no_log: true
+
+- name: Resolve enabled backup kinds
+  ansible.builtin.set_fact:
+    backup_linux_kinds: "{{ host_backup_kinds | default(backup_linux_sources.keys() | list) }}"
+  no_log: true
+
+- name: Validate the backup kinds selected for this host
+  ansible.builtin.assert:
+    that:
+      - backup_linux_kinds | type_debug == 'list'
+      - backup_linux_kinds | difference(backup_linux_sources.keys() | list) | length == 0
+      - backup_linux_kinds | unique | length == backup_linux_kinds | length
+      - "'openwrt' not in backup_linux_kinds"
+    fail_msg: Configure each selected Linux backup kind once with sources; OpenWrt collection belongs to its add-on.
+
+- name: Process selected kinds independently
+  ansible.builtin.include_tasks: host_kind.yml
+  loop: >-
+    {{ [backup_preview_kind] if (backup_retention_preview | default(false) | bool and backup_preview_kind is defined)
+       else (backup_linux_kinds | intersect([backup_requested_kind]) if backup_requested_kind is defined else backup_linux_kinds) }}
+  loop_control:
+    loop_var: backup_kind
+  no_log: true
+
+- name: Report unsuccessful backups after independent kinds finish
+  ansible.builtin.include_role:
+    name: operation_results

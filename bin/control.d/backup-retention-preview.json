@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "backup-retention-preview",
+      "description": "Preview which host configuration backups retention would keep, protect or remove",
+      "handler": "bin/control.d/backup-retention-preview.sh",
+      "feature": "backup",
+      "feature_default": false,
+      "requires": ["playbooks/backup/preview_retention.yml"],
+      "aliases": [],
+      "usage": "[--limit HOST] [-e backup_preview_kind=KIND]"
+    }
+  ]
+}

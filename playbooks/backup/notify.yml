@@ -1,0 +1,15 @@
+---
+- name: Send the backup completion notification
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  environment:
+    SCRIPT_JOBS_CALLBACK: '0'
+  tasks:
+    - name: Deliver through the shared backup notification route
+      ansible.builtin.include_role:
+        name: notification_channels
+        tasks_from: operation
+      vars:
+        notification_operation_route: backup
+        notification_operation_file: "{{ backup_summary_file }}"

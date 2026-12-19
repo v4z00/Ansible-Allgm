@@ -127,6 +127,83 @@
       "example_only": false,
       "default": false
     },
+    "features.backup": {
+      "description": "Explizit aktivierter Linux-Host-Backup- und Aufbewahrungspfad.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": false,
+      "example_only": false,
+      "default": false
+    },
+    "features.zfs_optimize": {
+      "description": "Expliziter Abgleich konfigurierter ZFS-Eigenschaften auf ausgewählten Hosts.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": false,
+      "example_only": false,
+      "default": false
+    },
+    "controller_backup_target": {
+      "description": "Exakter lokaler Mountpunkt für Controller-Konfiguration und -Zustand.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "/mnt/controller-backup",
+      "example_only": true
+    },
+    "controller_backup_target_source": {
+      "description": "Optionale erwartete Controller-Backup-Quelle, wie von Linux gemeldet.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "nas.example.invalid:/controllers",
+      "example_only": true
+    },
+    "controller_backup_target_fstype": {
+      "description": "Optional erwarteter Dateisystemtyp am Controller-Backup-Mount.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "nfs4",
+      "example_only": true
+    },
+    "backup_root": {
+      "description": "Exakter Controller-Mountpunkt für die Host-Sicherungen.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "/mnt/host-backups",
+      "example_only": true
+    },
+    "backup_target_source": {
+      "description": "Optionale erwartete Mountquelle für die Host-Sicherungen.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "nas.example.invalid:/hosts",
+      "example_only": true
+    },
+    "backup_target_fstype": {
+      "description": "Optional erwarteter Dateisystemtyp für die Host-Sicherungen.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "nfs4",
+      "example_only": true
+    },
+    "backup_controller_library_root": {
+      "description": "Alternative Script-Library statt der mitgelieferten Bibliothek.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": "/opt/script-library",
+      "example_only": true
+    },
+    "host_backup_paths": {
+      "description": "Absolute Host-Quellen je Sicherungstyp, etwa certificates oder bond-monitor.",
+      "source": "settings_contract.json"
+    },
+    "host_backup_kinds": {
+      "description": "Für diesen Host ausgewählte Sicherungstypen.",
+      "source": "settings_contract.json"
+    },
+    "backup_retention": {
+      "description": "Aufbewahrungsregeln je Host-Sicherungstyp: days, weeks und months.",
+      "source": "settings_contract.json"
+    },
+    "backup_retention_enabled": {
+      "description": "Nur ältere verifizierte eigene Sicherungen nach Veröffentlichung rotieren.",
+      "source": "settings_contract.json",
+      "default": true
+    },
+    "zfs_property_settings": {
+      "description": "Liste aus dataset, property und value pro ZFS-Host. Werte als Zeichenketten.",
+      "source": "settings_contract.json"
+    },
     "site_id": {
       "description": "Konfigurationswert site_id fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
       "source": "examples/settings/all_settings.example.yml",
@@ -822,20 +899,20 @@
       "source": "settings_contract.json"
     },
     "windows_gpo_profiles": {
-      "description": "Domänen-GPO-Profile. Eine passende bisherige GUID-Bindung bleibt nach der Migration gültig und ist dann entbehrlich.",
+      "description": "Domänen-GPO-Profile. Nach Migration ist eine passende alte GUID-Bindung optional.",
       "source": "settings_contract.json"
     },
     "windows_gpo_backup_keep": {
-      "description": "Anzahl getaggter Rollen-Backups je GPO-GUID (1–1000). Alte ungetaggte Backups bleiben erhalten.",
+      "description": "Getaggte Backups je GPO-GUID (1–1000). Ungetaggte Backups bleiben erhalten.",
       "source": "settings_contract.json",
       "default": 10
     },
     "winrm_gpo_id": {
-      "description": "Optionale explizite WinRM-HTTPS-GPO-GUID. Eine Migration erfordert zusätzlich den früheren GUID-Nachweis.",
+      "description": "Optionale WinRM-HTTPS-GUID. Migration setzt einen früheren GUID-Nachweis voraus.",
       "source": "settings_contract.json"
     },
     "winrm_gpo_backup_root": {
-      "description": "Geschütztes lokales Sicherungsverzeichnis auf dem GPO-Verwaltungshost. Wird bei Bedarf angelegt.",
+      "description": "Geschütztes lokales Sicherungsverzeichnis auf dem GPO-Verwaltungshost.",
       "source": "settings_contract.json",
       "default": "C:\\ProgramData\\AnsibleGpo\\Backups"
     },
@@ -1528,7 +1605,7 @@
     }
   },
   "example_sources": {
-    "examples/settings/all_settings.example.yml": "b95e9114500aed60bf5f26829fe98d82c3abe511f60e135b66773223a1100af2",
+    "examples/settings/all_settings.example.yml": "146ee890b6c4d37dd8c3b8883d0229989b8e1a86e5538a5be58939a27636d8d2",
     "examples/checkmk/settings.example.yml": "60792f7546e5798614934654f9d3d5a1a78abef0a989c2b5387776a89f9397cc",
     "examples/checkmk/plugins.example.yml": "76ca07a6b7cbc1e0af93cc4a3392f59265f8ca63a964c24b4378c4038cb9ca81",
     "examples/access/host_access.example.yml": "f205017617d3b7dd346ddb972a6618a36fa35d89ccb0359f8658432e0e889243",
@@ -1654,6 +1731,13 @@
     "portainer_check_timeout",
     "postfix_relay_ca_src",
     "postfix_relay_tls_name",
+    "controller_backup_target",
+    "controller_backup_target_source",
+    "controller_backup_target_fstype",
+    "backup_root",
+    "backup_target_source",
+    "backup_target_fstype",
+    "backup_controller_library_root",
     "portainer_check_host",
     "controller_reports_dir",
     "apache_certificate_filename",

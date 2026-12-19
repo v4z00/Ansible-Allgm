@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "zfs-optimize",
+      "description": "Ausdruecklich konfigurierte ZFS-Eigenschaften abgleichen; erfordert --limit ZIEL",
+      "handler": "bin/control.d/zfs-optimize.sh",
+      "feature": "zfs_optimize",
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/storage/zfs/optimize.yml"
+      ],
+      "aliases": [
+        {
+          "name": "zfs-optimize",
+          "args": []
+        }
+      ],
+      "usage": "--limit HOST [--check]",
+      "menu": {
+        "target": true,
+        "preview": "--check"
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "controller-restore",
+      "description": "Controller-Sicherung pruefen, Vorschau zeigen und mit --apply wiederherstellen",
+      "handler": "bin/control.d/controller-restore.sh",
+      "feature": null,
+      "requires": [
+        "scripts/controller_backup.py"
+      ],
+      "aliases": [
+        {
+          "name": "controller-restore",
+          "args": []
+        }
+      ],
+      "usage": "SICHERUNGSVERZEICHNIS [--apply] [--category KATEGORIE]"
+    }
+  ]
+}

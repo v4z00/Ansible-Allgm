@@ -84,3 +84,22 @@ a later backup process from resolving a path after an administrator unmounts it.
 Use `bin/control update-check --rollback BACKUP` to restore the previous
 controller and add-on set. Rollback checks that the installed files still
 match the transaction before replacing them.
+
+## Host archive interface for collectors
+
+The built-in collector handles Linux file backups. An add-on can provide its
+own collector without changing those tasks. Include
+`playbooks/backup/tasks/load_defaults.yml` then `preflight.yml` before collecting.
+Set `backup_root` to the exact controller mount, set `backup_kind: openwrt` for
+OpenWrt, and supply the Ansible inventory hostname as the archive identity.
+Optional `backup_target_source`, `backup_target_fstype` and
+`backup_controller_library_root` use the shared mount-check contract.
+
+Stage a validated `backup.tar.gz` and nonempty `packages.txt` in a private local
+directory, pass that directory as `backup_local_temp.path`, and include
+`playbooks/backup/tasks/commit.yml`. The helper owns publication and verified
+retention at `Confbackups/openwrt/autobackup/<inventory_hostname>`. The collector
+owns source selection, capture/transfer and cleanup of its local staging
+directory. With `backup_retention_preview: true`, preflight and commit check the
+live mount and report retention without creating a marker or requiring staged
+files. No OpenWrt collection or configuration is installed by this interface.

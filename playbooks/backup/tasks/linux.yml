@@ -1,0 +1,141 @@
+---
+- name: Backup-Ziel prüfen
+  ansible.builtin.include_tasks: preflight.yml
+
+- name: Lokalen Arbeitsordner anlegen
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: controller-stage-
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  register: backup_local_temp
+
+- name: Sicherung erstellen und übernehmen
+  block:
+    - name: Temporären Ordner auf dem Quellhost anlegen
+      ansible.builtin.tempfile:
+        state: directory
+        prefix: controller-source-
+      register: backup_remote_temp
+
+    - name: Archive the configured source files
+      ansible.builtin.command:
+        expand_argument_vars: false
+        argv:
+          - "{{ backup_remote_python }}"
+          - '-'
+          - "{{ backup_remote_temp.path }}/backup.tar.gz"
+          - "{{ backup_kind }}"
+          - "{{ backup_paths | default(none) | to_json }}"
+        stdin: |
+          import io, json, os, pathlib, re, sys, tarfile
+          from datetime import datetime, timezone
+          METADATA = 'CONTROLLER-BACKUP.json'
+          SSS_OUTPUT = '/root/rescue/SSS/ausgaben'
+          SSS_ROOTS = {SSS_OUTPUT, os.path.realpath(SSS_OUTPUT)}
+          SSS_SHARE = re.compile(r'SSS[12]\|[0-9a-f]{32}\|(?:master|infra)\|[0-9]+\|[0-9]+\|[0-9]{1,3}-[0-9a-fA-F]{16}')
+          SCAN_LIMIT = 1024 * 1024
+
+          def small_file(path):
+              if not path.is_file() or path.stat().st_size > SCAN_LIMIT:
+                  return b''
+              return path.read_bytes()
+
+          def has_share(data):
+              # recover.py ignoriert Leerraum; umbrochene Teile bleiben deshalb verwendbar.
+              return any(SSS_SHARE.search(''.join(data.decode(encoding, 'ignore').split()))
+                         for encoding in ('utf-8', 'utf-16-le', 'utf-16-be'))
+
+          def secret_set(folder):
+              return os.path.lexists(folder / 'UNVOLLSTAENDIG') or b'"satz_id"' in small_file(folder / 'manifest.json')
+
+          def protected(path):
+              # Symlinks werden nur als Link archiviert; deshalb zaehlt der Ort des Eintrags.
+              path = pathlib.Path(os.path.realpath(path.parent)) / path.name
+              if any(str(p) in SSS_ROOTS for p in (path, *path.parents)):
+                  return True
+              if path.is_symlink():
+                  return False
+              if path.is_dir():
+                  # samefile erkennt auch Bind-Mounts des Ausgabeordners.
+                  return secret_set(path) or (os.path.isdir(SSS_OUTPUT) and os.path.samefile(path, SSS_OUTPUT))
+              return has_share(small_file(path))
+
+          output, kind, encoded = sys.argv[1:]
+          sources = json.loads(encoded)
+          if kind == 'cron' and sources is None:
+               sources = ['/etc/crontab', '/etc/anacrontab', '/etc/cron.d',
+                         '/etc/cron.hourly', '/etc/cron.daily', '/etc/cron.weekly',
+                         '/etc/cron.monthly', '/var/spool/cron']
+          if not isinstance(sources, list) or not sources or any(
+                  not isinstance(p, str) or not p.startswith('/') or not p.strip('/')
+                  or '..' in pathlib.PurePosixPath(p).parts for p in sources):
+              raise SystemExit('Ungueltige Quellen')
+          sources = ['/' + str(pathlib.PurePosixPath(p)).lstrip('/') for p in sources]
+          if '/' in sources:
+              raise SystemExit('Ungueltige Quellen')
+          missing = [p for p in sources if not os.path.lexists(p)]
+          if missing and kind != 'cron':
+              raise SystemExit('Fehlende Quellen: ' + ', '.join(missing))
+          for source in map(pathlib.Path, sources):
+              if protected(source) or any(secret_set(p) for p in source.parents):
+                  raise SystemExit('Quelle enthaelt geschuetzte SSS-Geheimnisse: ' + str(source))
+          skipped, excluded = [], []
+          def keep(member):
+              if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
+                  skipped.append(member.name)
+                  return None
+              if protected(pathlib.Path('/' + member.name)):
+                  excluded.append(member.name)
+                  return None
+              return member
+          with tarfile.open(output, 'w:gz', dereference=False) as archive:
+              for source in sources:
+                  if source in missing:
+                      continue
+                  archive.add(source, arcname=source.lstrip('/'), filter=keep)
+              payload = sum(1 for m in archive.getmembers() if m.isfile() and m.size > 0)
+              if not payload:
+                  raise SystemExit('Keine Nutzdaten in den Quellen; nichts uebertragen: ' + ', '.join(sources))
+              metadata = json.dumps({'kind': kind, 'sources': sources,
+                  'missing': missing, 'skipped_special_files': skipped,
+                  'excluded_sss_secrets': excluded, 'payload_files': payload,
+                  'created_at': datetime.now(timezone.utc).isoformat()}, indent=2).encode()
+              member = tarfile.TarInfo(METADATA)
+              member.size = len(metadata)
+              archive.addfile(member, io.BytesIO(metadata))
+          print(json.dumps({'sources': sources, 'missing': missing, 'skipped_special_files': skipped,
+              'excluded_sss_secrets': len(excluded), 'payload_files': payload}))
+      register: backup_collection
+      changed_when: true
+      no_log: true
+
+    - name: Transfer the archive to the controller
+      ansible.builtin.fetch:
+        src: "{{ backup_remote_temp.path }}/backup.tar.gz"
+        dest: "{{ backup_local_temp.path }}/backup.tar.gz"
+        flat: true
+        fail_on_missing: true
+        validate_checksum: true
+      no_log: true
+
+    - name: Verify and publish the archive
+      ansible.builtin.include_tasks: commit.yml
+
+  always:
+    - name: Temporäre Quelldaten entfernen
+      ansible.builtin.file:
+        path: "{{ backup_remote_temp.path }}"
+        state: absent
+      when: backup_remote_temp.path is defined
+
+    - name: Lokalen Arbeitsordner entfernen
+      ansible.builtin.file:
+        path: "{{ backup_local_temp.path }}"
+        state: absent
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"

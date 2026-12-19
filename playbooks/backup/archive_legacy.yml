@@ -1,0 +1,121 @@
+---
+- name: Archive the legacy automatic backup directories
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    backup_kind: cron
+    archive_apply: false
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Require the backup feature
+      ansible.builtin.assert:
+        that: features.backup | default(false) | bool
+
+    - name: Load the shared backup defaults
+      ansible.builtin.include_tasks: tasks/load_defaults.yml
+
+    - name: Check the backup mount before examining legacy archives
+      ansible.builtin.include_tasks: tasks/preflight.yml
+      vars:
+        backup_retention_preview: "{{ not (archive_apply | bool) }}"
+
+    - name: Preview or move the legacy backup directories
+      ansible.builtin.command:
+        expand_argument_vars: false
+        argv:
+          - "{{ backup_controller_python }}"
+          - '-'
+          - "{{ {'root': backup_root, 'apply': archive_apply | bool, 'target_check': backup_target_check_argv, 'pinned_checker': true} | to_json }}"
+        stdin: |
+          import json, os, subprocess, sys, uuid
+          from datetime import datetime, timezone
+          from pathlib import Path
+
+          def verify_target(config):
+              command = config['target_check']
+              if config.get('pinned_checker'):
+                  fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY)
+                  try:
+                      result = subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]],
+                                              pass_fds=(fd,), capture_output=True)
+                  finally:
+                      os.close(fd)
+              else:
+                  result = subprocess.run(command, capture_output=True)
+              if result.returncode or not os.path.samestat(os.stat('.'), os.stat(config['root'])):
+                  raise RuntimeError('The verified backup mount is unavailable or changed.')
+
+          def directory_exists(path):
+              if path.is_symlink() or (path.exists() and not path.is_dir()):
+                  raise RuntimeError(f'Legacy archive path is not a regular directory: {path}')
+              return path.is_dir()
+
+          def archive(config, report):
+              os.umask(0o077)
+              root = Path(config['root'])
+              # Keep all paths relative to the opened mount; a detached mount
+              # must never redirect a move onto the system filesystem.
+              os.chdir(root)
+              verify_target(config)
+              previous = Path('Confbackups')
+              if not directory_exists(previous):
+                  return
+              sources = [previous / name for name in ('cron', 'fstab', 'Scripte')]
+              sources = [source for source in sources if directory_exists(source)]
+              if not sources:
+                  return
+              old = Path('_old')
+              directory_exists(old)
+              stamp = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S')
+              batch = old / f'{stamp}-{uuid.uuid4().hex[:8]}'
+              destination = batch / previous
+              if os.path.lexists(batch):
+                  raise RuntimeError(f'Archive batch already exists: {batch}')
+              moves = [{'from': str(root / source), 'to': str(root / destination / source.name)} for source in sources]
+              if not config['apply']:
+                  report['moves'] = moves
+                  return
+
+              verify_target(config)
+              directory_exists(old)
+              old.mkdir(mode=0o700, exist_ok=True)
+              # Creating a fresh private batch exclusively prevents collisions
+              # with earlier archives and with other backup-archive runs.
+              batch.mkdir(mode=0o700)
+              if batch.stat().st_mode & 0o077:
+                  raise RuntimeError(f'Archive batch does not have private permissions: {batch}')
+              destination.mkdir(mode=0o700)
+              for source, move in zip(sources, moves):
+                  verify_target(config)
+                  if not all(directory_exists(path) for path in (previous, source, old, batch, destination)):
+                      raise RuntimeError(f'An archive path disappeared before moving {source}.')
+                  target = destination / source.name
+                  if os.path.lexists(target):
+                      raise RuntimeError(f'Archive destination already exists: {target}')
+                  source.rename(target)
+                  report['moves'].append(move)
+                  report['applied'] = True
+
+          report = {'applied': False, 'moves': []}
+          try:
+              archive(json.loads(sys.argv[1]), report)
+          except (OSError, RuntimeError) as error:
+              report['error'] = str(error)
+          print(json.dumps(report))
+          sys.exit(int('error' in report))
+      register: legacy_archive_result
+      changed_when: (legacy_archive_result.stdout | default('{}', true) | from_json).get('applied', false)
+      failed_when: false
+      no_log: true
+
+    - name: Show the archive plan or completed moves
+      ansible.builtin.debug:
+        msg: "{{ legacy_archive_result.stdout | from_json }}"
+      when: legacy_archive_result.stdout | default('') | length > 0
+
+    - name: Fail if legacy backup archiving did not complete
+      ansible.builtin.assert:
+        that: legacy_archive_result.rc == 0
+        fail_msg: Legacy backup archiving stopped. Review the reported moves and error.

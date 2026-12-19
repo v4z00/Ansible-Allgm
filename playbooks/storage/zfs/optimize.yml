@@ -1,0 +1,92 @@
+---
+# Optional feature zfs_optimize (off unless enabled). Sets only the ZFS
+# properties listed explicitly in zfs_property_settings for the selected hosts.
+# Use --check to preview. Hosts need the zfs command; no platform is assumed.
+- name: Reconcile explicitly configured ZFS properties
+  hosts: all_linux_systems
+  gather_facts: false
+  become: true
+  vars:
+    zfs_optimize_properties:
+      - compression
+      - atime
+      - relatime
+      - recordsize
+      - xattr
+      - acltype
+      - logbias
+      - primarycache
+      - secondarycache
+      - sync
+      - dedup
+  pre_tasks:
+    - name: Require an explicit target
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Start with --limit HOST or GROUP.
+      tags: [always]
+    - name: Check the feature flag
+      ansible.builtin.assert:
+        that:
+          - features.zfs_optimize | default(false) | bool
+        fail_msg: Enable features.zfs_optimize in group_vars/all/settings.yml to use zfs-optimize.
+      tags: [always]
+  tasks:
+    - name: Require explicit ZFS settings for this host
+      ansible.builtin.assert:
+        that:
+          - zfs_property_settings is defined
+          - zfs_property_settings | type_debug == 'list'
+          - zfs_property_settings | length > 0
+        fail_msg: Set zfs_property_settings for this host; nothing is assumed.
+
+    - name: Validate ZFS settings
+      ansible.builtin.assert:
+        that:
+          - item is mapping
+          - item.dataset is string
+          - item.dataset is match('^[A-Za-z0-9][A-Za-z0-9_./:-]*$')
+          - "'..' not in item.dataset.split('/')"
+          - item.property in zfs_optimize_properties
+          - item.value is string
+          - item.value is match('^[A-Za-z0-9][A-Za-z0-9_.+-]*$')
+        fail_msg: Invalid ZFS setting; dataset, an allowed property and a plain string value are required.
+      loop: "{{ zfs_property_settings }}"
+      loop_control:
+        label: "{{ item.dataset | default('?') }} {{ item.property | default('?') }}"
+
+    - name: Reject duplicate dataset and property pairs
+      ansible.builtin.assert:
+        that:
+          - >-
+            zfs_property_settings | map(attribute='dataset') | zip(zfs_property_settings | map(attribute='property'))
+            | map('join', ' ') | unique | length == zfs_property_settings | length
+        fail_msg: Each dataset and property may appear only once.
+
+    - name: Read the current properties
+      ansible.builtin.command:
+        argv: [zfs, get, -H, -o, value, "{{ item.property }}", "{{ item.dataset }}"]
+      register: zfs_current
+      changed_when: false
+      check_mode: false
+      loop: "{{ zfs_property_settings }}"
+      loop_control:
+        label: "{{ item.dataset }} {{ item.property }}"
+
+    - name: Show planned changes in check mode
+      ansible.builtin.debug:
+        msg: "{{ item.item.dataset }}: {{ item.item.property }} {{ item.stdout }} -> {{ item.item.value }}"
+      loop: "{{ zfs_current.results }}"
+      loop_control:
+        label: "{{ item.item.dataset }} {{ item.item.property }}"
+      when: ansible_check_mode and item.stdout != item.item.value
+
+    - name: Set explicitly configured properties
+      ansible.builtin.command:
+        argv: [zfs, set, "{{ item.item.property }}={{ item.item.value }}", "{{ item.item.dataset }}"]
+      loop: "{{ zfs_current.results }}"
+      loop_control:
+        label: "{{ item.item.dataset }} {{ item.item.property }}={{ item.item.value }}"
+      when: not ansible_check_mode and item.stdout != item.item.value
+      changed_when: true

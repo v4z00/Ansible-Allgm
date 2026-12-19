@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "controller-backup",
+      "description": "Controller-Konfiguration und -Zustand auf ein geprueftes Sicherungsziel sichern",
+      "handler": "bin/control.d/controller-backup.sh",
+      "feature": null,
+      "requires": [
+        "scripts/controller_backup.py",
+        "artifacts/script-library/bin/backup-target-check",
+        "artifacts/script-library/lib/python/backup_target.py"
+      ],
+      "aliases": [
+        {
+          "name": "controller-backup",
+          "args": []
+        }
+      ],
+      "usage": "--target MOUNTPUNKT [--source QUELLE] [--fstype TYP]"
+    }
+  ]
+}

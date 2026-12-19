@@ -1,0 +1,31 @@
+---
+- name: Validate the backup host, archive kind and mount configuration
+  ansible.builtin.assert:
+    that:
+      - not ansible_check_mode
+      - inventory_hostname is regex('[A-Za-z0-9][A-Za-z0-9_.-]*', match_type='fullmatch')
+      - backup_kind is string and backup_kind is regex('[a-z][a-z0-9-]*', match_type='fullmatch')
+      - backup_root is defined and backup_root is string and backup_root.startswith('/') and backup_root != '/'
+      - backup_execution_library is match('^/[^\n]+$')
+    fail_msg: A backup requires a real run and a configured controller mount and script library.
+
+- name: Resolve the shared backup target check command
+  ansible.builtin.set_fact:
+    backup_target_check_argv: >-
+      {{ [backup_controller_python, backup_execution_library ~ '/bin/backup-target-check']
+         + (['--source=' ~ backup_target_source] if backup_target_source | default('') else [])
+         + (['--fstype=' ~ backup_target_fstype] if backup_target_fstype | default('') else [])
+         + (['--read-only'] if backup_retention_preview | default(false) | bool else [])
+         + ['--', backup_root] }}
+  no_log: true
+
+- name: Verify the exact writable backup mount with backup-target-check
+  ansible.builtin.command:
+    argv: "{{ backup_target_check_argv }}"
+    expand_argument_vars: false
+  delegate_to: localhost
+  become: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  changed_when: false
+  no_log: true

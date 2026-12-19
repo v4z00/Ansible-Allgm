@@ -1,0 +1,10 @@
+---
+- name: Require an explicitly read-only retention run
+  ansible.builtin.assert:
+    that: backup_retention_preview | default(false) | bool
+
+- name: Backup-Ziel prüfen
+  ansible.builtin.include_tasks: preflight.yml
+
+- name: Vorhandene Stände bewerten
+  ansible.builtin.include_tasks: commit.yml

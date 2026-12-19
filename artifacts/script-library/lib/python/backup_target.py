@@ -1,5 +1,6 @@
 """Check an exact Linux mount and manage its readiness marker through a pinned fd."""
 
+from contextlib import contextmanager
 import errno
 import os
 from pathlib import Path, PurePosixPath
@@ -101,20 +102,32 @@ def verify_mount(fd, target):
         raise TargetError('The backup mount is read-only.')
     visible = open_directory(path)
     try:
-        if mount_id(visible) != mount:
+        if mount_id(visible) != mount or not os.path.samestat(os.fstat(visible), os.fstat(fd)):
             raise TargetError('The backup mount changed during the check.')
     finally:
         os.close(visible)
     return mount
 
 
-def ensure_marker(fd, mount):
+def marker_fd(fd, read_only):
+    if not read_only:
+        try:
+            return os.open(MARKER, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        except FileExistsError:
+            pass
+    # O_PATH inspects a marker without opening a device, waiting on a FIFO or following a link.
     try:
-        marker = os.open(MARKER, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=fd)
-    except FileExistsError:
-        # O_PATH inspects existing objects without opening a device, waiting on a FIFO,
-        # following a symlink, or requiring permission to read the marker's contents.
-        marker = os.open(MARKER, os.O_PATH | os.O_NOFOLLOW, dir_fd=fd)
+        return os.open(MARKER, os.O_PATH | os.O_NOFOLLOW, dir_fd=fd)
+    except FileNotFoundError:
+        if not read_only:
+            raise
+        return None
+
+
+def ensure_marker(fd, mount, *, read_only=False):
+    marker = marker_fd(fd, read_only)
+    if marker is None:
+        return
     try:
         if not stat.S_ISREG(os.fstat(marker).st_mode) or mount_id(marker) != mount:
             raise TargetError('.mount_ok must be a regular file on the same mount.')
@@ -122,21 +135,35 @@ def ensure_marker(fd, mount):
         os.close(marker)
 
 
-def check_target(target):
-    """Check a normalized target and create .mount_ok only within its verified mount."""
+@contextmanager
+def checked_target(target, *, read_only=False, mount_fd=None):
+    """Keep the verified mount pinned while a caller performs directory-relative work."""
     if not hasattr(os, 'O_PATH'):
         raise TargetError('Backup target checks require Linux mount namespaces.')
     try:
-        fd = open_directory(target['path'])
+        fd = open_directory(target['path']) if mount_fd is None else os.dup(mount_fd)
+    except OSError as error:
+        raise TargetError(f'Cannot open the backup mount: {error.strerror}.') from None
+    try:
         try:
             mount = verify_mount(fd, target)
             if not os.access(f'/proc/self/fd/{fd}', os.W_OK | os.X_OK, effective_ids=True):
                 raise TargetError('The job user cannot write to the backup mount.')
             # Even a lazy unmount cannot redirect this relative create to the underlying directory.
-            ensure_marker(fd, mount)
+            if read_only:
+                ensure_marker(fd, mount, read_only=True)
+            else:
+                ensure_marker(fd, mount)
             verify_mount(fd, target)
-        finally:
-            os.close(fd)
-    except OSError as error:
-        reason = error.strerror or errno.errorcode.get(error.errno, 'I/O error')
-        raise TargetError(f'Cannot access the backup mount or .mount_ok: {reason}.') from None
+        except OSError as error:
+            reason = error.strerror or errno.errorcode.get(error.errno, 'I/O error')
+            raise TargetError(f'Cannot access the backup mount or .mount_ok: {reason}.') from None
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def check_target(target, *, read_only=False, mount_fd=None):
+    """Check a normalized target and create .mount_ok only within its verified mount."""
+    with checked_target(target, read_only=read_only, mount_fd=mount_fd):
+        pass
