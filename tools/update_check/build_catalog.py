@@ -98,13 +98,15 @@ def build(package, home=False):
         'controller_backup_target': 'Exakter lokaler Mountpunkt für Controller-Konfiguration und -Zustand.',
         'controller_backup_target_source': 'Optionale erwartete Controller-Backup-Quelle, wie von Linux gemeldet.',
         'controller_backup_target_fstype': 'Optional erwarteter Dateisystemtyp am Controller-Backup-Mount.',
+        'controller_backup_retention': 'Controller-Fristen days, weeks, months; sonst gemeinsame Regeln.',
+        'controller_backup_retention_enabled': 'Retention mit --rotate erlauben; sonst gilt der gemeinsame Schalter.',
         'controller_backup_smb_group_access': 'root:root-Gruppenrechte am exakt gebundenen CIFS-Ziel erlauben.',
         'backup_root': 'Exakter Controller-Mountpunkt für die Host-Sicherungen.',
         'backup_target_source': 'Optionale erwartete Mountquelle für die Host-Sicherungen.',
         'backup_target_fstype': 'Optional erwarteter Dateisystemtyp für die Host-Sicherungen.',
         'backup_smb_group_access': (
             'Expliziter Gruppenzugriff für Linux- und Add-on-Sicherungen auf exakt gebundenem root:root-CIFS. '
-            'Keine automatische Löschung auf SMB.'
+            'Retention nur mit unabhängig geprüftem lokalem Beleg.'
         ),
         'backup_controller_library_root': 'Alternative Script-Library statt der mitgelieferten Bibliothek.',
         'host_backup_paths': 'Absolute Host-Quellen je Sicherungstyp, etwa certificates oder bond-monitor.',
@@ -171,6 +173,8 @@ def build(package, home=False):
         'controller_backup_target': ('/mnt/controller-backup', True),
         'controller_backup_target_source': ('nas.example.invalid:/controllers', True),
         'controller_backup_target_fstype': ('nfs4', True),
+        'controller_backup_retention': ({'days': 30, 'weeks': 12, 'months': 12}, True),
+        'controller_backup_retention_enabled': (True, True),
         'controller_backup_smb_group_access': (False, True),
         'backup_root': ('/mnt/host-backups', True),
         'backup_target_source': ('nas.example.invalid:/hosts', True),

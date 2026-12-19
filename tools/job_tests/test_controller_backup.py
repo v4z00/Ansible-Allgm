@@ -124,7 +124,7 @@ class ControllerFixture(unittest.TestCase):
         argv = [action, '--project', str(layout['project']), '--system-root', str(layout['system']), *rest]
 
         @contextlib.contextmanager
-        def fake_mount(target, _source, _fstype):
+        def fake_mount(target, _source, _fstype, *, read_only=False):
             fd = os.open(target, os.O_RDONLY | os.O_DIRECTORY)
             try:
                 yield fd, lambda: None
@@ -149,6 +149,51 @@ class ControllerFixture(unittest.TestCase):
 
 
 class ControllerBackup(ControllerFixture):
+    def test_controller_policy_prefers_site_rules_then_legacy_scripts(self):
+        project = self.source['project']
+        settings = project / 'group_vars/all/settings.yml'
+        write(
+            settings,
+            'backup_retention: {scripts: {days: 17, weeks: 4, months: 5}, default: {days: 3, weeks: 0, months: 0}}\n',
+        )
+        self.assertEqual(cb.retention_config(project), ({'days': 17, 'weeks': 4, 'months': 5}, True))
+        with settings.open('a') as stream:
+            stream.write('controller_backup_retention: {days: 19, weeks: 10, months: 7}\n')
+            stream.write('controller_backup_retention_enabled: false\n')
+        self.assertEqual(cb.retention_config(project), ({'days': 19, 'weeks': 10, 'months': 7}, False))
+
+    def test_controller_rotation_preview_keeps_manual_backups_and_applies_only_after_success(self):
+        import backup_retention
+
+        day = cb.datetime.datetime(2020, 1, 1, tzinfo=cb.datetime.UTC)
+        settings = self.source['project'] / 'group_vars/all/settings.yml'
+        write(settings, 'controller_backup_retention: {days: 1, weeks: 0, months: 0}\n')
+        options = ('backup', '--target', str(self.target))
+        with patch.object(backup_retention, 'independent'):
+            with patch.object(cb, 'now', return_value=day):
+                code, _, error = self.cli(self.source, *options, '--rotate')
+                self.assertEqual(code, 0, error)
+            (old,) = self.target.iterdir()
+            with patch.object(cb, 'now', return_value=day + cb.datetime.timedelta(days=2)):
+                code, _, error = self.cli(self.source, *options)
+                self.assertEqual(code, 0, error)
+            (manual,) = set(self.target.iterdir()) - {old}
+            with patch.object(cb, 'now', return_value=day + cb.datetime.timedelta(days=4)):
+                code, output, error = self.cli(self.source, *options, '--retention-preview')
+                self.assertEqual(code, 0, error)
+                planned = json.loads(output)
+                self.assertEqual(planned['entries'], {old.name: 'behalten', manual.name: 'geschuetzt'})
+                self.assertEqual(planned['removed'], [])
+                with patch.object(cb, 'write_archive', side_effect=OSError('synthetic backup failure')):
+                    code, _, _ = self.cli(self.source, *options, '--rotate')
+                    self.assertEqual(code, 2)
+                self.assertEqual(set(self.target.iterdir()), {old, manual})
+                code, output, error = self.cli(self.source, *options, '--rotate')
+                self.assertEqual(code, 0, error)
+                self.assertEqual(json.loads(output.splitlines()[0])['removed'], [old.name])
+            self.assertTrue(manual.is_dir())
+            self.assertEqual(len(list(self.target.iterdir())), 2)
+
     def test_round_trip_into_an_empty_controller(self):
         folder, out = self.backup()
         self.assertNotIn(SECRET, out)
@@ -412,6 +457,31 @@ class SmbGroupAccess(ControllerFixture):
         self.assertEqual(sorted(path.name for path in self.target.iterdir()), [])
         for root in self.empty.values():
             self.assertEqual(list(root.iterdir()), [])
+
+    def test_smb_rotation_does_not_enrol_old_restore_receipts(self):
+        import backup_retention
+
+        day = cb.datetime.datetime(2020, 1, 1, tzinfo=cb.datetime.UTC)
+        settings = self.source['project'] / 'group_vars/all/settings.yml'
+        write(settings, 'controller_backup_retention: {days: 1, weeks: 0, months: 0}\n')
+        args = ('backup', '--target', str(self.target), *SMB_ARGS, '--smb-group-access')
+        with self.smb(), patch.object(backup_retention, 'independent'):
+            with patch.object(cb, 'now', return_value=day):
+                manual, _ = self.smb_backup('--smb-group-access')
+            self.assertTrue(self.receipt_for(manual).is_file())
+            with patch.object(cb, 'now', return_value=day + cb.datetime.timedelta(days=2)):
+                code, _, error = self.cli(self.source, *args, '--rotate')
+                self.assertEqual(code, 0, error)
+            (previous,) = set(self.target.iterdir()) - {manual}
+            with patch.object(cb, 'now', return_value=day + cb.datetime.timedelta(days=4)):
+                code, preview, error = self.cli(self.source, *args, '--retention-preview')
+                self.assertEqual(code, 0, error)
+                self.assertEqual(json.loads(preview)['entries'][manual.name], 'geschuetzt')
+                code, output, error = self.cli(self.source, *args, '--rotate')
+                self.assertEqual(code, 0, error)
+                self.assertEqual(json.loads(output.splitlines()[0])['removed'], [previous.name])
+            self.assertFalse(previous.exists())
+            self.assertTrue(manual.is_dir())
 
     def test_group_backup_writes_local_receipt_and_restores_only_with_independent_hash(self):
         with self.smb():

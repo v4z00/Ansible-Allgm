@@ -4,6 +4,11 @@
 reads and verifies the current [host backups](backup.md). It shows which archives
 would stay, be protected from deletion, or qualify for deletion. It creates no
 marker, archive or lockfile and removes nothing.
+With the SMB opt-in, only automatic backups that match their private local
+receipts for this controller, mount, host and kind can become candidates.
+Unregistered backups stay protected and a receipt or integrity error blocks
+deletion. For the controller itself run
+`bin/control controller-backup --retention-preview`.
 
 <details>
 <summary>Catalog metadata (JSON)</summary>
@@ -51,7 +56,7 @@ marker, archive or lockfile and removes nothing.
     "bin/control.d/backup-retention-preview.json": "72ad559b2ea8075e46722e0dfbe62549c89484879a861616124a39e985102c5f",
     "bin/control.d/backup-retention-preview.sh": "8d5ede896972373087610aba2ddb1f5fde058124f014aa7063051ade73e6d279",
     "playbooks/backup/preview_retention.yml": "a004073b8204ff64dcafff4d1df98347d795533734dcd155a6e2a802d8dcde93",
-    "playbooks/backup/tasks/commit.yml": "c63bca899b3f7f632a3df4bdce2c3991c754052d2c55b2f058f9b81662270254"
+    "playbooks/backup/tasks/commit.yml": "ed71e438e4420282fe7c7899e72ffea5b8cf9e2f43d18c33dd01e00207e5c852"
   },
   "i18n": {
     "de": {

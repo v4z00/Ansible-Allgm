@@ -12,6 +12,11 @@ controller_schedules:
     state: present
 ```
 
+For a scheduled `controller-backup` that should apply its verified retention,
+set `args: ['--rotate']`. Review `bin/control controller-backup --retention-preview`
+and the separate Linux and OpenWrt retention previews before enabling the jobs.
+Keep existing per-kind site policies where configured.
+
 `bin/control schedules --check` reads the crontab, reports conflicts and
 previews changes without writing cron entries. Run the command without
 `--check` to apply the reviewed configuration. Jobs use the shared

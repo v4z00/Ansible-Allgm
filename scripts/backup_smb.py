@@ -9,6 +9,7 @@ import shutil
 import stat
 
 from backup_target import TargetError, checked_target, filesystem_type, mount_id, open_directory, require_smb_root
+from backup_retention import rotation
 
 
 DIRECTORY = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
@@ -72,11 +73,33 @@ def copy_payload(stage, stage_mount, dest, mount, name, expected):
             raise TargetError('Published backup payload hash does not match.')
 
 
-def publish(target, parts, stage, record, expected_mount):
+def retention(target, parts, root, parent, mount, scope, files, policy, now, new=None):
+    def check_entry(fd, kind):
+        require_entry(fd, mount, kind, shared=True)
+
+    def verify():
+        verify_destination(root, parts, target, mount, parent)
+
+    return rotation(parent, scope, files, policy, now, check_entry, verify, new=new)
+
+
+def preview(target, parts, scope, files, policy, now):
+    with checked_target(target, read_only=True, smb_group=True) as root:
+        mount = mount_id(root)
+        try:
+            with destination_dir(root, parts, mount) as parent:
+                return retention(target, parts, root, parent, mount, scope, files, policy, now)
+        except FileNotFoundError:
+            # There is no backup namespace to inspect; create nothing.
+            return {'policy': policy, 'entries': {}, 'errors': [], 'removed': []}
+
+
+def publish(target, parts, stage, record, expected_mount, *, scope=None, policy=None, now=None):
     """Reserve a unique directory; only the last, exclusive manifest marks completion."""
     identifier = record['id']
     if set(record['files']) not in ({'backup.tar.gz'}, {'backup.tar.gz', 'packages.txt'}):
         raise TargetError('Unexpected backup payload.')
+    result = {'entries': {}, 'errors': [], 'removed': []}
     stage_fd = open_directory(str(stage))
     try:
         stage_mount = mount_id(stage_fd)
@@ -104,6 +127,20 @@ def publish(target, parts, stage, record, expected_mount):
                         require_entry(manifest.fileno(), mount, stat.S_IFREG, shared=True)
                         if manifest.read(len(data) + 1) != data:
                             raise TargetError('Published backup manifest does not match.')
+                if scope is not None:
+                    hashes = record['files'] | {'manifest.json': hashlib.sha256(data).hexdigest()}
+                    result = retention(
+                        target,
+                        parts,
+                        root,
+                        parent,
+                        mount,
+                        scope,
+                        set(hashes),
+                        policy,
+                        now,
+                        new=(identifier, now, hashes),
+                    )
     finally:
         os.close(stage_fd)
-    return Path(target['path']).joinpath(*parts, identifier)
+    return Path(target['path']).joinpath(*parts, identifier), result

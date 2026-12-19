@@ -305,16 +305,25 @@
               with os.fdopen(os.open(path, flags, 0o600), 'a') as stream:
                   stream.write('published\n')
 
-      def publish_smb(config, destination, stage, checksums, now, mounted):
-          from backup_smb import publish as smb_publish
+      def smb_settings(config):
           from backup_target import normalize_targets
           target, = normalize_targets([{'path': config['root'], 'source': config['source'], 'fstype': config['fstype']}])
+          scope = {'project': config['publisher_root'], 'mount': target, 'host': config['host'], 'kind': config['kind']}
+          return target, scope
+
+      def publish_smb(config, destination, stage, checksums, now, mounted):
+          from backup_smb import publish as smb_publish
+          target, scope = smb_settings(config)
           identifier = 'controller-auto-' + now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:12]
           record = {'owner': OWNER, 'host': config['host'], 'kind': config['kind'], 'id': identifier,
                     'created_at': now.isoformat(), 'files': checksums, 'access': 'smb-group'}
-          final = smb_publish(target, destination.parts, stage, record, mounted)
+          rotate = config.get('rotate', True)
+          final, report = smb_publish(target, destination.parts, stage, record, mounted,
+                                      scope=scope if rotate else None, policy=config['retention'], now=now)
           receipt()
-          print(json.dumps({'backup': str(final), 'rotation': False, 'removed': [], 'protected': {}, 'failed': {}}))
+          print(json.dumps(report | {'backup': str(final), 'rotation': bool(rotate) and not report['errors']}))
+          if report['errors']:
+              raise SystemExit('Sicherung veroeffentlicht; Retention wegen ungueltiger lokaler Belege oder Nutzdaten gestoppt.')
 
       def run(config, now=None):
           os.umask(0o077)
@@ -345,15 +354,21 @@
           else:
               destination = Path('Confbackups/autobackup') / host / kind
           safe(destination)
+          files = ['backup.tar.gz', 'packages.txt'] if kind == 'openwrt' else ['backup.tar.gz']
           if config.get('preview'):
-              if rotation_allowed:
+              if smb:
+                  from backup_smb import preview as smb_preview
+                  target, scope = smb_settings(config)
+                  report = smb_preview(target, destination.parts, scope, {*files, 'manifest.json'}, policy,
+                                       now or datetime.now(timezone.utc))
+                  print(json.dumps(report | {'preview': True, 'rotation': True}))
+              elif rotation_allowed:
                   preview(config, destination, host, kind, policy, now or datetime.now(timezone.utc))
               else:
                   print(json.dumps({'preview': True, 'rotation': False, 'entries': {},
                                     'reason': 'SMB-Manifeste autorisieren keine automatische Bereinigung'}))
               return
           stage = safe(config['stage']) if smb else Path(config['stage']).resolve(strict=True)
-          files = ['backup.tar.gz', 'packages.txt'] if kind == 'openwrt' else ['backup.tar.gz']
           for name in files:
               path = safe(stage / name)
               if not path.is_file() or path.stat().st_size == 0:

@@ -8,6 +8,7 @@
       "feature": null,
       "requires": [
         "scripts/controller_backup.py",
+        "scripts/backup_retention.py",
         "artifacts/script-library/bin/backup-target-check",
         "artifacts/script-library/lib/python/backup_target.py"
       ],
@@ -17,7 +18,7 @@
           "args": []
         }
       ],
-      "usage": "[--target MOUNTPUNKT] [--source QUELLE] [--fstype TYP] [--smb-group-access]"
+      "usage": "[--target MOUNTPUNKT] [--source QUELLE] [--fstype TYP] [--smb-group-access] [--rotate | --retention-preview]"
     }
   ]
 }

@@ -53,10 +53,13 @@ features:
 # controller_backup_target_fstype: nfs4
 # Nur für ein exakt an Quelle und fstype cifs gebundenes root:root-SMB-Ziel:
 # controller_backup_smb_group_access: false
+# Controller-Fristen für geplante Sicherungen mit --rotate (sonst backup_retention.controller/scripts/default).
+# controller_backup_retention: {days: 30, weeks: 12, months: 12}
+# controller_backup_retention_enabled: true
 # backup_root: /mnt/host-backups
 # backup_target_source: 'nas.example.invalid:/hosts'
 # backup_target_fstype: nfs4
-# Opt-in für root:root-CIFS (0770) mit exakter Quelle und Typ cifs; keine automatische Retention auf SMB.
+# Opt-in für root:root-CIFS (0770), exakte Quelle/Typ cifs; Retention nur mit privaten lokalen Belegen.
 # backup_smb_group_access: false
 # backup_controller_library_root: /opt/script-library
 # ZFS-Eigenschaften nur im Inventar des jeweiligen Hosts konfigurieren:

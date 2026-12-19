@@ -101,6 +101,8 @@
     { "key": "controller_backup_target_source", "type": "string", "required": false },
     { "key": "controller_backup_target_fstype", "type": "string", "required": false },
     { "key": "controller_backup_smb_group_access", "type": "boolean", "required": false },
+    { "key": "controller_backup_retention", "type": "mapping", "required": false },
+    { "key": "controller_backup_retention_enabled", "type": "boolean", "required": false },
     { "key": "backup_root", "type": "string", "required": false, "feature": "backup" },
     { "key": "backup_target_source", "type": "string", "required": false, "feature": "backup" },
     { "key": "backup_target_fstype", "type": "string", "required": false, "feature": "backup" },

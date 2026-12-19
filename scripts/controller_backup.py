@@ -35,8 +35,9 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'artifacts/script-library/lib/python'))
+sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'artifacts/script-library/lib/python')]
 from backup_target import TargetError, checked_target, mount_id, normalize_targets, verify_mount  # noqa: E402
+from backup_retention import DEFAULT_POLICY, bound_entry, policy_values, rotation  # noqa: E402
 
 FORMAT = 1
 ARCHIVE = 'controller.tar.gz'
@@ -338,12 +339,12 @@ def metadata(layout):
 
 
 @contextmanager
-def open_target(target, source, fstype):
+def open_target(target, source, fstype, *, read_only=False):
     settings = {'path': target}
     settings.update({key: value for key, value in (('source', source), ('fstype', fstype)) if value is not None})
     try:
         settings = normalize_targets([settings])[0]
-        with checked_target(settings) as mount:
+        with checked_target(settings, **({'read_only': True} if read_only else {})) as mount:
             fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY, dir_fd=mount)
             try:
                 yield fd, lambda: verify_mount(fd, settings)
@@ -486,13 +487,64 @@ def write_receipt(final, record, target_fd):
         os.close(fd)
 
 
+def retention_config(project):
+    specific = literal_value(project, 'controller_backup_retention')
+    if specific is None:
+        shared = literal_value(project, 'backup_retention')
+        if shared is None:
+            shared = {}
+        if not isinstance(shared, dict):
+            raise BackupError('backup_retention muss eine Zuordnung von Sicherungsarten zu Regeln sein.')
+        specific = next((shared[key] for key in ('controller', 'scripts', 'default') if key in shared), DEFAULT_POLICY)
+    enabled = literal_value(project, 'controller_backup_retention_enabled')
+    if enabled is None:
+        enabled = literal_value(project, 'backup_retention_enabled')
+    if enabled is not None and type(enabled) is not bool:
+        raise BackupError('Die Freigabe fuer Controller-Retention muss ein YAML-Boolean sein.')
+    return policy_values(specific), enabled is not False
+
+
+def controller_rotation(layout, target, source, fstype, group, fd, verify, policy, *, new=None):
+    mounted = mount_id(fd) if sys.platform == 'linux' else None
+    scope = {
+        'kind': 'controller',
+        'roots': {key: str(path) for key, path in layout.items()},
+        'target': target,
+        'source': source,
+        'fstype': fstype,
+        'host': socket.gethostname(),
+        'group': group,
+    }
+
+    def check_entry(entry, kind):
+        bound_entry(entry, mounted)
+        try:
+            require_owned(entry, stat.S_ISDIR if kind == stat.S_IFDIR else stat.S_ISREG, group)
+        except BackupError as error:
+            raise TargetError(str(error)) from None
+        if kind == stat.S_IFREG and os.fstat(entry).st_nlink != 1:
+            raise TargetError('Verlinkte Dateien koennen nicht automatisch entfernt werden.')
+
+    return rotation(fd, scope, {ARCHIVE, MANIFEST}, policy, now(), check_entry, verify, new=new)
+
+
 def backup(args):
     layout = roots(args)
     target, source, fstype, group = resolve_target(args, layout['project'])
+    if args.rotate or args.retention_preview:
+        policy, rotation_enabled = retention_config(layout['project'])
+    if args.retention_preview:
+        with open_target(target, source, fstype, read_only=True) as (target_fd, verify):
+            if group:
+                require_share_root(target_fd)
+            report = controller_rotation(layout, target, source, fstype, group, target_fd, verify, policy)
+        print(json.dumps(report | {'preview': True, 'enabled': rotation_enabled}, sort_keys=True))
+        return 2 if report['errors'] else 0
     entries, skipped = collect(layout)
     if not entries:
         raise BackupError('Keine Controller-Daten gefunden, nichts geschrieben.')
-    stamp = now().strftime('%Y%m%dT%H%M%SZ')
+    created = now().replace(microsecond=0)
+    stamp = created.strftime('%Y%m%dT%H%M%SZ')
     final = f'{PREFIX}{stamp}-{secrets.token_hex(4)}'
     partial = f'.{final}.partial'
     notes = set()
@@ -513,7 +565,7 @@ def backup(args):
                 counts[record['category']] = counts.get(record['category'], 0) + 1
             manifest = {
                 'format': FORMAT,
-                'created': now().isoformat(timespec='seconds'),
+                'created': created.isoformat(timespec='seconds'),
                 **metadata(layout),
                 'archive': {'name': ARCHIVE, 'sha256': archive_hash, 'size': archive_size},
                 'categories': dict(sorted(counts.items())),
@@ -556,6 +608,23 @@ def backup(args):
                     f'Sicherung {final} erstellt, lokaler Beleg fehlt ({detail}). '
                     f'Manifest-SHA256 separat und vertrauenswuerdig notieren: {manifest_hash}'
                 ) from None
+        if args.rotate and rotation_enabled:
+            report = controller_rotation(
+                layout,
+                target,
+                source,
+                fstype,
+                group,
+                target_fd,
+                verify,
+                policy,
+                new=(final, created, {ARCHIVE: archive_hash, MANIFEST: manifest_hash}),
+            )
+            print(json.dumps(report, sort_keys=True))
+            if report['errors']:
+                raise BackupError(
+                    f'Sicherung {final} erstellt; Retention wegen ungueltiger Belege oder Nutzdaten gestoppt.'
+                )
     print(f'Controller-Sicherung erstellt: {Path(target) / final}')
     for category, count in sorted(counts.items()):
         print(f'  {category}: {count}')
@@ -961,6 +1030,11 @@ def parser():
     create.add_argument('--target', help='Absoluter Mountpunkt des Sicherungsziels')
     create.add_argument('--source', help='Erwartete Mountquelle laut mountinfo')
     create.add_argument('--fstype', help='Erwarteter Dateisystemtyp')
+    retention = create.add_mutually_exclusive_group()
+    retention.add_argument(
+        '--rotate', action='store_true', help='Automatischen Stand belegen und Aufbewahrung anwenden'
+    )
+    retention.add_argument('--retention-preview', action='store_true', help='Nur belegte Loeschkandidaten anzeigen')
     back = sub.choices['restore']
     back.add_argument('backup', help='Verzeichnis einer Controller-Sicherung')
     back.add_argument('--apply', action='store_true', help='Wiederherstellung schreiben (sonst nur Vorschau)')
@@ -976,7 +1050,7 @@ def main(argv=None):
     os.umask(0o077)
     try:
         return backup(args) if args.action == 'backup' else restore(args)
-    except BackupError as error:
+    except (BackupError, TargetError) as error:
         print(f'Abbruch: {error}', file=sys.stderr)
         return 2
     except (OSError, tarfile.TarError, ValueError, KeyError, TypeError, sqlite3.Error) as error:

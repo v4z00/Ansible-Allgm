@@ -60,9 +60,11 @@ Syntaxprüfung auch Rollen in verifizierten Add-on-Mounts.
 Linux-Host- und Add-on-Sicherungen unterstützen denselben vorhandenen
 `root:root`-CIFS-Mount mit `backup_smb_group_access: true`, exakter
 `backup_target_source` und `backup_target_fstype: cifs`. Die Veröffentlichung
-prüft die tatsächlich geöffnete Mount-ID, lässt lokales Staging privat und
-löscht auf SMB niemals automatisch ältere Sicherungen. Ohne Opt-in bleiben
-Gruppenrechte bei der Veröffentlichung unzulässig.
+prüft die tatsächlich geöffnete Mount-ID und lässt lokales Staging privat.
+SMB-Retention prüft Manifest und Nutzdaten anhand lokaler, an Controller und
+Sicherungsziel gebundener Belege. Unbelegte Altstände und manuelle Sicherungen
+bleiben geschützt. `controller-backup --rotate` übernimmt diese Prüfung für
+reguläre Sicherungen; `--retention-preview` prüft ohne Schreibzugriff.
 
 ## 1.1.11 – 2026-12-19
 

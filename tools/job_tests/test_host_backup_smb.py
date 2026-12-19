@@ -9,6 +9,7 @@ import stat
 import sys
 import tempfile
 import unittest
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -20,6 +21,7 @@ LIBRARY = ROOT / 'artifacts/script-library/lib/python'
 sys.path[:0] = [str(ROOT / 'scripts'), str(LIBRARY)]
 import backup_smb  # noqa: E402
 import backup_target  # noqa: E402
+import backup_retention  # noqa: E402
 
 
 class HostBackupSmb(unittest.TestCase):
@@ -32,6 +34,8 @@ class HostBackupSmb(unittest.TestCase):
         self.storage.chmod(0o770)
         self.stage = self.base / 'stage'
         self.stage.mkdir(mode=0o700)
+        self.home = self.base / 'home'
+        self.home.mkdir(mode=0o700)
         archive(self.stage / 'backup.tar.gz', 'etc/config/example')
         (self.stage / 'backup.tar.gz').chmod(0o600)
         (self.stage / 'packages.txt').write_text('example-package - 1\n')
@@ -71,6 +75,9 @@ class HostBackupSmb(unittest.TestCase):
                 st_uid=0,
                 st_gid=gid if on_share(fd) else 0,
                 st_nlink=info.st_nlink,
+                st_size=info.st_size,
+                st_mtime_ns=info.st_mtime_ns,
+                st_ctime_ns=info.st_ctime_ns,
             )
 
         def mkdir(path, mode=0o777, *, dir_fd=None):
@@ -98,7 +105,7 @@ class HostBackupSmb(unittest.TestCase):
             return '42'
 
         @contextlib.contextmanager
-        def checked(target, *, smb_group):
+        def checked(target, *, smb_group, read_only=False):
             assert smb_group
             fd = real_open(target['path'], backup_smb.DIRECTORY)
             try:
@@ -122,15 +129,22 @@ class HostBackupSmb(unittest.TestCase):
         ):
             yield
 
-    def commit(self, *, gid=0, **changes):
+    def commit(self, *, gid=0, clock=None, **changes):
         code = {'__name__': 'test_commit'}
         exec(backend('commit.yml'), code)
         previous = Path.cwd()
+        umask = os.umask(0o077)
         output = io.StringIO()
         try:
-            with self.simulated_mount(gid=gid), contextlib.redirect_stdout(output):
-                code['run'](self.config | changes)
+            with (
+                self.simulated_mount(gid=gid),
+                contextlib.redirect_stdout(output),
+                patch.object(Path, 'home', return_value=self.home),
+                patch.object(backup_retention, 'independent'),
+            ):
+                code['run'](self.config | changes, now=clock)
         finally:
+            os.umask(umask)
             os.chdir(previous)
         return json.loads(output.getvalue())
 
@@ -156,7 +170,7 @@ class HostBackupSmb(unittest.TestCase):
         for path in (self.storage / 'Confbackups', *old.parents[:3], old, self.target / 'unrelated'):
             path.chmod(0o770)
         report = self.commit()
-        self.assertFalse(report['rotation'])
+        self.assertTrue(report['rotation'])
         self.assertEqual(report['removed'], [])
         self.assertEqual(json.loads((old / 'manifest.json').read_text()), old_record)
         self.assertEqual({path.name for path in old.iterdir()}, {'backup.tar.gz', 'packages.txt', 'manifest.json'})
@@ -186,3 +200,33 @@ class HostBackupSmb(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'Symlink'):
             self.commit()
         self.assertEqual({path.name for path in self.stage.iterdir()}, {'backup.tar.gz', 'packages.txt'})
+
+    def test_preview_and_rotation_require_private_receipts_and_keep_a_good_backup(self):
+        now = datetime.now(UTC)
+        old = Path(self.commit(clock=now - timedelta(days=4))['backup'])
+        manual = Path(self.commit(clock=now - timedelta(days=3), rotate=False)['backup'])
+        good = Path(self.commit(clock=now - timedelta(days=2))['backup'])
+        self.assertFalse(old.exists())
+        self.assertTrue(manual.exists())
+        preview = self.commit(clock=now, preview=True)
+        self.assertEqual(preview['entries'][manual.name], 'geschuetzt')
+        self.assertEqual(preview['entries'][good.name], 'behalten')
+        self.assertEqual(preview['removed'], [])
+        self.assertTrue(good.exists())
+        report = self.commit(clock=now)
+        self.assertEqual(report['removed'], [good.name])
+        self.assertTrue(Path(report['backup']).exists())
+        self.assertTrue(manual.exists())
+
+    def test_a_replaced_registered_payload_blocks_rotation_without_following_symlinks(self):
+        now = datetime.now(UTC)
+        old = Path(self.commit(clock=now - timedelta(days=3))['backup'])
+        (old / 'packages.txt').unlink()
+        (old / 'packages.txt').symlink_to(self.stage / 'packages.txt')
+        preview = self.commit(clock=now, preview=True)
+        self.assertEqual(preview['errors'], [old.name])
+        with self.assertRaisesRegex(SystemExit, 'Retention'):
+            self.commit(clock=now)
+        self.assertTrue((old / 'backup.tar.gz').exists())
+        self.assertTrue((old / 'packages.txt').is_symlink())
+        self.assertTrue((self.stage / 'packages.txt').exists())

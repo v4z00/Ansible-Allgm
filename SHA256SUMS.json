@@ -479,7 +479,7 @@
       "mode": "0755"
     },
     "bin/control.d/controller-backup.json": {
-      "sha256": "34db6746b76386127f9768df068696f6c78ff2e01d5007fc74c35a053a652821",
+      "sha256": "316c49c117a82d384f202bf25e8a2de41c5408b2454f356d6b0999f7548ca492",
       "mode": "0644"
     },
     "bin/control.d/controller-backup.sh": {
@@ -983,11 +983,11 @@
       "mode": "0644"
     },
     "descriptions/commands/backup-retention-preview.md": {
-      "sha256": "da449b30cc2af293b7f570d97e21de67d711e723e7fde15c71dbf7b76032d8da",
+      "sha256": "cd49533807464dc1639dd37c691fb7cea8916c064afa25bb1ec85a6e25f2b3c7",
       "mode": "0644"
     },
     "descriptions/commands/backup.md": {
-      "sha256": "7c47bb4efadf50ae423f4cf12eb351b8e7e4687b9575ad282c3bd0ebc47149f2",
+      "sha256": "4ff7f26d9e68cf66d4ba65ad46038736c8f1156bc1c4fa1b563601aa71525097",
       "mode": "0644"
     },
     "descriptions/commands/base-all.md": {
@@ -1035,11 +1035,11 @@
       "mode": "0644"
     },
     "descriptions/commands/controller-backup.md": {
-      "sha256": "8cc8412b798177590c9b94e352aa0ec0c75fd32d346e638cf031050a0064fe0d",
+      "sha256": "6cca33b7c016e17fba9d8bf0667410e5a388865261cd43ad99029303280656ec",
       "mode": "0644"
     },
     "descriptions/commands/controller-restore.md": {
-      "sha256": "7293a79de3269a14a025232c2a3e07fdce0718744f5f0140ae6e32373d2fd42c",
+      "sha256": "dca99d18bc3eca280bc67b2447a22ad9f034340e22ec5d89b227a145d9f612f3",
       "mode": "0644"
     },
     "descriptions/commands/crl-renew.md": {
@@ -1183,7 +1183,7 @@
       "mode": "0644"
     },
     "descriptions/commands/schedules.md": {
-      "sha256": "8bbdc90b5216ea665bab53369d8507c77540c4990f4e9511e201a8bb3524df50",
+      "sha256": "2cdf2fe9b1261f3af04162eb14c485cca9f322a27c4181764d62f826173ca224",
       "mode": "0644"
     },
     "descriptions/commands/scripts-deploy.md": {
@@ -1267,7 +1267,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/group_vars__all__settings.md": {
-      "sha256": "77443a12b576dc30e9e59da27a2c8aca4ef42df4c779ec55e3b96790303e0d54",
+      "sha256": "f837a1ffeeed94cb139e08bfc9b66c8c4a38b869431fe9a951fd5101407c037e",
       "mode": "0644"
     },
     "descriptions/configurations/installation-allgm.md": {
@@ -1559,7 +1559,7 @@
       "mode": "0644"
     },
     "descriptions/reference/settings/all_settings.example.yml": {
-      "sha256": "a4e99a190f51210a57bf9cd215bfa2287a24389652aacbb6ba8b499e164deb23",
+      "sha256": "d31982d03101e21fdd89a0177c217f74b9d476382521a895e87d391d0cc633cc",
       "mode": "0644"
     },
     "descriptions/reference/settings/controller_paths.example.yml": {
@@ -1567,7 +1567,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "0fe8cd682f90032a966349165ceec1df7805bbd9c84f59ab88312c677976bad3",
+      "sha256": "edb52e094c92ec308ae30857ffa71a0fd92a760f72f5010444345dab3b23b578",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1751,7 +1751,7 @@
       "mode": "0644"
     },
     "playbooks/backup/tasks/commit.yml": {
-      "sha256": "c63bca899b3f7f632a3df4bdce2c3991c754052d2c55b2f058f9b81662270254",
+      "sha256": "ed71e438e4420282fe7c7899e72ffea5b8cf9e2f43d18c33dd01e00207e5c852",
       "mode": "0644"
     },
     "playbooks/backup/tasks/host.yml": {
@@ -2750,8 +2750,12 @@
       "sha256": "786dedc1ab0a936c0062670be5848bb1f947fc38179ff16c3532b4b1ab0759b3",
       "mode": "0644"
     },
+    "scripts/backup_retention.py": {
+      "sha256": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e",
+      "mode": "0644"
+    },
     "scripts/backup_smb.py": {
-      "sha256": "9d8f4ecd34c8826a15085d1ba513068ad2fad5ec8b2efd8560bdc8b3c5d406c8",
+      "sha256": "c0bd4c0a358bcb5f8fd3d091814af06d32831f944b60ae789cb069350923ed51",
       "mode": "0644"
     },
     "scripts/check_docker.sh": {
@@ -2783,7 +2787,7 @@
       "mode": "0644"
     },
     "scripts/controller_backup.py": {
-      "sha256": "d20a72e91e10acdc8b763582b24a974e06c839dd78a4e322fb88165ab78bb74f",
+      "sha256": "7ebec35cc3b06e6d8a7c4c236af00f88d5b9ad6f4425aff8999f50c3cbd431a9",
       "mode": "0644"
     },
     "scripts/controller_i18n.py": {
@@ -3019,7 +3023,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_controller_backup.py": {
-      "sha256": "09947dfc9aa6d787d7ef84e45d22da6e2d285a2af9efada124b66813491efaee",
+      "sha256": "fd3d702e20a9b1a8dde6ba72777b158aad2fdef6153ed5dbbe81a99637a3ea30",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_failures.py": {
@@ -3047,7 +3051,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_host_backup_smb.py": {
-      "sha256": "d46f84e15d2d1c1223255881a7371e9abbb0b605eaf0bfe20c297c0600d5d2cf",
+      "sha256": "42a32083e07b5c1cf5600a3db05460ff3d086c860e6ba4ec63a55ea198f5b2bf",
       "mode": "0644"
     },
     "tools/job_tests/test_host_update_reboot.py": {
@@ -3147,7 +3151,7 @@
       "mode": "0755"
     },
     "tools/update_check/build_catalog.py": {
-      "sha256": "c26362d18f065d9be0290f04a91bc0e4e95b3114b8c1f3b4d43a6fe816e309ee",
+      "sha256": "0af9800a2e92dfd1b12364280a524f34aff19827b1d507ccfc4eb7a824bdb87f",
       "mode": "0644"
     },
     "tools/update_check/build_release.py": {
@@ -3251,7 +3255,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "d09b3b91cfad72d3c4371338c96a792c7a2d868dfce52266b80c74f4a18a394b",
+      "sha256": "b71802531d935f2a70f01a42ec61b9a4d3ac5aae49865c394a3b1b7b94899fdc",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3271,7 +3275,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "5d7a7b79accd6e12e005455f839b70784a928cb77f0e0ef2e9a4a6300911639c",
+      "sha256": "65339217116f6c767346a4c82d80665b933181ca1defb0ab4c76197083d8dfa9",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3311,11 +3315,11 @@
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {
-      "sha256": "fc823fddb4f5bb5a2fb6fac989fb1cbb8163947bda66f96af0248ef3e1e0663f",
+      "sha256": "33af5c3a253322b4c1c90de6cb8d56189364e8859a985faf671a626797fdf4d7",
       "mode": "0644"
     },
     "update_check/settings_contract.json": {
-      "sha256": "2cab3fb37c4a991fd173aebb4046c8558d86a5850a9c2419a70e5d3755063321",
+      "sha256": "4337700ec504614a5fa3f29363d3a8d75b079bae5a5a9b77fb2dbc206600cd82",
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {

@@ -32,8 +32,15 @@ special permission bits. This applies to Linux and add-ons using the same
 publisher. Local staging stays private, and backup contents are written
 unencrypted. On SMB, a new directory is reserved without overwriting anything;
 `manifest.json` marks completion after the payload is written and verified.
-Automatic retention is disabled on CIFS/SMB because a manifest on the share
-cannot establish authority to delete an existing backup.
+Automatic retention for this opt-in uses private local receipts under
+`~/.local/state/ansible-allgm/backup-rotation`, scoped to the controller, mount,
+host and kind. It verifies both the manifest and the payload independently
+and keeps at least the newest good backup. Older backups without a receipt,
+manual backups and foreign paths are protected; invalid recorded data blocks
+deletion. For a test with no deletion or aging of the test backup, set
+`backup_retention_enabled: false`. Use the host retention preview before
+enabling production schedules. Site policies in `backup_retention` override
+the built-in schedules.
 
 <details>
 <summary>Catalog metadata (JSON)</summary>
@@ -78,7 +85,8 @@ cannot establish authority to delete an existing backup.
     "playbooks/backup/tasks/host.yml",
     "playbooks/backup/tasks/preflight.yml",
     "playbooks/backup/tasks/commit.yml",
-    "scripts/backup_smb.py"
+    "scripts/backup_smb.py",
+    "scripts/backup_retention.py"
   ],
   "source_hashes": {
     "bin/control.d/backup.json": "f5123a53d402a079ef97be1ff1a80ea93a4923b116e2cc738d9bdcded6c54d02",
@@ -86,8 +94,9 @@ cannot establish authority to delete an existing backup.
     "playbooks/backup/backup_all.yml": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca",
     "playbooks/backup/tasks/host.yml": "1e33731f758d5238dd8974e2cfcb42030629a37113756fab2ee4fa39cae59b5a",
     "playbooks/backup/tasks/preflight.yml": "f01a42383aee164e483f51dc8989b682845662a588964be0e6ae51f6fcfea375",
-    "playbooks/backup/tasks/commit.yml": "c63bca899b3f7f632a3df4bdce2c3991c754052d2c55b2f058f9b81662270254",
-    "scripts/backup_smb.py": "9d8f4ecd34c8826a15085d1ba513068ad2fad5ec8b2efd8560bdc8b3c5d406c8"
+    "playbooks/backup/tasks/commit.yml": "ed71e438e4420282fe7c7899e72ffea5b8cf9e2f43d18c33dd01e00207e5c852",
+    "scripts/backup_smb.py": "c0bd4c0a358bcb5f8fd3d091814af06d32831f944b60ae789cb069350923ed51",
+    "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e"
   },
   "i18n": {
     "de": {

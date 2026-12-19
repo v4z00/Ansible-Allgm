@@ -22,6 +22,23 @@ checks still apply everywhere else. The archive is written directly to SMB
 without encryption or a mount change; SMB server permissions must protect
 it. Keep the reported manifest hash separately from that share for restore.
 
+For the regular scheduled command, add `--rotate`. A successful run records
+the automatic backup in a private local ledger, verifies the eligible backups
+against that ledger, and keeps at least the newest good backup. Run the same
+command with `--retention-preview` instead of `--rotate` to see the policy,
+protected backups, candidates and errors without collecting or deleting data.
+Manual backups, backups of another controller or mount, and old backups without
+the appropriate local receipt are never enrolled automatically. A verification
+error blocks deletion.
+
+Set `controller_backup_retention: {days: 30, weeks: 12, months: 12}` to override
+the policy. Otherwise `backup_retention.controller`, `backup_retention.scripts`
+(legacy), and `backup_retention.default` take precedence over the built-in
+30-day, 12-week, 12-month policy in that order. The weekly and monthly buckets
+include their current periods. `controller_backup_retention_enabled: false`
+disables rotation even with `--rotate`; if unset, the shared
+`backup_retention_enabled` switch applies.
+
 <details>
 <summary>Catalog metadata (JSON)</summary>
 
@@ -80,19 +97,45 @@ it. Keep the reported manifest hash separately from that share for restore.
         "kind": "flag",
         "name": "--smb-group-access"
       }
+    },
+    {
+      "id": "rotate",
+      "label": "Automatische Aufbewahrung",
+      "description": "Erfolgreiche automatische Sicherung belegen und belegte ältere Stände bereinigen.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--rotate"
+      }
+    },
+    {
+      "id": "retention_preview",
+      "label": "Aufbewahrungsvorschau",
+      "description": "Aufbewahrung ohne Sicherung oder Löschung anzeigen; alternativ zu --rotate.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--retention-preview"
+      }
     }
   ],
   "sources": [
     "bin/control.d/controller-backup.json",
     "bin/control.d/controller-backup.sh",
     "scripts/controller_backup.py",
+    "scripts/backup_retention.py",
     "artifacts/script-library/lib/python/backup_target.py"
   ],
   "source_hashes": {
-    "bin/control.d/controller-backup.json": "34db6746b76386127f9768df068696f6c78ff2e01d5007fc74c35a053a652821",
+    "bin/control.d/controller-backup.json": "316c49c117a82d384f202bf25e8a2de41c5408b2454f356d6b0999f7548ca492",
     "bin/control.d/controller-backup.sh": "1e2d0e7d6f1c29ea0d3425340c469f8513db9ba67a97b5b2b4bd8d5dd09974dc",
-    "scripts/controller_backup.py": "d20a72e91e10acdc8b763582b24a974e06c839dd78a4e322fb88165ab78bb74f",
-    "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e"
+    "scripts/controller_backup.py": "7ebec35cc3b06e6d8a7c4c236af00f88d5b9ad6f4425aff8999f50c3cbd431a9",
+    "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e",
+    "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e"
   },
   "i18n": {
     "de": {
@@ -114,6 +157,14 @@ it. Keep the reported manifest hash separately from that share for restore.
         "smb_group_access": {
           "label": "SMB-Gruppenzugriff",
           "description": "Explizite Ausnahme für root:root am exakt gebundenen CIFS-Ziel."
+        },
+        "rotate": {
+          "label": "Automatische Aufbewahrung",
+          "description": "Erfolgreichen Planlauf belegen und bereinigen."
+        },
+        "retention_preview": {
+          "label": "Aufbewahrungsvorschau",
+          "description": "Belegte Stände nur prüfen und anzeigen."
         }
       }
     },
@@ -136,6 +187,14 @@ it. Keep the reported manifest hash separately from that share for restore.
         "smb_group_access": {
           "label": "SMB group access",
           "description": "Explicit root:root exception for an exactly matched CIFS destination."
+        },
+        "rotate": {
+          "label": "Automatic retention",
+          "description": "Record a successful scheduled backup and apply verified retention."
+        },
+        "retention_preview": {
+          "label": "Retention preview",
+          "description": "Check and list backups without writing."
         }
       }
     }
