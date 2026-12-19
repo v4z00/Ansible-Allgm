@@ -77,6 +77,9 @@ def settings(root, scratch, combined, previous, keys, sha, safe):
     )
     prior = {rule["key"] for rule in check.load_json(old)["fields"]}
     active = {rule["key"] for rule in check.load_json(combined[OLD_CONTRACT])["fields"]}
+    features = combined.get("scripts/feature_catalog.json")
+    if features is not None:
+        active.update("features." + key for key in check.load_json(features)["features"])
     for path, source in combined.items():
         if Path(path).parent.as_posix() == check.addon_extensions.DIRECTORY:
             extension = check.load_json(source)

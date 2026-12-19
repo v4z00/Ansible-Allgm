@@ -29,7 +29,7 @@
     "update_check/probes.py": "685b6f537921bc7b6e309a92805ce7f1ec1851652cfb8d8aa2fea22d9e043d2e",
     "update_check/rollout.py": "a8400402e93a21d412ae923beb80f3564f386e158256662d641094c6c900f811",
     "update_check/staging_manifest.py": "20afab6d6ad9898b45b71c40d5ec634da2c20fa0568cd98068dc3275e6cf303c",
-    "update_check/tests/test_addons.py": "d08d5cf6c953e007180fff576e543e1cfb868ab83d3baa5c94fbe93e4fff9849",
+    "update_check/tests/test_addons.py": "689149d7c03e30f884a3260e06d31efc3e7b0be0a21f897590f2094d08871bb2",
     "update_check/tests/test_apache_certificate_paths.py": "4888c94bad96f6c5fd9c9d492f29f30811450033ad55316ee09b6376776b18f7",
     "update_check/tests/test_branches.py": "70e798d1cad5fa71f1f01480c4c9889fd09800adc0dcc0a7d7d601553c5f7c4b",
     "update_check/tests/test_check.py": "dca7362e3fc609796ae5a4a68c97331a6e3aed7def24026bf6ee2ea7efac10e7",

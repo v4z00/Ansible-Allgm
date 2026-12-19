@@ -585,6 +585,22 @@ class AddonTests(unittest.TestCase):
         commit(home, "Homelab")
         self.check("--auto", success=False)
         self.assertEqual(snapshot(self.target), original)
+        catalog = "scripts/feature_catalog.json"
+        original_catalog = (base / catalog).read_text()
+        write(base, catalog, {"features": {"baseline": {}, "retired": {}}})
+        commit(base, "Allgm")
+        still_active = subprocess.run(
+            [self.target / "bin/control", "update-check", "--remote"],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        self.assertNotEqual(still_active.returncode, 0)
+        self.assertIn("is unmanaged or still in use", still_active.stderr)
+        self.assertEqual(snapshot(self.target), original)
+        write(base, catalog, original_catalog)
+        commit(base, "Allgm")
         preview = json.loads(self.check("--remote", "--json"))
         self.assertEqual(preview["versions"], {"Allgm": "1.1.12", "Homelab": "0.5.13"})
         self.assertEqual(preview["retired_settings"], ["features.retired"])

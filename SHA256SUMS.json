@@ -2779,7 +2779,7 @@
       "mode": "0644"
     },
     "tools/homelab_migration.py": {
-      "sha256": "8d12c8c077967bb803904cee465f424c29d7a1cab81da3291e4d3b2ff0f8b349",
+      "sha256": "8f2cc9e0dcb8bc145092e0553ae8c61bf8ea39eb081c05cd31fa516dfc3c6e02",
       "mode": "0644"
     },
     "tools/install_controller.py": {
@@ -3035,7 +3035,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "ff8e7b0c07bbef7004b3a7973516d7b6afe0605143c8c032ae6f1de64d5cade8",
+      "sha256": "78f44406162c37f567b06d9146385a0fb4fed312c83435b20f8f7bef81b2ed36",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3071,7 +3071,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "ed654688a9c1c788c62d43f78dd493caf8faaebb4d90c3ff6841189b0d68cd8a",
+      "sha256": "c25897b3ae963239298356edfbd2f6363d292cbc99a0f22d6c85453fec810216",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -3111,7 +3111,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_addons.py": {
-      "sha256": "d08d5cf6c953e007180fff576e543e1cfb868ab83d3baa5c94fbe93e4fff9849",
+      "sha256": "689149d7c03e30f884a3260e06d31efc3e7b0be0a21f897590f2094d08871bb2",
       "mode": "0644"
     },
     "update_check/tests/test_apache_certificate_paths.py": {
