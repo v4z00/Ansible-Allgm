@@ -397,7 +397,7 @@ def variable_base(root, kind='group_vars'):
     return bases[0] if bases else guarded(root, kind)
 
 
-def global_settings(root):
+def global_settings(root, overrides=None):
     values = {}
     sources = {}
     errors = []
@@ -420,7 +420,7 @@ def global_settings(root):
             errors.append({'path': rel, 'status': 'BEISPIEL_IN_AKTIVER_KONFIGURATION'})
             continue
         try:
-            data = read_yaml(settings_path)
+            data = read_yaml((overrides or {}).get(rel, settings_path))
         except AuditError as error:
             errors.append({'path': rel, 'status': str(error)})
             continue
@@ -698,8 +698,8 @@ def show_legacy_notification_notice(root):
     print(tr('notification.legacy_notice'), file=sys.stderr)
 
 
-def check_settings(root, contract, code_root=None, report_unknown=True, check_links=True):
-    values, errors = global_settings(root)
+def check_settings(root, contract, code_root=None, report_unknown=True, check_links=True, *, overrides=None):
+    values, errors = global_settings(root, overrides)
     rows = []
     scoped = scoped_definitions(root)
     for rule in contract.get('fields', []):
@@ -800,12 +800,12 @@ def _registry_commands(root):
         yield from commands
 
 
-def check_registry(root, features=None, settings_root=None):
+def check_registry(root, features=None, settings_root=None, *, overrides=None):
     names = set()
     aliases = {}
     issues = []
     count = 0
-    values, _ = global_settings(settings_root or root)
+    values, _ = global_settings(settings_root or root, overrides)
     for cmd in _registry_commands(root):
         name = cmd.get('name', '')
         if not isinstance(name, str) or not re.fullmatch(r'[a-z0-9][a-z0-9_-]*', name):

@@ -1,1 +1,21 @@
-{"schema": 1, "overlay_contract": "1", "addon_contract": 1, "local_extension_schema": 2, "local_extension_layouts": ["sibling", "internal"]}
+{
+  "schema": 1,
+  "overlay_contract": "1",
+  "addon_contract": 2,
+  "local_extension_schema": 2,
+  "local_extension_layouts": ["sibling", "internal"],
+  "legacy_homelab_settings": {
+    "base_commit": "816a4988c14b2b3231f100f2731e69c19abc68d0",
+    "overlay_commit": "7db3ac9ca4d1fe0ab0e6b1e413018685cb297cbd",
+    "overlay_contract_sha256": "d5feb2517bd14faa925deca7e26eb7345a3fd4fb6f9047ee5b00fa28250e9841",
+    "keys": [
+      "features.openwrt",
+      "features.truenas",
+      "features.zsh",
+      "tls_validate_certs.backup_telegram_notification",
+      "tls_validate_certs.openwrt_wan_check",
+      "tls_validate_certs.zsh_installer_download",
+      "tls_validate_certs.zsh_theme_clone"
+    ]
+  }
+}

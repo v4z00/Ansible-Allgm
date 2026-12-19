@@ -3,6 +3,8 @@
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,6 +15,33 @@ spec.loader.exec_module(check)
 
 
 class CheckerTest(unittest.TestCase):
+    def test_offline_drift_check_reports_without_writing(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td).resolve()
+            path = root / 'bin/control'
+            path.parent.mkdir()
+            path.write_text('# changed controller command\n')
+            config = root / 'ansible.cfg'
+            config.write_text('[defaults]\n')
+            before = path.read_bytes()
+            result = subprocess.run(
+                [sys.executable, '-B', SOURCE / 'check.py', '--root', root, '--check', '--offline', '--json'],
+                capture_output=True,
+                text=True,
+                timeout=30,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr + result.stdout)
+            report = json.loads(result.stdout)
+            self.assertTrue(report['read_only'])
+            self.assertFalse(report['network_accessed'])
+            self.assertIn(
+                'bin/control',
+                {issue['path'] for component in report['components'] for issue in component['issues']},
+            )
+            self.assertEqual(path.read_bytes(), before)
+            self.assertEqual(config.read_text(), '[defaults]\n')
+            self.assertEqual(set(root.rglob('*')), {config, path.parent, path})
+
     def test_valid_type(self):
         self.assertTrue(check.good_type(False, 'boolean'))
         self.assertFalse(check.good_type('false', 'boolean'))

@@ -170,6 +170,9 @@ class AddonTests(unittest.TestCase):
             (repo / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(BASE / rel, repo / rel)
         substitute_release_transport(repo, self.work / "release-state")
+        # Existing profile tests represent the pre-cutover controller.
+        metadata = json.loads((repo / "controller-base.json").read_text())
+        write(repo, "controller-base.json", metadata | {"addon_contract": 1})
         write(repo, "VERSION.txt", "1.0.0\n")
         write(repo, "update_check/settings_contract.json", {"fields": []})
         write(repo, "update_check/settings_catalog.json", {"fields": {}})
@@ -508,6 +511,126 @@ class AddonTests(unittest.TestCase):
         self.install("SSS", "Reports", profile=True)
         self.round_trip(["SSS", "Reports"], "homelab")
         self.assertEqual((self.target / "scripts/base.sh").read_text(), "# profile\n")
+
+    def test_homelab_0_5_12_holds_then_migrates_with_1_1_12_and_rolls_back(self):
+        self.make_profile()
+        base, home = self.repos["Allgm"], self.repos["Homelab"]
+        write(base, "VERSION.txt", "1.1.11\n")
+        commit(base, "Allgm")
+        write(home, "VERSION.txt", "0.5.12\n")
+        policy = json.loads((home / "controller-overlay.json").read_text())
+        contract = "update_check/settings_contract.json"
+        policy["replaces"].append(contract)
+        write(home, "controller-overlay.json", policy)
+        write(home, contract, {"fields": [{"key": "features.retired", "type": "boolean"}]})
+        old_job = "roles/openwrt_operations/tasks/main.yml"
+        write(home, old_job, "---\n[]\n")
+        commit(home, "Homelab")
+        self.install(profile=True)
+        self.check("--auto")
+        settings = write(
+            self.target,
+            "group_vars/all/settings.yml",
+            "# site settings\nfeatures:\n  retired: true\n  keep: false\nsite_name: private-fixture\n",
+        )
+        settings.chmod(0o600)
+        local = write(self.target, "host_vars/local.yml", "# untouched local data\n")
+        original = snapshot(self.target)
+
+        write(base, "VERSION.txt", "1.1.12\n")
+        metadata = json.loads((base / "controller-base.json").read_text())
+        write(
+            base,
+            "controller-base.json",
+            metadata
+            | {
+                "addon_contract": 2,
+                "legacy_homelab_settings": {
+                    "base_commit": git(base, "rev-parse", "HEAD").strip(),
+                    "overlay_commit": git(home, "rev-parse", "HEAD").strip(),
+                    "overlay_contract_sha256": hashlib.sha256((home / contract).read_bytes()).hexdigest(),
+                    "keys": ["features.retired"],
+                },
+            },
+        )
+        commit(base, "Allgm")
+        result = subprocess.run(
+            [self.target / "bin/control", "update-check", "--remote"],
+            env=self.env,
+            capture_output=True,
+            text=True,
+            timeout=45,
+        )
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("needs a compatible signed Homelab add-on", result.stderr)
+        self.assertEqual(snapshot(self.target), original)
+
+        git(home, "rm", "controller-overlay.json", "scripts/base.sh", contract, old_job)
+        write(home, "VERSION.txt", "0.5.13\n")
+        write(home, "setup.yml", "---\n[]\n")
+        write(
+            home,
+            "controller-addon.json",
+            {
+                "schema": 1,
+                "kind": "addon",
+                "name": "Homelab",
+                "requires_controller": "1.1.12",
+                "mount_prefix": "playbooks/homelab",
+                "payload": ["setup.yml"],
+                "replaces": [],
+                "legacy_homelab": {"retire_settings": ["features.retired"]},
+            },
+        )
+        commit(home, "Homelab")
+        self.check("--auto", success=False)
+        self.assertEqual(snapshot(self.target), original)
+        preview = json.loads(self.check("--remote", "--json"))
+        self.assertEqual(preview["versions"], {"Allgm": "1.1.12", "Homelab": "0.5.13"})
+        self.assertEqual(preview["retired_settings"], ["features.retired"])
+        self.assertNotIn("private-fixture", json.dumps(preview))
+        self.assertEqual(snapshot(self.target), original)
+        applied = json.loads(self.check("--apply", "--json"))
+        self.assertTrue(applied["applied"])
+        receipt = json.loads(self.receipt.read_text())
+        self.assertEqual(receipt["profile"], "allgm")
+        self.assertEqual(receipt["modules"]["Homelab"]["kind"], "addon")
+        self.assertNotIn("group_vars/all/settings.yml", receipt["files"])
+        self.assertIn("# addon=Homelab", self.marker.read_text())
+        self.assertEqual((self.target / "scripts/base.sh").read_text(), "# base\n")
+        self.assertFalse((self.target / old_job).exists())
+        self.assertTrue((self.target / "playbooks/homelab/setup.yml").is_file())
+        self.assertEqual(
+            settings.read_text(), "# site settings\nfeatures:\n  keep: false\nsite_name: private-fixture\n"
+        )
+        self.assertEqual(local.read_text(), "# untouched local data\n")
+        backup = max((self.target / ".local/controller-updates").iterdir()).name
+        self.check("--rollback", backup)
+        self.assertEqual(
+            {name: value for name, value in snapshot(self.target).items() if not name.startswith(".local/")},
+            {name: value for name, value in original.items() if not name.startswith(".local/")},
+        )
+        provenance = write(self.work, "verified-releases.json", {"generation": 1, "modules": preview["releases"]})
+        provenance.chmod(0o600)
+        # This is the command the independently provisioned older bootstrap
+        # invokes once it has verified both tags with --addon-url, not --profile.
+        command = [
+            base / "bin/install-controller",
+            "--target",
+            self.target,
+            "--update",
+            "--addon",
+            home,
+            "--addon-url",
+            "Homelab=" + URLS["Homelab"],
+        ]
+        env = self.env | {"ANSIBLE_VERIFIED_RELEASES": str(provenance)}
+        installer_preview = self.invoke(command, env=env)
+        self.assertIn("Retired Homelab setting: features.retired", installer_preview)
+        self.assertNotIn("private-fixture", installer_preview)
+        token = re.search(r"--apply ([0-9a-f]{64})", installer_preview)[1]
+        self.invoke([*command, "--apply", token], env=env)
+        self.assertEqual(json.loads(self.receipt.read_text())["modules"]["Homelab"]["kind"], "addon")
 
     def round_trip(self, names, profile):
         with self.marker.open("a") as stream:

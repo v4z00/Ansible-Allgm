@@ -31,7 +31,8 @@ on the execution host. Use `<script_library_root>/bin/backup-target-check
 PATH [--source SOURCE] [--fstype TYPE]` from a role, script or add-on under the
 same account and mount namespace as the backup. The source matches the literal
 Linux mountinfo source (not a device alias); the type matches the Linux
-filesystem type. Only an exact, writable mount other than `/` is accepted.
+filesystem type. Only an exact, writable mount on a filesystem other than
+the root filesystem is accepted.
 An existing regular `.mount_ok` is accepted, or created on the verified mount.
 The marker alone never proves that the filesystem is mounted.
 
@@ -67,3 +68,49 @@ skips the unit without marking it failed when the checker exits 1. Use
 the unit failed. Keep the mount active for the whole backup (for example with
 the service's existing mount dependency); a standalone preflight cannot keep
 a later backup process from resolving a path after an administrator unmounts it.
+
+## Controller update and legacy Homelab cutover
+
+1. Run `bin/control doctor` on the existing controller. Fix missing
+   dependencies, inventory errors and broken variable paths first.
+2. Run `bin/control update-check --check --offline` to compare installed code
+   and configuration without applying changes, cleaning up or contacting
+   targets. Add `--json` for a machine-readable report.
+3. Use `bin/control update-check --remote` for the signed plan and
+   `bin/control update-check --apply` after reviewing it. The controller and
+   all registered add-ons share one plan, transaction and rollback. For an
+   isolated Staging installation add `--staging` to both commands.
+
+`addon_contract: 2` is the transition boundary. Checkers that understand only
+contract 1 refuse the new base before they can layer old Homelab files over it.
+For an older installation, use the independently provisioned and trusted
+`release_bootstrap.py --update`. If Homelab is already installed as a profile,
+explicitly select the new signed Homelab **add-on** rather than `--profile
+Homelab`:
+
+```sh
+sudo python3 /path/to/provisioned/release_bootstrap.py --target /root/ansible \
+  --update --addon-url Homelab=https://github.com/v4z00/Ansible-Homelab.git
+```
+
+Repeat with `--apply PLAN_SHA256` only after review. If the controller has
+other add-ons, include their registered sources and any required private token
+file paths in both invocations. Without a verified compatible Homelab add-on,
+the legacy installation stays on its current Allgm version. Automatic updates
+never perform the profile-to-add-on switch. The new receipt records Homelab as
+an add-on and future updates use the normal `update-check` pair.
+
+For H1, the signed `controller-addon.json` must name `Homelab`, use the
+existing non-overwriting payload, exports, settings, features, check hooks
+and menu contract, and explicitly declare
+`"legacy_homelab": {"retire_settings": []}` (or list the confirmed retired
+keys). Supported existing keys are read in place. A retired key must be
+confirmed by both signed releases: the new Allgm descriptor lists the keys
+owned by Homelab for the verified old pair (currently Allgm `v1.1.11` plus
+Homelab `v0.5.12`), and the new add-on selects the keys to retire. Selected
+keys must be absent from the new base and add-on contracts. Unrelated local
+settings, scoped variables and secrets are preserved. The report names only
+removed keys. For a supported
+settings edit, the original private file and permissions are backed up in
+the same transaction as the receipts and code. `bin/control update-check
+--rollback BACKUP` restores that state, provided it has not since changed.

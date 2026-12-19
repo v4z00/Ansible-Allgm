@@ -134,6 +134,36 @@ def remove_top_field(text, key, loader):
     return text
 
 
+def remove_field(text, key, loader):
+    """Remove a confirmed block-mapping entry and keep the rest of the text."""
+    _parse(text, loader)
+    node = yaml.compose(text)
+    parts = key.split('.')
+    for index, part in enumerate(parts):
+        if not isinstance(node, yaml.MappingNode) or node.flow_style:
+            raise ConfigureError(tr("wizard.nested_mapping"))
+        match = next(((k, v) for k, v in node.value if k.value == part), None)
+        if match is None:
+            raise ConfigureError(tr("wizard.unknown_value"))
+        k, v = match
+        if v.start_mark.index < k.end_mark.index:
+            raise ConfigureError(tr("wizard.yaml_alias"))
+        if index < len(parts) - 1:
+            node = v
+            continue
+        if index and len(node.value) == 1:
+            return set_field(text, '.'.join(parts[:-1]), {}, loader)
+        if index == 0:
+            return remove_top_field(text, key, loader)
+        start = text.rfind('\n', 0, k.start_mark.index) + 1
+        end = _end(v).index
+        if not end or text[end - 1] != '\n':
+            newline = text.find('\n', end)
+            end = len(text) if newline == -1 else newline + 1
+        return text[:start] + text[end:]
+    raise ConfigureError(tr("wizard.unknown_value"))
+
+
 def sort_settings(text, catalog, loader):
     _parse(text, loader)
     # Keep YAML anchors before every alias that references them.

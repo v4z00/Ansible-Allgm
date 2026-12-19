@@ -25,6 +25,7 @@ import staging_manifest as manifest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import github_https
+import homelab_migration
 import install_controller as install
 import release_trust
 
@@ -157,7 +158,7 @@ def managed_baseline(root):
     return None, None, legacy
 
 
-def guards(root, combined, temporary, local_files=()):
+def guards(root, combined, temporary, local_files=(), *, migrated_settings=None):
     stage = temporary / "prospective"
     stage.mkdir()
     install.copy_code(combined, stage)
@@ -171,7 +172,10 @@ def guards(root, combined, temporary, local_files=()):
     if extensions:
         catalog = check.load_json(here / "settings_catalog.json")
         contract["fields"], _, _ = check.addon_extensions.merge(contract["fields"], catalog["fields"], {}, extensions)
-    variables = check.check_settings(root, contract, code_root=stage, report_unknown=False, check_links=False)
+    overrides = {rel: row[0] for rel, row in (migrated_settings or {}).items()}
+    variables = check.check_settings(
+        root, contract, code_root=stage, report_unknown=False, check_links=False, overrides=overrides
+    )
     issues = [
         {"key": row["key"], "status": row["status"]}
         for row in variables["fields"]
@@ -179,7 +183,9 @@ def guards(root, combined, temporary, local_files=()):
     ]
     issues.extend({k: row[k] for k in ("key", "path", "status") if k in row} for row in variables["errors"])
     release = check.load_json(here / "release.json")
-    registry_issues = check.check_registry(stage, release.get("feature_defaults"), settings_root=root)["issues"]
+    registry_issues = check.check_registry(
+        stage, release.get("feature_defaults"), settings_root=root, overrides=overrides
+    )["issues"]
     local_conflicts = local_extensions.prospective_conflicts(combined, local_files)
     return issues, registry_issues, local_conflicts
 
@@ -233,17 +239,28 @@ def rollout(root, args, local_report):
         metadata = manifest.load(descriptor) if descriptor else {}
         local_extensions.require_compatible(local_report, metadata)
         capability = metadata.get("addon_contract", 0)
-        install.require(type(capability) is int and capability in (0, 1), tr("update.unsupported_contract"))
-        install.require(capability == 1 or not registrations, tr("update.target_addons"))
+        install.require(
+            type(capability) is int and capability in (0, 1, homelab_migration.CAPABILITY),
+            tr("update.unsupported_contract"),
+        )
+        install.require(capability > 0 or not registrations, tr("update.target_addons"))
+        legacy_homelab = profile_id == "homelab" and homelab_migration.enabled(metadata)
+        if legacy_homelab:
+            homelab_migration.require(not args.auto and profile == "Homelab")
         remaining = [*names[1:], *(by_key[key] for key in registrations)]
-        _, additional = release_sources(folder, remaining, rows, root, channel, history=history)
+        try:
+            _, additional = release_sources(folder, remaining, rows, root, channel, history=history)
+        except release_trust.ReleaseError as error:
+            if legacy_homelab and error.module == "Homelab":
+                raise ValueError(homelab_migration.BLOCKED) from None
+            raise
         releases.update(additional)
         if args.auto and history.blocks_auto(releases.values()):
             raise release_trust.ReleaseError("release.rollback_hold")
         provenance = {name: release.record() for name, release in releases.items()}
         sources = {"Allgm": allgm}
         owners = dict.fromkeys(combined, "Allgm")
-        if profile != "Allgm":
+        if profile != "Allgm" and not legacy_homelab:
             overlay, extension = checkout(folder / profile, profile)
             sources[profile] = overlay
             combined = install.merge_overlay(
@@ -255,30 +272,52 @@ def rollout(root, args, local_report):
             name = by_key[key]
             addons[name] = checkout(folder / name, name, addon=True)
             sources[name] = addons[name][0]
+        retired_settings = []
+        migrated_settings = {}
+        if legacy_homelab:
+            try:
+                addons["Homelab"] = checkout(folder / "Homelab", "Homelab", addon=True)
+            except (OSError, ValueError, subprocess.SubprocessError):
+                raise ValueError(homelab_migration.BLOCKED) from None
+            sources["Homelab"] = addons["Homelab"][0]
+            keys = homelab_migration.validate(previous, addons, releases)
+            profile = "Allgm"
         combined, owners = install.addon.combine(
             combined, owners, addons, controller_version=install.version_for(allgm)
         )
         layout = {"owners": owners, "modules": install.addon.module_info(sources, addons, install.version_for, branch)}
         for name, release in provenance.items():
             layout["modules"][name]["release"] = release
-        migration_issues, retired = install.inspect_addon_install(root, allgm, combined, layout, previous, baseline)
-        variable_issues, registry_issues, local_conflicts = guards(root, combined, folder, local_report["files"])
+        migration_issues, retired = install.inspect_addon_install(
+            root, allgm, combined, layout, previous, baseline, retire_staging=not legacy_homelab
+        )
+        if legacy_homelab:
+            retired.update(homelab_migration.retired_code(previous, combined))
+            migrated_settings, retired_settings = homelab_migration.settings(
+                root, folder, combined, previous, keys, install.sha, install.require_safe
+            )
+        variable_issues, registry_issues, local_conflicts = guards(
+            root, combined, folder, local_report["files"], migrated_settings=migrated_settings
+        )
         combined[install.VERSIONS] = install.version_source(root, sources, folder, branch=branch, addons=addons)
         candidates = install.update_files(combined)
         # An older checker must be able to read the receipt after switching back.
-        target_layout = layout if capability == 1 else None
+        target_layout = layout if capability > 0 else None
         if target_layout:
             metadata_changed = (
                 previous.get("modules") != layout["modules"] or previous.get("owners") != layout["owners"]
             )
         else:
             metadata_changed = previous.get("schema") != 1
-        plan, token = install.update_plan(root, candidates, profile.lower(), retired, target_layout)
+        plan, token = install.update_plan(
+            root, candidates, profile.lower(), retired, target_layout, migrated_settings=migrated_settings
+        )
         changes = plan["files"]
         conflicts = [
             rel
             for rel, row in changes.items()
             if rel != install.VERSIONS
+            and rel not in migrated_settings
             and (
                 (row["before"] is not None and row["before"] != baseline.get(rel))
                 or (row["before"] is None and rel in baseline)
@@ -296,6 +335,7 @@ def rollout(root, args, local_report):
             "local_conflicts": local_conflicts,
             "applied": False,
             "releases": provenance,
+            "retired_settings": retired_settings,
         }
         if variable_issues or registry_issues or conflicts or local_conflicts:
             return 1, result
@@ -330,6 +370,8 @@ def rollout(root, args, local_report):
                         receipt_source=branch,
                         retired=retired,
                         layout=target_layout,
+                        migrate_homelab=legacy_homelab,
+                        migrated_settings=migrated_settings,
                     )
                 result["applied"] = True
                 result["result"] = details.getvalue().splitlines()
@@ -415,6 +457,8 @@ def main(argv=None):
                     )
             for line in result.get("result", ()):
                 print(line)
+            for key in result["retired_settings"]:
+                print(f"Retired Homelab setting: {key}")
             print(tr("update.blocked") if status else tr("update.success"))
         return status
     except BlockingIOError:

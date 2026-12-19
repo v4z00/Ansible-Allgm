@@ -8,6 +8,7 @@
       "feature": null,
       "requires": [
         "scripts/addon_extensions.py",
+        "tools/homelab_migration.py",
         "update_check/check.sh",
         "update_check/check.py",
         "update_check/configure.py",
