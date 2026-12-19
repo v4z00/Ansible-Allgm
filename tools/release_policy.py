@@ -1,6 +1,7 @@
 """Provision and rotate the controller's public release verification policy."""
 
 from contextlib import contextmanager
+from copy import copy
 import fcntl
 import hashlib
 import json
@@ -136,14 +137,16 @@ def load_or_provision(directory=trust.TRUST, *, publishers=PUBLISHERS, approve=c
         data = {
             'schema': 1,
             'generation': 1,
-            'modules': {module: first_party_rules(source) for module, source in sources.items()},
+            'modules': {
+                module: first_party_rules(source) for module, source in sources.items() if 'predecessor' not in source
+            },
         }
         if not approve('Allgm release publisher\n' + '\n'.join(fingerprints)):
             raise ValueError('Release publisher confirmation declined.')
         return write_policy(directory, data, files)
 
 
-def authorize_addon(policy, module, url, channel, *, signed_catalog=None, key_path=None, approve=confirm):
+def authorize_addon(policy, module, url, channel, *, signed_catalog=None, key_path=None, approve=confirm, verify=None):
     with policy_lock(policy.directory):
         return authorize_addon_locked(
             trust.Policy(policy.directory),
@@ -153,18 +156,64 @@ def authorize_addon(policy, module, url, channel, *, signed_catalog=None, key_pa
             signed_catalog,
             key_path,
             approve,
+            verify,
         )
 
 
-def authorize_addon_locked(policy, module, url, channel, signed_catalog, key_path, approve):
+def verify_successor(policy, module, url, channel, known, verify):
+    predecessor = known['predecessor']
+    old_module = predecessor['module']
+    reference = predecessor[channel]
+    if (
+        verify is None
+        or old_module == module
+        or trust.canonical_url(known['url']) != url
+        or policy.source(old_module) != url
+        or trust.tag_version(channel, reference['tag']) is None
+        or not trust.OID.fullmatch(reference['oid'].encode('ascii'))
+    ):
+        raise trust.ReleaseError('release.policy', module)
+    old = verify(policy, old_module, (reference['tag'], reference['oid']))
+    modules = policy.data['modules']
+    current = modules.get(module, {})
+    if current and policy.source(module) != url:
+        raise trust.ReleaseError('release.policy', module)
+    rule = current.get(channel)
+    if rule is None:
+        rule = first_party_rules(known)[channel]
+        for field in ('allowed_signers', 'revoked'):
+            rule[field] = modules[old_module][channel][field]
+    if rule.get('fingerprint', old.fingerprint) != old.fingerprint:
+        raise trust.ReleaseError('release.publisher_changed', module)
+    rule = {**rule, 'fingerprint': old.fingerprint}
+    minimum = first_party_rules(known)[channel]['minimum']
+    rule['minimum'] = max(rule['minimum'], minimum, key=lambda tag: trust.tag_version(channel, tag))
+    pending = copy(policy)
+    pending.data = {**policy.data, 'modules': {**modules, module: {**current, 'url': url, channel: rule}}}
+    release = verify(pending, module, None)
+    if release.fingerprint != old.fingerprint:
+        raise trust.ReleaseError('release.publisher_changed', module, release.tag)
+    return pending, release
+
+
+def authorize_addon_locked(policy, module, url, channel, signed_catalog, key_path, approve, verify=None):
     url = trust.canonical_url(url)
     modules = policy.data['modules']
+    known = signed_catalog.get(module) if signed_catalog else None
+    if known and 'predecessor' in known:
+        if key_path is not None:
+            raise trust.ReleaseError('release.policy', module)
+        pending, _ = verify_successor(policy, module, url, channel, known, verify)
+        if pending.data == policy.data:
+            return policy
+        data = {**pending.data, 'generation': policy.generation + 1}
+        files = files_for(data, lambda name: trust.read_protected(policy.directory / name, 1024 * 1024))
+        return write_policy(policy.directory, data, files)
     if module in modules and channel in modules[module]:
         policy.rule(module, url, channel)
         return policy
     data = {**policy.data, 'generation': policy.generation + 1, 'modules': dict(modules)}
     files = files_for(policy.data, lambda name: trust.read_protected(policy.directory / name, 1024 * 1024))
-    known = signed_catalog.get(module) if signed_catalog else None
     if known and trust.canonical_url(known['url']) == url and module not in modules:
         rule = first_party_rules(known)
         for kind in CHANNELS:

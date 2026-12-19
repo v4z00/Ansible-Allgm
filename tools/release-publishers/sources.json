@@ -1,6 +1,14 @@
 {
   "Allgm": {"url": "https://github.com/v4z00/Ansible-Allgm.git", "floor": "1.1.0"},
   "Homelab": {"url": "https://github.com/v4z00/Ansible-Homelab.git", "floor": "0.5.0"},
-  "Homelab-Addon": {"url": "https://github.com/v4z00/Ansible-Homelab.git", "floor": "1.0.0"},
+  "Homelab-Addon": {
+    "url": "https://github.com/v4z00/Ansible-Homelab.git",
+    "floor": "1.0.0",
+    "predecessor": {
+      "module": "Homelab",
+      "stable": {"tag": "v0.5.12", "oid": "ac3d2b3ca5cca7bdedfc6c3a2a81611cb6ba95ae"},
+      "staging": {"tag": "staging/v0.5.10-test.1", "oid": "38be13dcb90b47aac946b6fe41adb2196f19c8ce"}
+    }
+  },
   "SSS": {"url": "https://github.com/v4z00/Ansible-SSS.git", "floor": "0.1.0"}
 }

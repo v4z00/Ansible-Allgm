@@ -96,28 +96,52 @@ einmal bestätigen.
   "source_hashes": {
     "bin/control.d/addon.json": "2c0cca3fc9cbc4d3a224cdba0b057f644461b07066eebd4ffb46d359cbb93468",
     "bin/control.d/addon.sh": "f83e4d0559045b09e61d9f1a7b8a9fd6b54e0dfa448fab1dc2f5ebe6c071e9d0",
-    "tools/release_bootstrap.py": "e12245f5e4f87f886434409f633d14d8086b0e81055a6fa7dce937ce1a61b74b",
-    "tools/release_policy.py": "6cdc99e0a2cace69d59fd3e5db395b254d0b64fe164a9b737aedae1f8a9f11c4"
+    "tools/release_bootstrap.py": "8606a043b0b26eda15300b9f7e7f2ecaaedd0f084d59b5949434e2ec0bc94e23",
+    "tools/release_policy.py": "dba3cbaedb15d9a62c1be8a90643f9147379cc678ad0a74b093715ea5c05015c"
   },
   "i18n": {
     "de": {
       "title": "Signiertes Controller-Add-on hinzufügen",
       "description": "`bin/control addon add NAME=HTTPS_URL` zeigt die Vorschau für den bestehenden\nController. Kanal und registrierte Add-ons bleiben erhalten. Nach Prüfung des\nPlans mit `--apply PLAN_SHA256` übernehmen.",
       "fields": {
-        "action": {"label": "Aktion", "description": "Registriert ein Add-on über die signierte Release-Vorschau."},
-        "source": {"label": "Add-on-Quelle", "description": "Modulname und HTTPS-Repository als NAME=HTTPS_URL."},
-        "publisher": {"label": "Öffentlicher Herausgeberschlüssel", "description": "Optionales NAME=PFAD für einen noch nicht vertrauten Herausgeber."},
-        "apply": {"label": "Geprüfter Plan", "description": "SHA-256 aus der Vorschau zur ausdrücklichen Übernahme."}
+        "action": {
+          "label": "Aktion",
+          "description": "Registriert ein Add-on über die signierte Release-Vorschau."
+        },
+        "source": {
+          "label": "Add-on-Quelle",
+          "description": "Modulname und HTTPS-Repository als NAME=HTTPS_URL."
+        },
+        "publisher": {
+          "label": "Öffentlicher Herausgeberschlüssel",
+          "description": "Optionales NAME=PFAD für einen noch nicht vertrauten Herausgeber."
+        },
+        "apply": {
+          "label": "Geprüfter Plan",
+          "description": "SHA-256 aus der Vorschau zur ausdrücklichen Übernahme."
+        }
       }
     },
     "en": {
       "title": "Add a signed controller add-on",
       "description": "Run `bin/control addon add NAME=HTTPS_URL` to preview the addition to the\ninstalled controller. The existing channel and registered add-ons are\npreserved. Add `--apply PLAN_SHA256` only after reviewing the plan.",
       "fields": {
-        "action": {"label": "Action", "description": "Preview registration of a signed add-on release."},
-        "source": {"label": "Add-on source", "description": "Module name and HTTPS repository as NAME=HTTPS_URL."},
-        "publisher": {"label": "Publisher public key", "description": "Optional NAME=PATH for an unknown publisher."},
-        "apply": {"label": "Reviewed plan", "description": "SHA-256 from the preview to approve application."}
+        "action": {
+          "label": "Action",
+          "description": "Preview registration of a signed add-on release."
+        },
+        "source": {
+          "label": "Add-on source",
+          "description": "Module name and HTTPS repository as NAME=HTTPS_URL."
+        },
+        "publisher": {
+          "label": "Publisher public key",
+          "description": "Optional NAME=PATH for an unknown publisher."
+        },
+        "apply": {
+          "label": "Reviewed plan",
+          "description": "SHA-256 from the preview to approve application."
+        }
       }
     }
   }

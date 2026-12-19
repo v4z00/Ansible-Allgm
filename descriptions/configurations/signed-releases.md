@@ -61,8 +61,13 @@ For the optional Homelab add-on, use
 `bin/control addon add Homelab-Addon=https://github.com/v4z00/Ansible-Homelab.git`
 once the channel has a signed Allgm release containing this catalog entry and
 a signed add-on release at or above `1.0.0`. No publisher-key file is needed
-for this source. An existing Allgm policy supplies the same authorized
-channel keys and revocation files. The bundled Git namespace principal is
+for this source. Allgm verifies the exact signed `Homelab` predecessor tag
+listed in its catalog, against the existing Homelab policy in that channel.
+The new tag must verify with the **same SSH fingerprint**, even when an
+existing policy allows several keys. A mismatch leaves publisher trust
+unchanged. Stable and Staging have separate predecessor tags and rules.
+For offline installation, include the listed predecessor tag alongside the
+new tag in the Homelab add-on bundle. The bundled Git namespace principal is
 `ansible-controller-release`; the tag message must bind the module
 `Homelab-Addon` and canonical origin `https://github.com/v4z00/ansible-homelab.git`.
 An old `Homelab` tag cannot authenticate the add-on. Both module IDs use the

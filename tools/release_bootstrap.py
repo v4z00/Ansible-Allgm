@@ -74,28 +74,46 @@ def invoke_installer(args, policy, history, target, scratch):
         raise trust.ReleaseError("release.bad_source")
     releases = {}
     for module, url in origins.items():
+        _, bundle = bundles.get(module.casefold(), (module, ""))
+        _, token = addon_tokens.get(module.casefold(), (module, ""))
+        if module == profile and profile != "Allgm":
+            token = args.token_file
+
+        def verify(current, name, reference, *, url=url, token=token, bundle=bundle):
+            options = {}
+            if reference is not None:
+                options = {"reference": reference, "checkout": False}
+            result = trust.fetch_release(
+                current,
+                name,
+                url,
+                channel,
+                scratch / name,
+                controller=target,
+                token_file=token,
+                bundle=Path(bundle) if bundle else None,
+                previous=history.previous(channel, name) if reference is None else None,
+                **options,
+            )
+            if reference is None:
+                releases[name] = result
+            return result
+
         if module.casefold() in addons:
             sources = scratch / "Allgm/tools/release-publishers/sources.json"
             signed_catalog = trust.load_json(sources) if sources.is_file() else {}
             key = publisher_keys.get(module.casefold())
             policy = release_policy.authorize_addon(
-                policy, module, url, channel, signed_catalog=signed_catalog, key_path=Path(key[1]) if key else None
+                policy,
+                module,
+                url,
+                channel,
+                signed_catalog=signed_catalog,
+                key_path=Path(key[1]) if key else None,
+                verify=verify,
             )
-        _, bundle = bundles.get(module.casefold(), (module, ""))
-        _, token = addon_tokens.get(module.casefold(), (module, ""))
-        if module == profile and profile != "Allgm":
-            token = args.token_file
-        releases[module] = trust.fetch_release(
-            policy,
-            module,
-            url,
-            channel,
-            scratch / module,
-            controller=target,
-            token_file=token,
-            previous=history.previous(channel, module),
-            bundle=Path(bundle) if bundle else None,
-        )
+        if module not in releases:
+            verify(policy, module, None)
 
     base = scratch / "Allgm"
     env = {key: os.environ[key] for key in trust.NETWORK if key in os.environ}

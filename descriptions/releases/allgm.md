@@ -48,8 +48,8 @@ Script-Jobs-Erinnerung, ohne den Befehl zu starten. Siehe
 
 `Homelab-Addon` ist ab Add-on-Version `1.0.0` im signierten Herausgeberkatalog
 für die bestehende Homelab-Quelle eingetragen. Der reguläre `addon add`-Weg
-verwendet die bereits autorisierten Allgm-Kanalschlüssel; der signierte Tag
-bleibt an die neue Modulkennung gebunden.
+prüft pro Kanal den festgelegten signierten Homelab-Vorgänger und akzeptiert
+für die neue Modulkennung nur denselben SSH-Signaturfingerabdruck.
 
 ## 1.1.11 – 2026-12-19
 

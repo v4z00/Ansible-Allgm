@@ -26,6 +26,7 @@ import staging_manifest as manifest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 import github_https
 import install_controller as install
+import release_policy
 import release_trust
 
 SHA = re.compile(r"[0-9a-f]{64}\Z")
@@ -96,7 +97,7 @@ def checkout(root, name, *, addon=False):
     }
 
 
-def release_sources(folder, names, rows, root, channel, *, history=None):
+def release_sources(folder, names, rows, root, channel, *, history=None, signed_catalog=None):
     for name in names:
         _, url, token = rows[name]
         install.require(not github_https.legacy_https(url), tr("update.https_row", module=name))
@@ -107,16 +108,31 @@ def release_sources(folder, names, rows, root, channel, *, history=None):
     releases = {}
     for name in names:
         _, url, token = rows[name]
-        releases[name] = release_trust.fetch_release(
-            history.policy,
-            name,
-            url,
-            channel,
-            folder / name,
-            controller=root,
-            token_file=token,
-            previous=history.previous(channel, name),
-        )
+
+        def verify(policy, module, reference, *, url=url, token=token):
+            options = {}
+            if reference is not None:
+                options = {"reference": reference, "checkout": False}
+            return release_trust.fetch_release(
+                policy,
+                module,
+                url,
+                channel,
+                folder / module,
+                controller=root,
+                token_file=token,
+                previous=history.previous(channel, module) if reference is None else None,
+                **options,
+            )
+
+        known = (signed_catalog or {}).get(name, {})
+        if "predecessor" in known:
+            history.policy.rule(name, url, channel)
+            _, releases[name] = release_policy.verify_successor(
+                history.policy, name, release_trust.canonical_url(url), channel, known, verify
+            )
+        else:
+            releases[name] = verify(history.policy, name, None)
     return history, releases
 
 
@@ -236,7 +252,9 @@ def rollout(root, args, local_report):
         install.require(type(capability) is int and capability in (0, 1), tr("update.unsupported_contract"))
         install.require(capability == 1 or not registrations, tr("update.target_addons"))
         remaining = [*names[1:], *(by_key[key] for key in registrations)]
-        _, additional = release_sources(folder, remaining, rows, root, channel, history=history)
+        catalog_source = combined.get("tools/release-publishers/sources.json")
+        catalog = release_trust.load_json(catalog_source) if catalog_source else {}
+        _, additional = release_sources(folder, remaining, rows, root, channel, history=history, signed_catalog=catalog)
         releases.update(additional)
         if args.auto and history.blocks_auto(releases.values()):
             raise release_trust.ReleaseError("release.rollback_hold")

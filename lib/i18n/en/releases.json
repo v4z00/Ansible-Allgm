@@ -22,6 +22,7 @@
   "release.root": "Run release installation as root.",
   "release.signature_missing": "A signed release tag is missing for {module} {tag}.",
   "release.signature_untrusted": "Release {module} {tag}: SSH signature is invalid, unknown or revoked.",
+  "release.publisher_changed": "Release {module} {tag}: The SSH signature fingerprint does not match the verified publisher of the predecessor tag in this channel.",
   "release.token": "The private source requires a protected external token file with mode 0600.",
   "release.verified": "Verified release {module} {tag} with SSH key {fingerprint}."
 }

@@ -181,6 +181,8 @@ class Policy:
             if canonical_url(policy["url"]) != url:
                 raise ValueError("Unexpected origin")
             rule = policy[channel]
+            if "fingerprint" in rule and not re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", rule["fingerprint"]):
+                raise ValueError("Invalid publisher fingerprint")
             names = (rule["allowed_signers"], rule["revoked"])
             if not all(POLICY_FILE.fullmatch(name) for name in names):
                 raise ValueError("Invalid policy filename")
@@ -200,6 +202,11 @@ class Policy:
             return canonical_url(self.data["modules"][module]["url"])
         except (ValueError, KeyError, TypeError) as error:
             raise ReleaseError("release.policy", module) from error
+
+    def check_fingerprint(self, module, channel, tag, fingerprint):
+        expected = self.data["modules"][module][channel].get("fingerprint")
+        if expected is not None and fingerprint != expected:
+            raise ReleaseError("release.publisher_changed", module, tag)
 
     def warns_about_unsigned(self):
         value = self.data.get("unsigned_preview_until")
@@ -256,6 +263,7 @@ class History:
         """Repeat the version checks with current state while holding the controller lock."""
         for item in releases:
             _, _, minimum = self.policy.rule(item.module, item.url, item.channel)
+            self.policy.check_fingerprint(item.module, item.channel, item.tag, item.fingerprint)
             check_floor(
                 item.module, item.channel, item.tag, item.tag_oid, minimum, self.previous(item.channel, item.module)
             )
@@ -544,9 +552,13 @@ def parse_tag(raw, name, url, channel, tag):
     return commit.decode("ascii")
 
 
-def latest_tag(git, config, url, name, channel, bundle=None):
+def latest_tag(git, config, url, name, channel, bundle=None, reference=None):
     if bundle is None:
-        pattern = "refs/tags/v*" if channel == "stable" else "refs/tags/staging/v*"
+        pattern = (
+            f"refs/tags/{reference[0]}"
+            if reference
+            else ("refs/tags/v*" if channel == "stable" else "refs/tags/staging/v*")
+        )
         remote = git.run("ls-remote", "--tags", "--refs", "--", url, pattern, config=config)
     else:
         remote = git.run("bundle", "list-heads", str(bundle))
@@ -558,7 +570,7 @@ def latest_tag(git, config, url, name, channel, bundle=None):
         if OID.fullmatch(oid) and ref.startswith(b"refs/tags/"):
             tag = ref.removeprefix(b"refs/tags/").decode("ascii", errors="replace")
             version = tag_version(channel, tag)
-            if version is not None:
+            if version is not None and (reference is None or reference == (tag, oid.decode("ascii"))):
                 candidates.append((version, tag, oid.decode("ascii")))
     if not candidates:
         raise ReleaseError("release.signature_missing", name)
@@ -579,6 +591,7 @@ def fetch_release(
     fetch_objects=False,
     timeout=120,
     bundle=None,
+    reference=None,
 ):
     url = canonical_url(url)
     signers, revoked, minimum = policy.rule(name, url, channel)
@@ -588,7 +601,7 @@ def fetch_release(
         git = Git(Path(temporary), timeout)
         token = release_token(token_file, controller)
         with credential_config(git, url, token) as config:
-            version, tag, tag_oid = latest_tag(git, config, url, name, channel, bundle)
+            version, tag, tag_oid = latest_tag(git, config, url, name, channel, bundle, reference)
             check_floor(name, channel, tag, tag_oid, minimum, previous)
             if git.run("init", "--quiet", "--template=", str(destination)).returncode:
                 raise ReleaseError("release.fetch", name, tag)
@@ -639,6 +652,8 @@ def fetch_release(
         key = FINGERPRINT.search(verified.stderr)
         if verified.returncode or key is None:
             raise ReleaseError("release.signature_untrusted", name, tag)
+        fingerprint = key[1].decode("ascii")
+        policy.check_fingerprint(name, channel, tag, fingerprint)
         if checkout or fetch_objects:
             if bundle is None:
                 with credential_config(git, url, token) as config:
@@ -656,4 +671,4 @@ def fetch_release(
                 raise ReleaseError("release.fetch", name, tag)
             if git.run("config", "--local", "remote.origin.url", url, cwd=destination).returncode:
                 raise ReleaseError("release.fetch", name, tag)
-        return Release(name, channel, url, tag, tag_oid, commit, key[1].decode("ascii"))
+        return Release(name, channel, url, tag, tag_oid, commit, fingerprint)

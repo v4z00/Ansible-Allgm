@@ -622,25 +622,43 @@ class ReleaseTrustTest(unittest.TestCase):
         data = release.load_json(path)
         data["modules"]["Homelab"] = release_policy.first_party_rules(catalog["Homelab"])
         for channel in release_policy.CHANNELS:
-            data["modules"]["Homelab"][channel]["allowed_signers"] = data["modules"]["Allgm"][channel][
-                "allowed_signers"
-            ]
+            original_signers = data["modules"]["Allgm"][channel]["allowed_signers"]
+            predecessor_signers = f"homelab-{channel}"
+            (self.trust / predecessor_signers).write_bytes((self.trust / original_signers).read_bytes())
+            data["modules"]["Homelab"][channel]["allowed_signers"] = predecessor_signers
+        with (self.trust / "allowed-test").open("a") as signers:
+            signers.write('extra namespaces="git" ' + self.key.with_suffix(".pub").read_text())
         path.write_text(json.dumps(data))
         policy = release.Policy(self.trust)
         original = path.read_bytes()
         wrong_url = "https://github.com/v4z00/ansible-other.git"
-        with self.assertRaisesRegex(ValueError, "reviewed public release key"):
+        with self.assertRaisesRegex(release.ReleaseError, "release.policy"):
             release_policy.authorize_addon(policy, HOMELAB_ADDON, wrong_url, "stable", signed_catalog=catalog)
         self.assertEqual(path.read_bytes(), original)
-        enrolled = release_policy.authorize_addon(
-            policy,
-            HOMELAB_ADDON,
-            HOMELAB_ORIGIN,
-            "staging",
-            signed_catalog=catalog,
-            approve=lambda _: self.fail("A known source needs no new key confirmation"),
-        )
-        for channel, floor in (("stable", "v1.0.0"), ("staging", "staging/v1.0.0-test.1")):
+        enrolled = policy
+        for channel, floor, fingerprint in (
+            ("stable", "v1.0.0", "SHA256:" + "A" * 43),
+            ("staging", "staging/v1.0.0-test.1", "SHA256:" + "B" * 43),
+        ):
+            expected = catalog[HOMELAB_ADDON]["predecessor"][channel]
+            verified = []
+
+            def verify(current, module, reference, *, verified=verified, channel=channel, fingerprint=fingerprint):
+                verified.append((module, reference))
+                if module == HOMELAB_ADDON:
+                    self.assertEqual(current.data["modules"][module][channel]["fingerprint"], fingerprint)
+                return SimpleNamespace(fingerprint=fingerprint)
+
+            enrolled = release_policy.authorize_addon(
+                enrolled,
+                HOMELAB_ADDON,
+                HOMELAB_ORIGIN,
+                channel,
+                signed_catalog=catalog,
+                approve=lambda _: self.fail("A known source needs no new key confirmation"),
+                verify=verify,
+            )
+            self.assertEqual(verified, [("Homelab", (expected["tag"], expected["oid"])), (HOMELAB_ADDON, None)])
             old_signers, old_revoked, old_floor = policy.rule("Homelab", HOMELAB_ORIGIN, channel)
             signers, revoked, minimum = enrolled.rule("Homelab", HOMELAB_ORIGIN, channel)
             self.assertEqual(
@@ -650,7 +668,7 @@ class ReleaseTrustTest(unittest.TestCase):
             self.assertEqual(
                 (signers.read_bytes(), revoked, minimum),
                 (
-                    policy.rule("Allgm", ORIGIN, channel)[0].read_bytes(),
+                    old_signers.read_bytes(),
                     None,
                     release.tag_version(channel, floor),
                 ),
@@ -661,7 +679,20 @@ class ReleaseTrustTest(unittest.TestCase):
     def test_add_to_installed_verifies_homelab_addon_binding_without_a_new_key(self):
         catalog_path = self.repo / "tools/release-publishers/sources.json"
         catalog_path.parent.mkdir(parents=True)
-        catalog_path.write_bytes((ROOT / "tools/release-publishers/sources.json").read_bytes())
+        self.sign("v0.5.12", module="Homelab", origin=HOMELAB_ORIGIN)
+        old_ref = "refs/tags/v0.5.12"
+        catalog = json.loads((ROOT / "tools/release-publishers/sources.json").read_bytes())
+        catalog[HOMELAB_ADDON]["predecessor"]["stable"]["oid"] = self.git("rev-parse", old_ref).stdout.decode().strip()
+        catalog_path.write_text(json.dumps(catalog))
+        policy_path = self.trust / "policy.json"
+        data = release.load_json(policy_path)
+        data["modules"]["Homelab"] = release_policy.first_party_rules(catalog["Homelab"])
+        data["modules"]["Homelab"]["stable"].update(allowed_signers="allowed")
+        data["modules"]["Homelab"]["staging"].update(allowed_signers="allowed-test")
+        # Both keys are valid SSH signers, so a signature-policy check alone cannot distinguish them.
+        with (self.trust / "allowed").open("a") as signers:
+            signers.write('second namespaces="git" ' + self.other.with_suffix(".pub").read_text())
+        policy_path.write_text(json.dumps(data))
         self.git("add", "tools/release-publishers/sources.json")
         self.git("commit", "-qm", "Include the first-party publisher catalog")
         self.sign()
@@ -682,7 +713,7 @@ class ReleaseTrustTest(unittest.TestCase):
         self.git("commit", "-qam", "Add-on version")
         addon_bundle = self.root / "addon.bundle"
         self.sign("v1.0.0", module="Homelab", origin=HOMELAB_ORIGIN)
-        self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.0.0")
+        self.git("bundle", "create", str(addon_bundle), old_ref, "refs/tags/v1.0.0")
         args = SimpleNamespace(
             addon_url=[f"{HOMELAB_ADDON}={HOMELAB_ORIGIN}"],
             addon_token_file=[],
@@ -706,9 +737,32 @@ class ReleaseTrustTest(unittest.TestCase):
         execution.run.assert_not_called()
 
         self.git("tag", "-d", "v1.0.0")
+        self.sign("v1.0.0", key=self.other, module=HOMELAB_ADDON, origin=HOMELAB_ORIGIN)
+        addon_bundle.unlink()
+        self.git("bundle", "create", str(addon_bundle), old_ref, "refs/tags/v1.0.0")
+        for registered in (False, True):
+            with self.subTest(registered=registered):
+                if registered:
+                    data["modules"][HOMELAB_ADDON] = {
+                        "url": HOMELAB_ORIGIN,
+                        "stable": {**data["modules"]["Homelab"]["stable"], "minimum": "v1.0.0"},
+                    }
+                    policy_path.write_text(json.dumps(data))
+                before = {p.name: p.read_bytes() for p in self.trust.iterdir()}
+                failed = self.root / f"different-key-{registered}"
+                failed.mkdir()
+                with (
+                    patch.object(release_bootstrap, "subprocess") as execution,
+                    self.assertRaisesRegex(release.ReleaseError, "release.publisher_changed"),
+                ):
+                    release_bootstrap.invoke_installer(args, policy, history, controller, failed)
+                execution.run.assert_not_called()
+                self.assertEqual({p.name: p.read_bytes() for p in self.trust.iterdir()}, before)
+
+        self.git("tag", "-d", "v1.0.0")
         self.sign("v1.0.0", module=HOMELAB_ADDON, origin=HOMELAB_ORIGIN)
         addon_bundle.unlink()
-        self.git("bundle", "create", str(addon_bundle), "refs/tags/v1.0.0")
+        self.git("bundle", "create", str(addon_bundle), old_ref, "refs/tags/v1.0.0")
         candidate = self.root / "candidate"
         candidate.mkdir()
         with patch.object(release_bootstrap, "subprocess") as execution:
@@ -720,6 +774,9 @@ class ReleaseTrustTest(unittest.TestCase):
         evidence = release.load_json(candidate / "verified-releases.json")
         self.assertEqual(evidence["modules"][HOMELAB_ADDON]["fingerprint"], old_allgm.fingerprint)
         self.assertEqual(evidence["modules"][HOMELAB_ADDON]["tag"], "v1.0.0")
+        self.assertEqual(
+            release.Policy(self.trust).data["modules"][HOMELAB_ADDON]["stable"]["fingerprint"], old_allgm.fingerprint
+        )
 
     def test_rotation_requires_both_old_channel_signatures_and_unchanged_files(self):
         source = self.root / "rotation"
