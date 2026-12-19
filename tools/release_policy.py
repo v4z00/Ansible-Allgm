@@ -130,7 +130,9 @@ def load_or_provision(directory=trust.TRUST, *, publishers=PUBLISHERS, approve=c
             key, fingerprint = public_key(publishers / f'{channel}.pub')
             files[channel] = b'ansible-controller-release namespaces="git" ' + key + b'\n'
             fingerprints.append(f'{channel}: {fingerprint}')
-        sources = trust.load_json(publishers / 'sources.json')
+        # This is read from the reviewed bootstrap bundle, which may have
+        # been unpacked by the operator before running the installer with sudo.
+        sources = json.loads((publishers / 'sources.json').read_bytes(), object_pairs_hook=trust.unique)
         data = {
             'schema': 1,
             'generation': 1,

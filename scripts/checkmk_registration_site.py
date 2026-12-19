@@ -166,7 +166,10 @@ def verify_host_on_site(site, site_root, hostname, auth):
     address = options.get('ADDR', '127.0.0.1').strip('[]')
     if address == 'localhost':
         address = '127.0.0.1'
-    if not ipaddress.ip_address(address).is_loopback:
+    listen = ipaddress.ip_address(address)
+    if listen.is_unspecified:
+        address = '::1' if listen.version == 6 else '127.0.0.1'
+    elif not listen.is_loopback:
         raise EnrollmentError('The SSH site does not provide a loopback-only Checkmk API.')
     port = int(options.get('PORT', '80'))
     if not 1 <= port <= 65535:

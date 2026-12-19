@@ -562,7 +562,7 @@ class ReleaseTrustTest(unittest.TestCase):
         (publishers / "stable.pub").write_bytes(self.key.with_suffix(".pub").read_bytes())
         (publishers / "staging.pub").write_bytes(self.other.with_suffix(".pub").read_bytes())
         (publishers / "sources.json").write_text(json.dumps({"Allgm": {"url": ORIGIN, "floor": "1.0.0"}}))
-        (publishers / "sources.json").chmod(0o600)
+        (publishers / "sources.json").chmod(0o660)
         directory = self.root / "first-trust"
         prompts = []
         authorize = lambda prompt: prompts.append(prompt) or True  # noqa: E731 - Record interactions in this fixture.

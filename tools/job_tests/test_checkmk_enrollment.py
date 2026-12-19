@@ -160,14 +160,17 @@ sys.exit('sensitive remote error: fixture-secret')
     assert 'fixture-secret' not in result.stderr
 
 
-@pytest.mark.parametrize('address', ['127.0.0.1', '192.0.2.15'])
-def test_ssh_enrollment_uses_only_the_site_loopback_api(tmp_path, address):
+@pytest.mark.parametrize(
+    ('address', 'local'),
+    [('127.0.0.1', '127.0.0.1'), ('0.0.0.0', '127.0.0.1'), ('192.0.2.15', None)],
+)
+def test_ssh_enrollment_uses_only_the_site_loopback_api(tmp_path, address, local):
     settings = tmp_path / 'etc/omd/site.conf'
     settings.parent.mkdir(parents=True)
     settings.write_text(f"CONFIG_APACHE_TCP_ADDR='{address}'\nCONFIG_APACHE_TCP_PORT='5017'\n")
     request = {'user': 'agent-user', 'password': 'fixture-password', 'local_api_auth': 'api-user fixture-secret'}
     with patch.object(SITE.http.client, 'HTTPConnection') as connection:
-        if address != '127.0.0.1':
+        if local is None:
             with pytest.raises(SITE.EnrollmentError, match='loopback-only'):
                 SITE.enroll(SITE_NAME, tmp_path, HOST, request, CA, CA)
             connection.assert_not_called()
@@ -176,7 +179,7 @@ def test_ssh_enrollment_uses_only_the_site_loopback_api(tmp_path, address):
             conn.getresponse.return_value.status = 404
             with pytest.raises(SITE.EnrollmentError, match='HTTP 404'):
                 SITE.enroll(SITE_NAME, tmp_path, HOST, request, CA, CA)
-            connection.assert_called_once_with(address, 5017, timeout=15)
+            connection.assert_called_once_with(local, 5017, timeout=15)
             assert conn.request.call_args.args[1].endswith('?effective_attributes=true')
 
 

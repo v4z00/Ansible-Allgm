@@ -1467,7 +1467,7 @@
       "mode": "0644"
     },
     "descriptions/roles/roles__checkmk_agent.md": {
-      "sha256": "14f312117bfeda84d8d4e1ef90c5f18c70617f0cea68209dbd5e13412970c8d0",
+      "sha256": "7ac96e4937def0325326bc41a007f3ef25e9e53f9d36f043a9e2c151be78e3f7",
       "mode": "0644"
     },
     "descriptions/roles/roles__fail2ban.md": {
@@ -2571,7 +2571,7 @@
       "mode": "0644"
     },
     "scripts/checkmk_registration_site.py": {
-      "sha256": "ce1a4e3d838cbdaa05112d063458261e2317be3767840eb730a4c440f886ae03",
+      "sha256": "6aaa0ac28728deea612001d5466952b16c43a8f3a8e756305c872511335d4fff",
       "mode": "0644"
     },
     "scripts/control_notify.py": {
@@ -2795,7 +2795,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_checkmk_enrollment.py": {
-      "sha256": "18a1f96d87c37b3fa5f976d55d55dff6b73bd83b82523ca7be32128e2a5da5a8",
+      "sha256": "485c43676a81b71235215b185610b1cb5cd568729ad5458c18efc074feb573ef",
       "mode": "0644"
     },
     "tools/job_tests/test_ci_matrix.py": {
@@ -2899,7 +2899,7 @@
       "mode": "0644"
     },
     "tools/release_policy.py": {
-      "sha256": "4df6e019bffdebb6128352a66ccefaf7b80ab9e62832512d9ab5abd727066df1",
+      "sha256": "6cdc99e0a2cace69d59fd3e5db395b254d0b64fe164a9b737aedae1f8a9f11c4",
       "mode": "0644"
     },
     "tools/release_trust.py": {
@@ -3015,7 +3015,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "eee4c3a8d7f91e01e5e953384e92a5e9641300ca1918be6b6b293048c640f509",
+      "sha256": "d11e97e159c1358fc517244a4f70e143af7c25663f200cae715318e7c6835f86",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3035,7 +3035,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "2444513dd0c019251826f8de78d5bde2d66251abd7b66cf53008de724ce68111",
+      "sha256": "08c83811622b919170d022751c3824696bd5354d2a21d64deab04f9a63e0cc7d",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3047,7 +3047,7 @@
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
-      "sha256": "91f248b17937029d03eca1a02e267e94c5ae298fca58d398a05353837f6ca8a1",
+      "sha256": "2abcf3a534f443510fe8069de2feaa53d9ff591d733f191de1b3267ca0902cdb",
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
@@ -3199,7 +3199,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_release_trust.py": {
-      "sha256": "9ea62be976f665d3c061f7d52b2b496238d361034c6b3f8ffd0517b18bc8d127",
+      "sha256": "f52b3916b3a9290992bde091504661f281f4989cacaf36b1e6c98f55ef67799f",
       "mode": "0644"
     },
     "update_check/tests/test_settings_catalog_sync.py": {

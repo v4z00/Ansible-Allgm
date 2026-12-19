@@ -323,7 +323,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "roles/checkmk_agent/tasks/register_pull.yml": "8c1575f5eddedc431b7f4c790f61c76797a0343e248bb600dafb268c71fa9793",
     "roles/checkmk_agent/tasks/pull_status.yml": "7d4576fef98e93893428b204b7b7d6f75c871c7d4d1e58163b8608012aea4054",
     "scripts/checkmk_registration.py": "467a3f999b96be414138863b00a121f929e715049a95cac8daa32995adf65e69",
-    "scripts/checkmk_registration_site.py": "ce1a4e3d838cbdaa05112d063458261e2317be3767840eb730a4c440f886ae03",
+    "scripts/checkmk_registration_site.py": "6aaa0ac28728deea612001d5466952b16c43a8f3a8e756305c872511335d4fff",
     "roles/checkmk_agent/tasks/managed.yml": "4f107d3db613564976f72492ab7ec2a1779db6d078dc0a6109e866de0501e2af"
   },
   "i18n": {
