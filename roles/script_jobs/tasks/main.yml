@@ -93,9 +93,6 @@
   loop: "{{ script_jobs_effective }}"
   loop_control:
     loop_var: script_jobs_cron_item
-  vars:
-    script_jobs_cron_remove_legacy: false
-  when: not ansible_check_mode
   no_log: true
 
 - name: Identify entry scripts protected by the cron guard
@@ -209,18 +206,7 @@
   ansible.builtin.include_tasks: systemd_deploy.yml
   when: script_jobs_profile_plan.services | length > 0
 
-- name: Migrate explicitly mapped legacy cron entries once
-  ansible.builtin.include_tasks: cron_guard.yml
-  loop: "{{ script_jobs_effective | selectattr('legacy_command', 'defined') }}"
-  loop_control:
-    loop_var: script_jobs_cron_item
-  vars:
-    script_jobs_cron_remove_legacy: true
-  when:
-    - not ansible_check_mode
-    - script_jobs_cron_item.name not in (script_jobs_a10_failures | map(attribute='job') | list)
-  no_log: true
-
+# cron_apply.yml removes an exactly mapped legacy entry only after the new one is written.
 - name: Manage uniquely named cron jobs
   ansible.builtin.include_tasks: cron_apply.yml
   loop: "{{ script_jobs_effective | rejectattr('name', 'in', script_jobs_a10_failures | map(attribute='job') | list) }}"

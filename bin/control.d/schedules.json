@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "schedules",
+      "description": "Controller-Zeitplaene ueber script-jobs abgleichen",
+      "handler": "bin/control.d/schedules.sh",
+      "feature": "schedules",
+      "requires": [
+        "lib/control/helpers.sh",
+        "playbooks/maintenance/manage_controller_schedules.yml",
+        "scripts/controller_schedules.py",
+        "scripts/job_cron_guard.py",
+        "artifacts/script-library/bin/script-jobs"
+      ],
+      "aliases": [
+        {
+          "name": "schedules",
+          "args": []
+        }
+      ],
+      "usage": "[--check]",
+      "menu": {
+        "preview": "--check"
+      }
+    }
+  ]
+}

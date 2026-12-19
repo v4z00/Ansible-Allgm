@@ -1,0 +1,124 @@
+---
+# Controller schedules use the script_jobs cron tasks (no separate cron writer):
+# cron_guard.yml checks conflicts, cron_apply.yml writes or removes the entry
+# "script-jobs:controller:NAME" and replaces an exactly mapped legacy_command only
+# after the new entry exists. Each entry runs bin/control through script-jobs
+# (job lock, local job database). A failed entry never blocks the others; all
+# failures are reported at the end.
+- name: Manage controller schedules through script-jobs
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  vars:
+    controller_schedules_root: >-
+      {{ lookup('ansible.builtin.env', 'ANSIBLE_PROJECT_ROOT') or ((playbook_dir ~ '/../..') | realpath) }}
+    controller_schedules_db: >-
+      {{ controller_schedules_database | default(script_jobs_database_path | default('/var/lib/script-jobs/jobs.sqlite3')) }}
+    controller_schedules_entries: "{{ controller_schedules | default([]) }}"
+  pre_tasks:
+    - name: Require this controller and explicit schedule settings
+      ansible.builtin.assert:
+        that:
+          - inventory_hostname == 'localhost'
+          - controller_schedules_entries | type_debug == 'list'
+          - controller_schedules_db is match('^/[A-Za-z0-9_./-]+$')
+        fail_msg: Supply controller_schedules as a list and use an absolute controller job database path.
+      tags: [always]
+
+    - name: Check the feature flag
+      ansible.builtin.assert:
+        that:
+          - features.schedules | default(false) | bool
+        fail_msg: Enable features.schedules in group_vars/all/settings.yml to manage controller schedules.
+  tasks:
+    - name: Validate and render schedule entries without touching cron
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ controller_schedules_root }}/scripts/controller_schedules.py"
+          - --root
+          - "{{ controller_schedules_root }}"
+          - --database
+          - "{{ controller_schedules_db }}"
+          - --python
+          - "{{ ansible_playbook_python }}"
+        stdin: "{{ controller_schedules_entries | to_json }}"
+      register: controller_schedules_render
+      changed_when: false
+      check_mode: false
+
+    - name: Start the per-entry failure list with rejected entries
+      ansible.builtin.set_fact:
+        controller_schedules_items: "{{ controller_schedules_render.stdout | from_json }}"
+        script_jobs_a10_failures: "{{ (controller_schedules_render.stdout | from_json).failed }}"
+
+    - name: Initialize the local job database without running jobs
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ controller_schedules_root }}/artifacts/script-library/bin/script-jobs"
+          - --db
+          - "{{ controller_schedules_db }}"
+          - init
+      changed_when: false
+      when:
+        - not ansible_check_mode
+        - controller_schedules_items.present | length > 0
+
+    - name: Remove retired controller schedules first
+      ansible.builtin.include_role:
+        name: script_jobs
+        tasks_from: cron_apply
+      loop: "{{ controller_schedules_items.absent }}"
+      loop_control:
+        loop_var: script_jobs_cron_item
+        label: "{{ script_jobs_cron_item.label }}"
+
+    - name: Check each schedule for conflicting cron entries
+      ansible.builtin.include_role:
+        name: script_jobs
+        tasks_from: cron_guard
+      loop: "{{ controller_schedules_items.present }}"
+      loop_control:
+        loop_var: script_jobs_cron_item
+        label: "{{ script_jobs_cron_item.label }}"
+      vars:
+        script_jobs_cron_planned_absent: >-
+          {{ controller_schedules_items.absent | selectattr('user', 'equalto', script_jobs_cron_item.user)
+             | map(attribute='name') | list }}
+
+    - name: Write controller schedules with the shared cron task
+      ansible.builtin.include_role:
+        name: script_jobs
+        tasks_from: cron_apply
+      loop: >-
+        {{ controller_schedules_items.present
+           | rejectattr('name', 'in', script_jobs_a10_failures | map(attribute='job') | list) | list }}
+      loop_control:
+        loop_var: script_jobs_cron_item
+        label: "{{ script_jobs_cron_item.label }}"
+      vars:
+        script_jobs_cron_command: "{{ script_jobs_cron_item.command_line }}"
+        script_jobs_cron_planned_absent: >-
+          {{ controller_schedules_items.absent | selectattr('user', 'equalto', script_jobs_cron_item.user)
+             | map(attribute='name') | list }}
+
+  post_tasks:
+    - name: Collect each failed schedule after the other entries
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: "A10 · Cron {{ cron_failure.job }}"
+        operation_result_reason: "{{ cron_failure.reason }}"
+      loop: "{{ script_jobs_a10_failures | default([]) }}"
+      loop_control:
+        loop_var: cron_failure
+        label: "{{ cron_failure.job }}"
+      tags: [always]
+
+    - name: Report unsuccessful schedule operations
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]

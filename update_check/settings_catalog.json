@@ -141,6 +141,21 @@
       "example_only": false,
       "default": false
     },
+    "features.schedules": {
+      "description": "Verwaltete Controller-Zeitpläne ausdrücklich aktivieren.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": false,
+      "example_only": false,
+      "default": false
+    },
+    "controller_schedules": {
+      "description": "Zeitpläne mit name, command, args, cron, state und optional legacy_command.",
+      "source": "settings_contract.json"
+    },
+    "controller_schedules_database": {
+      "description": "script_jobs_database_path oder /var/lib/script-jobs/jobs.sqlite3.",
+      "source": "settings_contract.json"
+    },
     "controller_backup_target": {
       "description": "Exakter lokaler Mountpunkt für Controller-Konfiguration und -Zustand.",
       "source": "examples/settings/all_settings.example.yml",
@@ -1605,7 +1620,7 @@
     }
   },
   "example_sources": {
-    "examples/settings/all_settings.example.yml": "146ee890b6c4d37dd8c3b8883d0229989b8e1a86e5538a5be58939a27636d8d2",
+    "examples/settings/all_settings.example.yml": "55f09c0f70b1abd00dd49988cf551c903096f02822adf05276386b31b7089eb9",
     "examples/checkmk/settings.example.yml": "60792f7546e5798614934654f9d3d5a1a78abef0a989c2b5387776a89f9397cc",
     "examples/checkmk/plugins.example.yml": "76ca07a6b7cbc1e0af93cc4a3392f59265f8ca63a964c24b4378c4038cb9ca81",
     "examples/access/host_access.example.yml": "f205017617d3b7dd346ddb972a6618a36fa35d89ccb0359f8658432e0e889243",

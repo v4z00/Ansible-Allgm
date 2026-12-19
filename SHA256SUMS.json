@@ -774,6 +774,14 @@
       "sha256": "26fa6c31a2f21311d751f5e3d6b69e36e113d9be156804531b2a3454c3ed058d",
       "mode": "0755"
     },
+    "bin/control.d/schedules.json": {
+      "sha256": "103c9bab33b6778927482bbfe98609d7eac2d9ea2e15908d519253a9da928c82",
+      "mode": "0644"
+    },
+    "bin/control.d/schedules.sh": {
+      "sha256": "fd2f75482a85192639ed152ef402af36bc2258b439f449c8d603b0ba011f666b",
+      "mode": "0755"
+    },
     "bin/control.d/scripts-deploy.json": {
       "sha256": "36bd9a5ba2c2e6feeb18d08b1b7e24f74afe2258311edfdb296b655259737ce1",
       "mode": "0644"
@@ -1174,6 +1182,10 @@
       "sha256": "61285a5bd868d81d72104fe1c2afdbab957dd00d60bdbda78b8058f2e56f2ce9",
       "mode": "0644"
     },
+    "descriptions/commands/schedules.md": {
+      "sha256": "08fd41f2132cfa67078d1558b3743d880ed51ffd1b22c0be292cb546f02db299",
+      "mode": "0644"
+    },
     "descriptions/commands/scripts-deploy.md": {
       "sha256": "8f76c6dc95c2e9bf13aeeff5feac222c5769eaeb6a19e2ab50f9d6845f0a8886",
       "mode": "0644"
@@ -1255,7 +1267,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/group_vars__all__settings.md": {
-      "sha256": "a261b48443a0234bce90773c81f65aabf874804190b3aad4928a650942febf9f",
+      "sha256": "766bff37c44621165d7e7fee33eb980a032772a3a2030142b2394a64915cd91a",
       "mode": "0644"
     },
     "descriptions/configurations/installation-allgm.md": {
@@ -1295,7 +1307,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/systemd-job-status.md": {
-      "sha256": "0ec63dfa86417ef5741789be62731aa97ee96ed3f726e8fe40fc43856377f7d8",
+      "sha256": "678fff4126cc7d37f5cbdf2ea387e76136deb7d61c4c039cf634074a10ed4544",
       "mode": "0644"
     },
     "descriptions/configurations/systemd-script-discovery.md": {
@@ -1547,7 +1559,7 @@
       "mode": "0644"
     },
     "descriptions/reference/settings/all_settings.example.yml": {
-      "sha256": "146ee890b6c4d37dd8c3b8883d0229989b8e1a86e5538a5be58939a27636d8d2",
+      "sha256": "55f09c0f70b1abd00dd49988cf551c903096f02822adf05276386b31b7089eb9",
       "mode": "0644"
     },
     "descriptions/reference/settings/controller_paths.example.yml": {
@@ -1619,7 +1631,7 @@
       "mode": "0644"
     },
     "descriptions/roles/script_jobs.md": {
-      "sha256": "224c40239f9cef0ef680523f25d63214c867a58f1801c7480cc721ed6581dd4d",
+      "sha256": "a60de8866e0148fd5f6e3d18cbdf0529f036d87433bf69f88adab62a91977ce5",
       "mode": "0644"
     },
     "descriptions/roles/script_jobs_controller.md": {
@@ -1912,6 +1924,10 @@
     },
     "playbooks/maintenance/get_resolv.yml": {
       "sha256": "1dd6894d84cc9b7225c50a7cf7fa5c86da409397a0007602be408f48aa130074",
+      "mode": "0644"
+    },
+    "playbooks/maintenance/manage_controller_schedules.yml": {
+      "sha256": "27c6c9d2e1ca6784022b1d8feb2c9c54315a923497bb67323c4e761e6cd8170a",
       "mode": "0644"
     },
     "playbooks/maintenance/mount_all.yaml": {
@@ -2307,15 +2323,15 @@
       "mode": "0644"
     },
     "roles/script_jobs/tasks/cron_apply.yml": {
-      "sha256": "a2c508b5774abacbb4d7c8a63b4f4dafb874801c7e3fe2ee1af1950e52b5ae13",
+      "sha256": "cc59a719f16b5fde83613595fb642df39777885c2e78143366ef1818c787df2d",
       "mode": "0644"
     },
     "roles/script_jobs/tasks/cron_guard.yml": {
-      "sha256": "9b7eba7712154fed7fe24b3db09b1aa42c0622304d29238ea06bf8c0ed33c5c2",
+      "sha256": "19bedb1b1066db223f51245ae8ce94e8152ecf18d15048f440d87ac4bda85024",
       "mode": "0644"
     },
     "roles/script_jobs/tasks/main.yml": {
-      "sha256": "398e4917d9dae3233342e88628e421af0174f55243d51adf88f1dbcd4f2bbc15",
+      "sha256": "c9398319ab35ce762b18b53499025092287eb54a2255fdbef9e70e1b763e86b5",
       "mode": "0644"
     },
     "roles/script_jobs/tasks/systemd_deploy.yml": {
@@ -2770,6 +2786,10 @@
       "sha256": "87c3fbc9bc3f8696af9971d899f97c6a7cd7412d793a33dd2b71ac644c5a6e3d",
       "mode": "0644"
     },
+    "scripts/controller_schedules.py": {
+      "sha256": "a8e7027b5814108e492163e44802457326fc0c4e42f3a86a8274d95960d1de60",
+      "mode": "0644"
+    },
     "scripts/deploy_apache_certificate.sh": {
       "sha256": "e94115ec8e07b758a6a6b4b72cd9fac5ce5c6c308b9b8f98f9e1bcc360e17b6f",
       "mode": "0755"
@@ -2795,7 +2815,7 @@
       "mode": "0644"
     },
     "scripts/feature_catalog.json": {
-      "sha256": "31f9a7bb53bea17bb469ac774963a050edd97fa9f7d45c60e933ec1cd2026849",
+      "sha256": "71e359f60b14d5a3143cabd364404c92eeb8f56f57ab0be846ba7e8a278bba88",
       "mode": "0644"
     },
     "scripts/generate_inventory.py": {
@@ -2819,7 +2839,7 @@
       "mode": "0644"
     },
     "scripts/job_cron_guard.py": {
-      "sha256": "c12cacd5637559a66edec8b662bb8fff4e9daacb3a5ca7bf58eb617dca7951e7",
+      "sha256": "be0bb2445117bbb1e863e779b272a39af1e27b86b6b8222dcaa2b8f5072dc50d",
       "mode": "0644"
     },
     "scripts/job_local_check.py": {
@@ -3002,8 +3022,12 @@
       "sha256": "836066f317bab8a45a7a69fb02f4e2428556909f566197c5558416f2a4619747",
       "mode": "0644"
     },
+    "tools/job_tests/test_controller_schedules.py": {
+      "sha256": "cec28a24e46c8cc025b2b34d048379ee6fdcee6fcb9546037b6d953305ca358b",
+      "mode": "0644"
+    },
     "tools/job_tests/test_cron_isolation_balance.py": {
-      "sha256": "e125c0969161d641d5acae47bc0137cf4a6a4686b83f1915c227e54ef7ae2cda",
+      "sha256": "3ec010b0fcd14793c8c9f53ae0a0d8ef493363c73f5ead0c728ff98da2da8259",
       "mode": "0644"
     },
     "tools/job_tests/test_gpo_ownership_regression.py": {
@@ -3115,7 +3139,7 @@
       "mode": "0755"
     },
     "tools/update_check/build_catalog.py": {
-      "sha256": "af0a80d7d0d637b08e01e2192b11f17e51433810dfc3f06ce4344e13442b8d23",
+      "sha256": "aa052cb7499900c681e879b23a5743be41da280a63052157043f8be7a7f33d2b",
       "mode": "0644"
     },
     "tools/update_check/build_release.py": {
@@ -3219,7 +3243,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "78bd8570ed05eb5c76bce989c0d3fe1821fab19d6400f1096cafd16d8ad57000",
+      "sha256": "d7361ad62b5d4b7263db51f3e6a9d600f3c769f8db2f3412b93aa46a796b8dc5",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3239,7 +3263,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "6d6d0381e4f4c9d1fc87e7d010c23ee46f79c83be3c67262d9abe534774ff537",
+      "sha256": "570b58dbd24505e245a1889aca0c41f3edbece6b92005190e67fb882a88e4fd4",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3247,7 +3271,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "bd42c55c3ecfff4971eee560bf7c1c8a247debe4d394b7e7f935679fa6fb6191",
+      "sha256": "eaca567f86bfbd4ecf0a1264590141a52581d2dbd38591f4905327b6e1a9928d",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
@@ -3271,7 +3295,7 @@
       "mode": "0644"
     },
     "update_check/release.json": {
-      "sha256": "4f84c37518944624e2f303fecfb6e96be17fa877c576961f04189130dbeff066",
+      "sha256": "ea203ea3856b6d8320700744e762742fda1a23a0e730e2e1a1fa862ae2975b33",
       "mode": "0644"
     },
     "update_check/rollout.py": {
@@ -3279,11 +3303,11 @@
       "mode": "0644"
     },
     "update_check/settings_catalog.json": {
-      "sha256": "c8349ea439937fd006c7e8454e6680d1f024c321d6ad0901682b8e7016d82886",
+      "sha256": "05770f4d821444a7d25d3493e0234041e8f5b03f5fcbf4f8ce235df6cd2cee9f",
       "mode": "0644"
     },
     "update_check/settings_contract.json": {
-      "sha256": "cfcbff0860bcf5f67e64733ab8b45391fc8b812c0ddee3082d40425fb09b6d22",
+      "sha256": "eb64e276195a89841cfba4779b2b5452fba4d216bffa615c8517c1c06c1c85eb",
       "mode": "0644"
     },
     "update_check/staging_manifest.py": {
@@ -3391,7 +3415,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_playbook_target_guards.py": {
-      "sha256": "70577cc82232cc78aed06dbd77d0fadca76c1d6f13d72c9ab996d8781b3d16ac",
+      "sha256": "b9658152592dc4ec924c4cd3e42c8486578327981d692b0f6211a0e675c68287",
       "mode": "0644"
     },
     "update_check/tests/test_preview_changes.py": {

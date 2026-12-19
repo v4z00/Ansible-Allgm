@@ -38,6 +38,15 @@ features:
   telegraf: false
   backup: false
   zfs_optimize: false
+  schedules: false
+# Lokale Controller-Zeitpläne nur nach Vorschau übernehmen:
+# controller_schedules:
+#   - name: inventory
+#     command: inventory-check
+#     args: ['--check']
+#     cron: {minute: '0', hour: '4', weekday: '0'}
+#     state: present
+#     legacy_command: 'cd /root/ansible && /root/ansible/bin/control inventory-check --check'
 # Controller- und Host-Sicherungen: nur auf einem echten Controller-Mount.
 # controller_backup_target: /mnt/controller-backup
 # controller_backup_target_source: 'nas.example.invalid:/controllers'

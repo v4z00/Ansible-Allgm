@@ -1,7 +1,7 @@
 ---
 - name: Apply the cron guard to one job
   block:
-    - name: Inspect cron or remove only the explicitly mapped legacy entry
+    - name: Read cron and validate any explicitly mapped legacy entry
       ansible.builtin.script:
         cmd: >-
           {{ (role_path ~ '/../../scripts/job_cron_guard.py') | quote }}
@@ -9,17 +9,17 @@
           --name {{ script_jobs_cron_item.name | quote }} --script {{ script_jobs_cron_item.script | quote }}
           --schedule-json {{ script_jobs_cron_item.cron | to_json | quote }}
           {% if script_jobs_cron_item.legacy_command is defined %}--legacy {{ script_jobs_cron_item.legacy_command | quote }}{% endif %}
-          {% if script_jobs_cron_remove_legacy %}--remove-legacy{% endif %}
-      changed_when: script_jobs_cron_remove_legacy
+          {% if ansible_check_mode %}
+          --preview --planned-absent {{ script_jobs_cron_planned_absent | default([]) | to_json | quote }}
+          {% endif %}
+      register: script_jobs_cron_guard_result
+      check_mode: false
+      changed_when: false
       no_log: true
   rescue:
     - name: Record a sanitized cron failure for the deferred report
       ansible.builtin.set_fact:
         script_jobs_a10_failures: >-
           {{ script_jobs_a10_failures + [{'job': script_jobs_cron_item.name,
-             'status': 'failed', 'reason': script_jobs_cron_guard_reason}] }}
-      vars:
-        # The guard deliberately does not distinguish conflicts from inspection errors.
-        script_jobs_cron_guard_reason: >-
-          Cron conflict or inspection error during {{ 'legacy migration' if script_jobs_cron_remove_legacy else 'preflight' }};
-          cron management was stopped for this job.
+             'status': 'failed', 'reason':
+             'Cron conflict or inspection error during preflight; cron management was stopped for this job.'}] }}

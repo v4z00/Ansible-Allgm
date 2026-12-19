@@ -139,6 +139,13 @@
         "playbooks/backup/backup_all.yml"
       ]
     },
+    "schedules": {
+      "sources": [
+        "group_vars/all/settings.yml",
+        "bin/control.d/schedules.json",
+        "playbooks/maintenance/manage_controller_schedules.yml"
+      ]
+    },
     "zfs_optimize": {
       "sources": [
         "group_vars/all/settings.yml",

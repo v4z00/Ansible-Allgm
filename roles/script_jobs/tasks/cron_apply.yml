@@ -1,41 +1,60 @@
 ---
 - name: Reconcile one managed cron entry
-  block:
-    - name: Apply the managed cron entry
-      ansible.builtin.cron:
-        name: "script-jobs:{{ script_jobs_cron_item.name }}"
-        user: "{{ script_jobs_cron_item.user | default(script_jobs_owner) }}"
-        special_time: "{{ script_jobs_cron_item.cron.special_time | default(omit) }}"
-        minute: "{{ script_jobs_cron_item.cron.minute | default(omit) }}"
-        hour: "{{ script_jobs_cron_item.cron.hour | default(omit) }}"
-        weekday: "{{ script_jobs_cron_item.cron.weekday | default(omit) }}"
-        day: "{{ script_jobs_cron_item.cron.day | default(omit) }}"
-        month: "{{ script_jobs_cron_item.cron.month | default(omit) }}"
-        job: >-
-          {{ ((script_jobs_backup_runner if script_jobs_cron_item.name in script_jobs_backup_target_map else [script_jobs_program])
+  vars:
+    script_jobs_cron_state: "{{ script_jobs_cron_item.state | default('present') }}"
+    script_jobs_program: "{{ script_jobs_target_root ~ '/' ~ script_jobs_cron_item.script }}"
+    script_jobs_backup_runner:
+      - "{{ script_jobs_target_root }}/bin/script-jobs"
+      - --db
+      - "{{ script_jobs_database_path }}"
+      - run
+      - --job
+      - "{{ script_jobs_cron_item.name }}"
+      - --program
+      - "{{ script_jobs_program }}"
+      - --category
+      - "{{ script_jobs_cron_item.category | default((script_jobs_manifest.jobs | default([]) | selectattr('name','equalto',script_jobs_cron_item.script) | map(attribute='category') | first) | default('general')) }}"
+      - --config
+      - "{{ script_jobs_target_root }}/config/common.json"
+      - --backup-targets-file
+      - "{{ script_jobs_target_root }}/config/backup-targets.d/{{ script_jobs_cron_item.name }}.json"
+      - --
+    script_jobs_cron_job: >-
+      {{ script_jobs_cron_command if script_jobs_cron_command is defined
+         else ((script_jobs_backup_runner if script_jobs_cron_item.name in script_jobs_backup_target_map
+                else [script_jobs_program])
                + (script_jobs_cron_item.args | default([]))) | map('quote') | join(' ') }}
-      vars:
-        script_jobs_program: "{{ script_jobs_target_root ~ '/' ~ script_jobs_cron_item.script }}"
-        script_jobs_backup_runner:
-          - "{{ script_jobs_target_root }}/bin/script-jobs"
-          - --db
-          - "{{ script_jobs_database_path }}"
-          - run
-          - --job
-          - "{{ script_jobs_cron_item.name }}"
-          - --program
-          - "{{ script_jobs_program }}"
-          - --category
-          - "{{ script_jobs_cron_item.category | default((script_jobs_manifest.jobs | default([]) | selectattr('name','equalto',script_jobs_cron_item.script) | map(attribute='category') | first) | default('general')) }}"
-          - --config
-          - "{{ script_jobs_target_root }}/config/common.json"
-          - --backup-targets-file
-          - "{{ script_jobs_target_root }}/config/backup-targets.d/{{ script_jobs_cron_item.name }}.json"
-          - --
+  block:
+    - name: Preview or apply the managed entry and its verified legacy mapping
+      ansible.builtin.script:
+        cmd: >-
+          {{ (role_path ~ '/../../scripts/job_cron_guard.py') | quote }}
+          --user {{ script_jobs_cron_item.user | default(script_jobs_owner) | quote }}
+          --name {{ script_jobs_cron_item.name | quote }} --state {{ script_jobs_cron_state | quote }}
+          {% if script_jobs_cron_state == 'present' %}
+          --script {{ script_jobs_cron_item.script | quote }}
+          --schedule-json {{ script_jobs_cron_item.cron | to_json | quote }}
+          --job {{ script_jobs_cron_job | quote }}
+          {% if script_jobs_cron_item.legacy_command is defined %}--legacy {{ script_jobs_cron_item.legacy_command | quote }}{% endif %}
+          {% endif %}
+          {% if ansible_check_mode %}
+          --preview --planned-absent {{ script_jobs_cron_planned_absent | default([]) | to_json | quote }}
+          {% endif %}
+      check_mode: false
+      changed_when: "'Cron entry changed: 1' in script_jobs_cron_write.stdout"
+      register: script_jobs_cron_write
       no_log: true
   rescue:
     - name: Record a sanitized cron update failure and continue
       ansible.builtin.set_fact:
         script_jobs_a10_failures: >-
-          {{ script_jobs_a10_failures + [{'job': script_jobs_cron_item.name,
-             'status': 'failed', 'reason': 'Could not write or verify the managed crontab entry.'}] }}
+          {{ script_jobs_a10_failures + [{'job': script_jobs_cron_item.name, 'status': 'failed',
+             'reason': script_jobs_cron_reason}] }}
+      vars:
+        script_jobs_cron_diagnostic: "{{ (script_jobs_cron_write.stderr | default('')) ~ (script_jobs_cron_write.stdout | default('')) }}"
+        script_jobs_cron_reason: >-
+          {{ 'Legacy entry could not be removed; previous crontab restored.'
+             if 'previous crontab restored' in script_jobs_cron_diagnostic
+             else 'Crontab could not be restored safely; review both entries manually.'
+             if ('Could not restore' in script_jobs_cron_diagnostic or 'Crontab changed' in script_jobs_cron_diagnostic)
+             else 'Could not write or verify the managed crontab entry.' }}

@@ -91,6 +91,7 @@ class PlaybookTargetGuards(unittest.TestCase):
             "bootstrap/root_access.yml",
             "checkmk/migrate_hosts.yml",
             "docker/deploy_docker_stacks.yml",
+            "maintenance/manage_controller_schedules.yml",
             "windows/read_hyperv_inventory.yml",
         }
         for path in PLAYBOOKS.rglob("*"):
@@ -110,6 +111,7 @@ class PlaybookTargetGuards(unittest.TestCase):
         for path, selector in (
             ("backup/archive_legacy.yml", "backup_root"),
             ("backup/notify.yml", "backup_summary_file"),
+            ("maintenance/manage_controller_schedules.yml", "controller_schedules_entries"),
         ):
             with self.subTest(path=path):
                 (local_play,) = load_playbook(path)
