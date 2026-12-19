@@ -20,7 +20,7 @@ separate operation notification. `--check` lists the selected hosts.
       "label": "Ziel",
       "description": "Inventar-Hosts oder -Gruppen.",
       "type": "string",
-      "required": false,
+      "required": true,
       "sensitive": false,
       "binding": {
         "kind": "option",
@@ -46,9 +46,9 @@ separate operation notification. `--check` lists the selected hosts.
     "playbooks/backup/backup_all.yml"
   ],
   "source_hashes": {
-    "bin/control.d/backup-playbook.json": "fa3a3696a0b9cd7270ff61f985ff542b48a1eb41c93a72399d2499e9852d46ab",
+    "bin/control.d/backup-playbook.json": "2de0c0900a4de0c120cfbbcbf076245a871319ad3b51f07bbc6ebbc525741305",
     "bin/control.d/backup-playbook.sh": "84e97659d11b0aa4640022280eaf3a981f85178a24d9d7cc52e9633e4b384c1e",
-    "playbooks/backup/backup_all.yml": "915c5b50d1f2c03e0588bd1e2abb964d1287342d5ba4137751d359ca6455c21b"
+    "playbooks/backup/backup_all.yml": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca"
   },
   "i18n": {
     "de": {

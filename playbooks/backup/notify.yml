@@ -5,6 +5,11 @@
   gather_facts: false
   environment:
     SCRIPT_JOBS_CALLBACK: '0'
+  pre_tasks:
+    - name: Require the local backup report before sending a notification
+      ansible.builtin.assert:
+        that: backup_summary_file is defined and backup_summary_file is string and backup_summary_file.startswith('/')
+      tags: [always]
   tasks:
     - name: Deliver through the shared backup notification route
       ansible.builtin.include_role:

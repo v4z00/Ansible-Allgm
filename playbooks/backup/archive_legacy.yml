@@ -8,11 +8,15 @@
     backup_kind: cron
     archive_apply: false
     ansible_python_interpreter: "{{ ansible_playbook_python }}"
-  tasks:
-    - name: Require the backup feature
+  pre_tasks:
+    - name: Require an explicitly configured local mount and enabled backups
       ansible.builtin.assert:
-        that: features.backup | default(false) | bool
+        that:
+          - backup_root is defined and backup_root is string and backup_root.startswith('/') and backup_root != '/'
+          - features.backup | default(false) | bool
+      tags: [always]
 
+  tasks:
     - name: Load the shared backup defaults
       ansible.builtin.include_tasks: tasks/load_defaults.yml
 

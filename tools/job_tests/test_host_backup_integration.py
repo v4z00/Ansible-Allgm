@@ -248,7 +248,7 @@ class HostBackupIntegration(unittest.TestCase):
             )
             action = ROOT / 'playbooks/backup/backup_all.yml'
             result = subprocess.run(
-                [str(ANSIBLE), '-i', str(inventory), str(action)],
+                [str(ANSIBLE), '-i', str(inventory), '--limit', 'all_linux_systems', str(action)],
                 env=env,
                 capture_output=True,
                 text=True,

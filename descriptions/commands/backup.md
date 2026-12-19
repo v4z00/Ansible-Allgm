@@ -39,7 +39,7 @@ list of retained, protected and eligible archives.
       "label": "Ziel",
       "description": "Inventar-Hosts oder -Gruppen.",
       "type": "string",
-      "required": false,
+      "required": true,
       "sensitive": false,
       "binding": {
         "kind": "option",
@@ -68,9 +68,9 @@ list of retained, protected and eligible archives.
     "playbooks/backup/tasks/commit.yml"
   ],
   "source_hashes": {
-    "bin/control.d/backup.json": "b91c42e2bd3a355e2b603ce7dfa4674f5b6a0b18906e3b05d70a5d319f905e82",
+    "bin/control.d/backup.json": "f5123a53d402a079ef97be1ff1a80ea93a4923b116e2cc738d9bdcded6c54d02",
     "bin/control.d/backup.sh": "3087920f6c6325d68062787ae82dcc501ed9c559dacba6d7bfa09d9214885950",
-    "playbooks/backup/backup_all.yml": "915c5b50d1f2c03e0588bd1e2abb964d1287342d5ba4137751d359ca6455c21b",
+    "playbooks/backup/backup_all.yml": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca",
     "playbooks/backup/tasks/host.yml": "1e33731f758d5238dd8974e2cfcb42030629a37113756fab2ee4fa39cae59b5a",
     "playbooks/backup/tasks/preflight.yml": "69be978afca3b65684693a5d8eb632ce18580e4faf7ae0a04f534d9e6408ef6b",
     "playbooks/backup/tasks/commit.yml": "f56f5b75c05bdcdb9e6bec17a6cb047c9e1a98801bf3c49371a7de30bd527d6e"

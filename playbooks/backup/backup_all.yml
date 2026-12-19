@@ -3,6 +3,12 @@
   hosts: all_linux_systems
   gather_facts: false
   become: true
+  pre_tasks:
+    - name: Require an explicit Linux backup target
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or GROUP for Linux backups.
+      tags: [always]
   tasks:
     - name: Back up the configured sources for this host
       ansible.builtin.include_tasks: tasks/host.yml

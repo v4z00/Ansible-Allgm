@@ -9,7 +9,7 @@
       "feature_default": false,
       "requires": ["playbooks/backup/preview_retention.yml"],
       "aliases": [],
-      "usage": "[--limit HOST] [-e backup_preview_kind=KIND]"
+      "usage": "--limit HOST [-e backup_preview_kind=KIND]"
     }
   ]
 }

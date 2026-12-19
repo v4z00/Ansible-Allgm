@@ -86,6 +86,8 @@ class PlaybookTargetGuards(unittest.TestCase):
 
     def test_mutating_plays_guard_targets_before_fact_gathering(self):
         special = {
+            "backup/archive_legacy.yml",
+            "backup/notify.yml",
             "bootstrap/root_access.yml",
             "checkmk/migrate_hosts.yml",
             "docker/deploy_docker_stacks.yml",
@@ -105,6 +107,14 @@ class PlaybookTargetGuards(unittest.TestCase):
                         self.assert_guard(play)
 
     def test_explicit_target_variables_for_bootstrap_migration_and_hyperv(self):
+        for path, selector in (
+            ("backup/archive_legacy.yml", "backup_root"),
+            ("backup/notify.yml", "backup_summary_file"),
+        ):
+            with self.subTest(path=path):
+                (local_play,) = load_playbook(path)
+                self.assertEqual(local_play["hosts"], "localhost")
+                self.assert_guard(local_play, selector)
         controller, runtime, _ = load_playbook("bootstrap/root_access.yml")
         for play in (controller, runtime):
             self.assert_guard(play, "bootstrap_target")

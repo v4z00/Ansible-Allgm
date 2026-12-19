@@ -9,7 +9,7 @@
       "feature_default": false,
       "requires": ["lib/control/helpers.sh", "playbooks/backup/backup_all.yml", "playbooks/backup/notify.yml"],
       "aliases": [{"name": "backup-full", "args": []}],
-      "usage": "[--limit HOST] [--check]"
+      "usage": "--limit HOST [--check]"
     }
   ]
 }

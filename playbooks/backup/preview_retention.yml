@@ -4,11 +4,16 @@
   gather_facts: false
   vars:
     backup_retention_preview: true
-  tasks:
-    - name: Require preview mode before evaluating retention
+  pre_tasks:
+    - name: Require an explicit target and read-only retention mode
       ansible.builtin.assert:
-        that: backup_retention_preview | bool
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+          - backup_retention_preview | bool
+        fail_msg: Specify --limit HOST or GROUP for a retention preview.
+      tags: [always]
 
+  tasks:
     - name: Read current archive retention decisions for this host
       ansible.builtin.include_tasks: tasks/host.yml
       when:
