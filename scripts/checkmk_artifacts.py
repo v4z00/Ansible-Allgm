@@ -1,21 +1,18 @@
 """Resolve Checkmk artifacts against explicit pins or the installed site's files."""
 
 import argparse
-from contextlib import contextmanager
-import fcntl
-import hashlib
+import ipaddress
 import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
-import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from urllib.parse import urlsplit
 
+from trusted_source import audit, cache_path, locked_cache, matches, ssh_command
 
 ROOT = Path(__file__).resolve().parents[1]
 DEB = 'check-mk-agent.deb'
@@ -76,7 +73,7 @@ def selected_artifacts(settings, platform):
     artifacts = {}
     if platform != 'windows':
         pins = settings.get('checkmk_artifact_sha256', {})
-        automatic = settings.get('checkmk_artifact_ssh') and DEB not in pins
+        automatic = site_destination(settings) and DEB not in pins
         version = '' if automatic else settings.get('checkmk_agent_version', '')
         if version != '' and not valid(version, NAME):
             raise ValueError('checkmk_agent_version must be an exact package version or empty.')
@@ -93,10 +90,30 @@ def selected_artifacts(settings, platform):
     return artifacts
 
 
+def site_destination(settings):
+    explicit = settings.get('checkmk_artifact_ssh')
+    if explicit:
+        return explicit
+    server = settings.get('checkmk_server', '')
+    if not isinstance(server, str):
+        return None
+    try:
+        return str(ipaddress.ip_address(server))
+    except ValueError:
+        pass
+    match = re.fullmatch(r'(\[[0-9a-fA-F:]+\]|[0-9.]+)(?::([0-9]{1,5}))?', server)
+    if not match or match[2] and not 1 <= int(match[2]) <= 65535:
+        return None
+    try:
+        return str(ipaddress.ip_address(match[1].strip('[]')))
+    except ValueError:
+        return None
+
+
 def site_command(settings, arguments):
-    destination = settings.get('checkmk_artifact_ssh')
-    if not valid(destination, rf'(?:{NAME}@)?[A-Za-z0-9:\[][A-Za-z0-9_.:\[\]-]*'):
-        raise ValueError('Set checkmk_artifact_ssh to a trusted OpenSSH destination for the Checkmk site.')
+    destination = site_destination(settings)
+    if not destination:
+        raise ValueError('Set checkmk_artifact_ssh or use a literal Receiver IP with a preverified SSH host key.')
     site = settings.get('checkmk_site')
     if not valid(site, NAME):
         raise ValueError('Set checkmk_site to the installed Checkmk site name.')
@@ -109,22 +126,7 @@ def site_command(settings, arguments):
         if not valid(container, NAME):
             raise ValueError('Set checkmk_container_name for the Docker checksum source.')
         remote = ['docker', 'exec', '-i', container, *remote]
-    return [
-        'ssh',
-        '-T',
-        '-a',
-        '-x',
-        '-oBatchMode=yes',
-        '-oStrictHostKeyChecking=yes',
-        '-oUpdateHostKeys=no',
-        '-oVerifyHostKeyDNS=no',
-        '-oControlPath=none',
-        '-oClearAllForwardings=yes',
-        '-oConnectTimeout=10',
-        '--',
-        destination,
-        shlex.join(remote),
-    ]
+    return ssh_command(destination, remote)
 
 
 def site_manifest(settings, sources):
@@ -183,13 +185,6 @@ def download_base(settings):
     return base
 
 
-def matches(path, pin):
-    if not path.is_file() or path.is_symlink() or path.stat().st_size == 0:
-        return False
-    with path.open('rb') as handle:
-        return hashlib.file_digest(handle, 'sha256').hexdigest() == pin
-
-
 def fetch(base, source, path):
     result = subprocess.run(  # noqa: S603 - Fixed curl options and validated HTTPS URL and filename.
         [  # noqa: S607 - Use the controller's curl from PATH.
@@ -221,18 +216,6 @@ def fetch(base, source, path):
         raise ValueError(f'Checkmk HTTPS download failed for {source}: {result.stderr.strip()}')
 
 
-@contextmanager
-def locked_cache(root):
-    cache = root / 'artifacts/.checkmk-cache'
-    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = cache.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise ValueError('The Checkmk cache must be a private directory owned by the controller user (0700).')
-    with (cache / 'lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield cache
-
-
 def resolve(settings, platform, root, local=None, preview=False):
     pins = settings.get('checkmk_artifact_sha256', {})
     if not isinstance(pins, dict):
@@ -258,7 +241,7 @@ def resolve(settings, platform, root, local=None, preview=False):
         for name, source in artifacts.items()
         if name not in pins or (source == DEB and name not in existing)
     }
-    if needed and not settings.get('checkmk_artifact_ssh'):
+    if needed and not site_destination(settings):
         missing = next(iter(needed))
         raise ValueError(f'Set checkmk_artifact_ssh or configure the trusted pin and package version for {missing}.')
     for name, (source, digest) in (site_manifest(settings, needed) if needed else {}).items():
@@ -275,7 +258,7 @@ def resolve(settings, platform, root, local=None, preview=False):
 
     with locked_cache(root) as cache, TemporaryDirectory(prefix='prepare-', dir=cache) as workspace:
         staging = Path(workspace)
-        paths = {name: cache / pins[name] / name for name in artifacts}
+        paths = {name: cache_path(cache, pins[name], f'checkmk/{name}') for name in artifacts}
         pending = {}
         for name, source in artifacts.items():
             if matches(paths[name], pins[name]):
@@ -293,6 +276,11 @@ def resolve(settings, platform, root, local=None, preview=False):
         for name, staged in pending.items():
             paths[name].parent.mkdir(parents=True, exist_ok=True)
             staged.replace(paths[name])
+        for name, source in artifacts.items():
+            version = None
+            if name == DEB and (versioned := re.fullmatch(rf'check-mk-agent_({NAME})-1_(?:all|arm64)\.deb', source)):
+                version = versioned[1]
+            audit(cache, 'checkmk-ssh' if name in needed else 'checkmk-pin', f'checkmk/{name}', version, pins[name])
         if cli:
             for name, path in paths.items():
                 target = destination / name
@@ -313,7 +301,7 @@ def cli_settings(platform):
     settings = yaml.safe_load(Path('group_vars/all/settings.yml').read_text(encoding='utf-8'))
     if not isinstance(settings, dict):
         raise ValueError('group_vars/all/settings.yml must be a YAML mapping.')
-    if settings.get('checkmk_artifact_ssh') and platform != 'windows':
+    if site_destination(settings) and platform != 'windows':
         defaults = yaml.safe_load(Path('roles/checkmk_agent/defaults/main.yml').read_text(encoding='utf-8'))
         names = plugin_names(settings.get('checkmk_linux_plugins', []), NAME)
         for group in PLUGIN_GROUPS:

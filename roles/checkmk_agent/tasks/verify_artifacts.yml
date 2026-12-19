@@ -10,6 +10,7 @@
   vars:
     checkmk_agent_artifact_settings:
       checkmk_site: "{{ checkmk_site }}"
+      checkmk_server: "{{ checkmk_server }}"
       checkmk_server_url: "{{ checkmk_server_url }}"
       checkmk_download_base_url: "{{ checkmk_download_base_url | default('') }}"
       checkmk_artifact_ssh: "{{ checkmk_artifact_ssh | default('') }}"

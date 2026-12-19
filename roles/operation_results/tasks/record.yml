@@ -1,0 +1,7 @@
+---
+- name: Collect an unexpected failure for this host
+  ansible.builtin.set_fact:
+    allgm_operation_failures: >-
+      {{ allgm_operation_failures | default([]) + [{
+           'scope': operation_result_scope, 'reason': operation_result_reason
+         }] }}

@@ -1,0 +1,8 @@
+---
+- name: Report collected Allgm operation failures
+  ansible.builtin.fail:
+    msg: >-
+      {{ allgm_operation_failures | map(attribute='scope')
+         | zip(allgm_operation_failures | map(attribute='reason'))
+         | map('join', ': ') | join('; ') }}
+  when: allgm_operation_failures | default([]) | length > 0

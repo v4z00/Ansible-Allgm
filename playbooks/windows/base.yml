@@ -37,7 +37,7 @@
     - (features | default({})).get('telegraf', false) | bool
     - windows_telegraf_manage | default(false) | bool
 
-- name: Report unsuccessful Checkmk steps after the other Windows Base work
+- name: Report collected failures after Windows Base work
   hosts: all_windows_systems
   gather_facts: false
   pre_tasks:
@@ -47,8 +47,7 @@
         fail_msg: Use windows-base or base-all with --limit or --all.
       tags: [always]
   tasks:
-    - name: Report the Checkmk A1 skip as a host failure
-      ansible.builtin.fail:
-        msg: "A1 · Checkmk unerwartet übersprungen — {{ checkmk_agent_a1_reason }}"
-      when: checkmk_agent_a1_reason is defined
+    - name: Report unsuccessful Windows Base operations
+      ansible.builtin.import_role:
+        name: operation_results
       tags: [always]

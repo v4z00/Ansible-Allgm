@@ -1,9 +1,12 @@
 ---
 checkmk_agent_package_tmp: /tmp/check-mk-agent.deb
 checkmk_agent_enrollment_windows: "{{ ansible_facts.os_family == 'Windows' }}"
+checkmk_agent_verify_host_api: >-
+  {{ (tls_validate_certs | default({})).get('checkmk_managed_host', tls_validate_certs_default | default(true)) | bool }}
 checkmk_agent_enrollment_command: "{{ [ansible_playbook_python, role_path ~ '/../../scripts/checkmk_registration.py'] }}"
 checkmk_agent_enrollment_site:
   checkmk_artifact_ssh: "{{ checkmk_artifact_ssh | default('') }}"
+  checkmk_server: "{{ checkmk_server | default('') }}"
   checkmk_site: "{{ checkmk_site }}"
   checkmk_backup_mode: "{{ checkmk_backup_mode | default('docker') }}"
   checkmk_container_name: "{{ checkmk_container_name | default('') }}"

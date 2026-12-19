@@ -194,7 +194,7 @@ die Rolle weiterhin ohne SSH nutzen.
     "bin/control.d/checkmk-download.json": "047b422286308893d90db125fd718f00ffb3f8261bb212cd964b846436a5a7c2",
     "bin/control.d/checkmk-download.sh": "ac3731d5aee2840a0c88b4cc59a58405ddc0101769e0d4a2965574e34b255408",
     "scripts/download_checkmk_artifacts.sh": "032af9c2e041b8316fd372f2c7f42f6457b0268260f55ad2a941c544a755c144",
-    "scripts/checkmk_artifacts.py": "dbffebae2a68a16a17d57e5dad50fecaf298d7b292acfd6473d9b3832d38dcda"
+    "scripts/checkmk_artifacts.py": "8531c49a72a007284dc3903aec85cd9588a26dba1dfc4e0ae93bcc3bbd61956f"
   },
   "i18n": {
     "de": {

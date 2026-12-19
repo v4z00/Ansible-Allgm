@@ -4,6 +4,7 @@ import base64
 from contextlib import contextmanager
 import fcntl
 import http.client
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
+from urllib.parse import quote
 from uuid import UUID, uuid4
 
 
@@ -158,10 +160,45 @@ def receiver_port(site_root):
     return int(ports[0])
 
 
+def verify_host_on_site(site, site_root, hostname, auth):
+    conf = (site_root / 'etc/omd/site.conf').read_text(encoding='ascii')
+    options = dict(re.findall(r"^CONFIG_APACHE_TCP_(ADDR|PORT)=['\"]?([^'\"\s]+)['\"]?$", conf, re.M))
+    address = options.get('ADDR', '127.0.0.1').strip('[]')
+    if address == 'localhost':
+        address = '127.0.0.1'
+    if not ipaddress.ip_address(address).is_loopback:
+        raise EnrollmentError('The SSH site does not provide a loopback-only Checkmk API.')
+    port = int(options.get('PORT', '80'))
+    if not 1 <= port <= 65535:
+        raise EnrollmentError('Invalid port for the site-local Checkmk API.')
+    conn = http.client.HTTPConnection(address, port, timeout=15)
+    try:
+        conn.request(
+            'GET',
+            f'/{site}/check_mk/api/1.0/objects/host_config/{quote(hostname)}?effective_attributes=true',
+            headers={'Accept': 'application/json', 'Authorization': 'Bearer ' + auth},
+        )
+        response = conn.getresponse()
+        if response.status != 200:
+            raise EnrollmentError(f'Site-local host configuration request failed (HTTP {response.status}).')
+        host = json.loads(response.read(262144))
+        properties = host['extensions']
+        if (
+            host['id'] != hostname
+            or properties['is_cluster'] is not False
+            or properties['effective_attributes'].get('cmk_agent_connection', 'pull-agent') != 'pull-agent'
+        ):
+            raise EnrollmentError('The site-local API did not confirm the intended Standard Pull host.')
+    finally:
+        conn.close()
+
+
 def enroll(site, site_root, hostname, request, site_ca, leaf):
     user, password = request['user'], request['password']
     if not isinstance(user, str) or not user or ':' in user or not isinstance(password, str) or not password:
         raise EnrollmentError('Invalid Checkmk registration credentials.')
+    if request.get('local_api_auth'):
+        verify_host_on_site(site, site_root, hostname, request['local_api_auth'])
     agent_uuid = str(uuid4())
     with TemporaryDirectory(prefix='checkmk-enroll-') as name:
         key = Path(name) / 'key.pem'

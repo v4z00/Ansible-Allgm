@@ -160,6 +160,26 @@ sys.exit('sensitive remote error: fixture-secret')
     assert 'fixture-secret' not in result.stderr
 
 
+@pytest.mark.parametrize('address', ['127.0.0.1', '192.0.2.15'])
+def test_ssh_enrollment_uses_only_the_site_loopback_api(tmp_path, address):
+    settings = tmp_path / 'etc/omd/site.conf'
+    settings.parent.mkdir(parents=True)
+    settings.write_text(f"CONFIG_APACHE_TCP_ADDR='{address}'\nCONFIG_APACHE_TCP_PORT='5017'\n")
+    request = {'user': 'agent-user', 'password': 'fixture-password', 'local_api_auth': 'api-user fixture-secret'}
+    with patch.object(SITE.http.client, 'HTTPConnection') as connection:
+        if address != '127.0.0.1':
+            with pytest.raises(SITE.EnrollmentError, match='loopback-only'):
+                SITE.enroll(SITE_NAME, tmp_path, HOST, request, CA, CA)
+            connection.assert_not_called()
+        else:
+            conn = connection.return_value
+            conn.getresponse.return_value.status = 404
+            with pytest.raises(SITE.EnrollmentError, match='HTTP 404'):
+                SITE.enroll(SITE_NAME, tmp_path, HOST, request, CA, CA)
+            connection.assert_called_once_with(address, 5017, timeout=15)
+            assert conn.request.call_args.args[1].endswith('?effective_attributes=true')
+
+
 def certificate_authority(root, name, ca=None):
     from datetime import UTC, datetime, timedelta
     from cryptography import x509
@@ -386,7 +406,7 @@ def test_a1_keeps_independent_work_running_and_fails_only_the_affected_host(tmp_
     )
     output = result.stdout + result.stderr
     assert result.returncode == 2, output
-    assert 'A1 · Checkmk unerwartet übersprungen — Validate Checkmk settings and credentials' in output
+    assert 'A1 · Checkmk unerwartet übersprungen: Validate Checkmk settings and credentials' in output
     assert output.count('Independent work ran') == 2, output
     assert 'failed=1' in next(line for line in output.splitlines() if line.startswith('affected '))
     assert 'failed=0' in next(line for line in output.splitlines() if line.startswith('independent '))

@@ -33,6 +33,7 @@ class CheckmkDownloadsTest(unittest.TestCase):
         self.script = scripts / "download_checkmk_artifacts.sh"
         shutil.copy2(ROOT / "scripts" / self.script.name, self.script)
         shutil.copy2(ROOT / "scripts/checkmk_artifacts.py", scripts)
+        shutil.copy2(ROOT / "scripts/trusted_source.py", scripts)
         self.settings_path = self.root / "group_vars/all/settings.yml"
         self.settings_path.parent.mkdir(parents=True)
         self.destination = self.root / "artifacts/checkmk"
@@ -232,6 +233,17 @@ exec python3 -c 'import hashlib, sys; print(hashlib.file_digest(sys.stdin.buffer
         result = self.download("--platform", "all")
         self.assertIn("checksum mismatch: windows/plugins/check.ps1", result.stderr)
         self.assertEqual((self.destination / "windows/plugins/check.ps1").read_text(), "windows/plugins/check.ps1")
+
+    def test_derives_known_ssh_ip_without_the_receiver_port(self):
+        self.prepare_site()
+        del self.settings["checkmk_artifact_ssh"]
+        ssh = self.script.parent / "ssh"
+        ssh.write_text(ssh.read_text().replace('== "root@192.0.2.10"', '== "192.0.2.10"'))
+        result = self.download()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        (self.root / "reject-host-key").touch()
+        result = self.download()
+        self.assertIn("Host key verification failed", result.stderr)
 
     def test_explicit_deb_pin_and_version_override_automatic_selection(self):
         self.prepare_site()

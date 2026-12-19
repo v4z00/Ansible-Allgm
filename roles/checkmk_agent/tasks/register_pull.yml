@@ -3,9 +3,8 @@
   ansible.builtin.assert:
     that:
       - checkmk_registration_state.version | default('') is match('^2[.]5[.]0(p[0-9]+)?$')
-      - checkmk_server_url | urlsplit('scheme') == 'https'
+      - not checkmk_agent_verify_host_api or checkmk_server_url | urlsplit('scheme') == 'https'
       - cmk_hostname is match('^[A-Za-z0-9][A-Za-z0-9_.-]{0,254}\Z')
-      - checkmk_artifact_ssh | default('') | length > 0
       - checkmk_registration_user | default('') | length > 0
       - checkmk_registration_password | default('') | length > 0
     fail_msg: Pull enrollment needs Checkmk 2.5, a valid hostname, trusted HTTPS and SSH, and registration credentials.
@@ -25,6 +24,7 @@
   become: false
   register: checkmk_agent_host_config
   no_log: true
+  when: checkmk_agent_verify_host_api
 
 - name: Require the exact managed host to be configured for Standard Pull
   ansible.builtin.assert:
@@ -34,6 +34,7 @@
       - checkmk_agent_host_config.json.extensions.effective_attributes is mapping
       - checkmk_agent_host_config.json.extensions.effective_attributes.cmk_agent_connection | default('pull-agent') == 'pull-agent'
     fail_msg: The Checkmk host could not be verified as an existing Standard Pull host.
+  when: checkmk_agent_verify_host_api
 
 - name: Register the empty agent on the trusted Checkmk site
   ansible.builtin.command:
@@ -41,7 +42,8 @@
     stdin: >-
       {{ {'operation': 'enroll', 'settings': hostvars[inventory_hostname].checkmk_agent_pull_target.site, 'hostname': cmk_hostname,
           'server': checkmk_server, 'version': checkmk_registration_state.version,
-          'user': checkmk_registration_user, 'password': checkmk_registration_password} | to_json }}
+          'user': checkmk_registration_user, 'password': checkmk_registration_password,
+          'local_api_auth': (none if checkmk_agent_verify_host_api else checkmk_api_user ~ ' ' ~ checkmk_api_password)} | to_json }}
   delegate_to: localhost
   become: false
   register: checkmk_agent_enrollment
