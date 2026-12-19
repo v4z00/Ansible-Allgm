@@ -83,11 +83,11 @@ aktivieren. Die Agentrolle trennt Windows-MSI/Service von Linux-apt/systemd.
     "scripts/job_local_check.py"
   ],
   "source_hashes": {
-    "playbooks/checkmk.yml": "66b3e0034085f9f03a2989f332abc5f5be2f4fc332568d788d460f95951710d3",
+    "playbooks/checkmk.yml": "bd4525d84c2f253b08ea9f582da911b3a3a29f33814af9bce2a8800ab34961ea",
     "playbooks/scripts/checkmk_jobs.yml": "63b4f12a0d7160b644f737ac7b557bfcd55b8517ff4ee78aad6f958715126e05",
     "roles/checkmk_agent/defaults/main.yml": "cb4831859114fce93e478941da686841187b4bc3962ab8aef4b076a7fed772a2",
     "roles/checkmk_agent/tasks/linux.yml": "0510d1234b293950e102f1e5c9b7c1cb38667d05204f4db90d195abf1bdb626a",
-    "roles/checkmk_agent/tasks/main.yml": "dc7524c06bcae95d51155d4b12b2e8ae05bedccbd6aaaffb0d42ed1b82cf2893",
+    "roles/checkmk_agent/tasks/main.yml": "2e9fa400946a7301dc738662767b5b4e0bf8bec2f115af885cc7950e0071cebe",
     "roles/checkmk_agent/tasks/windows.yml": "8e05086e8211fd8fa4d5827681ba8b64ffff2ebc3fc582eb504093fee21e4e11",
     "roles/script_jobs_checkmk/defaults/main.yml": "6bf0bf89ded8a3b5c2445e28750d698a751d8eb09d7f4ecc3248b62d8fff003b",
     "roles/script_jobs_checkmk/filter_plugins/checks.py": "5d10fde35816dec7b53f5941923846e279b771cfea98e675712770672a287593",

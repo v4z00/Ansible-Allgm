@@ -1,96 +1,27 @@
 ---
-- name: Validate Checkmk settings and credentials
-  ansible.builtin.assert:
-    that:
-      - checkmk_server_url | length > 0
-      - checkmk_server | length > 0
-      - checkmk_site | length > 0
-      - checkmk_registration_user | length > 0
-      - checkmk_api_user | length > 0
-      - checkmk_api_password | length > 0
-      - ansible_host is defined
-      - checkmk_target_folder | default(checkmk_default_folder) | length > 0
-    fail_msg: "CheckMK-Endpunkte, Zielordner und Credentials zentral konfigurieren."
-  no_log: true
-
-- name: Require a supported Checkmk agent target
-  ansible.builtin.assert:
-    that: ansible_facts.os_family in ['Debian', 'Windows']
-    fail_msg: This role installs Checkmk on Debian-family Linux or Windows.
-
-- name: Determine the selected Linux plugins
-  ansible.builtin.set_fact:
-    checkmk_selected_plugins: >-
-      {{
-        (checkmk_linux_base_plugins if checkmk_enable_base_plugins | default(true) | bool else [])
-        + (checkmk_docker_plugins if checkmk_enable_docker | default(false) | bool else [])
-        + (checkmk_smart_plugins if checkmk_enable_smart | default(false) | bool else [])
-        + (checkmk_cups_plugins if checkmk_enable_cups | default(false) | bool else [])
-        + (checkmk_webserver_plugins if checkmk_enable_webserver | default(false) | bool else [])
-        + (checkmk_database_plugins if checkmk_enable_database | default(false) | bool else [])
-      }}
-  when: ansible_facts.os_family != 'Windows'
-
-- name: Include additional configured Linux plugins with the default interval
-  ansible.builtin.set_fact:
-    checkmk_selected_plugins: "{{ checkmk_selected_plugins + [{'name': item, 'interval': none}] }}"
-  loop: "{{ checkmk_linux_plugins }}"
-  when:
-    - ansible_facts.os_family != 'Windows'
-    - item not in (checkmk_selected_plugins | map(attribute='name') | list)
-
-- name: Verify the selected Checkmk artifacts against independent SHA-256 pins
-  ansible.builtin.include_tasks: verify_artifacts.yml
-  vars:
-    checkmk_agent_artifact_name: "{{ 'check_mk_agent.msi' if checkmk_is_windows else 'check-mk-agent.deb' }}"
-    checkmk_agent_artifact_path: "{{ checkmk_windows_agent_package_src if checkmk_is_windows else checkmk_agent_package_src }}"
-    checkmk_plugin_artifact_names: >-
-      {{ checkmk_windows_plugins if checkmk_is_windows
-         else checkmk_selected_plugins | map(attribute='name') | unique(case_sensitive=true) | list }}
-    checkmk_plugin_artifact_dir: "{{ checkmk_windows_plugins_src_dir if checkmk_is_windows else checkmk_plugins_src_dir }}"
-    checkmk_plugin_artifact_prefix: "{{ 'windows/plugins/' if checkmk_is_windows else 'plugins/' }}"
-    checkmk_is_windows: "{{ ansible_facts.os_family == 'Windows' }}"
-
-- name: Set the Checkmk hostname
-  ansible.builtin.set_fact:
-    cmk_hostname: "{{ checkmk_hostname | default(inventory_hostname) | trim }}"
-
-- name: Create or move the host in Checkmk
-  checkmk.general.host:
-    validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_managed_host', tls_validate_certs_default | default(true)) | bool }}"
-    server_url: "{{ checkmk_server_url }}"
-    site: "{{ checkmk_site }}"
-    automation_user: "{{ checkmk_api_user }}"
-    automation_secret: "{{ checkmk_api_password }}"
-    name: "{{ cmk_hostname }}"
-    folder: "{{ checkmk_target_folder | default(checkmk_default_folder) }}"
-    update_attributes:
-      ipaddress: "{{ ansible_host }}"
-      alias: "{{ checkmk_alias | default(inventory_hostname) }}"
-    state: present
-  delegate_to: localhost
-  become: false
-  no_log: true
-
-- name: Activate Checkmk changes before registration
-  checkmk.general.activation:
-    validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_agent_activation', tls_validate_certs_default | default(true)) | bool }}"
-    server_url: "{{ checkmk_server_url }}"
-    site: "{{ checkmk_site }}"
-    automation_user: "{{ checkmk_api_user }}"
-    automation_secret: "{{ checkmk_api_password }}"
-    sites: ["{{ checkmk_site }}"]
-    redirect: true
-    force_foreign_changes: false
-  delegate_to: localhost
-  become: false
-  run_once: true
-  no_log: true
-
-- name: Install Linux agent components
-  ansible.builtin.include_tasks: linux.yml
-  when: ansible_facts.os_family != 'Windows'
-
-- name: Install Windows agent components
-  ansible.builtin.include_tasks: windows.yml
-  when: ansible_facts.os_family == 'Windows'
+- name: Manage Checkmk for this host
+  block:
+    - name: Apply the Checkmk role steps
+      ansible.builtin.import_tasks: managed.yml
+  rescue:
+    - name: Record a Checkmk A1 unexpected skip for this host
+      ansible.builtin.set_fact:
+        checkmk_agent_a1_reason: >-
+          {{ ansible_failed_task.name }}:
+          {{ checkmk_agent_a1_details.get(checkmk_agent_a1_code | int,
+             'Checkmk step failed; remaining Checkmk tasks skipped for this host.') }}
+      vars:
+        checkmk_agent_a1_code: >-
+          {{ 41 if 'Host key verification failed' in (ansible_failed_result.stderr | default(''))
+             else ansible_failed_result.rc | default(0) }}
+        checkmk_agent_a1_details:
+          41: SSH host key verification failed.
+          42: The SSH site is unreachable or the trusted SSH command failed.
+          43: Receiver certificate or TLS trust verification failed.
+          44: The site already has a conflicting or inconsistent agent UUID assignment.
+          45: Checkmk registration failed. Check site connectivity, registration permissions and configuration.
+          46: The expected agent UUID could not be verified using mutual TLS Pull.
+    - name: Report the Checkmk A1 skip and let independent tasks continue
+      ansible.builtin.fail:
+        msg: "A1 · Checkmk unerwartet übersprungen — {{ checkmk_agent_a1_reason }}"
+      ignore_errors: true  # noqa: ignore-errors - The Checkmk and Windows Base entry points report this after unrelated work.

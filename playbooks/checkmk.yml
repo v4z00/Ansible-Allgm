@@ -59,6 +59,13 @@
       when: features.checkmk | bool
       tags: [monitoring, checkmk]
 
+  post_tasks:
+    - name: Report any unsuccessful Checkmk role for the managed host
+      ansible.builtin.fail:
+        msg: "A1 · Checkmk unerwartet übersprungen — {{ checkmk_agent_a1_reason }}"
+      when: checkmk_agent_a1_reason is defined
+      tags: [monitoring, checkmk]
+
 - name: Register hosts without managed agents in Checkmk
   hosts: checkmk_inventory_hosts:!checkmk_managed_hosts
   connection: local

@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import re
 import socket
+import ssl
 import subprocess
 import sys
 
@@ -22,7 +23,13 @@ def site_request(settings, request):
     )
     if result.returncode:
         # Never pass remote stderr, which need not have been written by our site helper.
-        raise EnrollmentError('The trusted Checkmk site did not complete the requested operation.')
+        if result.returncode == 255:
+            code = 41 if 'Host key verification failed' in result.stderr else 42
+        elif result.returncode in (43, 44, 45, 46):
+            code = result.returncode
+        else:
+            code = 42
+        raise EnrollmentError('The trusted Checkmk site did not complete the requested operation.', code)
     return json.loads(result.stdout)
 
 
@@ -48,6 +55,9 @@ if __name__ == '__main__':
     try:
         print(json.dumps(run(json.load(sys.stdin))))
     except EnrollmentError as error:
-        sys.exit(str(error))
+        print(str(error), file=sys.stderr)
+        sys.exit(error.code)
+    except ssl.SSLError:
+        sys.exit(43)
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
-        sys.exit('Checkmk enrollment failed; check the trusted site, Receiver and TLS paths.')
+        sys.exit(45)

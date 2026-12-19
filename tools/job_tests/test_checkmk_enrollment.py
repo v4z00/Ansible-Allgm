@@ -155,7 +155,7 @@ sys.exit('sensitive remote error: fixture-secret')
         text=True,
         check=False,
     )
-    assert result.returncode == 1
+    assert result.returncode == 42
     assert 'trusted Checkmk site did not complete' in result.stderr
     assert 'fixture-secret' not in result.stderr
 
@@ -290,10 +290,33 @@ def test_both_roles_gate_enrollment_and_deliver_keys_only_via_stdin(platform, mo
     assert action['no_log'] is True
 
 
-def test_existing_pull_role_proves_the_inventory_target_before_success(tmp_path):
+def run_playbook(tmp_path, play, inventory):
+    from ansible import constants
+
     executable = Path(sys.executable).with_name('ansible-playbook')
     if not executable.is_file():
         pytest.skip('ansible-playbook required')
+    playbook = tmp_path / 'play.yml'
+    playbook.write_text(yaml.safe_dump([play]))
+    env = dict(
+        os.environ,
+        ANSIBLE_ROLES_PATH=str(ROOT / 'roles'),
+        ANSIBLE_HOME=str(tmp_path / '.ansible'),
+        ANSIBLE_COLLECTIONS_PATH=os.pathsep.join(constants.COLLECTIONS_PATHS),
+        PATH=f'{tmp_path}{os.pathsep}{os.environ["PATH"]}',
+    )
+    return subprocess.run(
+        [str(executable), '-i', inventory, str(playbook)],
+        cwd=tmp_path,
+        env=env,
+        text=True,
+        capture_output=True,
+        timeout=60,
+        check=False,
+    )
+
+
+def test_existing_pull_role_proves_the_inventory_target_before_success(tmp_path):
     agent_uuid = str(uuid4())
     state = {
         'version': '2.5.0p8',
@@ -317,41 +340,50 @@ def test_existing_pull_role_proves_the_inventory_target_before_success(tmp_path)
         'assert request["operation"] == "verify" and request["address"] == "192.0.2.2"\n'
         'assert request["port"] == 6556 and request["settings"]["checkmk_site"] == "example"\n'
     )
-    playbook = tmp_path / 'play.yml'
-    playbook.write_text(
-        yaml.safe_dump(
-            [
-                {
-                    'name': 'Verify a preexisting imported agent with a synthetic site',
-                    'hosts': 'target',
-                    'connection': 'local',
-                    'gather_facts': False,
-                    'vars': {
-                        'ansible_host': '192.0.2.2',
-                        'ansible_facts': {'os_family': 'Debian'},
-                        'checkmk_registration_state': state,
-                        'checkmk_site': SITE_NAME,
-                        'cmk_hostname': HOST,
-                        'checkmk_agent_enrollment_command': [sys.executable, str(proof)],
-                    },
-                    'tasks': [{'ansible.builtin.include_role': {'name': 'checkmk_agent', 'tasks_from': 'enroll'}}],
-                }
-            ]
-        )
-    )
-    env = dict(
-        os.environ,
-        ANSIBLE_ROLES_PATH=str(ROOT / 'roles'),
-        ANSIBLE_HOME=str(tmp_path / '.ansible'),
-        PATH=f'{tmp_path}{os.pathsep}{os.environ["PATH"]}',
-    )
-    result = subprocess.run(
-        [str(executable), '-i', 'target,', str(playbook)],
-        cwd=tmp_path,
-        env=env,
-        text=True,
-        capture_output=True,
-        timeout=60,
-        check=False,
+    result = run_playbook(
+        tmp_path,
+        {
+            'name': 'Verify a preexisting imported agent with a synthetic site',
+            'hosts': 'target',
+            'connection': 'local',
+            'gather_facts': False,
+            'vars': {
+                'ansible_host': '192.0.2.2',
+                'ansible_facts': {'os_family': 'Debian'},
+                'checkmk_registration_state': state,
+                'checkmk_site': SITE_NAME,
+                'cmk_hostname': HOST,
+                'checkmk_agent_enrollment_command': [sys.executable, str(proof)],
+            },
+            'tasks': [{'ansible.builtin.include_role': {'name': 'checkmk_agent', 'tasks_from': 'enroll'}}],
+        },
+        'target,',
     )
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_a1_keeps_independent_work_running_and_fails_only_the_affected_host(tmp_path):
+    plays = yaml.safe_load((ROOT / 'playbooks/checkmk.yml').read_text())
+    report = next(play['post_tasks'] for play in plays if play.get('hosts') == 'checkmk_managed_hosts')
+    result = run_playbook(
+        tmp_path,
+        {
+            'name': 'Checkmk A1 keeps other work running',
+            'hosts': 'all',
+            'connection': 'local',
+            'gather_facts': False,
+            'vars': {'checkmk_server_url': ''},
+            'tasks': [
+                {'ansible.builtin.include_role': {'name': 'checkmk_agent'}, 'when': "inventory_hostname == 'affected'"},
+                {'name': 'Independent task', 'ansible.builtin.debug': {'msg': 'Independent work ran'}},
+            ],
+            'post_tasks': report,
+        },
+        'affected,independent,',
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 2, output
+    assert 'A1 · Checkmk unerwartet übersprungen — Validate Checkmk settings and credentials' in output
+    assert output.count('Independent work ran') == 2, output
+    assert 'failed=1' in next(line for line in output.splitlines() if line.startswith('affected '))
+    assert 'failed=0' in next(line for line in output.splitlines() if line.startswith('independent '))

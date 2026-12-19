@@ -253,7 +253,7 @@ exec python3 -c 'import hashlib, sys; print(hashlib.file_digest(sys.stdin.buffer
         self.prepare_site()
         tasks = self.root / "roles/checkmk_agent/tasks"
         tasks.mkdir()
-        role_tasks = yaml.safe_load((ROOT / "roles/checkmk_agent/tasks/main.yml").read_text())
+        role_tasks = yaml.safe_load((ROOT / "roles/checkmk_agent/tasks/managed.yml").read_text())
         boundary = next(i for i, task in enumerate(role_tasks) if task["name"] == "Set the Checkmk hostname")
         (tasks / "main.yml").write_text(yaml.safe_dump(role_tasks[:boundary]))
         shutil.copyfile(ROOT / "roles/checkmk_agent/tasks/verify_artifacts.yml", tasks / "verify_artifacts.yml")

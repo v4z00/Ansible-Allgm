@@ -6,6 +6,8 @@ The Checkmk role enrolls new Checkmk 2.5 Debian-family and Windows agents in Sta
 
 Die Checkmk-Rolle registriert neue Checkmk-2.5-Agenten auf Debian-basierten Systemen und Windows im regulären Lauf für Standard-Pull. Sie prüft den Receiver gegen die hostkey-authentifizierte Site und weist die importierte UUID über gegenseitiges TLS nach. Bestehende direkte Registrierungen bleiben erhalten. Siehe [einmalige Site-Voraussetzungen](../roles/roles__checkmk_agent.md#neuen-agenten-registrieren).
 
+Checkmk errors report an A1 unexpected skip for the affected host; independent tasks continue before the usual failed-host result. Checkmk-Fehler melden den A1-Ausfall für den betroffenen Host; unabhängige Aufgaben laufen vor dem regulären Fehlerergebnis weiter.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

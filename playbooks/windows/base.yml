@@ -36,3 +36,13 @@
   when:
     - (features | default({})).get('telegraf', false) | bool
     - windows_telegraf_manage | default(false) | bool
+
+- name: Report unsuccessful Checkmk steps after the other Windows Base work
+  hosts: all_windows_systems
+  gather_facts: false
+  tasks:
+    - name: Report the Checkmk A1 skip as a host failure
+      ansible.builtin.fail:
+        msg: "A1 · Checkmk unerwartet übersprungen — {{ checkmk_agent_a1_reason }}"
+      when: checkmk_agent_a1_reason is defined
+      tags: [always]

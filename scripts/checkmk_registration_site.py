@@ -25,6 +25,10 @@ PEM = re.compile(rb'-----BEGIN CERTIFICATE-----\r?\n[\s\S]+?-----END CERTIFICATE
 class EnrollmentError(Exception):
     """An error safe to report without any request or response body."""
 
+    def __init__(self, message, code=45):
+        super().__init__(message)
+        self.code = code
+
 
 def certificate(path):
     with path.open('rb') as source:
@@ -52,7 +56,7 @@ def endpoint_tls(ca):
 
 def require_receiver(sock, expected):
     if sock.getpeercert(binary_form=True) != ssl.PEM_cert_to_DER_cert(expected):
-        raise EnrollmentError('Agent Receiver certificate does not match the OMD site file.')
+        raise EnrollmentError('Agent Receiver certificate does not match the OMD site file.', 43)
 
 
 class PinnedReceiver(http.client.HTTPSConnection):
@@ -139,10 +143,10 @@ def lookup(site_root, hostname):
         for candidate in reverse_dir.iterdir():
             if candidate.is_symlink() and (target := candidate.resolve()).name.lower() == hostname.lower():
                 if target not in (pull, push) or target == push:
-                    raise EnrollmentError('A conflicting or non-Pull site assignment exists.')
+                    raise EnrollmentError('A conflicting or non-Pull site assignment exists.', 44)
                 reverse.add(uuid(candidate.name))
     if reverse != ({forward} if forward else set()):
-        raise EnrollmentError('Inconsistent Checkmk host/UUID assignment.')
+        raise EnrollmentError('Inconsistent Checkmk host/UUID assignment.', 44)
     return forward
 
 
@@ -183,7 +187,7 @@ def enroll(site, site_root, hostname, request, site_ca, leaf):
         port = receiver_port(site_root)
         # Read under the same lock as the assignment, right before the mutating request.
         if lookup(site_root, hostname) is not None:
-            raise EnrollmentError('The Checkmk host already has an agent UUID. Enrollment refused.')
+            raise EnrollmentError('The Checkmk host already has an agent UUID. Enrollment refused.', 44)
         result = receiver_request(
             site,
             port,
@@ -220,7 +224,7 @@ def enroll(site, site_root, hostname, request, site_ca, leaf):
 def verify_pull(site_root, site, hostname, request):
     expected = uuid(request['uuid'])
     if lookup(site_root, hostname) != expected:
-        raise EnrollmentError('The local Pull UUID is not assigned to the exact host on this site.')
+        raise EnrollmentError('The local Pull UUID is not assigned to the exact host on this site.', 44)
     endpoint = request['address']
     port = request['port']
     if not isinstance(endpoint, str) or not endpoint or not isinstance(port, int) or not 1 <= port <= 65535:
@@ -229,14 +233,14 @@ def verify_pull(site_root, site, hostname, request):
     context.load_cert_chain(site_root / 'etc/ssl/sites' / f'{site}.pem')
     with socket.create_connection((endpoint, port), timeout=12) as stream:
         if stream.recv(2, socket.MSG_WAITALL) != b'16':
-            raise EnrollmentError('Agent did not offer the Checkmk TLS Pull protocol.')
+            raise EnrollmentError('Agent did not offer the Checkmk TLS Pull protocol.', 46)
         with context.wrap_socket(stream, server_hostname=expected) as secured:
             names = [value for rdn in secured.getpeercert()['subject'] for key, value in rdn if key == 'commonName']
             # Reading a byte also detects a deferred TLS 1.3 client-auth rejection.
             if names != [expected] or not secured.recv(1):
-                raise EnrollmentError('Agent did not prove the expected Pull certificate and UUID.')
+                raise EnrollmentError('Agent did not prove the expected Pull certificate and UUID.', 46)
     if lookup(site_root, hostname) != expected:
-        raise EnrollmentError('Site assignment changed during the Pull verification.')
+        raise EnrollmentError('Site assignment changed during the Pull verification.', 44)
     return {'uuid': expected}
 
 
@@ -255,7 +259,7 @@ def run(site_root, site, request):
         if operation == 'enroll':
             anchors = run(site_root, site, {'operation': 'anchor'})
             if anchors['leaf'] != request['leaf']:
-                raise EnrollmentError('The OMD Receiver certificate changed during enrollment.')
+                raise EnrollmentError('The OMD Receiver certificate changed during enrollment.', 43)
             return enroll(site, site_root, hostname, request, anchors['ca'], anchors['leaf'])
         if operation == 'verify':
             return verify_pull(site_root, site, hostname, request)
@@ -270,10 +274,13 @@ def main():
             raise EnrollmentError('Invalid OMD site name.')
         print(json.dumps(run(Path('/omd/sites') / site, site, json.load(sys.stdin))))
     except EnrollmentError as error:
-        sys.exit(str(error))
+        print(str(error), file=sys.stderr)
+        sys.exit(error.code)
+    except ssl.SSLError:
+        sys.exit(43)
     except (OSError, ValueError, TypeError, KeyError, http.client.HTTPException, subprocess.SubprocessError):
         # Receiver errors or parsing errors can contain credentials or private keys.
-        sys.exit('Checkmk site operation failed; check trusted endpoints and site configuration.')
+        sys.exit(45)
 
 
 if __name__ == '__main__':
