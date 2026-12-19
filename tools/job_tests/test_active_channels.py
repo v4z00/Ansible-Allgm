@@ -6,6 +6,7 @@ import importlib.machinery
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -91,6 +92,58 @@ def test_disabled_channel_does_not_block_the_next_summary(store, sent, tmp_path)
     # Completed reports stay completed when the channel returns.
     assert cli.notify(store, 'general', settings(tmp_path, 'mail', 'telegram')) == 0
     assert len(sent) == 1
+
+
+def test_blocked_backup_reason_reaches_configured_mail_and_ntfy(store, monkeypatch, tmp_path):
+    unavailable = tmp_path / 'not-mounted'
+    unavailable.mkdir()
+    targets = tmp_path / 'targets.json'
+    targets.write_text(json.dumps({'backup': [str(unavailable)]}))
+    targets.chmod(0o600)
+    script = tmp_path / 'backup.sh'
+    script.write_text('exit 0\n')
+    result = subprocess.run(
+        [
+            sys.executable,
+            LIBRARY / 'bin/script-jobs',
+            '--db',
+            store.path,
+            'run',
+            '--job',
+            'backup',
+            '--program',
+            script,
+            '--backup-targets-file',
+            targets,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=15,
+    )
+    assert result.returncode == 1
+    settings_path = tmp_path / 'notifications.json'
+    settings_path.write_text(
+        json.dumps(
+            {
+                'notification_channels': {
+                    'mail': {'enabled': True, 'to': 'ops@example.invalid'},
+                    'ntfy': {
+                        'enabled': True,
+                        'server_url': 'https://ntfy.example.invalid',
+                        'topic': 'job-tests',
+                        'allow_anonymous': True,
+                    },
+                },
+                'notification_routes': {'job_summary': ['mail', 'ntfy']},
+            }
+        )
+    )
+    settings_path.chmod(0o600)
+    sent = {}
+    monkeypatch.setattr(job_notify, 'deliver', lambda channel, report, *_: sent.update({channel: report['body']}))
+    assert cli.notify(store, 'general', [str(settings_path)]) == 0
+    assert set(sent) == {'mail', 'ntfy'}
+    assert all('Backup job not started: Target 1:' in message for message in sent.values())
 
 
 def test_reenabled_channel_retries_an_open_report_once(store, sent, tmp_path):

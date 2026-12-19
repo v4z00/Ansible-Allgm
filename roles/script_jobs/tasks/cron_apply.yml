@@ -12,9 +12,26 @@
         day: "{{ script_jobs_cron_item.cron.day | default(omit) }}"
         month: "{{ script_jobs_cron_item.cron.month | default(omit) }}"
         job: >-
-          {{ ((script_jobs_target_root ~ '/' ~ script_jobs_cron_item.script) | quote)
-             ~ ((' ' ~ (script_jobs_cron_item.args | map('quote') | join(' ')))
-                if script_jobs_cron_item.args | default([]) | length else '') }}
+          {{ ((script_jobs_backup_runner if script_jobs_cron_item.name in script_jobs_backup_target_map else [script_jobs_program])
+               + (script_jobs_cron_item.args | default([]))) | map('quote') | join(' ') }}
+      vars:
+        script_jobs_program: "{{ script_jobs_target_root ~ '/' ~ script_jobs_cron_item.script }}"
+        script_jobs_backup_runner:
+          - "{{ script_jobs_target_root }}/bin/script-jobs"
+          - --db
+          - "{{ script_jobs_database_path }}"
+          - run
+          - --job
+          - "{{ script_jobs_cron_item.name }}"
+          - --program
+          - "{{ script_jobs_program }}"
+          - --category
+          - "{{ script_jobs_cron_item.category | default((script_jobs_manifest.jobs | default([]) | selectattr('name','equalto',script_jobs_cron_item.script) | map(attribute='category') | first) | default('general')) }}"
+          - --config
+          - "{{ script_jobs_target_root }}/config/common.json"
+          - --backup-targets-file
+          - "{{ script_jobs_target_root }}/config/backup-targets.d/{{ script_jobs_cron_item.name }}.json"
+          - --
       no_log: true
   rescue:
     - name: Record a sanitized cron update failure and continue

@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / 'artifacts/script-library/lib/python'))
 from job_store import Systemd  # noqa: E402 - Load the checkout's shared job library.
+from backup_target import normalize_targets  # noqa: E402
 
 CHANNEL_KEYS = (
     'EMAIL',
@@ -42,7 +43,20 @@ def local_job_config(values):
 
 class FilterModule:
     def filters(self):
-        return {'script_jobs_local_config': local_job_config, 'script_jobs_systemd_config': systemd_config}
+        return {
+            'script_jobs_local_config': local_job_config,
+            'script_jobs_systemd_config': systemd_config,
+            'script_jobs_backup_targets': backup_targets,
+        }
+
+
+def backup_targets(jobs):
+    results = {}
+    for job in jobs:
+        targets = normalize_targets(job.get('backup_targets', []))
+        if targets:
+            results[job['name']] = targets
+    return results
 
 
 def systemd_config(profiles, selected):

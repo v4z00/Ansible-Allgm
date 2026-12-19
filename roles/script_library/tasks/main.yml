@@ -39,4 +39,4 @@
     owner: "{{ script_library_owner }}"
     group: "{{ script_library_group }}"
     mode: '0700'
-  loop: [script-jobs, job-status]
+  loop: [script-jobs, job-status, backup-target-check]

@@ -1,0 +1,130 @@
+"""Check an exact Linux mount and manage its readiness marker through a pinned fd."""
+
+import errno
+import os
+from pathlib import Path, PurePosixPath
+import re
+import stat
+
+
+MARKER = '.mount_ok'
+
+
+class TargetError(ValueError):
+    """A safe, operator-facing reason that never includes mount source details."""
+
+
+def normalize_targets(values):
+    if not isinstance(values, list):
+        raise TargetError('backup_targets must be a list of paths or objects.')
+    result = []
+    paths = set()
+    for value in values:
+        target = {'path': value} if isinstance(value, str) else value
+        if not isinstance(target, dict) or target.keys() - {'path', 'source', 'fstype'} or 'path' not in target:
+            raise TargetError('A backup target needs path and optional source and fstype.')
+        if any(
+            not isinstance(text, str) or not text.strip() or any(not char.isprintable() for char in text)
+            for text in target.values()
+        ):
+            raise TargetError('Backup target values must be nonempty single-line strings.')
+        path = target['path']
+        if (
+            not path.startswith('/')
+            or path.startswith('//')
+            or path == '/'
+            or str(PurePosixPath(path)) != path
+            or '..' in PurePosixPath(path).parts
+        ):
+            raise TargetError('A backup target must be a canonical absolute non-root mount path.')
+        if path in paths:
+            raise TargetError('Duplicate backup target path.')
+        paths.add(path)
+        result.append(dict(target))
+    return result
+
+
+def open_directory(path):
+    flags = os.O_PATH | os.O_DIRECTORY | os.O_NOFOLLOW
+    fd = os.open('/', flags)
+    try:
+        for part in PurePosixPath(path).parts[1:]:
+            child = os.open(part, flags, dir_fd=fd)
+            os.close(fd)
+            fd = child
+    except BaseException:
+        os.close(fd)
+        raise
+    return fd
+
+
+def mount_id(fd):
+    for line in Path(f'/proc/self/fdinfo/{fd}').read_text(encoding='ascii').splitlines():
+        if line.startswith('mnt_id:'):
+            return line.split()[1]
+    raise TargetError('Cannot identify the opened mount.')
+
+
+def unescape(value):
+    return re.sub(r'\\([0-7]{3})', lambda match: chr(int(match[1], 8)), value)
+
+
+def verify_mount(fd, target):
+    mount = mount_id(fd)
+    path = target['path']
+    with open('/proc/self/mountinfo', encoding='utf-8', errors='surrogateescape') as stream:
+        for line in stream:
+            fields = line.rstrip('\n').split(' ')
+            if fields[0] != mount:
+                continue
+            if unescape(fields[4]) != path:
+                break
+            fstype, source, options = fields[fields.index('-', 6) + 1 :]
+            if 'source' in target and target['source'] != unescape(source):
+                raise TargetError('Mounted source differs from the expected source.')
+            if 'fstype' in target and target['fstype'] != fstype:
+                raise TargetError('Mounted filesystem type differs from the expected type.')
+            if 'ro' in fields[5].split(',') or 'ro' in options.split(','):
+                raise TargetError('The backup mount is read-only.')
+            visible = open_directory(path)
+            try:
+                if mount_id(visible) != mount:
+                    raise TargetError('The backup mount changed during the check.')
+            finally:
+                os.close(visible)
+            return mount
+    raise TargetError('The path is not an exact mounted backup target.')
+
+
+def ensure_marker(fd, mount):
+    try:
+        marker = os.open(MARKER, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+    except FileExistsError:
+        # O_PATH inspects existing objects without opening a device, waiting on a FIFO,
+        # following a symlink, or requiring permission to read the marker's contents.
+        marker = os.open(MARKER, os.O_PATH | os.O_NOFOLLOW, dir_fd=fd)
+    try:
+        if not stat.S_ISREG(os.fstat(marker).st_mode) or mount_id(marker) != mount:
+            raise TargetError('.mount_ok must be a regular file on the same mount.')
+    finally:
+        os.close(marker)
+
+
+def check_target(target):
+    """Check a normalized target and create .mount_ok only within its verified mount."""
+    if not hasattr(os, 'O_PATH'):
+        raise TargetError('Backup target checks require Linux mount namespaces.')
+    try:
+        fd = open_directory(target['path'])
+        try:
+            mount = verify_mount(fd, target)
+            if not os.access(f'/proc/self/fd/{fd}', os.W_OK | os.X_OK, effective_ids=True):
+                raise TargetError('The job user cannot write to the backup mount.')
+            # Even a lazy unmount cannot redirect this relative create to the underlying directory.
+            ensure_marker(fd, mount)
+            verify_mount(fd, target)
+        finally:
+            os.close(fd)
+    except OSError as error:
+        reason = error.strerror or errno.errorcode.get(error.errno, 'I/O error')
+        raise TargetError(f'Cannot access the backup mount or .mount_ok: {reason}.') from None

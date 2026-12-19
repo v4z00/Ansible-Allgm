@@ -79,6 +79,11 @@
     script_job_category: "{{ item.category | default((script_jobs_manifest.jobs | default([]) | selectattr('name','equalto',item.script) | map(attribute='category') | first) | default('general')) }}"
   no_log: true
 
+- name: Validate backup target definitions before deployment
+  ansible.builtin.set_fact:
+    script_jobs_backup_target_map: "{{ script_jobs_effective | script_jobs_backup_targets }}"
+  no_log: true
+
 - name: Initialize deferred cron failures for this deployment
   ansible.builtin.set_fact:
     script_jobs_a10_failures: []
@@ -148,6 +153,26 @@
     group: "{{ script_jobs_group }}"
   loop: "{{ script_jobs_manifest.files }}"
   when: item.kind == 'config' and item.path != 'config/common.json'
+  no_log: true
+
+- name: Create the managed backup target configuration directory
+  ansible.builtin.file:
+    path: "{{ script_jobs_target_root }}/config/backup-targets.d"
+    state: directory
+    mode: '0700'
+    owner: "{{ script_jobs_owner }}"
+    group: "{{ script_jobs_group }}"
+  when: script_jobs_backup_target_map | length > 0
+
+- name: Deploy the validated backup targets of each selected job
+  ansible.builtin.copy:
+    content: "{{ {item.key: item.value} | to_nice_json }}"
+    dest: "{{ script_jobs_target_root }}/config/backup-targets.d/{{ item.key }}.json"
+    mode: '0600'
+    owner: "{{ script_jobs_owner }}"
+    group: "{{ script_jobs_group }}"
+  loop: "{{ script_jobs_backup_target_map | dict2items }}"
+  when: item.key not in (script_jobs_a10_failures | map(attribute='job') | list)
   no_log: true
 
 - name: Deploy runtime data separately from code

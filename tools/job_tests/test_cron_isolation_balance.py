@@ -67,6 +67,7 @@ fi
                 {'name': 'cannot-write'},
                 {'name': 'migrating', 'legacy_command': migrating_legacy},
                 {'name': 'managed', 'args': ['--updated']},
+                {'name': 'backup', 'backup_targets': [{'path': str(source), 'fstype': 'nfs4'}]},
             ]
             manifest = []
             for job in jobs:
@@ -173,3 +174,18 @@ fi
             self.assertEqual(blocked_script.read_text(), '#!/bin/sh\nexit 1\n')
             self.assertTrue((target / 'migrating-fixture.sh').is_file())
             self.assertTrue((target / 'managed-fixture.sh').is_file())
+            command = resulting_cron.split('#Ansible: script-jobs:backup\n', 1)[1].splitlines()[0]
+            command = command.removeprefix('15 4 * * 2 ')
+            self.assertIn('--backup-targets-file', command)
+            targets = target / 'config/backup-targets.d/backup.json'
+            self.assertEqual(json.loads(targets.read_text()), {'backup': jobs[-1]['backup_targets']})
+            run = subprocess.run(
+                ['/bin/sh', '-c', command],
+                env=dict(os.environ, PATH=f'{fake_bin}:{os.defpath}'),
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertIn('Backup job not started', run.stderr)
+            self.assertFalse((source / '.mount_ok').exists())

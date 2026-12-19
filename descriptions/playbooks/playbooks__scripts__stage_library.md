@@ -33,7 +33,7 @@ Eine explizite Hostauswahl mit `--limit` ist erforderlich.
   ],
   "source_hashes": {
     "playbooks/scripts/stage_library.yml": "4cfa3ce405a991da4a211f5848e32ebb65fb68839469c155f0423b8fbf5ccb01",
-    "roles/script_library/tasks/main.yml": "e39ef7a7f7e9f8ff2735623ed61a5acc72c3da54e74bbc5dcfb311e7315367b7"
+    "roles/script_library/tasks/main.yml": "8a77a5020f5cb9cd69531fab2d610f7ff37153ff31d2878fb83f067bb867b89b"
   },
   "i18n": {
     "de": {

@@ -69,7 +69,7 @@ Operationen. Das Laden der Shell-Funktionen führt keinen Job aus.
   ],
   "source_hashes": {
     "roles/script_library/defaults/main.yml": "528e1bc8cdc3355cdc681063581a63f9ac4d2c6643bf7773792dbe416e71b709",
-    "roles/script_library/tasks/main.yml": "e39ef7a7f7e9f8ff2735623ed61a5acc72c3da54e74bbc5dcfb311e7315367b7"
+    "roles/script_library/tasks/main.yml": "8a77a5020f5cb9cd69531fab2d610f7ff37153ff31d2878fb83f067bb867b89b"
   },
   "i18n": {
     "de": {

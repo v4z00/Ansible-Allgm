@@ -16,6 +16,7 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'lib/python'))
 from job_store import SCHEMA, Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+from backup_target import TargetError, check_target, normalize_targets  # noqa: E402
 
 
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
@@ -142,6 +143,26 @@ def run_job(args, store):
             return 75
         store.recover(args.job)
         run = store.begin(args.job, args.category)
+        if args.backup_targets_file:
+            try:
+                try:
+                    targets = config([args.backup_targets_file])[args.job]
+                except (OSError, KeyError, ValueError):
+                    raise TargetError('Cannot read this job’s private backup target configuration.') from None
+                targets = normalize_targets(targets)
+                if not targets:
+                    raise TargetError('This job has no backup targets in its private configuration.')
+                for number, target in enumerate(targets, 1):
+                    try:
+                        check_target(target)
+                    except TargetError as error:
+                        raise TargetError(f'Target {number}: {error}') from None
+            except TargetError as error:
+                message = f'Backup job not started: {error}'
+                store.update(run, 'failed', message, exit_code=1)
+                store.prune(90)
+                print(message, file=sys.stderr)
+                return 1
         env = os.environ.copy()
         env.update(
             HM_JOB_RUN_ID=run,
@@ -251,6 +272,7 @@ def main():
     s.add_argument('--job', required=True)
     s.add_argument('--program', required=True)
     s.add_argument('--config', action='append', default=[])
+    s.add_argument('--backup-targets-file', help='Private JSON mapping job names to backup target lists')
     s.add_argument('--category', choices=['general', 'vzdump'], default='general')
     s.add_argument('--max-runtime', type=int, default=86400)
     s.add_argument('arguments', nargs=argparse.REMAINDER)
@@ -345,7 +367,7 @@ def main():
         return 0
     if a.command == 'run' and a.arguments[:1] == ['--']:
         a.arguments = a.arguments[1:]
-    if a.command == 'run' and a.arguments == ['--check-config']:
+    if a.command == 'run' and not a.backup_targets_file and a.arguments == ['--check-config']:
         # A validation request is never recorded as an actual backup run.
         # Run the selected local job through Bash with an argument list.
         return subprocess.call(['bash', a.program, '--check-config'])  # noqa: S603, S607
