@@ -33,6 +33,7 @@
       ansible.builtin.include_tasks: publish.yml
       vars:
         windows_admx_publish_source: "{{ windows_admx_temp.path }}\\templates"
+        windows_admx_publish_version: "{{ (windows_admx_archive.stdout | from_json).version }}"
   always:
     - name: Remove the temporary archive and extracted files
       ansible.windows.win_file:

@@ -4,7 +4,7 @@
     script: "{{ lookup('ansible.builtin.file', role_path ~ '/files/Publish-AdmxCentralStore.ps1') }}"
     parameters:
       Source: "{{ windows_admx_publish_source }}"
-      Version: "{{ windows_admx_version }}"
+      Version: "{{ windows_admx_publish_version | default(windows_admx_version) }}"
       Activate: "{{ windows_admx_activate }}"
   vars:
     ansible_become_password: "{{ ansible_password }}"

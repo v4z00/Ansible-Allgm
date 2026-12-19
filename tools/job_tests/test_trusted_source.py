@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 from unittest.mock import patch
+from zipfile import ZipFile
 
 import pytest
 import yaml
@@ -96,6 +97,19 @@ def test_ssh_zip_is_cached_only_if_the_fresh_digest_and_bytes_match(tmp_path):
         assert SOURCE.stage_ssh(tmp_path, '192.0.2.1', '/fixture/admx.zip', 'windows/admx.zip') == first
         assert Path(first['path']).read_bytes() == payload
         assert [call.args[-1] for call in read.call_args_list] == ['sha256', 'file', 'sha256']
+
+
+def test_ssh_zip_audit_keeps_the_derived_version_and_verified_archive_hash(tmp_path):
+    archive_path = tmp_path / 'fixture.zip'
+    with ZipFile(archive_path, 'w') as archive:
+        archive.writestr('version.json', '{"version":"24H2"}')
+    payload = archive_path.read_bytes()
+    digest = hashlib.sha256(payload).hexdigest()
+    with patch.object(SOURCE, 'ssh_read', side_effect=[digest, payload]):
+        staged = SOURCE.stage_ssh(tmp_path, '192.0.2.1', '/fixture/admx.zip', 'windows/admx.zip', archive_version=True)
+    audit = json.loads((tmp_path / 'artifacts/.trusted-source/sources.jsonl').read_text())
+    assert staged['version'] == audit['version'] == '24H2'
+    assert staged['sha256'] == audit['sha256'] == digest
 
 
 def test_windows_telegraf_copies_the_cache_output_not_the_original_source():

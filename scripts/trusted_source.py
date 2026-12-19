@@ -16,6 +16,7 @@ import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from zipfile import BadZipFile, ZipFile
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -181,7 +182,21 @@ def stage_local(root, path, name, pin=None, *, preview=False):
     return {'path': str(target), 'sha256': digest}
 
 
-def stage_ssh(root, destination, path, name, pin=None, *, version=None, preview=False):
+def zip_version(path):
+    try:
+        with ZipFile(path) as archive:
+            entries = [entry for entry in archive.infolist() if entry.filename == 'version.json']
+            if len(entries) != 1 or entries[0].file_size > 4096:
+                raise SourceError('The verified archive needs one small version.json or an explicit version.')
+            version = json.loads(archive.read(entries[0]))['version']
+    except (BadZipFile, KeyError, TypeError, json.JSONDecodeError):
+        raise SourceError('The verified archive version metadata is invalid.') from None
+    if not isinstance(version, str) or not re.fullmatch(NAME, version):
+        raise SourceError('The verified archive version metadata is invalid.')
+    return version
+
+
+def stage_ssh(root, destination, path, name, pin=None, *, version=None, archive_version=False, preview=False):
     digest = verify_override(ssh_read(destination, path, 'sha256'), pin)
     if preview:
         return {'sha256': digest}
@@ -197,8 +212,13 @@ def stage_ssh(root, destination, path, name, pin=None, *, version=None, preview=
                 staged.chmod(0o600)
                 target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
                 staged.replace(target)
+        if archive_version and version is None:
+            version = zip_version(target)
         audit(cache, 'ssh', name, version, digest)
-    return {'path': str(target), 'sha256': digest}
+    result = {'path': str(target), 'sha256': digest}
+    if archive_version:
+        result['version'] = version
+    return result
 
 
 def main():
@@ -216,6 +236,7 @@ def main():
                 request['name'],
                 request.get('pin'),
                 version=request.get('version'),
+                archive_version=request.get('archive_version', False),
                 preview=args.preview,
             )
         else:

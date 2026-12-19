@@ -45,6 +45,7 @@
         stdin: >-
           {{ {'ssh': windows_admx_source_ssh, 'path': windows_admx_source,
               'name': 'windows/admx.zip', 'pin': windows_admx_source_sha256,
+              'archive_version': true,
               'version': windows_admx_version | default(none, true)} | to_json }}
       delegate_to: localhost
       become: false

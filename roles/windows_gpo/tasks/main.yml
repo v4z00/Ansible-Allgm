@@ -88,7 +88,10 @@
           Server: '{{ windows_gpo_server }}'
           BackupRoot: '{{ windows_gpo_backup_root }}'
           Receipts: '{{ (gpo_receipt_read.stdout | from_json).current | to_json }}'
-          ProfileId: "{{ windows_gpo_effective_firewall.profile_id | default('') }}"
+          ProfileId: >-
+            {{ windows_gpo_effective_firewall.profile_id | default(
+                 windows_gpo_effective_plan.profiles | selectattr('name', 'equalto', windows_gpo_effective_firewall.gpo_name)
+                 | map(attribute='id') | first | default('')) }}
       become: true
       become_method: ansible.builtin.runas
       become_user: '{{ ansible_user }}'

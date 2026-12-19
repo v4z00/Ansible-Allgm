@@ -273,7 +273,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
     "roles/windows_gpo/filter_plugins/gpo_plan.py": "c731ddc68a8ba8a9a308dbd8643881efce4645776283b0069a1e3608e3d0aa65",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
-    "roles/windows_gpo/tasks/main.yml": "d03d871250451d364f65083691e214051afc71ec22cb0f8b5cd4ea739ba35d0f",
+    "roles/windows_gpo/tasks/main.yml": "959564b2ac143a4d0066b5da8c587bcfcbd4c301dadda2f9f402e1532ac2c7e1",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7e87175b840e3f4364683f72ce850ad1243470a46f36a27d8b9e782c07aa3e16",
     "roles/windows_gpo/templates/manage.ps1.j2": "972ef3068a3bcc428cb086722e47ebe44db6d6443f3ed5a50c26899ba8eea26c"
   },

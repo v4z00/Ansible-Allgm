@@ -96,7 +96,7 @@ source remains the configured PDC directory or UNC share. If
     "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
     "playbooks/windows/admx.yml": "98fd421626413862dae2cfad7db72b6c778cc64f63b2c3a6773ebdecbb68e847",
     "roles/windows_admx/defaults/main.yml": "e4e877c5f09e4173705fa0b6b27198f6459fead3c3a03f5cd0372212a87dfbeb",
-    "roles/windows_admx/tasks/main.yml": "ed792cdfa1f98ba0aec00f7694773e47ce70fde47da94695d2aa00676b484bdc",
+    "roles/windows_admx/tasks/main.yml": "ae08fa5979fe0602719d7cc090f66af1d6c58ac0fc1a3066d83cbe36b1127297",
     "roles/windows_admx/files/Publish-AdmxCentralStore.ps1": "c718ea5fb634cd38e841d11793236f047aba0b77cd762c1fc0c6c78d6be7d485"
   },
   "i18n": {
