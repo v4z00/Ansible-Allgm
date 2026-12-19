@@ -8,6 +8,10 @@ Die Checkmk-Rolle registriert neue Checkmk-2.5-Agenten auf Debian-basierten Syst
 
 Checkmk errors report an A1 unexpected skip for the affected host; independent tasks continue before the usual failed-host result. Checkmk-Fehler melden den A1-Ausfall für den betroffenen Host; unabhängige Aufgaben laufen vor dem regulären Fehlerergebnis weiter.
 
+Bestandsaufnahme A10: Cron-Konflikte stoppen nur den betroffenen Job. Der
+Skript-Deployment-Lauf meldet den Grund im Ergebnis und in konfigurierten
+Betriebsbenachrichtigungen, nachdem die übrigen Jobs bearbeitet wurden.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

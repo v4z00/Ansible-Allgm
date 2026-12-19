@@ -79,18 +79,26 @@
     script_job_category: "{{ item.category | default((script_jobs_manifest.jobs | default([]) | selectattr('name','equalto',item.script) | map(attribute='category') | first) | default('general')) }}"
   no_log: true
 
-- name: Check existing cron entries before migration
-  ansible.builtin.script:
-    cmd: >-
-      {{ (role_path ~ '/../../scripts/job_cron_guard.py') | quote }}
-      --user {{ item.user | default(script_jobs_owner) | quote }}
-      --name {{ item.name | quote }} --script {{ item.script | quote }} --schedule-json {{ item.cron | to_json | quote }}
-      {% if item.legacy_command is defined %}--legacy {{ item.legacy_command | quote }}{% endif %}
+- name: Initialize deferred cron failures for this deployment
+  ansible.builtin.set_fact:
+    script_jobs_a10_failures: []
+
+- name: Check existing cron entries separately for each job
+  ansible.builtin.include_tasks: cron_guard.yml
   loop: "{{ script_jobs_effective }}"
-  changed_when: false
+  loop_control:
+    loop_var: script_jobs_cron_item
+  vars:
+    script_jobs_cron_remove_legacy: false
   when: not ansible_check_mode
   no_log: true
 
+- name: Identify entry scripts protected by the cron guard
+  ansible.builtin.set_fact:
+    script_jobs_cron_blocked_scripts: >-
+      {{ script_jobs_effective
+         | selectattr('name', 'in', script_jobs_a10_failures | map(attribute='job') | list)
+         | map(attribute='script') | list }}
 
 - name: Deploy the shared library from the Git artifact
   ansible.builtin.include_role:
@@ -117,7 +125,9 @@
     group: "{{ script_jobs_group }}"
     mode: "{{ '0700' if item.kind == 'script' else '0600' }}"
   loop: "{{ script_jobs_manifest.files }}"
-  when: item.kind != 'config'
+  when:
+    - item.kind != 'config'
+    - item.path not in script_jobs_cron_blocked_scripts
   no_log: true
 
 - name: Render shared configuration with a consistent database path
@@ -175,14 +185,15 @@
   when: script_jobs_profile_plan.services | length > 0
 
 - name: Migrate explicitly mapped legacy cron entries once
-  ansible.builtin.script:
-    cmd: >-
-      {{ (role_path ~ '/../../scripts/job_cron_guard.py') | quote }}
-      --user {{ item.user | default(script_jobs_owner) | quote }}
-      --name {{ item.name | quote }} --script {{ item.script | quote }} --schedule-json {{ item.cron | to_json | quote }}
-      --legacy {{ item.legacy_command | quote }} --remove-legacy
-  loop: "{{ script_jobs_effective }}"
-  when: item.legacy_command is defined and not ansible_check_mode
+  ansible.builtin.include_tasks: cron_guard.yml
+  loop: "{{ script_jobs_effective | selectattr('legacy_command', 'defined') }}"
+  loop_control:
+    loop_var: script_jobs_cron_item
+  vars:
+    script_jobs_cron_remove_legacy: true
+  when:
+    - not ansible_check_mode
+    - script_jobs_cron_item.name not in (script_jobs_a10_failures | map(attribute='job') | list)
   no_log: true
 
 - name: Manage uniquely named cron jobs
@@ -196,5 +207,5 @@
     day: "{{ item.cron.day | default(omit) }}"
     month: "{{ item.cron.month | default(omit) }}"
     job: "{{ ((script_jobs_target_root ~ '/' ~ item.script) | quote) }}{{ (' ' ~ (item.args | map('quote') | join(' '))) if item.args | default([]) | length else '' }}"
-  loop: "{{ script_jobs_effective }}"
+  loop: "{{ script_jobs_effective | rejectattr('name', 'in', script_jobs_a10_failures | map(attribute='job') | list) }}"
   no_log: true

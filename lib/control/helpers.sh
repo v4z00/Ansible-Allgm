@@ -27,7 +27,13 @@ run_playbook_with_jobs() {
       ANSIBLE_CALLBACKS_ENABLED="${ANSIBLE_CALLBACKS_ENABLED:+$ANSIBLE_CALLBACKS_ENABLED,}script_job_results" \
       ansible-playbook "$@"
   else
-    ansible-playbook "$@"
+    if [[ -n "${ALLGM_OPERATION_NOTICE_FILE:-}" ]]; then
+      ANSIBLE_CALLBACK_PLUGINS="$ROOT_DIR/tools/callbacks${ANSIBLE_CALLBACK_PLUGINS:+:$ANSIBLE_CALLBACK_PLUGINS}" \
+        ANSIBLE_CALLBACKS_ENABLED="${ANSIBLE_CALLBACKS_ENABLED:+$ANSIBLE_CALLBACKS_ENABLED,}script_job_results" \
+        ansible-playbook "$@"
+    else
+      ansible-playbook "$@"
+    fi
   fi
 }
 
@@ -54,14 +60,14 @@ run_playbook_notified() {
   local label=$2
   local playbook=$3
   shift 3
-  local log_file notification_file status result
+  local log_file notification_file status result details
 
   mkdir -p "${LOG_DIR}"
   log_file="${LOG_DIR}/${category}-$(date -u +'%Y%m%dT%H%M%SZ').log"
   notification_file=$(mktemp)
   printf 'Log: %s\n' "${log_file}"
 
-  if ANSIBLE_LOG_PATH="${log_file}" run_playbook_with_jobs "${playbook}" "$@"; then
+  if ALLGM_OPERATION_NOTICE_FILE="${notification_file}" ANSIBLE_LOG_PATH="${log_file}" run_playbook_with_jobs "${playbook}" "$@"; then
     status=0
     result="✅ ERFOLGREICH"
   else
@@ -69,7 +75,8 @@ run_playbook_notified() {
     result="❌ FEHLERHAFT (Exit ${status})"
   fi
 
-  printf '%s\nStatus: %s\nLog: %s\n' "${label}" "${result}" "${log_file}" > "${notification_file}"
+  details=$(<"${notification_file}")
+  printf '%s\nStatus: %s\nLog: %s\n%s\n' "${label}" "${result}" "${log_file}" "${details}" > "${notification_file}"
   if operation_notification_enabled && [[ -f playbooks/maintenance/notify.yml ]] && ! ansible-playbook playbooks/maintenance/notify.yml \
       -e "notification_file=${notification_file}"; then
     [[ ${status} -ne 0 ]] || status=1
@@ -128,6 +135,10 @@ run_base() {
   fi
 
   prepare_playbook_targets "$playbook" false "${playbook_args[@]}" || return
+  if [[ -n "${CONTROL_OPERATION_NOTIFICATION_LABEL:-}" ]]; then
+    run_playbook_notified "$category" "$CONTROL_OPERATION_NOTIFICATION_LABEL" "$playbook" "${playbook_target_args[@]}"
+    return
+  fi
   run_playbook_logged "$category" "$playbook" "${playbook_target_args[@]}"
 }
 

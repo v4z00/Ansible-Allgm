@@ -12,3 +12,22 @@
 
   roles:
     - script_jobs
+
+  post_tasks:
+    - name: Collect each failed cron job after the other Linux work
+      ansible.builtin.include_role:
+        name: operation_results
+        tasks_from: record
+      vars:
+        operation_result_scope: "A10 · Cron {{ cron_failure.job }}"
+        operation_result_reason: "{{ cron_failure.reason }}"
+      loop: "{{ script_jobs_a10_failures | default([]) }}"
+      loop_control:
+        loop_var: cron_failure
+        label: "{{ cron_failure.job }}"
+      tags: [always]
+
+    - name: Report unsuccessful script deployment operations
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]
