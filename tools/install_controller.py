@@ -21,7 +21,6 @@ sys.path[:0] = [str(BASE / name) for name in ("tools", "update_check", "scripts"
 # Resolve checkout-local imports after setting up the module search path.
 from controller_i18n import configure, preload_for_update, release_error_text, tr  # noqa: E402
 import staging_manifest  # noqa: E402
-import homelab_migration  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 import controller_addons as addon  # noqa: E402
 import controller_login  # noqa: E402
@@ -412,11 +411,9 @@ def require_safe(root, rel, file_required=False):
     return path
 
 
-def load_addons(paths, profile, dest, *, allow_homelab=False):
+def load_addons(paths, profile, dest):
     loaded = {}
-    names = {"allgm", profile.casefold()}
-    if not allow_homelab:
-        names.add("homelab")
+    names = {"allgm", "homelab", profile.casefold()}
     for path in paths:
         require(not path.is_symlink() and path.is_dir(), "Invalid add-on checkout")
         path = path.resolve()
@@ -593,7 +590,7 @@ def receipt_hash(dest):
     return sha(path) if path.exists() else None
 
 
-def update_plan(dest, files, profile, retired=(), layout=None, *, migrated_settings=None):
+def update_plan(dest, files, profile, retired=(), layout=None):
     data = {
         "schema": 1,
         "target": str(dest.resolve()),
@@ -620,13 +617,6 @@ def update_plan(dest, files, profile, retired=(), layout=None, *, migrated_setti
                 "before_mode": before_mode,
                 "after_mode": after_mode,
             }
-    for rel, (src, before, mode) in (migrated_settings or {}).items():
-        location = homelab_migration.settings_path(dest, rel, file_required=True)
-        require(
-            sha(location) == before and stat.S_IMODE(location.stat().st_mode) == mode,
-            f"Settings changed during migration preview: {rel}",
-        )
-        data["files"][rel] = {"before": before, "after": sha(src), "before_mode": mode, "after_mode": mode}
     token = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     return data, token
 
@@ -649,8 +639,6 @@ def transaction_path(root, rel):
         path = root / RECEIPT
         require(not root.is_symlink() and not path.is_symlink(), "Unsafe receipt path")
         return path
-    if homelab_migration.SETTINGS_PATH.fullmatch(rel):
-        return homelab_migration.settings_path(root, rel)
     return require_safe(root, rel)
 
 
@@ -758,11 +746,9 @@ def installed_profile(dest):
             "Ungültiger Profilname im Installationsnachweis",
         )
         profiles.add(name.casefold())
-    recorded_addons = set(addon.installed(addon.receipt(dest / RECEIPT)))
-    if "homelab" not in recorded_addons and (
-        (dest / "bin/control.d/.versions/homelab.json").is_file() or (dest / "roles/openwrt_operations").is_dir()
-    ):
+    if (dest / "bin/control.d/.versions/homelab.json").is_file() or (dest / "roles/openwrt_operations").is_dir():
         profiles.add("homelab")
+    recorded_addons = set(addon.installed(addon.receipt(dest / RECEIPT)))
     for marker in (dest / "update_check/extensions").glob("*/manifest.json"):
         name = marker.parent.name
         if name.casefold() not in recorded_addons and VERSION_NAME.fullmatch(name) and (dest / "roles" / name).is_dir():
@@ -776,36 +762,20 @@ def installed_profile(dest):
 
 
 def update_controller(
-    dest,
-    all_files,
-    profile,
-    accepted,
-    receipt_source=None,
-    retired=(),
-    layout=None,
-    *,
-    baseline=None,
-    migrate_homelab=False,
-    migrated_settings=None,
+    dest, all_files, profile, accepted, receipt_source=None, retired=(), layout=None, *, baseline=None
 ):
     require(
         dest.is_dir() and (dest / "bin/control").is_file(),
         "Update erwartet einen vorhandenen Ansible-Controller mit bin/control",
     )
     require(
-        installed_profile(dest) in ({"allgm", profile, "homelab"} if migrate_homelab else {"allgm", profile}),
-        "Für diesen Bestand den passenden Overlay-Installer verwenden",
+        installed_profile(dest) in {"allgm", profile}, "Für diesen Bestand den passenden Overlay-Installer verwenden"
     )
     files = update_files(all_files)
-    plan, token = update_plan(dest, files, profile, retired, layout, migrated_settings=migrated_settings)
-    pending = files | {rel: row[0] for rel, row in (migrated_settings or {}).items()}
+    plan, token = update_plan(dest, files, profile, retired, layout)
     changed = plan["files"]
     if baseline is not None:
-        conflicts = {
-            rel
-            for rel, row in changed.items()
-            if rel != VERSIONS and rel not in (migrated_settings or {}) and row["before"] != baseline.get(rel)
-        }
+        conflicts = {rel for rel, row in changed.items() if rel != VERSIONS and row["before"] != baseline.get(rel)}
         # An identical unowned file would not show up in the plan but must not be adopted into the receipt.
         conflicts.update(
             rel
@@ -845,7 +815,7 @@ def update_controller(
             old[RECEIPT] = dest / RECEIPT
         copy_code(old, saved)
         copy_code(old, restore)
-        copy_code({rel: pending[rel] for rel in changed if rel in pending}, new)
+        copy_code({rel: files[rel] for rel in changed if rel in files}, new)
         for rel, hashes in changed.items():
             if hashes["after"] is not None:
                 require(
@@ -858,7 +828,7 @@ def update_controller(
                     sha(saved / rel) == hashes["before"], f"Datei hat sich während der Vorbereitung geändert: {rel}"
                 )
         require(
-            update_plan(dest, files, profile, retired, layout, migrated_settings=migrated_settings)[1] == token,
+            update_plan(dest, files, profile, retired, layout)[1] == token,
             "Bestand wurde während der Vorbereitung geändert",
         )
         write_receipt(new, profile, {rel: sha(src) for rel, src in files.items()}, receipt_source, layout)
@@ -881,7 +851,7 @@ def update_controller(
         transaction.sync_directory(backups)
         put_files(
             dest,
-            {rel: new / rel if rel in pending or rel == RECEIPT else None for rel in (*changed, RECEIPT)},
+            {rel: new / rel if rel in files or rel == RECEIPT else None for rel in (*changed, RECEIPT)},
             {rel: restore / rel for rel in old},
             verify_installed,
         )
@@ -917,7 +887,7 @@ def rollback_controller(dest, name, local=None):
         current = {}
         original = {}
         for rel, hashes in plan["files"].items():
-            target = transaction_path(dest, rel)
+            target = require_safe(dest, rel)
             if hashes["after"] is None:
                 require(not target.exists(), f"Datei seit Update wieder angelegt: {rel}")
             else:
@@ -929,11 +899,9 @@ def rollback_controller(dest, name, local=None):
                 )
                 current[rel] = target
             if hashes["before"] is not None:
-                source = transaction_path(backup, rel)
+                source = require_safe(backup, rel, file_required=True)
                 require(
-                    source.is_file()
-                    and sha(source) == hashes["before"]
-                    and stat.S_IMODE(source.stat().st_mode) == hashes["before_mode"],
+                    sha(source) == hashes["before"] and stat.S_IMODE(source.stat().st_mode) == hashes["before_mode"],
                     f"Backup weicht ab: {rel}",
                 )
                 original[rel] = source
@@ -1034,16 +1002,7 @@ def main():
                 rollback_release(target, args.rollback, local)
                 return 0
             profile = name.lower() if name else "allgm"
-            base_descriptor = BASE / "controller-base.json"
-            migration_enabled = base_descriptor.is_file() and homelab_migration.enabled(read_json(base_descriptor))
-            legacy_homelab = migration_enabled and not args.export_code and installed_profile(target) == "homelab"
-            if migration_enabled and profile == "homelab":
-                raise ValueError(homelab_migration.BLOCKED)
-            if legacy_homelab:
-                homelab_migration.require(args.update and os.environ.get("ANSIBLE_VERIFIED_RELEASES"))
-            addons = load_addons(args.addon, profile, target, allow_homelab=migration_enabled)
-            if legacy_homelab:
-                homelab_migration.require("Homelab" in addons)
+            addons = load_addons(args.addon, profile, target)
             urls, tokens = addon.assignments(args.addon_url), addon.assignments(args.addon_token_file)
             require(
                 urls.keys() | tokens.keys() <= {n.casefold() for n in addons},
@@ -1081,50 +1040,18 @@ def main():
                 import rollout
 
                 _, _, baseline = rollout.managed_baseline(target)
-                migrated_settings = {}
-                removed_settings = []
-                if legacy_homelab:
-                    keys = homelab_migration.validate(
-                        previous, addons, {release.module: release for release in releases}
-                    )
-                    migrated_settings, removed_settings = homelab_migration.settings(
-                        target, scratch, files, previous, keys, sha, require_safe
-                    )
                 conflicts, retired = inspect_addon_install(
-                    target,
-                    BASE,
-                    files,
-                    layout,
-                    previous,
-                    baseline,
-                    retire_staging=args.update and not legacy_homelab,
+                    target, BASE, files, layout, previous, baseline, retire_staging=args.update
                 )
-                if legacy_homelab:
-                    retired.update(homelab_migration.retired_code(previous, files))
                 require(not conflicts, "Managed code update blocked: " + ", ".join(conflicts))
                 local_conflicts = local_extensions.prospective_conflicts(files, local["files"])
                 require(not local_conflicts, tr("extension.prospective_conflict", paths=", ".join(local_conflicts)))
                 if addons:
-                    variables, registry, overlaps = rollout.guards(
-                        target, files, scratch, local["files"], migrated_settings=migrated_settings
-                    )
+                    variables, registry, overlaps = rollout.guards(target, files, scratch, local["files"])
                     require(not (variables or registry or overlaps), "Prospective module validation failed")
                 if args.update:
-                    if legacy_homelab:
-                        print("Homelab: migrate the verified overlay to the signed add-on.")
-                        for key in removed_settings:
-                            print(f"Retired Homelab setting: {key}")
                     update_controller(
-                        target,
-                        files,
-                        profile,
-                        args.apply,
-                        receipt_source,
-                        retired,
-                        layout,
-                        baseline=baseline,
-                        migrate_homelab=legacy_homelab,
-                        migrated_settings=migrated_settings,
+                        target, files, profile, args.apply, receipt_source, retired, layout, baseline=baseline
                     )
                     if args.apply and history:
                         history.store(releases)

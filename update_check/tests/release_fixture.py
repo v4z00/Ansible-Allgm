@@ -15,10 +15,6 @@ import github_https as fixture_github
 class Policy:
     generation = 1
 
-    def rule(self, module, url, channel):
-        tag = 'v0.0.0' if channel == 'stable' else 'staging/v0.0.0-test.1'
-        return None, None, tag_version(channel, tag)
-
     def warns_about_unsigned(self):
         return False
 
