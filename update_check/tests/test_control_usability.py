@@ -94,10 +94,12 @@ class BaseConfiguration(unittest.TestCase):
     def test_bootstrap_uses_controller_selection_and_baseline_passes_ansible_limit(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            for name in ('bin', 'lib/control', 'group_vars/all'):
+            for name in ('bin', 'lib/control', 'group_vars/all', 'scripts'):
                 (root / name).mkdir(parents=True)
             script = root / 'configure_server_BASE.sh'
             script.write_bytes((ROOT / script.name).read_bytes())
+            helper = Path('scripts/addon_extensions.py')
+            (root / helper).write_bytes((ROOT / helper).read_bytes())
             (root / 'lib/controller_environment.sh').touch()
             (root / 'lib/control/i18n.sh').write_text('controller_tr() { printf "%s" "$1"; }\n')
             (root / 'group_vars/all/settings.yml').write_text('ansible_auth_mode: key_only\n')

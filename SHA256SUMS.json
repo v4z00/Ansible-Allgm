@@ -882,6 +882,10 @@
       "sha256": "0a7f933e5ba17f14f1dbf40dc531891928043358b4b346fc3e9d7694bcf8b64f",
       "mode": "0644"
     },
+    "descriptions/commands/addon.md": {
+      "sha256": "9729c1e7b0b7a9937e5724e75376ea5730a94d245208d2ade395f5eb86a14a18",
+      "mode": "0644"
+    },
     "descriptions/commands/apache-certificate.md": {
       "sha256": "003cd6315f62b29d1455a7f59613e60c89ddfaaf26aa93af94d0edccb18ede5d",
       "mode": "0644"
@@ -3127,7 +3131,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {
-      "sha256": "1cc3afc5b60d228064d2e3249d1b49040ee202018db8d9aa987490f75fc27024",
+      "sha256": "43d6435ced1e8d2cf361590d91a323e253870723acd1a4d84852eb4bb82afccc",
       "mode": "0644"
     },
     "update_check/tests/test_controller_paths.py": {
