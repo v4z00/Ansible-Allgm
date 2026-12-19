@@ -51,6 +51,8 @@ features:
 # controller_backup_target: /mnt/controller-backup
 # controller_backup_target_source: 'nas.example.invalid:/controllers'
 # controller_backup_target_fstype: nfs4
+# Nur für ein exakt an Quelle und fstype cifs gebundenes root:root-SMB-Ziel:
+# controller_backup_smb_group_access: false
 # backup_root: /mnt/host-backups
 # backup_target_source: 'nas.example.invalid:/hosts'
 # backup_target_fstype: nfs4

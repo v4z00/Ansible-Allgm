@@ -4,12 +4,24 @@
 The backup is written only after the shared ``backup-target-check`` accepted the
 target. File contents never appear in the output; vault files are copied byte
 for byte. Restore previews by default and writes only with ``--apply``.
+
+By default every backup file and directory must be private (no group or other
+bits). ``--smb-group-access`` (or ``controller_backup_smb_group_access: true``)
+accepts an unencrypted backup on an existing CIFS share whose client-side modes
+cannot be narrowed, e.g. ``nounix,file_mode=0770,dir_mode=0770``: only for an
+explicit mount source with fstype ``cifs``, only as root and only for
+``root:root`` objects without other bits. The manifest SHA-256 is then stored
+in a root-only local receipt outside the share. Restoring such a backup
+requires that independent hash; manifest and archive are read once into private
+local memory or temporary storage and verified there before any processing.
 """
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 import datetime
+import errno
 import hashlib
+import hmac
 import json
 import os
 from pathlib import Path, PurePosixPath
@@ -24,7 +36,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'artifacts/script-library/lib/python'))
-from backup_target import TargetError, checked_target, normalize_targets, verify_mount  # noqa: E402
+from backup_target import TargetError, checked_target, mount_id, normalize_targets, verify_mount  # noqa: E402
 
 FORMAT = 1
 ARCHIVE = 'controller.tar.gz'
@@ -61,6 +73,15 @@ SOURCES = (
 # Only these local files below config/ belong to the operator; the rest is shipped code.
 CONFIG_PATTERN = '*.json'
 SKIPPED_SUFFIXES = ('.lock', '-wal', '-shm', '-journal', '.pyc')
+# Owner (uid, gid) required for objects on a group-accessible SMB target.
+SMB_OWNER = (0, 0)
+SMB_FSTYPE = 'cifs'
+# Root-only receipts with the manifest hash, below the operator's home (not on the target).
+RECEIPT_DIR = ('.local', 'state', 'ansible-allgm', 'controller-backup')
+MANIFEST_LIMIT = 64 * 1024 * 1024
+HEX64 = frozenset('0123456789abcdef')
+# Directory fsync is not implemented on every network filesystem.
+DIR_FSYNC_UNSUPPORTED = {errno.EINVAL, getattr(errno, 'ENOTSUP', errno.EOPNOTSUPP), errno.EOPNOTSUPP}
 
 
 class BackupError(Exception):
@@ -101,8 +122,8 @@ def safe_link(path, target, base):
 # --------------------------------------------------------------------------- backup
 
 
-def literal_setting(project, key):
-    """Read one literal string from settings.yml without evaluating Jinja or vault tags."""
+def literal_value(project, key):
+    """Read one literal value from settings.yml without evaluating Jinja or vault tags."""
     path = project / 'group_vars/all/settings.yml'
     if not path.is_file():
         return None
@@ -113,8 +134,17 @@ def literal_setting(project, key):
 
     Loader.add_multi_constructor('!', lambda loader, suffix, node: None)
     data = yaml.load(path.read_text(encoding='utf-8'), Loader=Loader)  # noqa: S506 - SafeLoader subclass
-    value = data.get(key) if isinstance(data, dict) else None
+    return data.get(key) if isinstance(data, dict) else None
+
+
+def literal_setting(project, key):
+    value = literal_value(project, key)
     return value if isinstance(value, str) and value.strip() else None
+
+
+def literal_flag(project, key):
+    """Only a literal YAML ``true`` enables an opt-in."""
+    return literal_value(project, key) is True
 
 
 def resolve_target(args, project):
@@ -128,7 +158,18 @@ def resolve_target(args, project):
     for value in (source, fstype):
         if value and ('{{' in value or '{%' in value):
             raise BackupError('Quelle und Dateisystemtyp des Ziels muessen aufgeloeste Werte sein.')
-    return target, source, fstype
+    group = bool(args.smb_group_access) or literal_flag(project, 'controller_backup_smb_group_access')
+    if group:
+        if not source:
+            raise BackupError(
+                'SMB-Gruppenzugriff erfordert eine explizite Mountquelle '
+                '(--source oder controller_backup_target_source).'
+            )
+        if fstype != SMB_FSTYPE:
+            raise BackupError('SMB-Gruppenzugriff ist nur fuer den Dateisystemtyp cifs zulaessig (--fstype cifs).')
+        if os.geteuid() != SMB_OWNER[0]:
+            raise BackupError('SMB-Gruppenzugriff erfordert root.')
+    return target, source, fstype, group
 
 
 def token_files(text):
@@ -312,37 +353,160 @@ def open_target(target, source, fstype):
         raise BackupError(f'Sicherungsziel nicht bereit: {error}') from None
 
 
-def require_private(fd, kind):
+PRIVATE_ERROR = 'Die Sicherung benoetigt Dateien und Verzeichnisse ohne Gruppen- oder Fremdzugriff.'
+GROUP_ERROR = (
+    'SMB-Gruppenzugriff erlaubt nur root:root ohne Fremd- oder Sonderrechte; vorhandene Rechte werden nicht geaendert.'
+)
+
+
+def require_owned(fd, kind, group=False):
+    """Return the effective mode of an fd or refuse it.
+
+    Private objects belong to the effective user and carry no group or other
+    bits. With ``group`` an object may additionally carry group bits when it is
+    owned by ``SMB_OWNER`` (uid and gid), the caller is that uid and neither
+    other nor setuid/setgid/sticky bits are present.
+    """
     info = os.fstat(fd)
-    if not kind(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
-        raise BackupError('Die Sicherung benoetigt Dateien und Verzeichnisse ohne Gruppen- oder Fremdzugriff.')
+    if not kind(info.st_mode) or info.st_uid != os.geteuid():
+        raise BackupError(GROUP_ERROR if group else PRIVATE_ERROR)
+    mode = stat.S_IMODE(info.st_mode)
+    if not group and not mode & 0o077:
+        return mode
+    if (
+        group
+        and (info.st_uid, info.st_gid) == SMB_OWNER
+        and os.geteuid() == SMB_OWNER[0]
+        and not mode & (0o007 | 0o7000)
+    ):
+        return mode
+    raise BackupError(GROUP_ERROR if group else PRIVATE_ERROR)
 
 
-def write_private(name, data, dir_fd):
+def require_private(fd, kind):
+    require_owned(fd, kind)
+
+
+def apply_mode(fd, mode, group=False):
+    """Request a mode; on CIFS ``nounix`` this may silently have no effect."""
+    try:
+        os.fchmod(fd, mode)
+    except OSError as error:
+        if not group or error.errno not in (errno.EPERM, errno.EACCES, *DIR_FSYNC_UNSUPPORTED):
+            raise
+
+
+def sync_directory(fd, group=False, notes=None):
+    try:
+        os.fsync(fd)
+    except OSError as error:
+        if not group or error.errno not in DIR_FSYNC_UNSUPPORTED:
+            raise
+        if notes is not None:
+            notes.add('Verzeichnis-fsync wird vom Ziel nicht unterstuetzt; Dateien wurden einzeln synchronisiert.')
+
+
+def write_private(name, data, dir_fd, group=False):
     fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=dir_fd)
     with os.fdopen(fd, 'wb') as handle:
-        require_private(handle.fileno(), stat.S_ISREG)
+        apply_mode(handle.fileno(), 0o600, group)
+        mode = require_owned(handle.fileno(), stat.S_ISREG, group)
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
+    return mode
+
+
+def require_share_root(target_fd):
+    """The mount root of a group-accessible target is checked, never changed."""
+    info = os.fstat(target_fd)
+    if (
+        not stat.S_ISDIR(info.st_mode)
+        or (info.st_uid, info.st_gid) != SMB_OWNER
+        or stat.S_IMODE(info.st_mode) & (0o007 | 0o7000)
+    ):
+        raise BackupError('Das SMB-Ziel muss root:root gehoeren und darf keine Fremd- oder Sonderrechte haben.')
+
+
+def cleanup_partial(target_fd, partial, work_fd):
+    """Remove only what this run created; anything foreign stays and is reported."""
+    try:
+        if work_fd is not None:
+            for name in (ARCHIVE, MANIFEST):
+                with suppress(FileNotFoundError):
+                    os.unlink(name, dir_fd=work_fd)
+            current = os.stat(partial, dir_fd=target_fd, follow_symlinks=False)
+            if not os.path.samestat(os.fstat(work_fd), current):
+                raise OSError(errno.ESTALE, 'partial directory was replaced')
+        os.rmdir(partial, dir_fd=target_fd)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        print(f'Hinweis: unvollstaendiger Rest blieb auf dem Ziel erhalten: {partial}', file=sys.stderr)
+
+
+def on_target_device(fd, target_fd):
+    return os.fstat(fd).st_dev == os.fstat(target_fd).st_dev
+
+
+def receipt_directory():
+    """Open (and create privately) the local receipt directory without following links."""
+    fd = os.open(Path.home(), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        for part in RECEIPT_DIR:
+            with suppress(FileExistsError):
+                os.mkdir(part, 0o700, dir_fd=fd)
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=fd)
+            os.close(fd)
+            fd = child
+        require_owned(fd, stat.S_ISDIR)
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def write_receipt(final, record, target_fd):
+    """Store the manifest hash root-only and outside the backup target."""
+    fd = receipt_directory()
+    try:
+        if not independent_receipt(fd, target_fd):
+            raise BackupError('Der lokale Beleg darf nicht auf dem Sicherungsziel liegen.')
+        name = f'{final}.json'
+        file_fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=fd)
+        with os.fdopen(file_fd, 'wb') as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            require_owned(handle.fileno(), stat.S_ISREG)
+            handle.write(json.dumps(record, indent=1, sort_keys=True).encode() + b'\n')
+            handle.flush()
+            os.fsync(handle.fileno())
+        sync_directory(fd, group=True)
+        return Path.home().joinpath(*RECEIPT_DIR, name)
+    finally:
+        os.close(fd)
 
 
 def backup(args):
     layout = roots(args)
-    target, source, fstype = resolve_target(args, layout['project'])
+    target, source, fstype, group = resolve_target(args, layout['project'])
     entries, skipped = collect(layout)
     if not entries:
         raise BackupError('Keine Controller-Daten gefunden, nichts geschrieben.')
     stamp = now().strftime('%Y%m%dT%H%M%SZ')
     final = f'{PREFIX}{stamp}-{secrets.token_hex(4)}'
     partial = f'.{final}.partial'
+    notes = set()
+    receipt = None
     with open_target(target, source, fstype) as (target_fd, verify):
+        if group:
+            require_share_root(target_fd)
         os.mkdir(partial, 0o700, dir_fd=target_fd)
-        work_fd = os.open(partial, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=target_fd)
+        work_fd = None
         try:
-            os.fchmod(work_fd, 0o700)
-            require_private(work_fd, stat.S_ISDIR)
-            records = write_archive(entries, work_fd)
+            work_fd = os.open(partial, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=target_fd)
+            apply_mode(work_fd, 0o700, group)
+            modes = {'dir': require_owned(work_fd, stat.S_ISDIR, group)}
+            records, modes['archive'] = write_archive(entries, work_fd, group)
             archive_hash, archive_size = digest_at(work_fd, ARCHIVE)
             counts = {}
             for record in records:
@@ -356,27 +520,66 @@ def backup(args):
                 'entries': records,
                 'skipped': skipped,
             }
-            write_private(MANIFEST, json.dumps(manifest, indent=1, sort_keys=True).encode(), work_fd)
-            os.fsync(work_fd)
+            if group:
+                manifest['access'] = 'smb-group'
+            manifest_bytes = json.dumps(manifest, indent=1, sort_keys=True).encode()
+            modes['manifest'] = write_private(MANIFEST, manifest_bytes, work_fd, group)
+            sync_directory(work_fd, group, notes)
+            # Only a complete backup gets its final name.
+            verify()
+            os.rename(partial, final, src_dir_fd=target_fd, dst_dir_fd=target_fd)
+        except BaseException:
+            cleanup_partial(target_fd, partial, work_fd)
+            raise
         finally:
-            os.close(work_fd)
-        # Only a complete backup gets its final name.
-        verify()
-        os.rename(partial, final, src_dir_fd=target_fd, dst_dir_fd=target_fd)
-        os.fsync(target_fd)
+            if work_fd is not None:
+                os.close(work_fd)
+        sync_directory(target_fd, group, notes)
+        manifest_hash = hashlib.sha256(manifest_bytes).hexdigest()
+        if group:
+            record = {
+                'format': 1,
+                'backup': final,
+                'created': manifest['created'],
+                'target': target,
+                'fstype': fstype,
+                'access': 'smb-group',
+                'manifest_sha256': manifest_hash,
+                'archive_sha256': archive_hash,
+                'archive_size': archive_size,
+            }
+            try:
+                receipt = write_receipt(final, record, target_fd)
+            except (BackupError, OSError) as error:
+                detail = error if isinstance(error, BackupError) else type(error).__name__
+                raise BackupError(
+                    f'Sicherung {final} erstellt, lokaler Beleg fehlt ({detail}). '
+                    f'Manifest-SHA256 separat und vertrauenswuerdig notieren: {manifest_hash}'
+                ) from None
     print(f'Controller-Sicherung erstellt: {Path(target) / final}')
     for category, count in sorted(counts.items()):
         print(f'  {category}: {count}')
     if skipped:
         print(f'  uebersprungene Dateien oder unsichere Links: {len(skipped)}')
+    print(f'Manifest-SHA256: {manifest_hash}')
+    if group:
+        print(
+            'SMB-Gruppenzugriff, unverschluesselt: effektive Rechte '
+            + ', '.join(f'{name} {mode:04o}' for name, mode in modes.items())
+        )
+        print(f'Lokaler Beleg (nur root): {receipt}')
+        print('Wiederherstellung nur mit --smb-group-access und --receipt BELEG oder --manifest-sha256.')
+    for note in sorted(notes):
+        print(f'Hinweis: {note}')
     return 0
 
 
-def write_archive(entries, work_fd):
+def write_archive(entries, work_fd, group=False):
     records = []
     fd = os.open(ARCHIVE, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=work_fd)
     with os.fdopen(fd, 'wb') as raw:
-        require_private(raw.fileno(), stat.S_ISREG)
+        apply_mode(raw.fileno(), 0o600, group)
+        mode = require_owned(raw.fileno(), stat.S_ISREG, group)
         with tarfile.open(fileobj=raw, mode='w:gz') as archive:
             for entry, path in entries:
                 info = tarinfo(entry)
@@ -395,7 +598,7 @@ def write_archive(entries, work_fd):
                 records.append(entry)
         raw.flush()
         os.fsync(raw.fileno())
-    return records
+    return records, mode
 
 
 def digest_at(dir_fd, name):
@@ -409,33 +612,117 @@ def digest_at(dir_fd, name):
 # --------------------------------------------------------------------------- restore
 
 
-def load_backup(directory):
+def valid_hash(value):
+    return isinstance(value, str) and len(value) == 64 and set(value) <= HEX64
+
+
+def expected_manifest_hash(value, receipt, directory, backup_fd):
+    """The independent manifest hash from --manifest-sha256 or a private local receipt."""
+    if receipt:
+        fd = os.open(receipt, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(fd, 'rb') as handle:
+            require_owned(handle.fileno(), stat.S_ISREG)
+            if not independent_receipt(handle.fileno(), backup_fd):
+                raise BackupError('Der Beleg muss lokal liegen und darf nicht vom Sicherungsziel stammen.')
+            record = json.loads(read_once(handle.fileno(), 1024 * 1024))
+        if not isinstance(record, dict) or record.get('backup') != Path(directory).name:
+            raise BackupError('Der Beleg gehoert nicht zu dieser Sicherung.')
+        value = record.get('manifest_sha256', '')
+    if value is not None and not valid_hash(value):
+        raise BackupError('Der Manifest-Hash muss aus 64 Kleinbuchstaben-Hexzeichen bestehen.')
+    return value
+
+
+def independent_receipt(fd, backup_fd):
+    if on_target_device(fd, backup_fd):
+        return False
+    if sys.platform != 'linux':
+        return True
+    try:
+        mount = mount_id(fd)
+        with open('/proc/self/mountinfo', encoding='utf-8', errors='surrogateescape') as stream:
+            for line in stream:
+                fields = line.split()
+                if fields[0] == mount:
+                    return fields[fields.index('-', 6) + 1] not in {'cifs', 'smb3'}
+    except (OSError, TargetError):
+        return False
+    return False
+
+
+def read_once(fd, limit):
+    """Read a regular file fully into memory, refusing anything larger than the limit."""
+    data = bytearray()
+    while chunk := os.read(fd, 1024 * 1024):
+        data += chunk
+        if len(data) > limit:
+            raise BackupError('Manifest ist unerwartet gross.')
+    return bytes(data)
+
+
+def load_backup(directory, expected=None, group=False, receipt=None):
+    """Verify a backup and return its manifest and a private local copy of the archive.
+
+    Manifest and archive are read exactly once from the backup location. All
+    checks and later processing use these bytes, so a concurrent change on a
+    shared target cannot slip in after verification. A group-accessible backup
+    is accepted only with ``group`` and an independent manifest hash.
+    """
     directory = Path(directory)
     if directory.is_symlink() or not directory.is_dir() or directory.name.endswith('.partial'):
         raise BackupError('Sicherung nicht gefunden oder unvollstaendig.')
     dir_fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
-        require_private(dir_fd, stat.S_ISDIR)
+        require_owned(dir_fd, stat.S_ISDIR, group)
+        expected = expected_manifest_hash(expected, receipt, directory, dir_fd)
+        if group and expected is None:
+            raise BackupError(
+                'Sicherung mit Gruppenzugriff: unabhaengigen Manifest-Hash mit --receipt BELEG '
+                'oder --manifest-sha256 angeben.'
+            )
         fd = os.open(MANIFEST, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
-        with os.fdopen(fd, 'rb') as handle:
-            require_private(handle.fileno(), stat.S_ISREG)
-            manifest = json.loads(handle.read())
-        if manifest.get('format') != FORMAT or manifest.get('archive', {}).get('name') != ARCHIVE:
-            raise BackupError('Unbekanntes Sicherungsformat.')
-        fd = os.open(ARCHIVE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
-        raw = os.fdopen(fd, 'rb')
         try:
-            require_private(raw.fileno(), stat.S_ISREG)
-            archive_hash = sha256_file(raw)
-            archive_size = os.fstat(raw.fileno()).st_size
-            if (archive_hash, archive_size) != (manifest['archive']['sha256'], manifest['archive']['size']):
+            require_owned(fd, stat.S_ISREG, group)
+            manifest_bytes = read_once(fd, MANIFEST_LIMIT)
+        finally:
+            os.close(fd)
+        if expected is not None and not hmac.compare_digest(hashlib.sha256(manifest_bytes).hexdigest(), expected):
+            raise BackupError('Integritaetspruefung fehlgeschlagen: Manifest weicht vom unabhaengigen Hash ab.')
+        manifest = json.loads(manifest_bytes)
+        if (
+            not isinstance(manifest, dict)
+            or manifest.get('format') != FORMAT
+            or not isinstance(manifest.get('archive'), dict)
+            or manifest['archive'].get('name') != ARCHIVE
+            or not valid_hash(manifest['archive'].get('sha256'))
+            or type(manifest['archive'].get('size')) is not int
+        ):
+            raise BackupError('Unbekanntes Sicherungsformat.')
+        if manifest.get('access') == 'smb-group' and not group:
+            raise BackupError('Diese SMB-Sicherung erfordert --smb-group-access und einen unabhaengigen Manifest-Hash.')
+        size = manifest['archive']['size']
+        local = tempfile.TemporaryFile()  # noqa: SIM115 - The restore caller owns the verified copy.
+        try:
+            fd = os.open(ARCHIVE, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=dir_fd)
+            with os.fdopen(fd, 'rb') as archive:
+                require_owned(archive.fileno(), stat.S_ISREG, group)
+                digest, copied = hashlib.sha256(), 0
+                while chunk := archive.read(1024 * 1024):
+                    copied += len(chunk)
+                    if copied > size:
+                        break
+                    digest.update(chunk)
+                    local.write(chunk)
+            if copied != size or not hmac.compare_digest(digest.hexdigest(), manifest['archive']['sha256']):
                 raise BackupError('Integritaetspruefung fehlgeschlagen: Archiv weicht vom Manifest ab.')
+            local.flush()
+            local.seek(0)
         except BaseException:
-            raw.close()
+            local.close()
             raise
     finally:
         os.close(dir_fd)
-    return manifest, raw
+    return manifest, local
 
 
 def allowed(logical, tokens):
@@ -604,7 +891,9 @@ def write_file(path, data, entry, notes):
 
 def restore(args):
     layout = roots(args)
-    manifest, raw = load_backup(args.backup)
+    if args.smb_group_access and os.geteuid() != SMB_OWNER[0]:
+        raise BackupError('SMB-Gruppenzugriff erfordert root.')
+    manifest, raw = load_backup(args.backup, args.manifest_sha256, bool(args.smb_group_access), args.receipt)
     with raw:
         entries, contents, versions = read_members(manifest, raw)
     tokens = restored_tokens(versions, manifest)
@@ -663,6 +952,11 @@ def parser():
         command = sub.add_parser(name)
         command.add_argument('--project', default=os.environ.get('CONTROL_PROJECT_ROOT', str(ROOT)))
         command.add_argument('--system-root', default='/', help=argparse.SUPPRESS)
+        command.add_argument(
+            '--smb-group-access',
+            action='store_true',
+            help='Gruppenzugriff root:root auf einem CIFS-Ziel zulassen (unverschluesselt, nur root)',
+        )
     create = sub.choices['backup']
     create.add_argument('--target', help='Absoluter Mountpunkt des Sicherungsziels')
     create.add_argument('--source', help='Erwartete Mountquelle laut mountinfo')
@@ -671,6 +965,9 @@ def parser():
     back.add_argument('backup', help='Verzeichnis einer Controller-Sicherung')
     back.add_argument('--apply', action='store_true', help='Wiederherstellung schreiben (sonst nur Vorschau)')
     back.add_argument('--category', action='append', help='Nur diese Kategorie(n) wiederherstellen')
+    proof = back.add_mutually_exclusive_group()
+    proof.add_argument('--manifest-sha256', help='Unabhaengig notierter SHA-256 des Manifests')
+    proof.add_argument('--receipt', help='Lokaler root-only Beleg der Sicherung mit dem Manifest-Hash')
     return main
 
 
@@ -682,7 +979,7 @@ def main(argv=None):
     except BackupError as error:
         print(f'Abbruch: {error}', file=sys.stderr)
         return 2
-    except (OSError, tarfile.TarError, ValueError, KeyError, sqlite3.Error) as error:
+    except (OSError, tarfile.TarError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
         print(f'Abbruch: {type(error).__name__} bei der Controller-Sicherung.', file=sys.stderr)
         return 2
 

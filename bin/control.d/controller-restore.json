@@ -15,7 +15,7 @@
           "args": []
         }
       ],
-      "usage": "SICHERUNGSVERZEICHNIS [--apply] [--category KATEGORIE]"
+      "usage": "SICHERUNGSVERZEICHNIS [--apply] [--category KATEGORIE] [--smb-group-access] [--manifest-sha256 HEX | --receipt BELEG]"
     }
   ]
 }

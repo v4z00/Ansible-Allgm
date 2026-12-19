@@ -12,6 +12,16 @@ manifest at `0600`. The archive contains credentials and is not encrypted by
 this command. Store it on protected media. [Restore](controller-restore.md)
 shows the plan without writing by default.
 
+For an SMB mount that presents files and directories as `root:root` with
+group access and does not honor `chmod`, explicitly set
+`controller_backup_smb_group_access: true` or pass `--smb-group-access`.
+Supply the exact expected source (for example `--source //nas.example.invalid/controller-backups`)
+and `--fstype cifs`, or configure their equivalents. The exception accepts
+only UID/GID `0:0` and no permissions for other users. The default privacy
+checks still apply everywhere else. The archive is written directly to SMB
+without encryption or a mount change; SMB server permissions must protect
+it. Keep the reported manifest hash separately from that share for restore.
+
 <details>
 <summary>Catalog metadata (JSON)</summary>
 
@@ -58,6 +68,18 @@ shows the plan without writing by default.
         "kind": "option",
         "name": "--fstype"
       }
+    },
+    {
+      "id": "smb_group_access",
+      "label": "SMB-Gruppenzugriff",
+      "description": "Explizite Ausnahme für root:root am exakt gebundenen CIFS-Ziel.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--smb-group-access"
+      }
     }
   ],
   "sources": [
@@ -67,9 +89,9 @@ shows the plan without writing by default.
     "artifacts/script-library/lib/python/backup_target.py"
   ],
   "source_hashes": {
-    "bin/control.d/controller-backup.json": "46102e33e2710c0c878e02fadd3c4f23140e84738284b577180893879ee73de7",
+    "bin/control.d/controller-backup.json": "34db6746b76386127f9768df068696f6c78ff2e01d5007fc74c35a053a652821",
     "bin/control.d/controller-backup.sh": "1e2d0e7d6f1c29ea0d3425340c469f8513db9ba67a97b5b2b4bd8d5dd09974dc",
-    "scripts/controller_backup.py": "b1bbc61b17c6d65666e8bcfcd0f5526d32c12401a0e79ac31f03bb85f0068408",
+    "scripts/controller_backup.py": "d20a72e91e10acdc8b763582b24a974e06c839dd78a4e322fb88165ab78bb74f",
     "artifacts/script-library/lib/python/backup_target.py": "5987f95385fbdff2f49c21c5ea14a7be8d006e9cb26d5b1db7df9f0604bb342f"
   },
   "i18n": {
@@ -88,6 +110,10 @@ shows the plan without writing by default.
         "fstype": {
           "label": "Dateisystemtyp",
           "description": "Erwarteter Dateisystemtyp."
+        },
+        "smb_group_access": {
+          "label": "SMB-Gruppenzugriff",
+          "description": "Explizite Ausnahme für root:root am exakt gebundenen CIFS-Ziel."
         }
       }
     },
@@ -106,6 +132,10 @@ shows the plan without writing by default.
         "fstype": {
           "label": "Filesystem type",
           "description": "Expected filesystem type."
+        },
+        "smb_group_access": {
+          "label": "SMB group access",
+          "description": "Explicit root:root exception for an exactly matched CIFS destination."
         }
       }
     }

@@ -174,6 +174,12 @@
       "example": "nfs4",
       "example_only": true
     },
+    "controller_backup_smb_group_access": {
+      "description": "root:root-Gruppenrechte am exakt gebundenen CIFS-Ziel erlauben.",
+      "source": "examples/settings/all_settings.example.yml",
+      "example": false,
+      "example_only": true
+    },
     "backup_root": {
       "description": "Exakter Controller-Mountpunkt für die Host-Sicherungen.",
       "source": "examples/settings/all_settings.example.yml",
@@ -1620,7 +1626,7 @@
     }
   },
   "example_sources": {
-    "examples/settings/all_settings.example.yml": "55f09c0f70b1abd00dd49988cf551c903096f02822adf05276386b31b7089eb9",
+    "examples/settings/all_settings.example.yml": "c891d6d41ebece71bf6f5e1d4cd52360d7cc36e193aec407055c6ec375545f11",
     "examples/checkmk/settings.example.yml": "60792f7546e5798614934654f9d3d5a1a78abef0a989c2b5387776a89f9397cc",
     "examples/checkmk/plugins.example.yml": "76ca07a6b7cbc1e0af93cc4a3392f59265f8ca63a964c24b4378c4038cb9ca81",
     "examples/access/host_access.example.yml": "f205017617d3b7dd346ddb972a6618a36fa35d89ccb0359f8658432e0e889243",
@@ -1749,6 +1755,7 @@
     "controller_backup_target",
     "controller_backup_target_source",
     "controller_backup_target_fstype",
+    "controller_backup_smb_group_access",
     "backup_root",
     "backup_target_source",
     "backup_target_fstype",

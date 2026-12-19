@@ -17,7 +17,7 @@
           "args": []
         }
       ],
-      "usage": "--target MOUNTPUNKT [--source QUELLE] [--fstype TYP]"
+      "usage": "[--target MOUNTPUNKT] [--source QUELLE] [--fstype TYP] [--smb-group-access]"
     }
   ]
 }

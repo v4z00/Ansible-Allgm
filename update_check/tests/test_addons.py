@@ -731,6 +731,36 @@ class AddonTests(unittest.TestCase):
         self.assertIn("signed Homelab", notices[0][1])
         self.assertIn("New required setting site_source", notices[-1][1])
 
+    @unittest.skipUnless(shutil.which("ansible-playbook"), "requires ansible-playbook")
+    def test_syntax_check_finds_roles_in_an_installed_addon_mount(self):
+        desc = self.make_addon("Reports", prefix="playbooks/reporting-fixture")
+        repo = self.repos["Reports"]
+        write(
+            repo,
+            "controller-addon.json",
+            {**desc, "requires_controller": "1.0.0", "payload": ["playbooks/", "roles/"]},
+        )
+        write(repo, "playbooks/report.yml", "- name: Report\n  hosts: localhost\n  roles: [report_fixture]\n")
+        write(repo, "roles/report_fixture/tasks/main.yml", "[]\n")
+        commit(repo, "Reports")
+        self.install("Reports")
+        config = write(self.work, "syntax.cfg", "[defaults]\n")
+        result = subprocess.run(
+            ["bash", BASE / "bin/control.d/syntax.sh"],
+            cwd=self.target,
+            env=dict(
+                self.env,
+                PATH=os.environ["PATH"],
+                ANSIBLE_CONFIG=str(config),
+                ANSIBLE_ROLES_PATH=str(self.target / "roles"),
+            ),
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("playbooks/reporting-fixture/playbooks/report.yml", result.stdout)
+
     def test_receipted_addon_must_not_be_silently_unregistered(self):
         self.make_addon("SSS")
         self.install("SSS")

@@ -7,7 +7,8 @@
       "handler": "bin/control.d/syntax.sh",
       "feature": null,
       "requires": [
-        "lib/control/helpers.sh"
+        "lib/control/helpers.sh",
+        "scripts/addon_extensions.py"
       ],
       "aliases": [
         {

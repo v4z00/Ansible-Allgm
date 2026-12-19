@@ -1,6 +1,7 @@
 """Controller backup and restore: synthetic controller -> backup -> empty controller -> restore -> compare."""
 
 import contextlib
+import errno
 import hashlib
 import importlib.util
 import io
@@ -62,7 +63,9 @@ def tree(base):
     return result
 
 
-class ControllerBackup(unittest.TestCase):
+class ControllerFixture(unittest.TestCase):
+    """Synthetic source controller, empty restore layout and an unmounted target folder."""
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name).resolve()
@@ -144,6 +147,8 @@ class ControllerBackup(unittest.TestCase):
         (folder,) = [path for path in self.target.iterdir() if path.name.startswith(cb.PREFIX)]
         return folder, out
 
+
+class ControllerBackup(ControllerFixture):
     def test_round_trip_into_an_empty_controller(self):
         folder, out = self.backup()
         self.assertNotIn(SECRET, out)
@@ -361,6 +366,291 @@ class ControllerBackup(unittest.TestCase):
         }
         (folder / cb.MANIFEST).write_text(json.dumps(manifest))
         return folder
+
+
+SMB_ARGS = ('--source', '//nas.example.invalid/controller-backups', '--fstype', 'cifs')
+
+
+def cifs_mode(mode):
+    """Emulate CIFS nounix with fixed file_mode/dir_mode: chmod succeeds but has no effect."""
+
+    def apply(fd, _requested, group=False):
+        os.fchmod(fd, mode)
+
+    return apply
+
+
+class SmbGroupAccess(ControllerFixture):
+    """Opt-in group access on a CIFS target, local receipt and hash-bound restore."""
+
+    def setUp(self):
+        super().setUp()
+        os.chmod(self.target, 0o770)
+        self.owner = (os.getuid(), self.target.stat().st_gid)
+
+    def smb(self, mode=0o770, owner=None, device=False):
+        stack = contextlib.ExitStack()
+        stack.enter_context(patch.object(cb, 'SMB_OWNER', owner or self.owner))
+        stack.enter_context(patch.object(cb, 'apply_mode', cifs_mode(mode)))
+        # Test target and home share one filesystem; production refuses that (see dedicated test).
+        stack.enter_context(patch.object(cb, 'on_target_device', lambda *_: device))
+        return stack
+
+    def smb_backup(self, *extra):
+        code, out, err = self.cli(self.source, 'backup', '--target', str(self.target), *SMB_ARGS, *extra)
+        self.assertEqual(code, 0, err)
+        (folder,) = [path for path in self.target.iterdir() if path.name.startswith(cb.PREFIX)]
+        return folder, out
+
+    def smb_cli(self):
+        return self.cli(self.source, 'backup', '--target', str(self.target), *SMB_ARGS, '--smb-group-access')
+
+    def receipt_for(self, folder):
+        return self.source['home'].joinpath(*cb.RECEIPT_DIR, f'{folder.name}.json')
+
+    def assert_nothing_written(self):
+        self.assertEqual(sorted(path.name for path in self.target.iterdir()), [])
+        for root in self.empty.values():
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_group_backup_writes_local_receipt_and_restores_only_with_independent_hash(self):
+        with self.smb():
+            folder, out = self.smb_backup('--smb-group-access')
+            for path in (folder, folder / cb.ARCHIVE, folder / cb.MANIFEST):
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o770, path.name)
+            digest = hashlib.sha256((folder / cb.MANIFEST).read_bytes()).hexdigest()
+            self.assertIn(f'Manifest-SHA256: {digest}', out)
+            self.assertIn('unverschluesselt', out)
+            self.assertNotIn(SECRET, out)
+            receipt = self.receipt_for(folder)
+            self.assertEqual(stat.S_IMODE(receipt.stat().st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(receipt.parent.stat().st_mode), 0o700)
+            record = json.loads(receipt.read_text())
+            self.assertEqual((record['backup'], record['manifest_sha256']), (folder.name, digest))
+            self.assertNotIn(SECRET, receipt.read_text())
+
+            # Without opt-in or without an independent hash nothing is processed.
+            for args in ((), ('--smb-group-access',)):
+                code, _, err = self.cli(self.empty, 'restore', str(folder), '--apply', *args)
+                self.assertEqual(code, 2, args)
+                self.assertIn('Abbruch', err)
+                self.assert_nothing_written_to(self.empty)
+
+            code, preview, err = self.cli(
+                self.empty, 'restore', str(folder), '--smb-group-access', '--manifest-sha256', digest
+            )
+            self.assertEqual(code, 0, err)
+            self.assertIn('Vorschau', preview)
+            self.assert_nothing_written_to(self.empty)
+            code, _, err = self.cli(
+                self.empty, 'restore', str(folder), '--apply', '--smb-group-access', '--receipt', str(receipt)
+            )
+            self.assertEqual(code, 0, err)
+        self.assertEqual((self.empty['project'] / 'group_vars/all/secrets.yml').read_bytes(), VAULT)
+        self.assertEqual(stat.S_IMODE((self.empty['home'] / '.ssh/id_ed25519').stat().st_mode), 0o600)
+
+    def assert_nothing_written_to(self, layout):
+        for root in layout.values():
+            self.assertEqual(list(root.iterdir()), [])
+
+    def test_literal_setting_enables_the_opt_in_but_strings_do_not(self):
+        settings = self.source['project'] / 'group_vars/all/settings.yml'
+        base = (
+            f'controller_backup_target: {self.target}\n'
+            'controller_backup_target_source: //nas.example.invalid/controller-backups\n'
+            'controller_backup_target_fstype: cifs\n'
+        )
+        with self.smb():
+            write(settings, base + 'controller_backup_smb_group_access: "true"\n')
+            code, _, err = self.cli(self.source, 'backup')
+            self.assertEqual(code, 2)
+            self.assertIn('ohne Gruppen- oder Fremdzugriff', err)
+            self.assert_nothing_written()
+            write(settings, base + 'controller_backup_smb_group_access: true\n')
+            code, out, err = self.cli(self.source, 'backup')
+            self.assertEqual(code, 0, err)
+            self.assertIn('Lokaler Beleg', out)
+
+    def test_ineffective_chmod_without_opt_in_is_refused_and_cleaned_up(self):
+        with patch.object(cb, 'apply_mode', cifs_mode(0o770)):
+            code, _, err = self.cli(self.source, 'backup', '--target', str(self.target), *SMB_ARGS)
+        self.assertEqual(code, 2)
+        self.assertIn('ohne Gruppen- oder Fremdzugriff', err)
+        self.assert_nothing_written()
+
+    def test_opt_in_needs_root_explicit_source_and_cifs(self):
+        cases = (
+            ((), 'root'),
+            (('--fstype', 'cifs'), 'Mountquelle'),
+            (('--source', '//nas.example.invalid/x', '--fstype', 'nfs4'), 'cifs'),
+            (('--source', '//nas.example.invalid/x'), 'cifs'),
+        )
+        for extra, message in cases:
+            with self.subTest(extra=extra):
+                owner = None if message != 'root' else (os.geteuid() + 1, 0)
+                with self.smb(owner=owner):
+                    args = SMB_ARGS if message == 'root' else extra
+                    code, _, err = self.cli(
+                        self.source, 'backup', '--target', str(self.target), *args, '--smb-group-access'
+                    )
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assert_nothing_written()
+
+    def test_foreign_bits_wrong_group_or_open_share_root_are_refused(self):
+        cases = (
+            ({'mode': 0o775}, None, 'Fremd'),
+            ({'mode': 0o2770}, None, 'Fremd'),
+            ({'owner': None}, None, 'root:root'),
+            ({}, 0o777, 'SMB-Ziel'),
+        )
+        for options, root_mode, message in cases:
+            with self.subTest(options=options, root_mode=root_mode):
+                if 'owner' in options:
+                    options = {'owner': (self.owner[0], self.owner[1] + 1)}
+                os.chmod(self.target, root_mode or 0o770)
+                with self.smb(**options):
+                    code, _, err = self.cli(
+                        self.source, 'backup', '--target', str(self.target), *SMB_ARGS, '--smb-group-access'
+                    )
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assert_nothing_written()
+        os.chmod(self.target, 0o770)
+
+    def test_own_partial_is_removed_but_foreign_entries_are_kept(self):
+        def fail(_layout):
+            raise OSError(errno.EIO, 'simulated')
+
+        with self.smb(), patch.object(cb, 'metadata', fail):
+            code, _, err = self.smb_cli()
+        self.assertEqual(code, 2)
+        self.assert_nothing_written()
+
+        def intrude(_layout):
+            (partial,) = self.target.iterdir()
+            (partial / 'foreign').write_text('x')
+            raise OSError(errno.EIO, 'simulated')
+
+        with self.smb(), patch.object(cb, 'metadata', intrude):
+            code, _, err = self.smb_cli()
+        self.assertEqual(code, 2)
+        self.assertIn('unvollstaendiger Rest', err)
+        (partial,) = self.target.iterdir()
+        self.assertEqual([path.name for path in partial.iterdir()], ['foreign'])
+
+    def test_directory_fsync_is_tolerated_only_for_the_smb_opt_in(self):
+        original = os.fsync
+
+        def fsync(fd):
+            if stat.S_ISDIR(os.fstat(fd).st_mode):
+                raise OSError(errno.EINVAL, 'unsupported')
+            return original(fd)
+
+        with patch('os.fsync', fsync):
+            code, _, err = self.cli(self.source, 'backup', '--target', str(self.target), *SMB_ARGS)
+            self.assertEqual(code, 2)
+            self.assert_nothing_written()
+            with self.smb():
+                folder, out = self.smb_backup('--smb-group-access')
+        self.assertIn('Verzeichnis-fsync', out)
+        self.assertTrue((folder / cb.MANIFEST).is_file())
+
+    def test_receipt_on_the_target_filesystem_is_refused_but_hash_is_reported(self):
+        with self.smb(device=True):
+            code, _, err = self.smb_cli()
+        self.assertEqual(code, 2)
+        (folder,) = list(self.target.iterdir())
+        digest = hashlib.sha256((folder / cb.MANIFEST).read_bytes()).hexdigest()
+        self.assertIn(digest, err)
+        self.assertIn('lokaler Beleg fehlt', err)
+
+    def test_restore_refuses_receipt_from_backup_device_and_keeps_copied_smb_label(self):
+        with self.smb():
+            folder, _ = self.smb_backup('--smb-group-access')
+            receipt = self.receipt_for(folder)
+            forged = folder / 'receipt.json'
+            write(forged, receipt.read_text())
+            with patch.object(cb, 'on_target_device', return_value=True):
+                code, _, err = self.cli(
+                    self.empty, 'restore', str(folder), '--apply', '--smb-group-access', '--receipt', str(forged)
+                )
+            self.assertEqual(code, 2, err)
+            self.assertIn('darf nicht vom Sicherungsziel stammen', err)
+            for path, mode in ((folder, 0o700), (folder / cb.MANIFEST, 0o600), (folder / cb.ARCHIVE, 0o600)):
+                path.chmod(mode)
+            code, _, err = self.cli(self.empty, 'restore', str(folder), '--apply')
+            self.assertEqual(code, 2, err)
+            self.assertIn('unabhaengigen Manifest-Hash', err)
+            self.assert_nothing_written_to(self.empty)
+
+    def test_manipulated_group_backup_is_refused_before_processing(self):
+        with self.smb():
+            folder, _ = self.smb_backup('--smb-group-access')
+            receipt = str(self.receipt_for(folder))
+            manifest_path, archive_path = folder / cb.MANIFEST, folder / cb.ARCHIVE
+            original_manifest, original_archive = manifest_path.read_bytes(), archive_path.read_bytes()
+
+            def restore(*args):
+                code, _, err = self.cli(self.empty, 'restore', str(folder), '--apply', '--smb-group-access', *args)
+                self.assertEqual(code, 2, err)
+                self.assert_nothing_written_to(self.empty)
+                return err
+
+            self.assertIn('Manifest', restore('--manifest-sha256', '0' * 64))
+            self.assertIn('64', restore('--manifest-sha256', 'XYZ'))
+            other = Path(self.tmp.name) / 'other-receipt.json'
+            write(other, json.dumps({'backup': 'controller-backup-other', 'manifest_sha256': '0' * 64}))
+            self.assertIn('gehoert nicht', restore('--receipt', str(other)))
+
+            # Self-consistent replacement of manifest and archive by a group member.
+            data = b'controller_lang: evil\n'
+            entry = {
+                'path': 'project/group_vars/all/settings.yml',
+                'type': 'file',
+                'mode': 0o600,
+                'uid': os.getuid(),
+                'gid': os.getgid(),
+                'mtime': 0,
+                'category': 'settings',
+                'sha256': hashlib.sha256(data).hexdigest(),
+                'size': len(data),
+            }
+            buffer = io.BytesIO()
+            with tarfile.open(fileobj=buffer, mode='w:gz') as archive:
+                info = tarfile.TarInfo(entry['path'])
+                info.size = len(data)
+                archive.addfile(info, io.BytesIO(data))
+            archive_path.write_bytes(buffer.getvalue())
+            forged = json.loads(original_manifest)
+            forged.update(
+                entries=[entry],
+                archive={
+                    'name': cb.ARCHIVE,
+                    'sha256': hashlib.sha256(buffer.getvalue()).hexdigest(),
+                    'size': len(buffer.getvalue()),
+                },
+            )
+            manifest_path.write_text(json.dumps(forged))
+            self.assertIn('unabhaengigen Hash', restore('--receipt', receipt))
+
+            # Original manifest with a modified archive.
+            manifest_path.write_bytes(original_manifest)
+            tampered = bytearray(original_archive)
+            tampered[-20] ^= 0xFF
+            archive_path.write_bytes(bytes(tampered))
+            self.assertIn('Archiv weicht', restore('--receipt', receipt))
+
+    def test_restore_processes_the_verified_local_copy_only(self):
+        with self.smb():
+            folder, _ = self.smb_backup('--smb-group-access')
+            digest = json.loads(self.receipt_for(folder).read_text())['manifest_sha256']
+            manifest, raw = cb.load_backup(folder, digest, group=True)
+        with raw:
+            # A later change on the share cannot reach the verified bytes.
+            (folder / cb.ARCHIVE).write_bytes(b'replaced after verification')
+            _, contents, _ = cb.read_members(manifest, raw)
+        self.assertEqual(contents['project/group_vars/all/secrets.yml'], VAULT)
 
 
 class Registry(unittest.TestCase):

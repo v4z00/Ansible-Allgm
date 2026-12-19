@@ -51,6 +51,12 @@ für die bestehende Homelab-Quelle eingetragen. Der reguläre `addon add`-Weg
 prüft pro Kanal den festgelegten signierten Homelab-Vorgänger und akzeptiert
 für die neue Modulkennung nur denselben SSH-Signaturfingerabdruck.
 
+Controller-Sicherungen können per Opt-in ein exakt an Quelle und Typ
+gebundenes `root:root`-CIFS-Ziel mit Gruppenrechten nutzen. Der Standard
+bleibt privat. Eine solche Sicherung ist nur mit separat aufbewahrtem
+Manifest-Hash wiederherstellbar. Doctor berücksichtigt bei der
+Syntaxprüfung auch Rollen in verifizierten Add-on-Mounts.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.
