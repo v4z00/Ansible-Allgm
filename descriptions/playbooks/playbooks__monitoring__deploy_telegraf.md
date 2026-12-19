@@ -107,7 +107,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "playbooks/monitoring/deploy_telegraf.yml"
   ],
   "source_hashes": {
-    "playbooks/monitoring/deploy_telegraf.yml": "0f32691e40778c6e9b5a6db74b59c54c25853e95bb6e52c23338792908bfc3bd"
+    "playbooks/monitoring/deploy_telegraf.yml": "b3fb35f5a0d3258290b6175ebd7e9e9eeca3d352e359e7bd1f22611db76d6fad"
   },
   "i18n": {
     "de": {

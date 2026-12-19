@@ -23,6 +23,13 @@ DEB_ARM = 'check-mk-agent-arm64.deb'
 DEB_NAME = rf'check-mk-agent_{NAME}-1_{{arch}}\.deb'
 PLUGIN_GROUPS = ('base', 'docker', 'smart', 'cups', 'webserver', 'database')
 
+
+class ArtifactError(ValueError):
+    def __init__(self, message, code=45):
+        super().__init__(message)
+        self.code = code
+
+
 # Arguments and output are validated on the controller. Read from the installed
 # site's filesystem, never from the web endpoint used for the package download.
 SITE_MANIFEST = r"""
@@ -135,7 +142,13 @@ def site_manifest(settings, sources):
         command, input=SITE_MANIFEST, capture_output=True, text=True, timeout=120, check=False
     )
     if result.returncode:
-        raise ValueError(f'Checkmk SSH checksum source failed: {result.stderr.strip()}')
+        if 'Host key verification failed' in result.stderr or 'REMOTE HOST IDENTIFICATION HAS CHANGED' in result.stderr:
+            raise ArtifactError('Host key verification failed on the Checkmk SSH source.', 41)
+        if 'Expected exactly one versioned Checkmk Debian package' in result.stderr:
+            raise ArtifactError('Expected exactly one versioned Checkmk Debian package for the selected architecture.')
+        if 'Missing or empty Checkmk artifact' in result.stderr:
+            raise ArtifactError('The Checkmk source artifact is missing or empty.')
+        raise ArtifactError('The Checkmk SSH source is unreachable or could not read its artifacts.', 42)
     lines = result.stdout.splitlines()
     if len(lines) != len(sources):
         raise ValueError('Incomplete or unexpected Checkmk SSH checksum manifest.')
@@ -213,7 +226,9 @@ def fetch(base, source, path, verify):
         check=False,
     )
     if result.returncode:
-        raise ValueError(f'Checkmk HTTPS download failed for {source}: {result.stderr.strip()}')
+        if result.returncode in (51, 60, 77):
+            raise ArtifactError(f'Checkmk HTTPS certificate verification failed for {source}.', 43)
+        raise ArtifactError(f'Checkmk HTTPS download failed for {source}.', 42)
 
 
 def resolve(settings, platform, root, local=None, preview=False):
@@ -235,7 +250,7 @@ def resolve(settings, platform, root, local=None, preview=False):
         if matches(path, pin):
             existing[name] = path
         elif not cli and os.path.lexists(path):
-            raise ValueError(f'Checkmk artifact checksum mismatch: {name} ({path}).')
+            raise ArtifactError(f'Checkmk artifact checksum mismatch: {name}.', 47)
     needed = {
         name: source
         for name, source in artifacts.items()
@@ -246,7 +261,7 @@ def resolve(settings, platform, root, local=None, preview=False):
         raise ValueError(f'Set checkmk_artifact_ssh or configure the trusted pin and package version for {missing}.')
     for name, (source, digest) in (site_manifest(settings, needed) if needed else {}).items():
         if name in pins and pins[name] != digest:
-            raise ValueError(f'Installed Checkmk site package does not match the explicit SHA-256 for {name}.')
+            raise ArtifactError(f'Installed Checkmk site package does not match the explicit SHA-256 for {name}.', 47)
         pins[name] = digest
         artifacts[name] = source
 
@@ -271,7 +286,7 @@ def resolve(settings, platform, root, local=None, preview=False):
             else:
                 fetch(base, source, staged, verify_plugin if '/plugins/' in f'/{name}' else verify_agent)
             if not matches(staged, pins[name]):
-                raise ValueError(f'Checkmk artifact checksum mismatch: {name}')
+                raise ArtifactError(f'Checkmk artifact checksum mismatch: {name}', 47)
             staged.chmod(0o700 if name.startswith('plugins/') else 0o600)
             pending[name] = staged
         for name, staged in pending.items():
@@ -332,6 +347,8 @@ def main():
         else:
             resolve(cli_settings(args.platform), args.platform, ROOT)
             print(f'Verified Checkmk artifacts saved under {ROOT / "artifacts/checkmk"}.')
+    except ArtifactError as exc:
+        parser.exit(exc.code, f'{exc}\n')
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
         parser.exit(1, f'{exc}\n')
 

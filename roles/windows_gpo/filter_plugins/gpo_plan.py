@@ -324,6 +324,7 @@ def initial_source(value):
 
 
 AUDIT_MODES = {'none': 4, 'success': 1, 'failure': 2, 'success_and_failure': 3}
+AUDIT_SUBCATEGORIES = {'logon': '0cce9215-69ae-11d9-bed3-505054503030'}
 SID = r'S-1-(?:0|[1-9][0-9]{0,14})(?:-(?:0|[1-9][0-9]{0,9})){1,15}'
 
 
@@ -335,6 +336,8 @@ def native_settings(profile):
             raise ValueError('Supply audit subcategory GUIDs and audit modes')
         audit = {}
         for guid, mode in rules.items():
+            if isinstance(guid, str):
+                guid = AUDIT_SUBCATEGORIES.get(guid.lower(), guid)
             if (
                 not isinstance(guid, str)
                 or not re.fullmatch(r'0cce[0-9a-f]{4}-69ae-11d9-bed3-505054503030', guid, re.I)

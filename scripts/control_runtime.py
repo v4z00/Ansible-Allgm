@@ -58,13 +58,13 @@ def truth(value):
     return value is True or isinstance(value, str) and value.lower() in {'yes', 'on', 'true', '1'}
 
 
-def state(command):
+def command_state(command):
     missing = [p for p in [command['handler'], *command.get('requires', [])] if not inside(p).is_file()]
     if missing:
-        return False, tr('control.missing', paths=', '.join(missing))
+        return 'error', tr('control.missing', paths=', '.join(missing))
     feature = command.get('feature')
     if not feature:
-        return True, tr('control.ready')
+        return 'ready', tr('control.ready')
     path = command.get('settings', 'group_vars/all/settings.yml')
     try:
         data = yaml.safe_load(inside(path).read_text()) or {}
@@ -73,13 +73,22 @@ def state(command):
             value = value[key]
     except KeyError:
         return (
-            (True, tr('control.default_ready'))
+            ('ready', tr('control.default_ready'))
             if command.get('feature_default') is True
-            else (False, tr('control.unset', name=feature))
+            else ('skip', tr('control.unset', name=feature))
         )
     except (OSError, TypeError, yaml.YAMLError):
-        return False, tr('control.unreadable', name=feature)
-    return (True, tr('control.ready')) if truth(value) else (False, tr('control.disabled', name=feature))
+        return 'error', tr('control.unreadable', name=feature)
+    if truth(value):
+        return 'ready', tr('control.ready')
+    if value is False or value is None or isinstance(value, str) and value.lower() in {'no', 'off', 'false', '0', ''}:
+        return 'skip', tr('control.disabled', name=feature)
+    return 'error', tr('control.unreadable', name=feature)
+
+
+def state(command):
+    status, reason = command_state(command)
+    return status == 'ready', reason
 
 
 def available(commands):
@@ -289,10 +298,10 @@ def main():
     if args in (['--help'], ['-h']) and 'usage' in command:
         command_help(name, command)
         return 0
-    enabled, why = state(command)
-    if not enabled:
+    status, why = command_state(command)
+    if status != 'ready':
         print(name + ': ' + why, file=sys.stderr)
-        return 2
+        return 0 if status == 'skip' else 2
     diagnostic = {'-h', '--help', '--version', '--syntax-check', '--list-hosts', '--list-tasks', '--list-tags'}
     spec = command.get('menu', {})
     if (

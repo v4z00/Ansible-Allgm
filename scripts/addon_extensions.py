@@ -80,12 +80,23 @@ def merge(contracts, catalog, features, extensions):
     contracts, catalog, features = list(contracts), dict(catalog), dict(features)
     occupied = {key.casefold() for key in catalog} | {row['key'].casefold() for row in contracts}
     occupied.update('features.' + key.casefold() for key in features)
+    types = {row['key'].casefold(): row['type'] for row in contracts}
     for meta in extensions:
         rules, fields, flags = metadata(meta)
         incoming = {row['key'].casefold() for row in rules} | {key.casefold() for key in fields}
         incoming.update('features.' + key.casefold() for key in flags)
         require(not occupied & incoming, f"Add-on settings collision: {', '.join(sorted(occupied & incoming))}")
+        for key in incoming:
+            parts = key.split('.')
+            parents = ('.'.join(parts[:index]) for index in range(1, len(parts)))
+            require(
+                not any(types.get(parent, 'mapping') != 'mapping' for parent in parents)
+                and not any(existing.startswith(key + '.') for existing in occupied),
+                f'Add-on settings path collision: {key}',
+            )
         occupied.update(incoming)
+        types.update({row['key'].casefold(): row['type'] for row in rules})
+        types.update({'features.' + key.casefold(): 'boolean' for key in flags})
         contracts.extend(rules)
         catalog.update(fields)
         features.update(flags)

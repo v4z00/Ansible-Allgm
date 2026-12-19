@@ -41,10 +41,10 @@ while [ "$#" -gt 0 ]; do
 done
 if [ "${list:-}" = yes ]; then
     cat "$FIXTURE_CRONTAB"
-elif [ "$input" = - ]; then
-    cat > "$FIXTURE_CRONTAB"
 else
-    cat "$input" > "$FIXTURE_CRONTAB"
+    if [ "$input" = - ]; then entries=$(cat); else entries=$(cat "$input"); fi
+    case "$entries" in *'#Ansible: script-jobs:cannot-write'*) exit 42 ;; esac
+    printf '%s\\n' "$entries" > "$FIXTURE_CRONTAB"
 fi
 """
             )
@@ -64,6 +64,7 @@ fi
             )
             jobs = [
                 {'name': 'blocked', 'legacy_command': blocked_legacy, 'args': [secret]},
+                {'name': 'cannot-write'},
                 {'name': 'migrating', 'legacy_command': migrating_legacy},
                 {'name': 'managed', 'args': ['--updated']},
             ]
@@ -150,17 +151,18 @@ fi
             self.assertIn('A10 · Cron blocked: Cron conflict', output)
             notice = notice_path.read_text()
             self.assertIn('fixture: A10 · Cron blocked: Cron conflict', notice)
+            self.assertIn('A10 · Cron cannot-write: Could not write', notice)
             self.assertNotIn(secret, notice)
             failures = json.loads(result_path.read_text())
             self.assertNotIn(secret, json.dumps(failures))
-            self.assertEqual([failure['job'] for failure in failures], ['blocked'])
-            self.assertEqual(failures[0]['status'], 'failed')
-            self.assertTrue(failures[0]['reason'])
+            self.assertEqual([failure['job'] for failure in failures], ['blocked', 'cannot-write'])
+            self.assertTrue(all(failure['status'] == 'failed' and failure['reason'] for failure in failures))
 
             resulting_cron = crontab.read_text()
             self.assertIn(blocked_entries, resulting_cron)
             self.assertIn(unrelated, resulting_cron)
             self.assertNotIn('#Ansible: script-jobs:blocked', resulting_cron)
+            self.assertNotIn('#Ansible: script-jobs:cannot-write', resulting_cron)
             self.assertNotIn(migrating_legacy, resulting_cron)
             self.assertIn(
                 f'#Ansible: script-jobs:migrating\n15 4 * * 2 {target}/migrating-fixture.sh\n', resulting_cron
@@ -169,5 +171,5 @@ fi
                 f'#Ansible: script-jobs:managed\n15 4 * * 2 {target}/managed-fixture.sh --updated\n', resulting_cron
             )
             self.assertEqual(blocked_script.read_text(), '#!/bin/sh\nexit 1\n')
-            self.assertTrue((target / jobs[1]['script']).is_file())
-            self.assertTrue((target / jobs[2]['script']).is_file())
+            self.assertTrue((target / 'migrating-fixture.sh').is_file())
+            self.assertTrue((target / 'managed-fixture.sh').is_file())

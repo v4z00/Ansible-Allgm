@@ -24,3 +24,4 @@
           44: The site already has a conflicting or inconsistent agent UUID assignment.
           45: Checkmk registration failed. Check site connectivity, registration permissions and configuration.
           46: The expected agent UUID could not be verified using mutual TLS Pull.
+          47: The Checkmk artifact SHA-256 does not match its verified source or pin.

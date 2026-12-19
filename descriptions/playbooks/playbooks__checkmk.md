@@ -94,7 +94,7 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "playbooks/checkmk.yml"
   ],
   "source_hashes": {
-    "playbooks/checkmk.yml": "3f18a469e5160e79a2c0468189889d4ba31ddf13124dd25947ff661f0a3743bb"
+    "playbooks/checkmk.yml": "9ef31f6b001f9a1053ba8d80bc2e769a5968a95cd07e0094908352482cc9d227"
   },
   "i18n": {
     "de": {

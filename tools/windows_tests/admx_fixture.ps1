@@ -25,8 +25,10 @@ $env:ALLGM_ADMX_TEST_STORE = $store
 $publisher = [scriptblock]::Create($code)
 $Ansible = [pscustomobject]@{ CheckMode = $true; Changed = $false; Result = @{} }
 $candidate = Join-Path $store 'PolicyDefinitions-test-v2'
-& $publisher -Source $source -Version 'test-v2'
+Set-Content -LiteralPath (Join-Path $source 'version.json') -Value '{"version":"test-v2"}'
+& $publisher -Source $source
 if ($Ansible.Result.action -ne 'stage' -or (Test-Path -LiteralPath $candidate)) { throw 'Preview stage did not stay read-only.' }
+if ($Ansible.Result.version -ne 'test-v2') { throw 'Missing source version in the preview.' }
 $Ansible.CheckMode = $false
 & $publisher -Source $source -Version 'test-v2'
 if ($Ansible.Result.action -ne 'stage' -or -not (Test-Path -LiteralPath $candidate)) { throw 'Stage failed.' }

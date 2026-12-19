@@ -85,7 +85,7 @@ windows_gpo_winrm_https_firewall: {}
 # Omitted entries stay unmanaged. User rights replace the complete list per
 # named right. An explicit [] assigns it to no principal.
 # advanced_audit:
-#   '0cce9215-69ae-11d9-bed3-505054503030': success_and_failure
+#   logon: success_and_failure
 # user_rights:
 #   SeDenyInteractiveLogonRight: ['Guests']
 #   SeRemoteInteractiveLogonRight: ['Domain Admins', 'EXAMPLE\AllowedOperators']

@@ -11,12 +11,9 @@
         fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
       tags: [always]
 
-    - name: Require the Kerberos keytab feature
-      ansible.builtin.assert:
-        that:
-          - features.kerberos | bool
-          - features.kerberos_keytabs | bool
-        fail_msg: "Kerberos oder die Keytab-Erzeugung ist in settings.yml deaktiviert."
+    - name: Skip hosts without Kerberos keytab management
+      ansible.builtin.meta: end_host
+      when: not (features.kerberos | default(false) | bool and features.kerberos_keytabs | default(false) | bool)
 
   tasks:
     - name: "Set the search path"

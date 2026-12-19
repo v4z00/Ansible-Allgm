@@ -248,6 +248,9 @@ try {
                 }
                 # New-GPO creates an unlinked object. No OU/domain/site action follows.
                 $gpo = New-GPO -Name $item.Profile.name -Comment ($item.Marker + $item.SeedMarker + ' Managed policy settings; unrelated entries preserved.') @context
+                if (-not ([string]$gpo.Description).StartsWith($item.Marker, [StringComparison]::Ordinal)) {
+                    throw 'The new GPO did not return its ownership marker.'
+                }
                 if ($seed) {
                     try {
                         $null = Import-GPO -BackupId ([guid]$seed.id) -Path $seed.path -TargetGuid $gpo.Id @context

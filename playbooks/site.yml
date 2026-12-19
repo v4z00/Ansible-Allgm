@@ -1,5 +1,24 @@
 ---
 - ansible.builtin.import_playbook: base.yml
 - ansible.builtin.import_playbook: checkmk.yml
+  vars:
+    allgm_defer_operation_result: true
 - ansible.builtin.import_playbook: optional.yml
+  vars:
+    allgm_defer_operation_result: true
 - ansible.builtin.import_playbook: lynis.yml
+
+- name: Report collected site operation failures after independent playbooks
+  hosts: all_linux_systems:checkmk_managed_hosts:checkmk_inventory_hosts:localhost
+  gather_facts: false
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+  tasks:
+    - name: Report unsuccessful site operations
+      ansible.builtin.import_role:
+        name: operation_results
+      tags: [always]

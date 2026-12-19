@@ -1,0 +1,24 @@
+---
+- name: Reconcile one managed cron entry
+  block:
+    - name: Apply the managed cron entry
+      ansible.builtin.cron:
+        name: "script-jobs:{{ script_jobs_cron_item.name }}"
+        user: "{{ script_jobs_cron_item.user | default(script_jobs_owner) }}"
+        special_time: "{{ script_jobs_cron_item.cron.special_time | default(omit) }}"
+        minute: "{{ script_jobs_cron_item.cron.minute | default(omit) }}"
+        hour: "{{ script_jobs_cron_item.cron.hour | default(omit) }}"
+        weekday: "{{ script_jobs_cron_item.cron.weekday | default(omit) }}"
+        day: "{{ script_jobs_cron_item.cron.day | default(omit) }}"
+        month: "{{ script_jobs_cron_item.cron.month | default(omit) }}"
+        job: >-
+          {{ ((script_jobs_target_root ~ '/' ~ script_jobs_cron_item.script) | quote)
+             ~ ((' ' ~ (script_jobs_cron_item.args | map('quote') | join(' ')))
+                if script_jobs_cron_item.args | default([]) | length else '') }}
+      no_log: true
+  rescue:
+    - name: Record a sanitized cron update failure and continue
+      ansible.builtin.set_fact:
+        script_jobs_a10_failures: >-
+          {{ script_jobs_a10_failures + [{'job': script_jobs_cron_item.name,
+             'status': 'failed', 'reason': 'Could not write or verify the managed crontab entry.'}] }}

@@ -2,7 +2,7 @@
 - name: Apply WinRM HTTPS policy only on the designated writer
   when:
     - winrm_gpo_enabled | default(false) | bool
-    - inventory_hostname == winrm_gpo_management_host
+    - winrm_gpo_management_host | length == 0 or inventory_hostname == winrm_gpo_management_host
   block:
     - name: Manage the WinRM HTTPS GPO
       ansible.builtin.import_tasks: manage.yml
@@ -13,4 +13,5 @@
         tasks_from: record
       vars:
         operation_result_scope: A5 · WinRM HTTPS GPO
-        operation_result_reason: "{{ ansible_failed_task.name }} failed."
+        operation_result_reason: >-
+          {{ ansible_failed_result.result.ownership_error | default(ansible_failed_task.name ~ ' failed.') }}

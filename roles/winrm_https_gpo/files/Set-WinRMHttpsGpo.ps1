@@ -72,7 +72,10 @@ $expected = if ($PSCmdlet.ParameterSetName -eq 'Id') { $GpoId.ToString() }
 $existing = @(Get-GPO -All @gpTarget)
 $ownership = Resolve-GpoOwnership -Existing $existing -Name $GpoName -Marker $marker `
     -Prefix $LegacyPrefix -Receipt $owned.$profile -PreviousReceipt $previous.$profile -ExpectedId $expected
-if ($ownership.error) { throw $ownership.error }
+if ($ownership.error) {
+    if ($null -ne $ansibleContext) { $ansibleContext.Result = @{ownership_error=$ownership.error} }
+    throw $ownership.error
+}
 $gpo = $ownership.gpo
 if ($gpo) {
     $GpoName = $gpo.DisplayName
@@ -122,6 +125,9 @@ if (-not $gpo) {
     if ($null -ne $ansibleContext) { $ansibleContext.Changed = $true }
     if (-not $PSCmdlet.ShouldProcess("$domainName / $GpoName", 'Create unlinked GPO')) { return }
     $gpo = New-GPO -Name $GpoName @gpTarget -Comment $managedDescription
+    if (-not ([string]$gpo.Description).StartsWith($marker, [StringComparison]::Ordinal)) {
+        throw 'The new WinRM HTTPS GPO did not return its ownership marker.'
+    }
     $created = $true
 }
 

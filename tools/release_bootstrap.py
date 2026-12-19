@@ -33,6 +33,7 @@ def add_to_installed(args, policy, target):
     if not args.addon_url or any(name in installed for name in assignments(args.addon_url)):
         raise trust.ReleaseError("release.bad_source")
     args.staging = modules["Allgm"]["release"]["channel"] == "staging"
+    args.profile = "Allgm"
     channel = "staging" if args.staging else "stable"
     saved = {}
     for line in trust.read_protected(target / "versions.txt", trust.RECEIPT_LIMIT).decode().splitlines():

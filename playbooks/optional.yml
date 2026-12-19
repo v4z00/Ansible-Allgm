@@ -28,4 +28,5 @@
     - name: Report unsuccessful optional operations
       ansible.builtin.import_role:
         name: operation_results
+      when: not allgm_defer_operation_result | default(false) | bool
       tags: [always]

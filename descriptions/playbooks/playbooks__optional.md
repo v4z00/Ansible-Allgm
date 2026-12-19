@@ -63,7 +63,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/optional.yml"
   ],
   "source_hashes": {
-    "playbooks/optional.yml": "dabc390f46804d68b4314384fedd53b5788249fa32ca37e0a92f069dcf0e26c0"
+    "playbooks/optional.yml": "c13e21c52e03c55cb9d95eddfdc05133b29f20a6e3553c3cc2ae91dbf67c296b"
   },
   "i18n": {
     "de": {

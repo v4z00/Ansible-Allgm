@@ -197,15 +197,9 @@
   no_log: true
 
 - name: Manage uniquely named cron jobs
-  ansible.builtin.cron:
-    name: "script-jobs:{{ item.name }}"
-    user: "{{ item.user | default(script_jobs_owner) }}"
-    special_time: "{{ item.cron.special_time | default(omit) }}"
-    minute: "{{ item.cron.minute | default(omit) }}"
-    hour: "{{ item.cron.hour | default(omit) }}"
-    weekday: "{{ item.cron.weekday | default(omit) }}"
-    day: "{{ item.cron.day | default(omit) }}"
-    month: "{{ item.cron.month | default(omit) }}"
-    job: "{{ ((script_jobs_target_root ~ '/' ~ item.script) | quote) }}{{ (' ' ~ (item.args | map('quote') | join(' '))) if item.args | default([]) | length else '' }}"
+  ansible.builtin.include_tasks: cron_apply.yml
   loop: "{{ script_jobs_effective | rejectattr('name', 'in', script_jobs_a10_failures | map(attribute='job') | list) }}"
+  loop_control:
+    loop_var: script_jobs_cron_item
+    label: "{{ script_jobs_cron_item.name }}"
   no_log: true

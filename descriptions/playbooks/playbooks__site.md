@@ -69,7 +69,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "playbooks/site.yml"
   ],
   "source_hashes": {
-    "playbooks/site.yml": "a1370917868ac4cb7aa2118cf0211e6d21a817d6d13fc41793bf079d1b48d325"
+    "playbooks/site.yml": "915f66281ecd8f69080944c27017e75472559361b51494fcec5266b4910614db"
   },
   "i18n": {
     "de": {

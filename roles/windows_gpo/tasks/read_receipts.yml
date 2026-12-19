@@ -1,8 +1,11 @@
 ---
 - name: Read previous and current GPO ownership receipts on the controller
   ansible.builtin.command:
-    argv: [ "{{ ansible_playbook_python }}", "{{ role_path }}/../../scripts/gpo_receipts.py",
-            "{{ gpo_receipt_scope }}", read ]
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ role_path }}/../../scripts/gpo_receipts.py"
+      - "{{ gpo_receipt_scope }}"
+      - read
   delegate_to: localhost
   become: false
   check_mode: false

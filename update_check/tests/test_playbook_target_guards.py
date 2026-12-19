@@ -38,6 +38,42 @@ def load_playbook(path):
 
 
 class PlaybookTargetGuards(unittest.TestCase):
+    @unittest.skipUnless(ANSIBLE, 'ansible-playbook required')
+    def test_disabled_telegraf_and_keytabs_leave_hosts_with_a_green_result(self):
+        features = {'telegraf': False, 'kerberos': True, 'kerberos_keytabs': False}
+        paths = (
+            'monitoring/deploy_telegraf.yml',
+            'monitoring/deploy_telegraf_windows.yml',
+            'identity/generate_keytabs.yml',
+        )
+        for path in paths:
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as directory:
+                # Exercise the actual early guard with no production tasks available.
+                book = Path(directory) / 'guard.yml'
+                book.write_text(
+                    yaml.safe_dump(
+                        [
+                            {
+                                'hosts': 'fixture',
+                                'connection': 'local',
+                                'gather_facts': False,
+                                'vars': {'features': features},
+                                'pre_tasks': load_playbook(path)[0]['pre_tasks'][:2],
+                                'tasks': [{'ansible.builtin.fail': {'msg': 'Deactivated host was not skipped'}}],
+                            }
+                        ]
+                    )
+                )
+                result = subprocess.run(
+                    [ANSIBLE, '-i', 'fixture,', '--limit', 'fixture', str(book)],
+                    cwd=directory,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def assert_guard(self, play, selector="ansible_limit"):
         self.assertIs(play["gather_facts"], False)
         task = play["pre_tasks"][0]

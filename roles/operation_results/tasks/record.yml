@@ -1,5 +1,6 @@
 ---
 - name: Collect an unexpected failure for this host
+  tags: [always]
   ansible.builtin.set_fact:
     allgm_operation_failures: >-
       {{ allgm_operation_failures | default([]) + [{

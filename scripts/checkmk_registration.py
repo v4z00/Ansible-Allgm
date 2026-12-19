@@ -1,5 +1,6 @@
 """Use the trusted Checkmk artifact SSH source for Standard-Pull enrollment."""
 
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ import sys
 
 from checkmk_artifacts import site_command
 from checkmk_registration_site import EnrollmentError, endpoint_tls, require_receiver
+from trusted_source import ROOT, SourceError, audit, locked_cache, verify_override
 
 
 SITE_HELPER = Path(__file__).with_name('checkmk_registration_site.py')
@@ -37,6 +39,13 @@ def run(request):
     settings = request['settings']
     if request['operation'] == 'enroll':
         anchor = site_request(settings, {'operation': 'anchor'})
+        fingerprint = hashlib.sha256(ssl.PEM_cert_to_DER_cert(anchor['leaf'])).hexdigest()
+        try:
+            verify_override(fingerprint, request.get('receiver_sha256'))
+        except SourceError:
+            raise EnrollmentError(
+                'The trusted Receiver does not match the explicit certificate fingerprint.', 43
+            ) from None
         server = SERVER.fullmatch(request['server'])
         if not server:
             raise EnrollmentError('Invalid configured Checkmk Agent Receiver address.')
@@ -47,6 +56,9 @@ def run(request):
             endpoint_tls(anchor['ca']).wrap_socket(stream, server_hostname=host) as tls,
         ):
             require_receiver(tls, anchor['leaf'])
+        site = settings['checkmk_site']
+        with locked_cache(ROOT) as cache:
+            audit(cache, 'checkmk-ssh', f'checkmk/{site}/receiver.pem', request['version'], fingerprint)
         request = {**request, 'leaf': anchor['leaf']}
     return site_request(settings, {key: value for key, value in request.items() if key != 'settings'})
 

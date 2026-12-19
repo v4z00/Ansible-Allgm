@@ -4,6 +4,7 @@ source "${CONTROL_PROJECT_ROOT:?}/lib/control/helpers.sh"
 playbook=playbooks/monitoring/deploy_telegraf.yml
 platform=
 args=()
+playbook_target_args=()
 while (($#)); do
   case "$1" in
     --platform)
@@ -27,4 +28,4 @@ if [[ -z "$platform" ]]; then
   done
 fi
 prepare_playbook_targets "$playbook" false "${args[@]}"
-run_playbook_logged telegraf "$playbook" "${playbook_target_args[@]}"
+run_playbook_notified telegraf Telegraf "$playbook" "${playbook_target_args[@]}"

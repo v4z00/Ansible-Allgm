@@ -147,7 +147,7 @@ Gesunde Momentaufnahmen und erwartete Inaktivität sind keine abgeschlossenen Jo
   ],
   "source_hashes": {
     "roles/script_jobs/defaults/main.yml": "d43bab89763028a7311e916b459847d8db9ea428b4ff625273f5d4a0e427e618",
-    "roles/script_jobs/tasks/main.yml": "091bce68c7420e48684c5b030ca78089c0338d89a015133e623627d568a4cd98",
+    "roles/script_jobs/tasks/main.yml": "70a92d9a07b1f2b8a74cdd1702b267c759cb9e6d7db27e8652c87e1414f4be45",
     "roles/script_jobs/filter_plugins/local_config.py": "2d9f287682c9c257684748a6291eae6b802f22670ddb32d5dd8f4e3630073563",
     "artifacts/script-library/bin/script-jobs": "ca96ee613eb1369881c3e36cf83d232a8fa9c7af2effe8f1cf315fa4b717c5ec",
     "scripts/job_console.py": "9e213b2e4912b38b774ef849d8a36d5a5ca774ff7292f20cb923f6848536e50d",

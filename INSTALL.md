@@ -37,7 +37,8 @@ sudo bash ./install-debian.sh
 ```
 
 In the public `v4z00/Ansible-Allgm` repository, neither launcher download nor
-release verification needs a token. To fetch just the launcher without a checkout,
+release verification needs a token. With the reviewed bootstrap bundle already
+installed, to fetch just the launcher without a checkout,
 use the full commit ID and launcher digest supplied by your trusted channel:
 
 ```bash

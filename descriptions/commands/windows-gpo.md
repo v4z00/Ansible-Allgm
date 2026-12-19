@@ -262,7 +262,7 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
   ],
   "source_hashes": {
     "bin/control.d/windows-gpo.json": "cc86ecd7c202c714aed8f5d645fae211fdf0a0a7fc04c4d499dba218e82ab322",
-    "bin/control.d/windows-gpo.sh": "347e50e2198d5a4aa9d87dbafee43f34175fac2433e97c070426a89891822e22",
+    "bin/control.d/windows-gpo.sh": "91d9f56657c27f9160103a037d779d20df3cab70d32c91ccaf51bec550bf959d",
     "playbooks/windows/gpo.yml": "b72d10756e6c9d944703271216ebd199e66b2827be5d0c9f1ccdac4e667a1d8c",
     "playbooks/windows/hardening_local.yml": "dc69fbf10c7a61e2653b646c065a6f403d5ecf4c868b38cf7bfe6a5faa4ffb47",
     "roles/windows_gpo/defaults/main.yml": "57539952a54d158cb7693fbf07b7f17730bd504c4d702f8ebf5cf57dc66a4136",
@@ -271,11 +271,11 @@ References: [New-GPO](https://learn.microsoft.com/en-us/powershell/module/groupp
     "roles/windows_gpo/files/Read-GpoRegistryPolicy.ps1": "4fd2c01a11ff4933a7bf8fe05bc6f397199c1fd02d3725c7b371408a38c17d7b",
     "roles/windows_gpo/files/Set-GpoNativeSettings.ps1": "d051a041c5140779b493f8c7d5a3510ee31906d049bf462e726436b37a5d79a3",
     "roles/windows_gpo/files/Set-LocalRegistryProfile.ps1": "2609ef9bb17ea45aab847cafe0ade91a27ffe478e74bb290fc27e276c84a763e",
-    "roles/windows_gpo/filter_plugins/gpo_plan.py": "1066ccdab37ab799b8356b4fa56d3100df35a41bbc42daef4d1729441e2448a9",
+    "roles/windows_gpo/filter_plugins/gpo_plan.py": "c731ddc68a8ba8a9a308dbd8643881efce4645776283b0069a1e3608e3d0aa65",
     "roles/windows_gpo/tasks/local.yml": "fe449ed3df760f4a919fc047130549f19873a07948e8b5f01eca7f1e95bd8838",
     "roles/windows_gpo/tasks/main.yml": "d03d871250451d364f65083691e214051afc71ec22cb0f8b5cd4ea739ba35d0f",
     "roles/windows_gpo/templates/manage-winrm-firewall.ps1.j2": "7e87175b840e3f4364683f72ce850ad1243470a46f36a27d8b9e782c07aa3e16",
-    "roles/windows_gpo/templates/manage.ps1.j2": "9d39069b03dab3cea07d646ac8d32f7ffba5c06a187c7fd01a6f8ce06c031022"
+    "roles/windows_gpo/templates/manage.ps1.j2": "972ef3068a3bcc428cb086722e47ebe44db6d6443f3ed5a50c26899ba8eea26c"
   },
   "i18n": {
     "en": {

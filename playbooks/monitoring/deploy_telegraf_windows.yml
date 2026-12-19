@@ -142,6 +142,20 @@
             force: false
           when: not telegraf_installed_exe.stat.exists and not ansible_check_mode
 
+        - name: Verify the transferred Telegraf executable before using it
+          when: not telegraf_installed_exe.stat.exists and not ansible_check_mode
+          block:
+            - name: Read the transferred executable SHA-256
+              ansible.windows.win_stat:
+                path: "{{ telegraf_exe }}"
+                checksum_algorithm: sha256
+              register: telegraf_transferred_exe
+
+            - name: Require the transferred executable to match the verified source
+              ansible.builtin.assert:
+                that: telegraf_transferred_exe.stat.checksum | default('') | lower == (telegraf_source.stdout | from_json).sha256
+                fail_msg: The Telegraf executable differs from the verified controller source.
+
         - name: Protect the private Telegraf configuration directory
           ansible.builtin.include_role:
             name: windows_private_paths

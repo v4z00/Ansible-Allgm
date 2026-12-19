@@ -12,31 +12,50 @@
       tags: [always]
 
   tasks:
-    - name: Validate the Checkmk API settings for folders
-      ansible.builtin.assert:
-        that:
-          - checkmk_server_url | length > 0
-          - checkmk_site | length > 0
-          - checkmk_api_user | length > 0
-          - checkmk_api_password | length > 0
-        fail_msg: "CheckMK-API-Konfiguration ist unvollstaendig."
-      no_log: true
+    - name: Apply the configured Checkmk folders
+      when:
+        - (features | default({})).get('checkmk', false) | bool
+        - checkmk_folders | default([]) | length > 0
       tags: [monitoring, checkmk, folders]
+      block:
+        - name: Validate the Checkmk API settings for folders
+          ansible.builtin.assert:
+            that:
+              - checkmk_server_url | length > 0
+              - checkmk_site | length > 0
+              - checkmk_api_user | length > 0
+              - checkmk_api_password | length > 0
+            fail_msg: "CheckMK-API-Konfiguration ist unvollstaendig."
+          no_log: true
 
-    - name: Create Checkmk folders and their parents
-      checkmk.general.folder:
-        validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_folders', tls_validate_certs_default | default(true)) | bool }}"
-        server_url: "{{ checkmk_server_url }}"
-        site: "{{ checkmk_site }}"
-        automation_user: "{{ checkmk_api_user }}"
-        automation_secret: "{{ checkmk_api_password }}"
-        path: "{{ item.path }}"
-        name: "{{ item.name }}"
-        state: present
-      loop: "{{ checkmk_folders }}"
-      loop_control:
-        label: "{{ item.path }}"
-      no_log: true
+        - name: Create Checkmk folders and their parents
+          checkmk.general.folder:
+            validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_folders', tls_validate_certs_default | default(true)) | bool }}"
+            server_url: "{{ checkmk_server_url }}"
+            site: "{{ checkmk_site }}"
+            automation_user: "{{ checkmk_api_user }}"
+            automation_secret: "{{ checkmk_api_password }}"
+            path: "{{ item.path }}"
+            name: "{{ item.name }}"
+            state: present
+          loop: "{{ checkmk_folders }}"
+          loop_control:
+            label: "{{ item.path }}"
+          no_log: true
+      rescue:
+        - name: Collect a Checkmk folder failure
+          ansible.builtin.include_role:
+            name: operation_results
+            tasks_from: record
+          vars:
+            operation_result_scope: A1 · Checkmk-Ordner
+            operation_result_reason: "{{ ansible_failed_task.name }} failed."
+
+  post_tasks:
+    - name: Report unsuccessful folder operations
+      ansible.builtin.import_role:
+        name: operation_results
+      when: not allgm_defer_operation_result | default(false) | bool
       tags: [monitoring, checkmk, folders]
 
 - name: Manage Checkmk agents and hosts
@@ -52,17 +71,19 @@
 
     - name: Gather host facts
       ansible.builtin.gather_facts:
+      when: (features | default({})).get('checkmk', false) | bool
       tags: [always]
 
   roles:
     - role: checkmk_agent
-      when: features.checkmk | bool
+      when: (features | default({})).get('checkmk', false) | bool
       tags: [monitoring, checkmk]
 
   post_tasks:
     - name: Report collected Checkmk failures
       ansible.builtin.import_role:
         name: operation_results
+      when: not allgm_defer_operation_result | default(false) | bool
       tags: [monitoring, checkmk]
 
 - name: Register hosts without managed agents in Checkmk
@@ -77,41 +98,57 @@
         fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
       tags: [always]
 
-    - name: Validate the API settings and target folder for manual hosts
-      ansible.builtin.assert:
-        that:
-          - checkmk_server_url | length > 0
-          - checkmk_site | length > 0
-          - checkmk_api_user | length > 0
-          - checkmk_api_password | length > 0
-          - checkmk_target_folder | default(checkmk_default_folder) | length > 0
-        fail_msg: "CheckMK-API-Konfiguration ist unvollstaendig."
-      no_log: true
-      tags: [monitoring, checkmk, manual_hosts]
-
   tasks:
-    - name: Create the non-Linux host without attributes or ensure it is in the target folder
-      delegate_to: localhost
-      checkmk.general.host:
-        validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_manual_host', tls_validate_certs_default | default(true)) | bool }}"
-        server_url: "{{ checkmk_server_url }}"
-        site: "{{ checkmk_site }}"
-        automation_user: "{{ checkmk_api_user }}"
-        automation_secret: "{{ checkmk_api_password }}"
-        name: "{{ checkmk_hostname | default(inventory_hostname) }}"
-        folder: "{{ checkmk_target_folder | default(checkmk_default_folder) }}"
-        state: present
-      no_log: true
+    - name: Reconcile the host configured without a managed Checkmk agent
+      when: (features | default({})).get('checkmk', false) | bool
       tags: [monitoring, checkmk, manual_hosts]
+      block:
+        - name: Validate the API settings and target folder for manual hosts
+          ansible.builtin.assert:
+            that:
+              - checkmk_server_url | length > 0
+              - checkmk_site | length > 0
+              - checkmk_api_user | length > 0
+              - checkmk_api_password | length > 0
+              - checkmk_target_folder | default(checkmk_default_folder) | length > 0
+            fail_msg: "CheckMK-API-Konfiguration ist unvollstaendig."
+          no_log: true
 
-    - name: Report the Checkmk host requiring manual configuration
-      ansible.builtin.debug:
-        msg:
-          - "Manuelle CheckMK-Konfiguration erforderlich"
-          - "Inventory-Host: {{ inventory_hostname }}"
-          - "CheckMK-Host: {{ checkmk_hostname | default(inventory_hostname) }}"
-          - "Zielordner: {{ checkmk_target_folder | default(checkmk_default_folder) }}"
-          - "Adresse: {{ ansible_host | default('nicht vorgegeben') }}"
-          - "Attribute, Datenquellen, Spezialagenten und Plugins werden nicht durch Ansible geaendert."
-          - "Nach der manuellen Konfiguration die offenen CheckMK-Aenderungen bewusst aktivieren."
+        - name: Create the non-Linux host without attributes or ensure it is in the target folder
+          delegate_to: localhost
+          checkmk.general.host:
+            validate_certs: "{{ (tls_validate_certs | default({})).get('checkmk_manual_host', tls_validate_certs_default | default(true)) | bool }}"
+            server_url: "{{ checkmk_server_url }}"
+            site: "{{ checkmk_site }}"
+            automation_user: "{{ checkmk_api_user }}"
+            automation_secret: "{{ checkmk_api_password }}"
+            name: "{{ checkmk_hostname | default(inventory_hostname) }}"
+            folder: "{{ checkmk_target_folder | default(checkmk_default_folder) }}"
+            state: present
+          no_log: true
+
+        - name: Report the Checkmk host requiring manual configuration
+          ansible.builtin.debug:
+            msg:
+              - "Manuelle CheckMK-Konfiguration erforderlich"
+              - "Inventory-Host: {{ inventory_hostname }}"
+              - "CheckMK-Host: {{ checkmk_hostname | default(inventory_hostname) }}"
+              - "Zielordner: {{ checkmk_target_folder | default(checkmk_default_folder) }}"
+              - "Adresse: {{ ansible_host | default('nicht vorgegeben') }}"
+              - "Attribute, Datenquellen, Spezialagenten und Plugins werden nicht durch Ansible geaendert."
+              - "Nach der manuellen Konfiguration die offenen CheckMK-Aenderungen bewusst aktivieren."
+      rescue:
+        - name: Collect a Checkmk host operation failure
+          ansible.builtin.include_role:
+            name: operation_results
+            tasks_from: record
+          vars:
+            operation_result_scope: A1 · Checkmk unverwalteter Agent
+            operation_result_reason: "{{ ansible_failed_task.name }} failed."
+
+  post_tasks:
+    - name: Report unsuccessful manual host operations
+      ansible.builtin.import_role:
+        name: operation_results
+      when: not allgm_defer_operation_result | default(false) | bool
       tags: [monitoring, checkmk, manual_hosts]

@@ -169,6 +169,8 @@ class Gpo(unittest.TestCase):
         }
         native = gpo.plan([profile])['profiles'][0]['native']
         self.assertEqual(native['advanced_audit'], {uid: 4})
+        named = gpo.plan([{**profile, 'advanced_audit': {'logon': 'none'}}])['profiles'][0]['native']
+        self.assertEqual(named['advanced_audit'], {uid: 4})
         self.assertEqual(native['user_rights'][1]['sids'], [])
         self.assertEqual(native, gpo.plan([profile])['profiles'][0]['native'])
         for changes in (
@@ -324,7 +326,9 @@ class Gpo(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             manager = Path(directory) / 'manage-winrm-firewall.ps1'
             manager.write_text(
-                Environment(undefined=StrictUndefined).from_string(template.read_text()).render(
+                Environment(undefined=StrictUndefined)
+                .from_string(template.read_text())
+                .render(
                     role_path=str(ROOT / 'roles/windows_gpo'),
                     lookup=lambda _plugin, path, **_kwargs: Path(path).read_text(),
                 )

@@ -180,6 +180,20 @@ def test_ssh_enrollment_uses_only_the_site_loopback_api(tmp_path, address):
             assert conn.request.call_args.args[1].endswith('?effective_attributes=true')
 
 
+def test_receiver_override_mismatch_aborts_before_connecting(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / 'scripts'))
+    import checkmk_registration
+
+    with (
+        patch.object(checkmk_registration, 'site_request', return_value={'leaf': CA}) as ssh,
+        patch.object(checkmk_registration.socket, 'create_connection') as connect,
+        pytest.raises(checkmk_registration.EnrollmentError, match='explicit certificate fingerprint'),
+    ):
+        checkmk_registration.run({'operation': 'enroll', 'settings': {}, 'receiver_sha256': '0' * 64})
+    ssh.assert_called_once_with({}, {'operation': 'anchor'})
+    connect.assert_not_called()
+
+
 def certificate_authority(root, name, ca=None):
     from datetime import UTC, datetime, timedelta
     from cryptography import x509
@@ -410,3 +424,52 @@ def test_a1_keeps_independent_work_running_and_fails_only_the_affected_host(tmp_
     assert output.count('Independent work ran') == 2, output
     assert 'failed=1' in next(line for line in output.splitlines() if line.startswith('affected '))
     assert 'failed=0' in next(line for line in output.splitlines() if line.startswith('independent '))
+
+
+def test_disabled_api_tls_routes_enrollment_preflight_behind_verified_ssh(tmp_path):
+    registration = ROOT / 'roles/checkmk_agent/tasks/register_pull.yml'
+    tasks = yaml.safe_load(registration.read_text())[:4]
+    request_path = tmp_path / 'fixture-request.json'
+    fixture = tmp_path / 'fixture-enrollment.py'
+    fixture.write_text(
+        'import json, sys\nfrom pathlib import Path\nPath(sys.argv[1]).write_text(json.dumps(json.load(sys.stdin)))\n'
+    )
+    result = run_playbook(
+        tmp_path,
+        {
+            'hosts': 'target',
+            'connection': 'local',
+            'gather_facts': False,
+            'vars': {
+                'cmk_hostname': HOST,
+                'checkmk_registration_state': {'version': '2.5.0p8'},
+                'checkmk_agent_verify_host_api': False,
+                'checkmk_server_url': 'http://checkmk.example.invalid',
+                'checkmk_site': SITE_NAME,
+                'checkmk_server': '192.0.2.2:8000',
+                'checkmk_api_user': 'fixture-api',
+                'checkmk_api_password': 'fixture-api-secret',
+                'checkmk_registration_user': 'fixture-agent',
+                'checkmk_registration_password': 'fixture-registration-secret',
+                'checkmk_agent_enrollment_command': [sys.executable, str(fixture), str(request_path)],
+            },
+            'tasks': [
+                {
+                    'ansible.builtin.set_fact': {
+                        'checkmk_agent_pull_target': {'site': {'checkmk_artifact_ssh': '192.0.2.2'}}
+                    }
+                },
+                *tasks,
+            ],
+        },
+        'target,',
+    )
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, output
+    assert 'fixture-api-secret' not in output
+    assert 'fixture-registration-secret' not in output
+    request = json.loads(request_path.read_text())
+    assert request['hostname'] == HOST
+    assert request['operation'] == 'enroll'
+    assert request['settings']['checkmk_artifact_ssh'] == '192.0.2.2'
+    assert request['local_api_auth'] == 'fixture-api fixture-api-secret'

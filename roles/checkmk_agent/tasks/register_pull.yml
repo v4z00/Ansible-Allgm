@@ -42,6 +42,7 @@
     stdin: >-
       {{ {'operation': 'enroll', 'settings': hostvars[inventory_hostname].checkmk_agent_pull_target.site, 'hostname': cmk_hostname,
           'server': checkmk_server, 'version': checkmk_registration_state.version,
+          'receiver_sha256': checkmk_receiver_sha256 | default(''),
           'user': checkmk_registration_user, 'password': checkmk_registration_password,
           'local_api_auth': (none if checkmk_agent_verify_host_api else checkmk_api_user ~ ' ' ~ checkmk_api_password)} | to_json }}
   delegate_to: localhost

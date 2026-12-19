@@ -252,6 +252,9 @@ for index in "${selected[@]}"; do
     done
   elif [[ "$playbook" == __addon__* ]]; then
     command=("${ROOT_DIR}/bin/control" "${playbook#__addon__}" --limit "${target_hosts}" "${common_options[@]}")
+  elif [[ "$playbook" == 'playbooks/checkmk.yml' || "$playbook" == 'playbooks/site.yml' ]]; then
+    control_command=${playbook##*/}
+    command=("${ROOT_DIR}/bin/control" "${control_command%.yml}" --limit "${target_hosts}" "${common_options[@]}")
   else
     command=(ansible-playbook -i "${INVENTORY_DIR}" "${playbook}" --limit "${target_hosts}")
     [[ -n "${tag}" ]] && command+=(--tags "${tag}")
