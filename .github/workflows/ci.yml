@@ -113,6 +113,13 @@ jobs:
           ruff check .
           ruff format --check .
 
+      - name: Exercise the Central Store with runner PowerShell
+        if: matrix.name == 'Ubuntu'
+        run: |
+          test_root=$(mktemp -d "$RUNNER_TEMP/allgm-admx.XXXXXX")
+          pwsh -NoProfile -NonInteractive -File tools/windows_tests/admx_fixture.ps1 \
+            -SourceScript "$PWD/roles/windows_admx/files/Publish-AdmxCentralStore.ps1" -TestRoot "$test_root"
+
       - name: pytest
         run: python3 -m pytest -ra
 
