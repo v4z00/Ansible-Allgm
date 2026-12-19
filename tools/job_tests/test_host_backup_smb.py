@@ -177,7 +177,7 @@ class HostBackupSmb(unittest.TestCase):
         self.assertTrue((traversal / 'manifest.json').is_file())
         self.assertTrue((self.target / 'unrelated').is_dir())
         self.assertTrue((self.target / 'foreign-link').is_symlink())
-        bundle = Path(report['backup'])
+        bundle = self.target / report['backup']
         manifest = json.loads((bundle / 'manifest.json').read_text())
         self.assertEqual(manifest['access'], 'smb-group')
         self.assertEqual(set(manifest['files']), {'backup.tar.gz', 'packages.txt'})
@@ -203,9 +203,9 @@ class HostBackupSmb(unittest.TestCase):
 
     def test_preview_and_rotation_require_private_receipts_and_keep_a_good_backup(self):
         now = datetime.now(UTC)
-        old = Path(self.commit(clock=now - timedelta(days=4))['backup'])
-        manual = Path(self.commit(clock=now - timedelta(days=3), rotate=False)['backup'])
-        good = Path(self.commit(clock=now - timedelta(days=2))['backup'])
+        old = self.target / self.commit(clock=now - timedelta(days=4))['backup']
+        manual = self.target / self.commit(clock=now - timedelta(days=3), rotate=False)['backup']
+        good = self.target / self.commit(clock=now - timedelta(days=2))['backup']
         self.assertFalse(old.exists())
         self.assertTrue(manual.exists())
         preview = self.commit(clock=now, preview=True)
@@ -215,12 +215,12 @@ class HostBackupSmb(unittest.TestCase):
         self.assertTrue(good.exists())
         report = self.commit(clock=now)
         self.assertEqual(report['removed'], [good.name])
-        self.assertTrue(Path(report['backup']).exists())
+        self.assertTrue((self.target / report['backup']).exists())
         self.assertTrue(manual.exists())
 
     def test_a_replaced_registered_payload_blocks_rotation_without_following_symlinks(self):
         now = datetime.now(UTC)
-        old = Path(self.commit(clock=now - timedelta(days=3))['backup'])
+        old = self.target / self.commit(clock=now - timedelta(days=3))['backup']
         (old / 'packages.txt').unlink()
         (old / 'packages.txt').symlink_to(self.stage / 'packages.txt')
         preview = self.commit(clock=now, preview=True)

@@ -38,6 +38,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'artifacts/script-library/lib/python')]
 from backup_target import TargetError, checked_target, mount_id, normalize_targets, verify_mount  # noqa: E402
 from backup_retention import DEFAULT_POLICY, bound_entry, policy_values, rotation  # noqa: E402
+from controller_local_settings import (  # noqa: E402
+    LOCAL_SOURCE,
+    LocalSettingsError,
+    Opaque,
+    contributed_keys,
+    effective_globals,
+    literal_globals,
+)
 
 FORMAT = 1
 ARCHIVE = 'controller.tar.gz'
@@ -56,6 +64,7 @@ SOURCES = (
     ('project', 'inventory.yml', 'inventory'),
     ('project', 'inventory_config.yml', 'inventory'),
     ('project', 'playbooks/backup/vars/settings.yml', 'settings'),
+    LOCAL_SOURCE,
     ('project', 'config', 'settings'),
     ('project', 'ansible.cfg', 'access'),
     ('project', 'versions.txt', 'addons'),
@@ -124,18 +133,35 @@ def safe_link(path, target, base):
 
 
 def literal_value(project, key):
-    """Read one literal value from settings.yml without evaluating Jinja or vault tags."""
+    """Read one literal value from settings.yml without evaluating Jinja or vault tags.
+
+    A value missing there can come from the private additive supplement
+    (``.local/controller-settings.yml``); any overlap with group_vars/all is refused.
+    """
     path = project / 'group_vars/all/settings.yml'
-    if not path.is_file():
-        return None
-    import yaml
+    data = {}
+    if path.is_file():
+        import yaml
 
-    class Loader(yaml.SafeLoader):
-        pass
+        class Loader(yaml.SafeLoader):
+            pass
 
-    Loader.add_multi_constructor('!', lambda loader, suffix, node: None)
-    data = yaml.load(path.read_text(encoding='utf-8'), Loader=Loader)  # noqa: S506 - SafeLoader subclass
-    return data.get(key) if isinstance(data, dict) else None
+        Loader.add_multi_constructor('!', lambda loader, suffix, node: None)
+        try:
+            data = yaml.load(path.read_text(encoding='utf-8'), Loader=Loader)  # noqa: S506 - SafeLoader subclass
+        except yaml.YAMLError:
+            raise BackupError('group_vars/all/settings.yml ist kein gueltiges YAML.') from None
+        if not isinstance(data, dict):
+            data = {}
+    try:
+        base = literal_globals(project) | data
+        values, local = effective_globals(project, base)
+    except LocalSettingsError as error:
+        raise BackupError(str(error)) from None
+    if local is None or key not in contributed_keys(local):
+        return data.get(key)
+    value = values.get(key)
+    return None if isinstance(value, Opaque) else value
 
 
 def literal_setting(project, key):
@@ -625,7 +651,8 @@ def backup(args):
                 raise BackupError(
                     f'Sicherung {final} erstellt; Retention wegen ungueltiger Belege oder Nutzdaten gestoppt.'
                 )
-    print(f'Controller-Sicherung erstellt: {Path(target) / final}')
+    # Only the backup name: the mount path stays out of CLI, cron and job logs.
+    print(f'Controller-Sicherung erstellt: {final} (im geprueften Sicherungsziel)')
     for category, count in sorted(counts.items()):
         print(f'  {category}: {count}')
     if skipped:

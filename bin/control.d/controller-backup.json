@@ -8,6 +8,7 @@
       "feature": null,
       "requires": [
         "scripts/controller_backup.py",
+        "scripts/controller_local_settings.py",
         "scripts/backup_retention.py",
         "artifacts/script-library/bin/backup-target-check",
         "artifacts/script-library/lib/python/backup_target.py"

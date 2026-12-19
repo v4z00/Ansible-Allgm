@@ -7,7 +7,8 @@
       "handler": "bin/control.d/backup.sh",
       "feature": "backup",
       "feature_default": false,
-      "requires": ["lib/control/helpers.sh", "playbooks/backup/backup_all.yml", "playbooks/backup/notify.yml"],
+      "requires": ["lib/control/helpers.sh", "playbooks/backup/backup_all.yml", "playbooks/backup/notify.yml",
+        "lib/ansible_plugins/vars/controller_local_settings.py"],
       "aliases": [{"name": "backup-full", "args": []}],
       "usage": "--limit HOST [--check]"
     }

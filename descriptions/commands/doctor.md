@@ -77,7 +77,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "bin/control.d/doctor.sh"
   ],
   "source_hashes": {
-    "bin/control.d/doctor.json": "887f9f5e0aaedf534d03f6cd15ea7f8ec840b6d27cd03430b6b1f312df47fdbf",
+    "bin/control.d/doctor.json": "52d91fd3ab79198a25bcfc058dca5fd6a01384a203c22370a6924d760e040ef3",
     "bin/control.d/doctor.sh": "117e979b757f626f1977877587ac3d44fb63dc5bba1cbc5d6ab8e7208908e761"
   },
   "i18n": {

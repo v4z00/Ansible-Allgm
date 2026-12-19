@@ -6,3 +6,36 @@ fi
 if [[ -f "$ROOT_DIR/ansible.cfg" ]]; then
   export ANSIBLE_CONFIG="$ROOT_DIR/ansible.cfg"
 fi
+# controller_local_settings loads group_vars/host_vars like host_group_vars and adds
+# the optional private .local/controller-settings.yml without replacing values.
+# It takes the place of host_group_vars; other enabled vars plugins stay enabled.
+allgm_vars_enabled() {
+  local configured=${ANSIBLE_VARS_ENABLED:-}
+  if [[ -z "$configured" && -f "$ROOT_DIR/ansible.cfg" ]]; then
+    configured=$(sed -nE 's/^[[:space:]]*vars_plugins_enabled[[:space:]]*=[[:space:]]*//p' "$ROOT_DIR/ansible.cfg" | tail -n 1)
+  fi
+  [[ -n "$configured" ]] || configured=host_group_vars
+  local result='' item
+  local -a items
+  IFS=',' read -r -a items <<< "$configured"
+  for item in "${items[@]}"; do
+    item=${item//[[:space:]]/}
+    case "$item" in
+      ''|controller_local_settings) continue ;;
+      host_group_vars|ansible.builtin.host_group_vars) item=controller_local_settings ;;
+    esac
+    result+="${result:+,}$item"
+  done
+  printf '%s\n' "$result"
+}
+if [[ -z "${ANSIBLE_VARS_PLUGINS:-}" && -f "$ROOT_DIR/ansible.cfg" ]]; then
+  ANSIBLE_VARS_PLUGINS=$(sed -nE 's/^[[:space:]]*vars_plugins[[:space:]]*=[[:space:]]*//p' "$ROOT_DIR/ansible.cfg" | tail -n 1)
+fi
+case ":${ANSIBLE_VARS_PLUGINS:-}:" in
+  *":$ROOT_DIR/lib/ansible_plugins/vars:"*) ;;
+  *) ANSIBLE_VARS_PLUGINS="$ROOT_DIR/lib/ansible_plugins/vars${ANSIBLE_VARS_PLUGINS:+:$ANSIBLE_VARS_PLUGINS}" ;;
+esac
+export ANSIBLE_VARS_PLUGINS
+ANSIBLE_VARS_ENABLED=$(allgm_vars_enabled)
+export ANSIBLE_VARS_ENABLED
+unset -f allgm_vars_enabled

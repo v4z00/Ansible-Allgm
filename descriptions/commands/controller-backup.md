@@ -5,7 +5,13 @@ inventory, settings, vault bytes, access files, add-on registrations/token files
 job state, Docker settings and GPO receipts. Add `--source` and `--fstype` to
 check the expected mount identity. The optional settings are
 `controller_backup_target`, `controller_backup_target_source` and
-`controller_backup_target_fstype`. The helper holds the exact verified mount
+`controller_backup_target_fstype`. If they are missing from `group_vars/all/settings.yml`,
+they and `controller_backup_smb_group_access` and the retention settings can come
+from the private supplement `.local/controller-settings.yml`
+([details](../configurations/controller-local-settings.md)); an overlap stops the
+command without printing values. The backup includes that file (category
+`settings`, mode `0600`), and a restore writes it back privately. The command
+reports the new backup by name only, without the mount path. The helper holds the exact verified mount
 open while it writes. Inventory links to `../group_vars` and `../host_vars`
 are preserved. The backup directory is private (`0700`), with archive and
 manifest at `0600`. The archive contains credentials and is not encrypted by
@@ -127,15 +133,17 @@ disables rotation even with `--rotate`; if unset, the shared
     "bin/control.d/controller-backup.json",
     "bin/control.d/controller-backup.sh",
     "scripts/controller_backup.py",
+    "scripts/controller_local_settings.py",
     "scripts/backup_retention.py",
     "artifacts/script-library/lib/python/backup_target.py"
   ],
   "source_hashes": {
-    "bin/control.d/controller-backup.json": "316c49c117a82d384f202bf25e8a2de41c5408b2454f356d6b0999f7548ca492",
+    "bin/control.d/controller-backup.json": "b11f2c0b14518b36f3267e0c82787b828389d83eb98057f52eba91a3d634cfbe",
     "bin/control.d/controller-backup.sh": "1e2d0e7d6f1c29ea0d3425340c469f8513db9ba67a97b5b2b4bd8d5dd09974dc",
-    "scripts/controller_backup.py": "7ebec35cc3b06e6d8a7c4c236af00f88d5b9ad6f4425aff8999f50c3cbd431a9",
+    "scripts/controller_backup.py": "b5c4a16a5d8650161d9f1a3eb3a8c50b87162b6e10c86e56d088722daaf57c3b",
     "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e",
-    "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e"
+    "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e",
+    "scripts/controller_local_settings.py": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a"
   },
   "i18n": {
     "de": {

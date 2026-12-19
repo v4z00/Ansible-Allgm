@@ -8,6 +8,7 @@
       "feature": null,
       "requires": [
         "scripts/feature_audit.py",
+        "scripts/controller_local_settings.py",
         "scripts/feature_catalog.json"
       ],
       "aliases": [

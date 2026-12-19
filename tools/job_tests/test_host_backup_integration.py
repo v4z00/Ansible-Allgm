@@ -187,12 +187,15 @@ class HostBackupIntegration(unittest.TestCase):
             checker = root / 'fixture-library/bin/backup-target-check'
             checker.parent.mkdir(parents=True)
             checker.write_text(
-                'import sys\n'
-                f'expected = ["--source=fixture:/data", "--fstype=fixturefs", "--", {str(storage)!r}]\n'
+                'import json, sys\n'
+                # Mount path, source and type arrive on stdin, never as arguments.
+                f'expected = {{"path": {str(storage)!r}, "source": "fixture:/data", "fstype": "fixturefs"}}\n'
                 'args = sys.argv[1:]\n'
                 'if args[:1] == ["--mount-fd"]:\n'
                 '    args = args[2:]\n'
-                'sys.exit(0 if args == expected else 1)\n'
+                'if args != ["--target-stdin"]:\n'
+                '    sys.exit(3)\n'
+                'sys.exit(0 if json.loads(sys.stdin.read()) == expected else 1)\n'
             )
             config = root / 'ansible.cfg'
             config.write_text(

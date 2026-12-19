@@ -23,13 +23,15 @@
     - name: Archive the configured source files
       ansible.builtin.command:
         expand_argument_vars: false
+        # First stdin line: the source paths as JSON; they stay out of process arguments.
         argv:
           - "{{ backup_remote_python }}"
-          - '-'
+          - '-c'
+          - "import json,sys;c=json.loads(sys.stdin.readline());exec(compile(sys.stdin.read(),'allgm-backup','exec'),{'__name__':'__main__','CONFIG':c})"
           - "{{ backup_remote_temp.path }}/backup.tar.gz"
           - "{{ backup_kind }}"
-          - "{{ backup_paths | default(none) | to_json }}"
         stdin: |
+          {{ {'sources': backup_paths | default(none)} | to_json }}
           import io, json, os, pathlib, re, sys, tarfile
           from datetime import datetime, timezone
           METADATA = 'CONTROLLER-BACKUP.json'
@@ -63,8 +65,8 @@
                   return secret_set(path) or (os.path.isdir(SSS_OUTPUT) and os.path.samefile(path, SSS_OUTPUT))
               return has_share(small_file(path))
 
-          output, kind, encoded = sys.argv[1:]
-          sources = json.loads(encoded)
+          output, kind = sys.argv[1:]
+          sources = CONFIG['sources']
           if kind == 'cron' and sources is None:
                sources = ['/etc/crontab', '/etc/anacrontab', '/etc/cron.d',
                          '/etc/cron.hourly', '/etc/cron.daily', '/etc/cron.weekly',
@@ -78,10 +80,10 @@
               raise SystemExit('Ungueltige Quellen')
           missing = [p for p in sources if not os.path.lexists(p)]
           if missing and kind != 'cron':
-              raise SystemExit('Fehlende Quellen: ' + ', '.join(missing))
+              raise SystemExit('Fehlende Quellen: ' + str(len(missing)))
           for source in map(pathlib.Path, sources):
               if protected(source) or any(secret_set(p) for p in source.parents):
-                  raise SystemExit('Quelle enthaelt geschuetzte SSS-Geheimnisse: ' + str(source))
+                  raise SystemExit('Eine Quelle enthaelt geschuetzte SSS-Geheimnisse')
           skipped, excluded = [], []
           def keep(member):
               if not (member.isfile() or member.isdir() or member.issym() or member.islnk()):
@@ -98,7 +100,7 @@
                   archive.add(source, arcname=source.lstrip('/'), filter=keep)
               payload = sum(1 for m in archive.getmembers() if m.isfile() and m.size > 0)
               if not payload:
-                  raise SystemExit('Keine Nutzdaten in den Quellen; nichts uebertragen: ' + ', '.join(sources))
+                  raise SystemExit('Keine Nutzdaten in den Quellen; nichts uebertragen')
               metadata = json.dumps({'kind': kind, 'sources': sources,
                   'missing': missing, 'skipped_special_files': skipped,
                   'excluded_sss_secrets': excluded, 'payload_files': payload,
@@ -106,8 +108,9 @@
               member = tarfile.TarInfo(METADATA)
               member.size = len(metadata)
               archive.addfile(member, io.BytesIO(metadata))
-          print(json.dumps({'sources': sources, 'missing': missing, 'skipped_special_files': skipped,
-              'excluded_sss_secrets': len(excluded), 'payload_files': payload}))
+          print(json.dumps({'sources': len(sources), 'missing': len(missing),
+              'skipped_special_files': len(skipped), 'excluded_sss_secrets': len(excluded),
+              'payload_files': payload}))
       register: backup_collection
       changed_when: true
       no_log: true

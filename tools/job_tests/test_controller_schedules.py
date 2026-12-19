@@ -232,6 +232,8 @@ class PlaybookTest(unittest.TestCase):
             'scripts/job_cron_guard.py',
             'scripts/control_runtime.py',
             'scripts/controller_i18n.py',
+            'scripts/controller_local_settings.py',
+            'lib/ansible_plugins/vars/controller_local_settings.py',
             'bin/control.d/schedules.json',
             'bin/control.d/schedules.sh',
             'lib/control/helpers.sh',
@@ -311,7 +313,7 @@ class PlaybookTest(unittest.TestCase):
     def crontab(self, text):
         (self.crondir / self.user).write_text(text)
 
-    def run_playbook(self, entries, *, features=True, check=False, fail_marker=None, keep=None):
+    def run_playbook(self, entries, *, features=True, check=False, fail_marker=None, keep=None, scope=None):
         extra = self.tmp / 'vars.json'
         extra.write_text(
             json.dumps(
@@ -326,6 +328,8 @@ class PlaybookTest(unittest.TestCase):
         if check:
             command.append('--check')
         env = dict(self.env)
+        if scope:
+            env['CONTROLLER_SCHEDULES_SCOPE'] = scope
         if fail_marker:
             env['FAKE_CRON_FAIL_MARKER'] = fail_marker
         if keep:
@@ -394,6 +398,45 @@ class PlaybookTest(unittest.TestCase):
         self.assertIn('previous crontab restored', output)
         self.assertEqual(self.crontab, original)
 
+    def write_local(self, entries):
+        local = self.project / '.local/controller-settings.yml'
+        local.parent.mkdir(mode=0o700, exist_ok=True)
+        local.write_text(json.dumps({'schema': 1, 'controller_schedules': [dict(e, user=self.user) for e in entries]}))
+        local.chmod(0o600)
+
+    def test_local_only_plans_named_local_schedules_and_reports_inventory_entries(self):
+        legacy = {'name': 'old-free', 'job': '/srv/controller/bin/control dns-check'}
+        self.write_local([{'name': 'nightly-syntax', 'command': 'syntax', 'cron': CRON}])
+        self.crontab = FOREIGN_LINE + '#Ansible: inv\n0 4 * * 0 ' + LEGACY + '\n'
+        before = self.crontab
+        result, output = self.run_playbook([legacy, self.entries()[0]], scope='local', check=True)
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(self.crontab, before, output)
+        result, output = self.run_playbook([legacy, self.entries()[0]], scope='local')
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('Local-only run: 2 controller_schedules entries were not planned', output)
+        self.assertIn('controller:old-free, controller:inv', output)
+        self.assertNotIn('Free shell', output)
+        crontab = self.crontab
+        self.assertIn('#Ansible: script-jobs:controller:nightly-syntax\n0 4 * * 0 ', crontab)
+        self.assertIn('#Ansible: inv\n0 4 * * 0 ' + LEGACY + '\n', crontab)
+        self.assertIn(FOREIGN_LINE, crontab)
+        self.assertNotIn('script-jobs:controller:inv', crontab)
+
+        # The normal run plans both lists and keeps reporting the free job line.
+        result, output = self.run_playbook([legacy, self.entries()[0]])
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn('A10 · Cron controller:old-free: Free shell', output)
+        self.assertIn('#Ansible: script-jobs:controller:inv\n', self.crontab)
+        self.assertIn('#Ansible: script-jobs:controller:nightly-syntax\n', self.crontab)
+
+    def test_local_schedule_name_shared_with_the_inventory_is_refused(self):
+        self.write_local([dict(self.entries()[1], name='inv')])
+        result, output = self.run_playbook([self.entries()[0]], scope='local')
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertIn('A10 · Cron controller:inv: Schedule name is also defined', output)
+        self.assertNotIn('script-jobs:controller', self.crontab)
+
     def test_rename_and_removal_use_the_shared_task(self):
         result, output = self.run_playbook([self.entries()[1]])
         self.assertEqual(result.returncode, 0, output)
@@ -453,6 +496,28 @@ class PlaybookTest(unittest.TestCase):
         run = subprocess.run(runtime, env=env, capture_output=True, text=True)
         self.assertEqual(run.returncode, 0, run.stderr)
         self.assertIn('handler started', run.stdout)
+
+    def test_runner_accepts_the_schedule_switch_from_the_private_supplement(self):
+        self.write_command(ADDON_JOB['command'], 'automatic')
+        result, output = self.run_playbook([ADDON_JOB])
+        self.assertEqual(result.returncode, 0, output)
+        runtime = [sys.executable, str(self.project / 'scripts/control_runtime.py'), ADDON_JOB['command']]
+        env = dict(self.env, HM_JOB_NAME='controller.addon-job', HM_JOB_MANAGED='1')
+        self.settings.write_text('features: {}\n')
+        run = subprocess.run(runtime, env=env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertNotIn('handler started', run.stdout)
+        self.write_local([])
+        local = self.project / '.local/controller-settings.yml'
+        local.write_text(json.dumps({'schema': 1, 'features': {'schedules': True}}))
+        run = subprocess.run(runtime, env=env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertIn('handler started', run.stdout)
+        self.settings.write_text('features: {schedules: false}\n')
+        run = subprocess.run(runtime, env=env, capture_output=True, text=True)
+        self.assertEqual(run.returncode, 2, run.stderr)
+        self.assertIn('features.schedules', run.stderr)
+        self.assertNotIn('handler started', run.stdout)
 
     def test_calendar_cron_calls_only_the_stub_with_explicit_mode_and_current_policy(self):
         control = self.project / 'bin/control'

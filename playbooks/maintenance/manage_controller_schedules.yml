@@ -5,6 +5,10 @@
 # after the new entry exists. Entries run bin/control through script-jobs or
 # record a reminder in its database. A failed entry never blocks the others; all
 # failures are reported at the end.
+# Named schedules from the private .local/controller-settings.yml are added to
+# controller_schedules. With CONTROLLER_SCHEDULES_SCOPE=local (bin/control
+# schedules --local-only) only those named schedules are planned; inventory
+# entries stay untouched and are reported as outside this run.
 - name: Manage controller schedules through script-jobs
   hosts: localhost
   connection: local
@@ -17,11 +21,13 @@
       {{ controller_schedules_database | default(script_jobs_database_path | default('/var/lib/script-jobs/jobs.sqlite3')) }}
     controller_schedules_entries: "{{ controller_schedules | default([]) }}"
     controller_schedules_enabled: "{{ features.schedules | default(false) | bool }}"
+    controller_schedules_scope: "{{ lookup('ansible.builtin.env', 'CONTROLLER_SCHEDULES_SCOPE') | default('all', true) }}"
   pre_tasks:
     - name: Require this controller and explicit schedule settings
       ansible.builtin.assert:
         that:
           - inventory_hostname == 'localhost'
+          - controller_schedules_scope in ['all', 'local']
           - not controller_schedules_enabled or controller_schedules_entries | type_debug == 'list'
           - not controller_schedules_enabled or controller_schedules_db is match('^/[A-Za-z0-9_./-]+$')
         fail_msg: Supply controller_schedules as a list and use an absolute controller job database path.
@@ -43,6 +49,8 @@
           - "{{ controller_schedules_db }}"
           - --python
           - "{{ ansible_playbook_python }}"
+          - --scope
+          - "{{ controller_schedules_scope }}"
         stdin: "{{ controller_schedules_entries | to_json }}"
       register: controller_schedules_render
       changed_when: false
@@ -53,6 +61,14 @@
       ansible.builtin.set_fact:
         controller_schedules_items: "{{ controller_schedules_render.stdout | from_json }}"
         script_jobs_a10_failures: "{{ (controller_schedules_render.stdout | from_json).failed }}"
+
+    - name: Report inventory schedules that this local-only run leaves untouched
+      ansible.builtin.debug:
+        msg: >-
+          Local-only run: {{ controller_schedules_items.not_in_scope | length }} controller_schedules
+          entries were not planned, run, rewritten or removed:
+          {{ controller_schedules_items.not_in_scope | map(attribute='job') | join(', ') }}
+      when: controller_schedules_items.not_in_scope | default([]) | length > 0
 
     - name: Initialize the local job database without running jobs
       ansible.builtin.command:

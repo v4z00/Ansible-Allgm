@@ -8,7 +8,9 @@
       "feature": null,
       "requires": [
         "lib/control/helpers.sh",
-        "scripts/doctor.sh"
+        "scripts/doctor.sh",
+        "scripts/controller_local_settings.py",
+        "lib/ansible_plugins/vars/controller_local_settings.py"
       ],
       "aliases": [
         {

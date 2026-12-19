@@ -2,24 +2,42 @@
 """Verify an exact Linux backup mount before using it."""
 
 import argparse
+import json
 from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'lib/python'))
 from backup_target import TargetError, check_target, normalize_targets  # noqa: E402
 
+# --target-stdin reads {"path", "source", "fstype"} as JSON from stdin, so the
+# values stay out of process arguments, the environment and Ansible's command line.
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('path')
+    parser.add_argument('path', nargs='?')
     parser.add_argument('--source', help='Exact source as reported by Linux mountinfo')
     parser.add_argument('--fstype', help='Expected Linux filesystem type')
+    parser.add_argument('--target-stdin', action='store_true', help='Read path, source and fstype as JSON from stdin')
     parser.add_argument('--read-only', action='store_true', help='Check readiness without creating the marker')
     parser.add_argument('--smb-group-access', action='store_true', help='Require an exact root:root CIFS mount')
     parser.add_argument('--mount-fd', type=int, help=argparse.SUPPRESS)
     args = parser.parse_args()
     try:
-        target = {key: getattr(args, key) for key in ('path', 'source', 'fstype') if getattr(args, key) is not None}
+        if args.target_stdin:
+            if args.path is not None or args.source is not None or args.fstype is not None:
+                raise TargetError('Use either --target-stdin or explicit target arguments.')
+            try:
+                spec = json.loads(sys.stdin.read(64 * 1024))
+            except ValueError:
+                raise TargetError('The target description on stdin is missing or invalid.') from None
+            if not isinstance(spec, dict) or set(spec) - {'path', 'source', 'fstype'}:
+                raise TargetError('The target description on stdin is missing or invalid.')
+            target = {key: value for key, value in spec.items() if value not in (None, '')}
+        else:
+            if args.path is None:
+                parser.error('the following arguments are required: path')
+            target = {key: getattr(args, key) for key in ('path', 'source', 'fstype') if getattr(args, key) is not None}
         check_target(
             normalize_targets([target])[0],
             read_only=args.read_only,

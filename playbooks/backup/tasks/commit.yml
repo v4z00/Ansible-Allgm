@@ -2,23 +2,27 @@
 - name: Archiv veröffentlichen und alte Stände bereinigen oder nur die Aufbewahrung anzeigen
   ansible.builtin.command:
     expand_argument_vars: false
+    # The first stdin line is the configuration (paths, mount source and type); the
+    # rest is the program. Neither appears in process arguments or the environment.
     argv:
       - "{{ backup_controller_python }}"
-      - '-'
-      - >-
-        {{ {'root': backup_root, 'host': inventory_hostname, 'kind': backup_kind,
-            'stage': (backup_local_temp | default({})).path | default(''),
-            'retention': (backup_retention | default({})).get(backup_kind,
-                          backup_default_retention.get(backup_kind, backup_default_retention.default)),
-            'target_check': backup_target_check_argv,
-            'publisher_root': backup_publisher_root,
-            'source': backup_target_source | default(''),
-            'fstype': backup_target_fstype | default(''),
-            'smb_group': (backup_smb_group_access | default(false)) is sameas true,
-            'pinned_checker': true,
-            'rotate': backup_retention_enabled | default(true) | bool,
-            'preview': backup_retention_preview | default(false) | bool} | to_json }}
+      - '-c'
+      - "import json,sys;c=json.loads(sys.stdin.readline());exec(compile(sys.stdin.read(),'allgm-backup','exec'),{'__name__':'__main__','CONFIG':c})"
     stdin: |
+      {{ {'root': backup_root, 'host': inventory_hostname, 'kind': backup_kind,
+          'stage': (backup_local_temp | default({})).path | default(''),
+          'retention': (backup_retention | default({})).get(backup_kind,
+                        backup_default_retention.get(backup_kind, backup_default_retention.default)),
+          'target_check': backup_target_check_argv,
+          'target': backup_target_spec,
+          'publisher_root': backup_publisher_root,
+          'source': backup_target_source | default(''),
+          'fstype': backup_target_fstype | default(''),
+          'smb_group': (backup_smb_group_access | default(false)) is sameas true,
+          'pinned_checker': true,
+          'receipt': lookup('ansible.builtin.env', 'ANSIBLE_BACKUP_RECEIPT'),
+          'rotate': backup_retention_enabled | default(true) | bool,
+          'preview': backup_retention_preview | default(false) | bool} | to_json }}
       import contextlib, errno, fcntl, gzip, hashlib, json, os, pathlib, re, shutil, subprocess, sys, tarfile, tempfile, time, uuid, zlib
       from datetime import datetime, timezone, timedelta
       Path = pathlib.Path
@@ -33,8 +37,20 @@
       def safe(path):
           path = Path(path)
           if path.resolve() != path.absolute():
-              raise RuntimeError('Symlink oder unerwarteter Pfad: ' + str(path))
+              raise RuntimeError('Symlink oder unerwarteter Pfad: ' + path.name)
           return path
+
+      def target_input(config):
+          # Only the shared checker reads this; it never appears in arguments or output.
+          return json.dumps(config['target']) if config.get('target') else None
+
+      def neutral(error):
+          # OSError texts carry file names; report only the error class and number.
+          if isinstance(error, OSError):
+              return type(error).__name__ + ' errno ' + str(error.errno)
+          if isinstance(error, subprocess.CalledProcessError):
+              return 'backup target check failed'
+          return str(error)
 
       def mount_check(config):
           command = config['target_check']
@@ -42,7 +58,8 @@
           if config.get('pinned_checker'):
               fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY)
               try:
-                  subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]], pass_fds=(fd,), check=True)
+                  subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]], pass_fds=(fd,), check=True,
+                                 input=target_input(config), text=True)
                   if config.get('publisher_root'):
                       from backup_target import filesystem_type, mount_id
                       try:
@@ -54,7 +71,7 @@
               finally:
                   os.close(fd)
           else:
-              subprocess.run(command, check=True)
+              subprocess.run(command, check=True, input=target_input(config), text=True)
           # All storage operations use paths relative to the pinned working directory.
           # If the verified mount disappears, do not fall through to the underlying path.
           if not os.path.samestat(os.stat('.'), os.stat(config['root'])):
@@ -69,7 +86,7 @@
               safe(partial)
               safe(final)
               if os.path.lexists(final):
-                  raise RuntimeError('Ziel existiert bereits; nichts ueberschrieben: ' + str(final))
+                  raise RuntimeError('Ziel existiert bereits; nichts ueberschrieben: ' + final.name)
               try:
                   partial.rename(final)
                   return attempt + 1
@@ -79,9 +96,9 @@
                   if attempt == len(delays):
                       raise RuntimeError(
                           'Speicher verweigert die Freigabe der Sicherung nach 6 Versuchen. '
-                          'Archiv bleibt in ' + str(partial) + '. '
+                          'Archiv bleibt als ' + partial.name + '. '
                           'Keine Retention ausgefuehrt. Offene Handles und Speicherrechte pruefen. '
-                          'Letzter Fehler: ' + str(error)) from error
+                          'Letzter Fehler: ' + neutral(error)) from error
                   delay = delays[attempt]
                   print('Umbenennen blockiert; neuer Versuch in ' + str(delay) + 's.', file=sys.stderr)
                   time.sleep(delay)
@@ -104,9 +121,9 @@
                           pass
                       raise RuntimeError(
                           'Altes Sicherungsverzeichnis konnte nach 6 Versuchen nicht entfernt werden: '
-                          + str(folder) + '. Verbleibende Eintraege: ' + repr(remaining)
+                          + folder.name + '. Verbleibende Eintraege: ' + str(len(remaining))
                           + '. Loeschrechte des Mount-Benutzers und offene Handles pruefen. '
-                          'Letzter Fehler: ' + str(error)) from error
+                          'Letzter Fehler: ' + neutral(error)) from error
                   delay = delays[attempt]
                   print('Storage verweigert rmdir; neuer Versuch in ' + str(delay) + 's.', file=sys.stderr)
                   time.sleep(delay)
@@ -271,7 +288,7 @@
           except (Protected, OSError, RuntimeError, subprocess.CalledProcessError) as error:
               if isinstance(error, Protected) and not deleted:
                   raise
-              raise RuntimeError('Bereits entfernt: ' + (', '.join(deleted) or 'nichts') + '. ' + str(error)) from error
+              raise RuntimeError('Bereits entfernt: ' + (', '.join(deleted) or 'nichts') + '. ' + neutral(error)) from error
 
       def lock_path(destination):
           locks = safe(Path(tempfile.gettempdir()).resolve() / ('controller-backup-locks-' + str(os.getuid())))
@@ -291,15 +308,15 @@
                           raise RuntimeError('Fuer dieses Ziel laeuft gerade eine Sicherung') from error
                   entries = plan(destination, host, kind, policy, now)[1]
               mount_check(config)
-          print(json.dumps({'preview': True, 'host': host, 'kind': kind, 'target': str(destination.absolute()),
+          print(json.dumps({'preview': True, 'host': host, 'kind': kind,
                             'exists': destination.exists(), 'entries': entries}))
 
       def require_private(path):
           if path.stat().st_mode & 0o077:
-              raise RuntimeError('Backup-Ziel erlaubt Zugriff fuer Gruppe oder Andere: ' + str(path))
+              raise RuntimeError('Backup-Ziel erlaubt Zugriff fuer Gruppe oder Andere: ' + path.name)
 
       def receipt():
-          path = os.environ.get('ANSIBLE_BACKUP_RECEIPT')
+          path = CONFIG.get('receipt') if 'CONFIG' in globals() else os.environ.get('ANSIBLE_BACKUP_RECEIPT')
           if path:
               flags = os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW
               with os.fdopen(os.open(path, flags, 0o600), 'a') as stream:
@@ -321,7 +338,7 @@
           final, report = smb_publish(target, destination.parts, stage, record, mounted,
                                       scope=scope if rotate else None, policy=config['retention'], now=now)
           receipt()
-          print(json.dumps(report | {'backup': str(final), 'rotation': bool(rotate) and not report['errors']}))
+          print(json.dumps(report | {'backup': Path(final).name, 'rotation': bool(rotate) and not report['errors']}))
           if report['errors']:
               raise SystemExit('Sicherung veroeffentlicht; Retention wegen ungueltiger lokaler Belege oder Nutzdaten gestoppt.')
 
@@ -416,7 +433,7 @@
                           raise Protected(entries[final.name]['reason'])
               except (Protected, KeyError) as error:
                   raise RuntimeError('Neue Sicherung nach der Veroeffentlichung nicht bestaetigt; '
-                                     'keine Retention ausgefuehrt: ' + str(final) + ': ' + str(error)) from error
+                                     'keine Retention ausgefuehrt: ' + final.name + ': ' + neutral(error)) from error
               receipt()
               removed, failed = [], {}
               for folder, record, _ in records:
@@ -429,19 +446,17 @@
                       entries[folder.name] = {'decision': 'geschuetzt', 'reason': str(error)}
                   except RuntimeError as error:
                       # Bei Speicherfehlern keine weiteren Kandidaten anfassen.
-                      failed[folder.name] = str(error)
+                      failed[folder.name] = neutral(error)
                       break
               protected = {name: entry['reason'] for name, entry in entries.items() if entry['decision'] == 'geschuetzt'}
-              print(json.dumps({'backup': str(final.absolute()), 'publish_attempts': publish_attempts,
+              print(json.dumps({'backup': final.name, 'publish_attempts': publish_attempts,
                                 'rotation': bool(rotate), 'removed': removed,
                                 'protected': protected, 'failed': failed}))
           if failed:
               raise SystemExit('Sicherung veroeffentlicht, Bereinigung unvollstaendig: ' + json.dumps(failed))
 
       if __name__ == '__main__':
-          run(json.loads(sys.argv[1]))
-  environment:
-    ANSIBLE_BACKUP_RECEIPT: "{{ lookup('ansible.builtin.env', 'ANSIBLE_BACKUP_RECEIPT') }}"
+          run(CONFIG)
   delegate_to: localhost
   become: false
   vars:
@@ -452,4 +467,5 @@
 
 - name: Sicherungsergebnis anzeigen
   ansible.builtin.debug:
+    # Archive name, decisions and counts only: no mount path, source or source paths.
     msg: "{{ backup_commit.stdout | from_json }}"

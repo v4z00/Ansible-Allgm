@@ -24,6 +24,15 @@ Script Jobs runner and its locks. Set `controller_schedules_database` only
 to override `script_jobs_database_path` (fallback `/var/lib/script-jobs/jobs.sqlite3`).
 Use `state: absent` with the same name to remove the managed marker and job.
 
+Named schedules can also come from the private supplement
+`.local/controller-settings.yml` (`controller_schedules` list, see
+[private local settings](../configurations/controller-local-settings.md)).
+A name may exist only once in both lists. `bin/control schedules --local-only
+[--check]` plans only those supplemented schedules: inventory entries,
+including unconverted `job:` lines, are neither run, rewritten nor removed
+and are listed as not planned. Without `--local-only` both lists are planned
+together and rejected inventory entries are reported as before.
+
 With `features.schedules: false`, the command and playbook skip successfully,
 and existing managed jobs do not invoke their handlers. The crontab is unchanged.
 
@@ -87,6 +96,18 @@ jobs are not adopted or activated.
   "documented": true,
   "fields": [
     {
+      "id": "local_only",
+      "label": "Nur lokale Ergänzung",
+      "description": "Nur benannte Zeitpläne aus .local/controller-settings.yml planen.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--local-only"
+      }
+    },
+    {
       "id": "check",
       "label": "Vorschau",
       "description": "Crontab-Konflikte und Änderungen nur prüfen.",
@@ -104,14 +125,16 @@ jobs are not adopted or activated.
     "bin/control.d/schedules.sh",
     "playbooks/maintenance/manage_controller_schedules.yml",
     "scripts/controller_schedules.py",
+    "scripts/controller_local_settings.py",
     "scripts/job_cron_guard.py"
   ],
   "source_hashes": {
-    "bin/control.d/schedules.json": "8468527a5a21c924230f76953fa7812228b359ae8ef252047d2ac85ab1dd1117",
-    "bin/control.d/schedules.sh": "fd2f75482a85192639ed152ef402af36bc2258b439f449c8d603b0ba011f666b",
-    "playbooks/maintenance/manage_controller_schedules.yml": "76ce69980b404658671bb755555ff8776e88f8a0c7ba6e11a93bc0478b058086",
-    "scripts/controller_schedules.py": "13836346e73f870f61a802c1945892bbfde5b1bf37e93e44bcf6be389f537b76",
-    "scripts/job_cron_guard.py": "7ac6c76c814c2f14876fb0ee085fac2abe879a5e764e559db152bfb4fee32ff7"
+    "bin/control.d/schedules.json": "67753fa9fc403be2d4061b030427231ba5cedae0b47727395318d519d8fc9f01",
+    "bin/control.d/schedules.sh": "5e61d7948deb1b0040d9761837c0d0428d6255c24923200b89b6b47fc23c53ed",
+    "playbooks/maintenance/manage_controller_schedules.yml": "8fa7a094fb82629128145698a8f6e84cdc7a4797c777960d01aad43757f08937",
+    "scripts/controller_schedules.py": "794a6dc1419d260415a0dc61eb7ef596cef0b36e06cb3579212a289ce59009f6",
+    "scripts/job_cron_guard.py": "7ac6c76c814c2f14876fb0ee085fac2abe879a5e764e559db152bfb4fee32ff7",
+    "scripts/controller_local_settings.py": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a"
   },
   "i18n": {
     "de": {
@@ -121,6 +144,10 @@ jobs are not adopted or activated.
         "check": {
           "label": "Vorschau",
           "description": "Konflikte und geplante Änderungen ohne Schreibzugriff prüfen."
+        },
+        "local_only": {
+          "label": "Nur lokale Ergänzung",
+          "description": "Nur benannte Zeitpläne aus der privaten Ergänzung planen; Inventareinträge bleiben unberührt."
         }
       }
     },
@@ -131,6 +158,10 @@ jobs are not adopted or activated.
         "check": {
           "label": "Preview",
           "description": "Check conflicts and proposed changes without writing cron entries."
+        },
+        "local_only": {
+          "label": "Local supplement only",
+          "description": "Plan only named schedules from the private supplement; inventory entries stay untouched."
         }
       }
     }

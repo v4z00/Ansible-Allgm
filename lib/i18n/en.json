@@ -379,5 +379,9 @@
   "status.NOTIFICATION_PROBE_FAILED": "Could not check the notification service",
   "status.NOTIFICATION_NTFY_ANONYMOUS": "ntfy is configured for anonymous publishing",
   "status.NOTIFICATION_NTFY_HTTP": "ntfy uses unencrypted HTTP",
-  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy certificate verification is disabled"
+  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy certificate verification is disabled",
+  "status.LOKALE_ERGAENZUNG_UNGUELTIG": "Local supplement invalid or not private",
+  "status.LOKALE_ERGAENZUNG_KONFLIKT": "Local supplement overlaps the inventory",
+  "status.LOKALE_ERGAENZUNG_VERDECKT": "Local supplement would be hidden by group or host variables",
+  "status.LOKALER_ZEITPLAN_DOPPELT": "Local schedule name is also defined in the inventory"
 }

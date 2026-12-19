@@ -48,6 +48,21 @@ else
   printf 'HINWEIS group_vars/all/secrets.yml fehlt; ohne benoetigte Secrets ist das zulaessig.\n'
 fi
 
+if local_summary="$(python3 scripts/controller_local_settings.py --root "${ROOT_DIR}" check)"; then
+  if [[ "${local_summary}" == '{"present": false}' ]]; then
+    printf 'OK   Lokale Ergaenzung: keine (.local/controller-settings.yml)\n'
+  elif [[ ",${ANSIBLE_VARS_ENABLED:-}," == *,controller_local_settings,* ]]; then
+    printf 'OK   Lokale Ergaenzung: .local/controller-settings.yml (Schluessel: %s)\n' \
+      "$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(", ".join(["features." + k for k in d["features"]] + d["settings"] + ["controller_schedules." + k for k in d["controller_schedules"]]) or "-")' <<< "${local_summary}")"
+  else
+    printf 'FEHLER Lokale Ergaenzung: Vars-Plugin controller_local_settings ist nicht aktiv (bin/control verwenden).\n' >&2
+    failed=1
+  fi
+else
+  printf 'FEHLER Lokale Ergaenzung: .local/controller-settings.yml ungueltig oder im Konflikt (siehe Meldung).\n' >&2
+  failed=1
+fi
+
 if (( failed != 0 )); then
   exit 1
 fi

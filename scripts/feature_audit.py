@@ -10,6 +10,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 import yaml  # noqa: E402 - Import after disabling bytecode writes.
 import addon_extensions  # noqa: E402
+import controller_local_settings  # noqa: E402
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 
 
@@ -175,6 +176,12 @@ def collect(root, commands, catalog_path=None):
             slot['legacy_default'] = True
     cache = {}
     rows = []
+    local, local_error = None, False
+    try:
+        # Only validated, non-overlapping switches from the private supplement count.
+        _, local = controller_local_settings.effective_globals(root)
+    except controller_local_settings.LocalSettingsError:
+        local_error = True
     for (path, keys), info in sorted(expected.items()):
         if path not in cache:
             try:
@@ -183,6 +190,12 @@ def collect(root, commands, catalog_path=None):
                 cache[path] = (None, 'UNGUELTIGER_PFAD')
         settings, error = cache[path]
         status, missing = (error, False) if error else _flag_status(settings, keys)
+        if missing and path == 'group_vars/all/settings.yml' and keys[0] == 'features' and len(keys) == 2:
+            if local_error:
+                status, missing, path = 'LOKALE_ERGAENZUNG_UNGUELTIG', False, controller_local_settings.RELATIVE
+            elif local is not None and keys[1] in local['features']:
+                status, missing = flag_value(local['features'][keys[1]]), False
+                path = controller_local_settings.RELATIVE
         if missing and info['feature'] not in catalog['features']:
             status = 'DEAKTIVIERT'
         row = dict(info, path=path, key='.'.join(keys), status=status)

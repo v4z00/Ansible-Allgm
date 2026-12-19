@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "artifacts/script-library/lib/python"))
 import local_extensions  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 import addon_extensions  # noqa: E402
+import controller_local_settings  # noqa: E402
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 
@@ -436,7 +437,38 @@ def global_settings(root):
             sources[key] = rel
     if not files:
         errors.append({'path': 'group_vars/all', 'status': 'GLOBALE_SETTINGS_FEHLEN'})
+    apply_local_settings(root, values, errors)
     return values, errors
+
+
+def apply_local_settings(root, values, errors):
+    """Add the private additive supplement; report conflicts by key, never by value."""
+    try:
+        local = controller_local_settings.load(root)
+    except controller_local_settings.LocalSettingsError as error:
+        errors.append(
+            {'path': controller_local_settings.RELATIVE, 'status': 'LOKALE_ERGAENZUNG_UNGUELTIG'}
+            | ({'key': error.key} if error.key else {})
+        )
+        return
+    if local is None:
+        return
+    try:
+        values.update(controller_local_settings.contributions(values, local))
+    except controller_local_settings.LocalSettingsError as error:
+        errors.append(
+            {'key': error.key or '', 'status': 'LOKALE_ERGAENZUNG_KONFLIKT', 'path': controller_local_settings.RELATIVE}
+        )
+    for key in controller_local_settings.scoped_conflicts_in(root, local):
+        errors.append({'key': key, 'status': 'LOKALE_ERGAENZUNG_VERDECKT', 'path': controller_local_settings.RELATIVE})
+    for name in controller_local_settings.schedule_conflicts(local, values.get('controller_schedules')):
+        errors.append(
+            {
+                'key': 'controller_schedules.' + name,
+                'status': 'LOKALER_ZEITPLAN_DOPPELT',
+                'path': controller_local_settings.RELATIVE,
+            }
+        )
 
 
 def _collect_definitions(root, base, directory, definitions):

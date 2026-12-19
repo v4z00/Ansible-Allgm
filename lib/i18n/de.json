@@ -379,5 +379,9 @@
   "status.NOTIFICATION_PROBE_FAILED": "Benachrichtigungsdienst konnte nicht geprüft werden",
   "status.NOTIFICATION_NTFY_ANONYMOUS": "ntfy ist zur anonymen Zustellung eingerichtet",
   "status.NOTIFICATION_NTFY_HTTP": "ntfy verwendet unverschlüsseltes HTTP",
-  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy-Zertifikatsprüfung ist deaktiviert"
+  "status.NOTIFICATION_NTFY_TLS_DISABLED": "ntfy-Zertifikatsprüfung ist deaktiviert",
+  "status.LOKALE_ERGAENZUNG_UNGUELTIG": "Lokale Ergänzung ungültig oder nicht privat",
+  "status.LOKALE_ERGAENZUNG_KONFLIKT": "Lokale Ergänzung überschneidet sich mit dem Inventar",
+  "status.LOKALE_ERGAENZUNG_VERDECKT": "Lokale Ergänzung würde durch Gruppen- oder Hostvariablen verdeckt",
+  "status.LOKALER_ZEITPLAN_DOPPELT": "Lokaler Zeitplanname ist auch im Inventar definiert"
 }

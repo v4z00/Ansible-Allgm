@@ -25,7 +25,36 @@ def backend(filename):
         task = yaml.safe_load((TASKS / filename).read_text())
     if filename == 'linux.yml':
         task = task[2]['block']
-    return next(item['ansible.builtin.command']['stdin'] for item in task if 'ansible.builtin.command' in item)
+    stdin = next(item['ansible.builtin.command']['stdin'] for item in task if 'ansible.builtin.command' in item)
+    # The first stdin line is the templated configuration; the program follows.
+    return stdin.split('| to_json }}\n', 1)[1]
+
+
+def bootstrap(filename):
+    command = next(
+        item['ansible.builtin.command']
+        for item in (
+            yaml.safe_load((TASKS.parent / filename).read_text())[0]['tasks']
+            if filename == 'archive_legacy.yml'
+            else yaml.safe_load((TASKS / filename).read_text())
+            if filename != 'linux.yml'
+            else yaml.safe_load((TASKS / filename).read_text())[2]['block']
+        )
+        if 'ansible.builtin.command' in item
+    )
+    assert command['argv'][1] == '-c'
+    return command['argv'][2]
+
+
+def run_backend(filename, config, *args, env=None):
+    return subprocess.run(
+        [sys.executable, '-c', bootstrap(filename), *args],
+        text=True,
+        input=json.dumps(config) + '\n' + backend(filename),
+        capture_output=True,
+        env=env,
+        timeout=30,
+    )
 
 
 def archive(path, name, content=b'synthetic configuration'):
@@ -59,13 +88,8 @@ class HostBackupArchive(unittest.TestCase):
         }
 
     def commit(self, **changes):
-        return subprocess.run(
-            [sys.executable, '-', json.dumps(self.config | changes)],
-            text=True,
-            input=backend('commit.yml'),
-            capture_output=True,
-            env=dict(os.environ, TMPDIR=str(self.root), ANSIBLE_BACKUP_RECEIPT=''),
-            timeout=30,
+        return run_backend(
+            'commit.yml', self.config | changes, env=dict(os.environ, TMPDIR=str(self.root), ANSIBLE_BACKUP_RECEIPT='')
         )
 
     def old_backup(self, age, *, corrupt=False, foreign=False):
@@ -115,7 +139,9 @@ class HostBackupArchive(unittest.TestCase):
         self.assertEqual(report['removed'], [expired.name])
         self.assertEqual(set(report['protected']), {corrupt.name, foreign.name})
         self.assertFalse(expired.exists())
-        folder = Path(report['backup'])
+        # Only the archive name is reported, never the mount path.
+        self.assertEqual(Path(report['backup']).name, report['backup'])
+        folder = self.target / report['backup']
         record = json.loads((folder / 'manifest.json').read_text())
         self.assertEqual(record['files']['backup.tar.gz'], hashlib.sha256(self.staged.read_bytes()).hexdigest())
 
@@ -171,8 +197,8 @@ class HostBackupArchive(unittest.TestCase):
         packages.write_text('fixture-package\n')
         result = self.commit(kind='openwrt')
         self.assertEqual(result.returncode, 0, result.stderr)
-        folder = Path(json.loads(result.stdout)['backup'])
-        self.assertEqual(folder.parent, self.storage / 'Confbackups/openwrt/autobackup/fixture')
+        folder = self.storage / 'Confbackups/openwrt/autobackup/fixture' / json.loads(result.stdout)['backup']
+        self.assertTrue(folder.is_dir())
         record = json.loads((folder / 'manifest.json').read_text())
         self.assertEqual(record['files']['packages.txt'], hashlib.sha256(packages.read_bytes()).hexdigest())
 
@@ -185,13 +211,7 @@ class HostBackupArchive(unittest.TestCase):
         excluded.mkdir()
         (excluded / 'UNVOLLSTAENDIG').touch()
         (excluded / 'sample').write_text('synthetic exclusion')
-        result = subprocess.run(
-            [sys.executable, '-', str(self.staged), self.kind, json.dumps([str(source)])],
-            input=backend('linux.yml'),
-            capture_output=True,
-            text=True,
-            timeout=30,
-        )
+        result = run_backend('linux.yml', {'sources': [str(source)]}, str(self.staged), self.kind)
         self.assertEqual(result.returncode, 0, result.stderr)
         relative = str(source).lstrip('/')
         with tarfile.open(self.staged) as saved:
@@ -254,13 +274,7 @@ class LegacyBackupArchive(unittest.TestCase):
         }
 
     def run_archive(self, apply, **changes):
-        return subprocess.run(
-            [sys.executable, '-', json.dumps(self.config | {'apply': apply} | changes)],
-            text=True,
-            input=backend('archive_legacy.yml'),
-            capture_output=True,
-            timeout=30,
-        )
+        return run_backend('archive_legacy.yml', self.config | {'apply': apply} | changes)
 
     def test_preview_leaves_everything_and_apply_moves_only_legacy_directories(self):
         preview = self.run_archive(False)
@@ -277,7 +291,9 @@ class LegacyBackupArchive(unittest.TestCase):
         self.assertTrue(report['applied'])
         self.assertEqual(len(report['moves']), 3)
         for move in report['moves']:
-            source, destination = Path(move['from']), Path(move['to'])
+            # Reported paths are relative to the verified mount; the mount path is never shown.
+            self.assertFalse(Path(move['from']).is_absolute() or Path(move['to']).is_absolute())
+            source, destination = self.storage / move['from'], self.storage / move['to']
             self.assertFalse(source.exists())
             self.assertTrue(destination.is_relative_to(self.storage / '_old'))
             self.assertEqual((destination / 'fixture.txt').read_text(), source.name)
@@ -346,10 +362,11 @@ class LegacyBackupArchive(unittest.TestCase):
         checker = self.root / 'library/bin/backup-target-check'
         checker.parent.mkdir(parents=True)
         checker.write_text(
-            'import sys\nargs = sys.argv[1:]\n'
+            'import json, sys\nargs = sys.argv[1:]\n'
             'if args[:1] == ["--mount-fd"]:\n    args = args[2:]\n'
-            'if args[:1] == ["--read-only"]:\n    args = args[1:]\n'
-            f'sys.exit(args != ["--", {str(self.storage)!r}])\n'
+            'target = json.loads(sys.stdin.read())\n'
+            'allowed = (["--target-stdin"], ["--target-stdin", "--read-only"])\n'
+            f'sys.exit(args not in allowed or target["path"] != {str(self.storage)!r})\n'
         )
         config = self.root / 'ansible.cfg'
         config.write_text(f'[defaults]\nlocal_tmp={self.root / "local-tmp"}\nremote_tmp={self.root / "remote-tmp"}\n')

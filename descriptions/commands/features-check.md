@@ -77,7 +77,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     "bin/control.d/features-check.sh"
   ],
   "source_hashes": {
-    "bin/control.d/features-check.json": "808e3ae28705465fe9b39727fadae9fc870ba8d366ebf1857d3a65a15aceafd1",
+    "bin/control.d/features-check.json": "feafd4e1eef52d02416fb6b9e249fb0415b71eef7e66042d9c57ec30c0eec0c2",
     "bin/control.d/features-check.sh": "65f1158880bcb59e81df96beb0ffbdd77be92332244be63efcdeba6abf1b5fe9"
   },
   "i18n": {

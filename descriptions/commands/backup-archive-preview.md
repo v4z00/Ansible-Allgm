@@ -25,7 +25,7 @@ move explicitly.
   "source_hashes": {
     "bin/control.d/backup-archive-preview.json": "df8f6df67848867a6626f9e1da9bb156cda09c754634e578233fc7d552885dec",
     "bin/control.d/backup-archive-preview.sh": "a5062170a3c5f6f61ba94a1eeb4ca6646ef7853e8b4b70627f4cf4be7098298b",
-    "playbooks/backup/archive_legacy.yml": "e4b97c8a12beb3e4d4a7d5c60472362f1398c2a9def4dd0d7c2ec3d013c147df"
+    "playbooks/backup/archive_legacy.yml": "445438c2196dbcc00ad9bdeb5c1bd2fca82102bdf90a58a99a4905383a364693"
   },
   "i18n": {
     "de": {

@@ -38,6 +38,8 @@ NEW_COMPONENT_FILES = {
         'playbooks/windows/read_hyperv_inventory.yml',
         'scripts/control_notify.py',
         'scripts/hyperv_inventory.py',
+        'scripts/controller_local_settings.py',
+        'lib/ansible_plugins/vars/controller_local_settings.py',
     ),
     'tls_tasks': (
         'playbooks/pki/tasks/install_root_ca.yml',

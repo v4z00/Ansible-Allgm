@@ -31,11 +31,23 @@ an individual approval reminder; the scheduler never invokes that handler.
 Omit the field for commands that should not be schedulable. See
 [Controller schedules](descriptions/commands/schedules.md).
 
+## Private local settings
+
+`.local/controller-settings.yml` (private, `schema: 1`) adds missing feature
+switches, the listed backup settings and named `controller_schedules` without
+changing inventory files. Values are only added; overlaps stop the run with the
+key name. Add-on playbooks started through `bin/control` see the supplemented
+`features` and settings like inventory values; they need no own logic and must
+not print them (use `no_log` where a task handles paths or sources). See
+[private local settings](descriptions/configurations/controller-local-settings.md).
+
 ## Linux backup destinations
 
 Install the `script_library` role with `script_library_root`, owner and group
 on the execution host. Use `<script_library_root>/bin/backup-target-check
-PATH [--source SOURCE] [--fstype TYPE]` from a role, script or add-on under the
+PATH [--source SOURCE] [--fstype TYPE]` (or `--target-stdin` with the JSON object
+`{"path": ..., "source": ..., "fstype": ...}` on standard input, which keeps the
+values out of process arguments and the environment) from a role, script or add-on under the
 same account and mount namespace as the backup. The source matches the literal
 Linux mountinfo source (not a device alias); the type matches the Linux
 filesystem type. Only an exact, writable mount on a filesystem other than
@@ -101,6 +113,9 @@ Set `backup_root` to the exact controller mount, set `backup_kind: openwrt` for
 OpenWrt, and supply the Ansible inventory hostname as the archive identity.
 Optional `backup_target_source`, `backup_target_fstype` and
 `backup_controller_library_root` use the shared mount-check contract.
+`preflight.yml` sets `backup_target_check_argv` and `backup_target_spec`; run the
+check command with `backup_target_spec | to_json` as stdin in a `no_log` task.
+`commit.yml` does both itself and reports the archive by name only.
 
 Stage a validated `backup.tar.gz` and nonempty `packages.txt` in a private local
 directory, pass that directory as `backup_local_temp.path`, and include

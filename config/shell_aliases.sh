@@ -109,7 +109,10 @@ ansible-run() {
         return 1
     fi
 
-    (cd "${ANSIBLE_PROJECT_ROOT}" && ansible-playbook "${playbook}" "$@")
+    # Use the controller environment (including private local settings) like bin/control.
+    # shellcheck disable=SC2016
+    (cd "${ANSIBLE_PROJECT_ROOT}" && bash -c 'ROOT_DIR=$1; shift; source "$ROOT_DIR/lib/controller_environment.sh" && exec ansible-playbook "$@"' \
+        _ "${ANSIBLE_PROJECT_ROOT}" "${playbook}" "$@")
 }
 
 

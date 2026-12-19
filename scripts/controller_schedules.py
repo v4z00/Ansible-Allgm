@@ -342,6 +342,60 @@ def render(entries, root, database, python, registry=None, controller_user=None)
     }
 
 
+def entry_label(entry, index):
+    label = entry.get('name') if isinstance(entry, dict) else None
+    return PREFIX + (label if isinstance(label, str) and NAME.fullmatch(label) else f'#{index + 1}')
+
+
+def render_scoped(entries, local_entries, scope, root, database, python, registry=None, controller_user=None):
+    """Render inventory and private local schedules.
+
+    ``all`` plans both lists together. ``local`` plans only the named schedules
+    from the private supplement: inventory entries are neither run, rewritten
+    nor removed and are listed in ``not_in_scope``.
+    """
+    if scope == 'all':
+        result = render(list(entries) + list(local_entries), root, database, python, registry, controller_user)
+        return result | {'scope': 'all', 'not_in_scope': []}
+    result = render(local_entries, root, database, python, registry, controller_user)
+    names = {entry.get('name') for entry in entries if isinstance(entry, dict)}
+    commands = {}
+    for entry in entries:
+        try:
+            item = normalize(entry, root, database, python, registry)
+        except EntryError:
+            continue
+        if item['state'] == 'present' and item.get('schedule_command'):
+            commands.setdefault(item['schedule_command'], []).append(item['label'])
+    for state in ('absent', 'present'):
+        kept = []
+        for item in result[state]:
+            reason = None
+            if item['label'] in names:
+                reason = 'Schedule name is also defined in controller_schedules'
+            elif state == 'present' and item.get('schedule_command') in commands:
+                reason = 'Same command is also scheduled in controller_schedules as: ' + ', '.join(
+                    sorted(commands[item['schedule_command']])
+                )
+            if reason:
+                result['failed'].append({'job': item['name'], 'status': 'failed', 'reason': reason})
+            else:
+                kept.append(item)
+        result[state] = kept
+    not_in_scope = [{'job': entry_label(entry, index), 'status': 'not_in_scope'} for index, entry in enumerate(entries)]
+    return result | {'scope': 'local', 'not_in_scope': not_in_scope}
+
+
+def local_schedules(root):
+    from controller_local_settings import LocalSettingsError, load
+
+    try:
+        local = load(root)
+    except LocalSettingsError as error:
+        raise EntryError(str(error)) from None
+    return [] if local is None else local['controller_schedules']
+
+
 def reminder(path, database, job):
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root / 'artifacts/script-library/lib/python'))
@@ -404,6 +458,12 @@ def main():
     parser.add_argument('--root', help='Controller project root')
     parser.add_argument('--database', help='Local script-jobs database')
     parser.add_argument('--python', help='Interpreter for script-jobs')
+    parser.add_argument(
+        '--scope',
+        choices=('all', 'local'),
+        default='all',
+        help='all: inventory and local schedules; local: only named schedules from .local/controller-settings.yml',
+    )
     args = parser.parse_args()
     if args.last_weekday is not None:
         return int(not last_weekday(datetime.now().astimezone().date(), args.last_weekday))
@@ -421,8 +481,10 @@ def main():
     from control_runtime import registry
 
     commands, aliases = registry()
-    entries = render(
+    entries = render_scoped(
         entries,
+        local_schedules(args.root),
+        args.scope,
         args.root,
         args.database,
         args.python,

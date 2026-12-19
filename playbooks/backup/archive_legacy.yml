@@ -28,14 +28,20 @@
     - name: Preview or move the legacy backup directories
       ansible.builtin.command:
         expand_argument_vars: false
+        # First stdin line: configuration with mount path, source and type.
         argv:
           - "{{ backup_controller_python }}"
-          - '-'
-          - "{{ {'root': backup_root, 'apply': archive_apply | bool, 'target_check': backup_target_check_argv, 'pinned_checker': true} | to_json }}"
+          - '-c'
+          - "import json,sys;c=json.loads(sys.stdin.readline());exec(compile(sys.stdin.read(),'allgm-backup','exec'),{'__name__':'__main__','CONFIG':c})"
         stdin: |
+          {{ {'root': backup_root, 'apply': archive_apply | bool, 'target_check': backup_target_check_argv,
+              'target': backup_target_spec, 'pinned_checker': true} | to_json }}
           import json, os, subprocess, sys, uuid
           from datetime import datetime, timezone
           from pathlib import Path
+
+          def target_input(config):
+              return json.dumps(config['target']) if config.get('target') else None
 
           def verify_target(config):
               command = config['target_check']
@@ -43,11 +49,11 @@
                   fd = os.open('.', os.O_RDONLY | os.O_DIRECTORY)
                   try:
                       result = subprocess.run([*command[:2], '--mount-fd', str(fd), *command[2:]],
-                                              pass_fds=(fd,), capture_output=True)
+                                              pass_fds=(fd,), capture_output=True, input=target_input(config), text=True)
                   finally:
                       os.close(fd)
               else:
-                  result = subprocess.run(command, capture_output=True)
+                  result = subprocess.run(command, capture_output=True, input=target_input(config), text=True)
               if result.returncode or not os.path.samestat(os.stat('.'), os.stat(config['root'])):
                   raise RuntimeError('The verified backup mount is unavailable or changed.')
 
@@ -77,7 +83,8 @@
               destination = batch / previous
               if os.path.lexists(batch):
                   raise RuntimeError(f'Archive batch already exists: {batch}')
-              moves = [{'from': str(root / source), 'to': str(root / destination / source.name)} for source in sources]
+              # Paths relative to the verified mount; the mount path itself is never reported.
+              moves = [{'from': str(source), 'to': str(destination / source.name)} for source in sources]
               if not config['apply']:
                   report['moves'] = moves
                   return
@@ -104,8 +111,10 @@
 
           report = {'applied': False, 'moves': []}
           try:
-              archive(json.loads(sys.argv[1]), report)
-          except (OSError, RuntimeError) as error:
+              archive(CONFIG, report)
+          except OSError as error:
+              report['error'] = type(error).__name__ + ' errno ' + str(error.errno)
+          except RuntimeError as error:
               report['error'] = str(error)
           print(json.dumps(report))
           sys.exit(int('error' in report))

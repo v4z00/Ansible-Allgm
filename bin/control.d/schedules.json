@@ -11,6 +11,7 @@
         "lib/control/helpers.sh",
         "playbooks/maintenance/manage_controller_schedules.yml",
         "scripts/controller_schedules.py",
+        "scripts/controller_local_settings.py",
         "scripts/job_cron_guard.py",
         "artifacts/script-library/bin/script-jobs"
       ],
@@ -20,7 +21,7 @@
           "args": []
         }
       ],
-      "usage": "[--check]",
+      "usage": "[--local-only] [--check]",
       "menu": {
         "preview": "--check"
       }
