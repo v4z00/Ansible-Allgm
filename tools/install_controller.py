@@ -43,6 +43,7 @@ CODE_ROOTS = {
     "update_check",
 }
 BASE_FILES = {
+    "SECURITY-BALANCE.md",
     "README.md",
     "configure_server_BASE.sh",
     "controller-base.json",

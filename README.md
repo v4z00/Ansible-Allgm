@@ -2,6 +2,8 @@
 
 # Ansible-Allgm
 
+[Security and automation rules](SECURITY-BALANCE.md)
+
 [![CI (staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml?query=branch%3Astaging)
 
 Documentation update 2026-12-17: expanded installation, signed update and

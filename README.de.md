@@ -2,6 +2,8 @@
 
 # Ansible-Allgm
 
+[Sicherheit und Automatik](SECURITY-BALANCE.md)
+
 **[Auf Debian 12 oder 13 installieren](INSTALL.de.md)** · Signierte Installation, Update und Rückweg
 
 [![CI (staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml/badge.svg?branch=staging)](https://github.com/v4z00/Ansible-Allgm/actions/workflows/ci.yml?query=branch%3Astaging)

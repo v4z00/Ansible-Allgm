@@ -239,14 +239,14 @@
     "tools/controller_addons.py": "0b160c744b1151855d99dd186e8a1de8896913c14ba70f32da106f61ea75f7e5",
     "tools/controller_transaction.py": "a1fdfbff7bc47beb334202c3342ce14226fbb277e08e30f41acaff971c1b64b8",
     "tools/github_https.py": "d94b51309f1c85e4e6fc6f1b2b28da77b5672ad8e50e084601458ea52ad9a085",
-    "tools/install_controller.py": "00fa9f455dd1c03947f30fd9803bb2d718069e0dfaa7869866cf71f22012aac9",
+    "tools/install_controller.py": "d959bf15f6c4a709e922b62b71047dee8952b239e2badfed84e88cada98ec94b",
     "tools/local_callbacks/extension_receipt.py": "6364bc204b6cbb8da03ace9fc65838f39c748c83b41ce4ecc72754d1017ae15c",
     "tools/local_extension.py": "c3805742c1e33243937942412826894c86b5fb6cf68b26a93a85cf41fa36480f",
     "tools/migrate_local_extensions.py": "9ccc68c09fc510a38db990499c64b0ba452b8e619b6279614748984e469b3bec",
     "tools/pipe_install.py": "69ab3bc94f412781cada8d7bb44d60dcb6d3cb5a1d3bd0ad89fa6bfb4e41beea",
     "tools/set-controller-language.py": "bb5e0f34ccbef1d2d4270cb069fd6c0b34ac599b37830651b0f6d371ff024cb2",
     "update_check/rollout.py": "cd25d4cd4b940e2d77c17289f4ebe4d55e0992301ad57e1a71484939a440134f",
-    "update_check/staging_manifest.py": "3c95c74f9fd66c06054e1a8670567b3689dcf2ddb719625cf58ea7bc5bc8a12c",
+    "update_check/staging_manifest.py": "03b03a9e4cbf298ee92478c7c6a2ce5c09c0628acbe5be9008675b1da57d7b24",
     "bin/control.d/notify-test.json": "5d2a13fa53bc230fc180e12d996f134dfdf0e29bc028d2ca6aed30a4a344a67f",
     "bin/control.d/notify-test.sh": "97acac0dfe66db135eef11efb3844d7273050d26e738ae57756dc3ed08b4f9da",
     "scripts/control_notify.py": "8abf263c260a8c7e7103fbff20ee4a140fdf0a1e05f9d1f54d704010e1dea9df",
@@ -261,7 +261,8 @@
     "descriptions/reference/access/credentials.example.yml": "8d8306f1b8aaad5f1805478edd993ffd18bd7f8ff6d294bbe6b9c00ad1889ad6",
     "descriptions/reference/first_run/access.yml.example": "40a524f20980bb08fde157744cffc62b7533b5c8c5952aafc2dabbc9a9b2447a",
     "descriptions/reference/settings/all_settings.example.yml": "b64b2a805edcd5935cbc129f104eb06094451a9798bfc46c4e2bf5359a2aea17",
-    "descriptions/reference/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f"
+    "descriptions/reference/settings/controller_paths.example.yml": "5221bdc30a837a0ec4af252ba47b37d791605bcac9f4023bb3039b9b1013490f",
+    "scripts/trusted_source.py": "ec63a0ad5025c45a2e926eb9f2a28c155c975b9ee9b10d66c60389200e38fa6e"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [
