@@ -93,7 +93,7 @@ source remains the configured PDC directory or UNC share. If
   "source_hashes": {
     "bin/control.d/windows-admx.json": "eea1c373b0d3363febf67ebb8c98911cdd3c59eace5cc49d43b62157b6f283a5",
     "bin/control.d/windows-admx.sh": "6bda8486a6efc0f948c82f02825806fc1b69a47c03800cb7714017aa058dd016",
-    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
     "playbooks/windows/admx.yml": "98fd421626413862dae2cfad7db72b6c778cc64f63b2c3a6773ebdecbb68e847",
     "roles/windows_admx/defaults/main.yml": "e4e877c5f09e4173705fa0b6b27198f6459fead3c3a03f5cd0372212a87dfbeb",
     "roles/windows_admx/tasks/main.yml": "ed792cdfa1f98ba0aec00f7694773e47ce70fde47da94695d2aa00676b484bdc",

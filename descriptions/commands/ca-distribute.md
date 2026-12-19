@@ -112,7 +112,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "source_hashes": {
     "bin/control.d/ca-distribute.json": "30590223bfe14861568491386e7349a1ced438f89745cc63c9c98fc5ab8465b0",
     "bin/control.d/ca-distribute.sh": "db83d9d619cbf97bf31cafc3458581887a32ccee1f54f26692d94fb4fb972abf",
-    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c"
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049"
   },
   "i18n": {
     "de": {

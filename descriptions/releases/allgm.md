@@ -30,6 +30,10 @@ Vertrauensbasis nach einmaliger Bestätigung ein und akzeptiert Rotation nur
 über die bisherigen Signierer. `bin/control addon add` nutzt die signierte
 Herausgeberliste und die vorhandene Update-Vorschau.
 
+A7: Add-ons können kollisionsfreie Einstellungen, Features, DNS-/WAN-Hooks
+und Menüeinträge deklarieren. Die CI meldet Änderungen an Pfaden, die das
+aktuell signierte Homelab-Release ersetzt.
+
 ## 1.1.11 – 2026-12-19
 
 The Checkmk role (including Windows Base) and `checkmk-download` can discover the current agent and independently verify package and plugin downloads. Provision the [SSH checksum source](../commands/checkmk-download.md) once per site. Existing explicit SHA-256 pins still take precedence. No manual version or hash changes are needed for automatically managed artifacts.

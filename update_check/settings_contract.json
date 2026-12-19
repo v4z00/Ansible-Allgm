@@ -395,6 +395,21 @@
       "feature": "postfix"
     },
     {
+      "key": "tls_validate_certs.postfix_relay",
+      "type": "boolean",
+      "required": false
+    },
+    {
+      "key": "pki_root_ca_source",
+      "type": "string",
+      "required": false
+    },
+    {
+      "key": "pki_root_ca_name",
+      "type": "string",
+      "required": false
+    },
+    {
       "key": "postfix_mail_domain",
       "type": "string",
       "required": true,
@@ -597,6 +612,12 @@
     },
     {
       "key": "checkmk_artifact_ssh",
+      "type": "string",
+      "required": false,
+      "feature": "checkmk"
+    },
+    {
+      "key": "checkmk_receiver_sha256",
       "type": "string",
       "required": false,
       "feature": "checkmk"

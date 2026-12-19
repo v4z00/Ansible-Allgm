@@ -43,6 +43,7 @@ CODE_ROOTS = {
     "update_check",
 }
 BASE_FILES = {
+    "CONTRACTS.md",
     "SECURITY-BALANCE.md",
     "README.md",
     "configure_server_BASE.sh",
@@ -448,7 +449,7 @@ def local_sources(overlay, name, addons, *, verified=False):
         files = merge_overlay(files, extension, read_json(overlay / "controller-overlay.json"), name)
         owners.update(dict.fromkeys(extension, name))
         sources[name] = overlay
-    files, owners = addon.combine(files, owners, addons)
+    files, owners = addon.combine(files, owners, addons, controller_version=version_for(BASE))
     sources.update({n: entry[0] for n, entry in addons.items()})
     return files, sources, {"owners": owners, "modules": addon.module_info(sources, addons, version_for)}
 

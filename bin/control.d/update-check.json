@@ -7,6 +7,7 @@
       "handler": "bin/control.d/update-check.sh",
       "feature": null,
       "requires": [
+        "scripts/addon_extensions.py",
         "update_check/check.sh",
         "update_check/check.py",
         "update_check/configure.py",

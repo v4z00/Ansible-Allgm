@@ -48,6 +48,26 @@ run_playbook_logged() {
   ANSIBLE_LOG_PATH="${log_file}" run_playbook_with_jobs "${playbook}" "$@"
 }
 
+run_check_with_addons() {
+  local check=$1 playbook=$2
+  shift 2
+  local status=0 hook hook_status names arg
+  run_playbook_logged "$check-check" "$playbook" "$@" || status=$?
+  for arg in "$@"; do
+    case "$arg" in
+      --syntax-check|--list-hosts|--list-tasks|--list-tags|--help|-h) return "$status" ;;
+    esac
+  done
+  names=$(python3 "$ROOT_DIR/scripts/addon_extensions.py" "$check") || return 2
+  while IFS= read -r hook; do
+    [[ -n "$hook" ]] || continue
+    hook_status=0
+    "$ROOT_DIR/bin/control" "$hook" "$@" || hook_status=$?
+    if (( status == 0 )); then status=$hook_status; fi
+  done <<< "$names"
+  return "$status"
+}
+
 operation_notification_enabled() {
   [[ ! -f config/script_jobs_controller.json ]] ||
     python3 -c 'import json,sys
@@ -60,7 +80,16 @@ run_playbook_notified() {
   local label=$2
   local playbook=$3
   shift 3
-  local log_file notification_file status result details
+  local log_file notification_file status result details arg
+
+  for arg in "$@"; do
+    case "$arg" in
+      --check|-C|--syntax-check|--list-hosts|--list-tasks|--list-tags|--help|-h)
+        run_playbook_logged "$category" "$playbook" "$@"
+        return
+        ;;
+    esac
+  done
 
   mkdir -p "${LOG_DIR}"
   log_file="${LOG_DIR}/${category}-$(date -u +'%Y%m%dT%H%M%SZ').log"

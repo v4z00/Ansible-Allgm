@@ -172,7 +172,7 @@ Windows Update, LAPS-Delegation, SYSVOL und private Jobs haben eigene Playbooks.
   "source_hashes": {
     "bin/control.d/windows-base.json": "69380b432916ce0570263b73fc14b86f4e071fb6d477deadae15191b729758c8",
     "bin/control.d/windows-base.sh": "68972150a3b291870ff985a69ef6da99b99e244a79a400275914fc11cc843d6e",
-    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
     "playbooks/windows/base.yml": "06bacf22c5b156a40ad449185f65ab3decfd8c823d749e18600d3bf4958abc67",
     "roles/winrm_https_gpo/tasks/main.yml": "b678f87161df2abf8dd3b19552be143026ed334278d98f09320987160255a3af",
     "roles/winrm_https_gpo/tasks/certificate.yml": "44cf1c45e1e767028a630ff2c731f2bf2c26e86b298e02dbc2c2b26c22f59895"

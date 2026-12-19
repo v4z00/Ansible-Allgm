@@ -16,6 +16,8 @@ CATALOG_REFERENCES = 'descriptions/reference/'
 FENCE = re.compile(r'^(```json\s*\n)(\{.*?\})(\n```)', re.M | re.S)
 NEW_COMPONENT_FILES = {
     'controller_basis': (
+        'scripts/addon_extensions.py',
+        'tools/update_check/security_balance_review.py',
         'tools/release_policy.py',
         'tools/release-publishers/sources.json',
         'tools/release-publishers/stable.pub',
@@ -38,6 +40,7 @@ NEW_COMPONENT_FILES = {
         'scripts/hyperv_inventory.py',
     ),
     'tls_tasks': (
+        'playbooks/pki/tasks/install_root_ca.yml',
         'roles/postfix/tasks/configure.yml',
         'roles/postfix/tasks/verify_relay_tls.yml',
         'roles/checkmk_agent/tasks/managed.yml',
@@ -45,6 +48,8 @@ NEW_COMPONENT_FILES = {
         'roles/checkmk_agent/tasks/verify_registration.yml',
     ),
     'script_jobs': (
+        'roles/script_jobs/tasks/cron_apply.yml',
+        'roles/script_jobs/tasks/cron_guard.yml',
         'artifacts/script-library/lib/common/send_notification.sh',
         'artifacts/script-library/lib/data/notification-channels.tsv',
         'artifacts/script-library/lib/python/notify_channels.py',

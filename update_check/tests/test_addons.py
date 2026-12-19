@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import runpy
 from pathlib import Path
 import re
 import shlex
@@ -171,6 +172,8 @@ class AddonTests(unittest.TestCase):
         substitute_release_transport(repo, self.work / "release-state")
         write(repo, "VERSION.txt", "1.0.0\n")
         write(repo, "update_check/settings_contract.json", {"fields": []})
+        write(repo, "update_check/settings_catalog.json", {"fields": {}})
+        write(repo, "scripts/feature_catalog.json", {"features": {"baseline": {}}})
         write(repo, "update_check/release.json", {"feature_defaults": {}, "manifests": []})
         write(
             repo, "update_check/legacy_sss.json", {"schema": 1, "module": "SSS", "feature": "sss", "files": [SSS_PATH]}
@@ -680,6 +683,53 @@ class AddonTests(unittest.TestCase):
                 write(repo, "controller-addon.json", {**descriptor, **overrides})
                 commit(repo, "SSS")
                 self.assert_blocked()
+
+    def test_addon_mounts_owned_settings_features_hooks_and_menu_without_collisions(self):
+        desc = self.make_addon("Reports")
+        repo = self.repos["Reports"]
+        integrated = {
+            **desc,
+            "settings": {
+                "contract": [{"key": "report_title", "type": "string", "required": False}],
+                "catalog": {"report_title": {"description": "A report title."}},
+            },
+            "features": {"reports": {"description": "Optional reporting."}},
+            "check_hooks": {"dns": ["reports"]},
+            "menu_entries": [{"command": "reports", "label": "Run reports"}],
+            "requires_controller": "1.0.0",
+        }
+        write(repo, "controller-addon.json", {**integrated, "features": {"baseline": {}}})
+        commit(repo, "Reports")
+        self.install("Reports", success=False)
+        write(repo, "controller-addon.json", {**integrated, "requires_controller": "9.0.0"})
+        commit(repo, "Reports")
+        self.install("Reports", success=False)
+        write(repo, "controller-addon.json", integrated)
+        commit(repo, "Reports")
+        self.install("Reports")
+        receipt = json.loads(self.receipt.read_text())
+        self.assertEqual(receipt["owners"]["scripts/addon_extensions/Reports.json"], "Reports")
+        helper = [sys.executable, self.target / "scripts/addon_extensions.py"]
+        self.assertEqual(self.invoke([*helper, "dns"]).strip(), "reports")
+        self.assertEqual(self.invoke([*helper, "menu"]).strip(), "reports\tRun reports")
+        write(self.target, "scripts/addon_extensions/Reports.json", {"name": "Reports"})
+        self.invoke([*helper, "dns"], success=False)
+
+    def test_ci_review_warns_about_replacements_automation_and_unverified_sources(self):
+        helpers = runpy.run_path(str(BASE / "tools/update_check/security_balance_review.py"))
+        notices = list(
+            helpers["warnings_for"](
+                ["roles/example/tasks/main.yml"],
+                "--- a/roles/example/tasks/main.yml\n+++ b/roles/example/tasks/main.yml\n"
+                "-    - name: Discover approved site\n+      ansible.builtin.get_url:\n",
+                {"fields": []},
+                {"fields": [{"key": "site_source", "required": True}]},
+                ["roles/example/tasks/main.yml"],
+            )
+        )
+        self.assertEqual(len(notices), 4)
+        self.assertIn("signed Homelab", notices[0][1])
+        self.assertIn("New required setting site_source", notices[-1][1])
 
     def test_receipted_addon_must_not_be_silently_unregistered(self):
         self.make_addon("SSS")

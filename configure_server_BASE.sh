@@ -190,6 +190,13 @@ tags=(
   ''
   ''
 )
+addon_menu="$(python3 "$ROOT_DIR/scripts/addon_extensions.py" menu)" || die 'Add-on-Menü konnte nicht geprüft werden.'
+while IFS=$'\t' read -r addon_command addon_label; do
+  [[ -n "$addon_command" ]] || continue
+  labels+=("$addon_label")
+  playbooks+=("__addon__${addon_command}")
+  tags+=('')
+done <<< "$addon_menu"
 
 printf '\n%b%s%b\n' "$CYAN" "$(controller_tr baseconfig.actions)" "$NC"
 for index in "${!labels[@]}"; do
@@ -243,6 +250,8 @@ for index in "${selected[@]}"; do
       # Bootstrap prompts for each selected host's initial access separately.
       [[ "${option}" == '--ask-pass' || "${option}" == '--ask-become-pass' ]] || command+=("${option}")
     done
+  elif [[ "$playbook" == __addon__* ]]; then
+    command=("${ROOT_DIR}/bin/control" "${playbook#__addon__}" --limit "${target_hosts}" "${common_options[@]}")
   else
     command=(ansible-playbook -i "${INVENTORY_DIR}" "${playbook}" --limit "${target_hosts}")
     [[ -n "${tag}" ]] && command+=(--tags "${tag}")

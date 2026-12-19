@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "artifacts/script-library/lib/python"))
 import local_extensions  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+import addon_extensions  # noqa: E402
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 
@@ -953,7 +954,12 @@ def audit(root, here, only=None):
             if only is None or only == result['id']:
                 report['components'].append(result)
     if only is None or only == 'settings':
-        report['settings'] = check_settings(root, load_json(here / 'settings_contract.json'))
+        contract = load_json(here / 'settings_contract.json')
+        extensions = addon_extensions.load(root)
+        if extensions:
+            catalog = load_json(here / 'settings_catalog.json')
+            contract['fields'], _, _ = addon_extensions.merge(contract['fields'], catalog['fields'], {}, extensions)
+        report['settings'] = check_settings(root, contract)
     extension_manifests = list(addon_manifests)
     for module in addon_manifests:
         if only is None or only == module["id"]:

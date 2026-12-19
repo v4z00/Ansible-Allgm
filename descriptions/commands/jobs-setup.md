@@ -45,7 +45,7 @@ Run `bin/control jobs-setup --check` to preview the local schedules and remove `
   "source_hashes": {
     "bin/control.d/jobs-setup.json": "63f430f3a1d80bda375415318e53f93178042deded2bc1ab0da12d072a644e1a",
     "bin/control.d/jobs-setup.sh": "f8a0f70ed8b305ec857d72a3e7c56c1a300594e10ab15d9800d3f7279675647d",
-    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c",
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
     "playbooks/scripts/setup_controller.yml": "7d6e336721b80f30686c4eb87e412a7343142edf2ade81182471c68d275d66c8"
   },
   "i18n": {

@@ -131,7 +131,7 @@ Docker-Push/Docker-Deploy baut Compose-Dienste mit einem build-Abschnitt auf dem
   "source_hashes": {
     "bin/control.d/docker-deploy-all.json": "4d934e7b946a173cb2aa5d47132e2170fc3220775cda3d34426f0152268b6ffc",
     "bin/control.d/docker-deploy-all.sh": "6b68ffcd6b2aad57fcc3dcad565edd6a59da0b9faa86347bf42acb61ae5634c1",
-    "lib/control/helpers.sh": "5e76aa6b8a3dc69fe5a64e79f5f6638cfc7515a42e2e79ec70aee6def75f8c9c"
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049"
   },
   "i18n": {
     "de": {

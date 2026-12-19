@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 import yaml  # noqa: E402 - Import after disabling bytecode writes.
+import addon_extensions  # noqa: E402
 from controller_i18n import cli_args, machine_report, status_text, tr  # noqa: E402
 
 
@@ -154,8 +155,9 @@ def collect(root, commands, catalog_path=None):
     root = Path(root).resolve()
     catalog_path = Path(catalog_path) if catalog_path else root / 'scripts/feature_catalog.json'
     catalog = json.loads(catalog_path.read_text())
+    _, _, features = addon_extensions.merge([], {}, catalog['features'], addon_extensions.load(root))
     expected = {}
-    for feature, info in catalog['features'].items():
+    for feature, info in features.items():
         expected[('group_vars/all/settings.yml', ('features', feature))] = {
             'feature': feature,
             'sources': info.get('sources', []),
@@ -181,6 +183,8 @@ def collect(root, commands, catalog_path=None):
                 cache[path] = (None, 'UNGUELTIGER_PFAD')
         settings, error = cache[path]
         status, missing = (error, False) if error else _flag_status(settings, keys)
+        if missing and info['feature'] not in catalog['features']:
+            status = 'DEAKTIVIERT'
         row = dict(info, path=path, key='.'.join(keys), status=status)
         row['warning'] = status not in {'AKTIV', 'DEAKTIVIERT'}
         if missing and info.get('legacy_default'):

@@ -28,6 +28,7 @@ CODE_DIRS = {
     "update_check",
 }
 CODE_FILES = {
+    "CONTRACTS.md",
     "SECURITY-BALANCE.md",
     "configure_server_BASE.sh",
     "controller-base.json",

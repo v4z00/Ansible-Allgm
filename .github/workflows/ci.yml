@@ -41,6 +41,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Configure the checked-out workspace
         run: |
@@ -66,6 +67,10 @@ jobs:
 
       - name: Verify SHA-256 manifest
         run: python3 update_check/staging_manifest.py verify Allgm HEAD
+
+      - name: Review automation and current Homelab replacement paths
+        if: matrix.name == 'Ubuntu'
+        run: python3 tools/update_check/security_balance_review.py
 
       - name: ShellCheck
         run: |

@@ -5,7 +5,9 @@ from pathlib import PurePosixPath
 import re
 import stat
 import subprocess
+import sys
 
+import addon_extensions
 import staging_manifest as manifest
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*\Z")
@@ -124,10 +126,14 @@ def descriptor(source, name):
         and meta.get("schema") == 1
         and meta.get("kind") == "addon"
         and meta.get("name") == name
-        and meta.get("replaces") == []
+        and isinstance(meta.get("replaces"), list)
         and meta.get("authentication", "anonymous") in {"anonymous", "token-file"},
         "Invalid add-on descriptor or module name",
     )
+    for path in meta["replaces"]:
+        checked_path(path)
+    if meta["replaces"]:
+        print(f"Warning: {name} uses transitional replaces declarations; collisions remain refused.", file=sys.stderr)
     payload, exports = meta.get("payload"), meta.get("exports", {})
     require(isinstance(payload, list) and isinstance(exports, dict), "Invalid payload/exports")
     prefix = meta.get("mount_prefix", "")
@@ -173,15 +179,42 @@ def descriptor(source, name):
         )
         mapping[rel] = target
     require(mapping, "Empty add-on")
+    require(set(meta["replaces"]) <= set(mapping.values()), "Each transitional replacement must name an exported path")
+    if meta.keys() & addon_extensions.KEYS:
+        addon_extensions.metadata(meta)
+        declared = {
+            entry["name"]
+            for rel, target in mapping.items()
+            if re.fullmatch(r"bin/control\.d/[A-Za-z0-9_-]+\.json", target)
+            for entry in manifest.load(source / rel)["commands"]
+        }
+        hooks = {command for commands in meta.get("check_hooks", {}).values() for command in commands}
+        menu = {entry["command"] for entry in meta.get("menu_entries", [])}
+        require(hooks | menu <= declared, "Add-on hooks and menu entries must reference its exported commands")
+        mapping["controller-addon.json"] = f"{addon_extensions.DIRECTORY}/{name}.json"
     return meta, mapping
 
 
-def combine(base_files, base_owners, addons):
+def combine(base_files, base_owners, addons, *, controller_version=None):
     combined, owners = dict(base_files), dict(base_owners)
     occupied, directories = set(), {}
     for target in combined:
         reserve(target, occupied, directories)
-    for name, (root, _, mapping) in addons.items():
+    extensions = [meta for _, meta, _ in addons.values() if meta.keys() & addon_extensions.KEYS]
+    if extensions:
+        require(
+            "scripts/addon_extensions.py" in base_files, "The selected controller does not support add-on extensions"
+        )
+        contract = manifest.load(base_files["update_check/settings_contract.json"])
+        catalog = manifest.load(base_files["update_check/settings_catalog.json"])
+        features = manifest.load(base_files["scripts/feature_catalog.json"])
+        addon_extensions.merge(contract["fields"], catalog["fields"], features["features"], extensions)
+    for name, (root, meta, mapping) in addons.items():
+        if minimum := meta.get("requires_controller"):
+            require(
+                addon_extensions.version(controller_version) >= addon_extensions.version(minimum),
+                f"{name} requires Allgm {minimum} or newer",
+            )
         for rel, target in mapping.items():
             reserve(target, occupied, directories)
             combined[target], owners[target] = root / rel, name

@@ -572,17 +572,30 @@
       "default": 587
     },
     "postfix_relay_ca_src": {
-      "description": "Optionales öffentliches CA-Bundle auf dem Controller; ohne Override verwendet auch ein IP-freigegebener Relay die System-CAs.",
+      "description": "Optionales öffentliches CA-Bundle auf dem Controller; Standard ist Systemtrust.",
       "source": "examples/settings/all_settings.example.yml",
-      "example": "",
-      "example_only": false,
-      "default": ""
+      "example": "/absolute/path/to/relay-ca.pem",
+      "example_only": true
     },
     "postfix_relay_tls_name": {
       "description": "Optionaler DNS-Name im Relay-Zertifikat; Standard ist der Relay-Hostname.",
       "source": "examples/settings/all_settings.example.yml",
       "example": "mail.example.invalid",
+      "example_only": true
+    },
+    "tls_validate_certs.postfix_relay": {
+      "description": "SMTP-Relay-Zertifikat prüfen (erbt den TLS-Standard). false verlangt weiter STARTTLS.",
+      "source": "examples/tls/settings.example.yml",
+      "default": true,
       "example_only": false
+    },
+    "pki_root_ca_source": {
+      "description": "Konfigurationswert pki_root_ca_source fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
+      "source": "settings_contract.json"
+    },
+    "pki_root_ca_name": {
+      "description": "Konfigurationswert pki_root_ca_name fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
+      "source": "settings_contract.json"
     },
     "postfix_mail_domain": {
       "description": "Konfigurationswert postfix_mail_domain fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
@@ -796,11 +809,35 @@
       "example": "",
       "example_only": true
     },
+    "windows_telegraf_exe_src": {
+      "description": "Bereitgestellte Telegraf-Datei auf dem Controller; A0 ermittelt ihren SHA-256.",
+      "source": "settings_contract.json"
+    },
+    "windows_telegraf_exe_sha256": {
+      "description": "Optionaler SHA-256-Pin für die bereitgestellte Telegraf-Datei.",
+      "source": "settings_contract.json"
+    },
+    "windows_gpo_baselines": {
+      "description": "Zusätzliche GPO-Profile; werden mit windows_gpo_profiles zusammengeführt.",
+      "source": "settings_contract.json"
+    },
+    "windows_admx_source_ssh": {
+      "description": "Optionale hostkey-verifizierte SSH-Quelle für das ADMX-Archiv.",
+      "source": "settings_contract.json"
+    },
+    "windows_admx_source_sha256": {
+      "description": "Optionaler SHA-256-Pin für das ADMX-Archiv der SSH-Quelle.",
+      "source": "settings_contract.json"
+    },
     "checkmk_artifact_ssh": {
       "description": "OpenSSH-Alias oder USER@HOST der Checkmk-Site bzw. des Docker-Hosts; Hostschluessel vorab verifizieren.",
       "source": "examples/checkmk/settings.example.yml",
       "example": "checkmk-source.example.invalid",
       "example_only": true
+    },
+    "checkmk_receiver_sha256": {
+      "description": "Optionaler SHA-256-Pin für das Receiver-Zertifikat der SSH-geprüften Site.",
+      "source": "settings_contract.json"
     },
     "checkmk_agent_package_src": {
       "description": "Konfigurationswert checkmk_agent_package_src fuer die bestehende Rolle; Bedeutung und Typ anhand des zugeordneten Beispiels pruefen.",
@@ -1252,12 +1289,6 @@
       "default": true,
       "example_only": false
     },
-    "tls_validate_certs.postfix_relay": {
-      "description": "SMTP-Relay-Zertifikat prüfen (erbt den TLS-Standard). false verlangt weiter STARTTLS.",
-      "source": "examples/tls/settings.example.yml",
-      "default": true,
-      "example_only": false
-    },
     "tls_validate_certs.checkmk_agent_download": {
       "description": "Zertifikatspruefung fuer: Agentpaket herunterladen. true prueft, false ueberspringt nur diese Aufgabe.",
       "source": "examples/tls/settings.example.yml",
@@ -1598,6 +1629,8 @@
     "checkmk_migration_plan",
     "portainer_check_port",
     "portainer_check_timeout",
+    "postfix_relay_ca_src",
+    "postfix_relay_tls_name",
     "portainer_check_host",
     "controller_reports_dir",
     "apache_certificate_filename",

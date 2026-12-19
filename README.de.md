@@ -3,6 +3,7 @@
 # Ansible-Allgm
 
 [Sicherheit und Automatik](SECURITY-BALANCE.md)
+· [Controller-Verträge](CONTRACTS.md)
 
 **[Auf Debian 12 oder 13 installieren](INSTALL.de.md)** · Signierte Installation, Update und Rückweg
 

@@ -48,6 +48,7 @@ def build(package, home=False):
         'portainer_check_port': 'TCP-Port für den optionalen Portainer-Test.',
         'portainer_check_timeout': 'Wartezeit für den Portainer-TCP-Test in Sekunden.',
         'checkmk_server': 'Adresse und Port des Checkmk-Agent-Receivers fuer die TLS-Registrierung.',
+        'checkmk_receiver_sha256': 'Optionaler SHA-256-Pin für das Receiver-Zertifikat der SSH-geprüften Site.',
         'checkmk_server_url': 'HTTPS-Basisadresse der Checkmk-Weboberflaeche/API, ohne Site-Unterpfad.',
         'checkmk_site': 'Name der Checkmk-Site; wird fuer API- und Agentregistrierung verwendet.',
         'checkmk_download_base_url': 'Downloadverzeichnis fuer Agentpaket und Plugins auf deiner Checkmk-Site.',
@@ -79,6 +80,13 @@ def build(package, home=False):
         'rsyslog_protocol': 'Transportprotokoll der zentralen Syslog-Weiterleitung: tcp oder udp.',
         'rsyslog_target_host': 'Zielserver fuer die zentrale Syslog-Weiterleitung.',
         'rsyslog_target_port': 'Port des zentralen Syslog-Empfaengers.',
+        'postfix_relay_ca_src': 'Optionales öffentliches CA-Bundle auf dem Controller; Standard ist Systemtrust.',
+        'postfix_relay_tls_name': 'Optionaler DNS-Name im Relay-Zertifikat; Standard ist der Relay-Hostname.',
+        'windows_telegraf_exe_src': 'Bereitgestellte Telegraf-Datei auf dem Controller; A0 ermittelt ihren SHA-256.',
+        'windows_telegraf_exe_sha256': 'Optionaler SHA-256-Pin für die bereitgestellte Telegraf-Datei.',
+        'windows_gpo_baselines': 'Zusätzliche GPO-Profile; werden mit windows_gpo_profiles zusammengeführt.',
+        'windows_admx_source_ssh': 'Optionale hostkey-verifizierte SSH-Quelle für das ADMX-Archiv.',
+        'windows_admx_source_sha256': 'Optionaler SHA-256-Pin für das ADMX-Archiv der SSH-Quelle.',
         'system_timezone': 'Zeitzone fuer die verwalteten Systeme, zum Beispiel Europe/Berlin.',
         'chrony_ntp_servers': 'Liste der Zeitserver. LXC-Ausnahmen der bestehenden Rolle bleiben erhalten.',
         'bootstrap_public_key_file': (
@@ -131,6 +139,8 @@ def build(package, home=False):
         'checkmk_migration_plan': ('/srv/reports/checkmk_migration_plan.yml', True),
         'portainer_check_port': (9443, False),
         'portainer_check_timeout': (5, False),
+        'postfix_relay_ca_src': ('/absolute/path/to/relay-ca.pem', True),
+        'postfix_relay_tls_name': ('mail.example.invalid', True),
     }
     descriptions['checkmk_artifact_ssh'] = (
         'OpenSSH-Alias oder USER@HOST der Checkmk-Site bzw. des Docker-Hosts; Hostschluessel vorab verifizieren.'
@@ -203,6 +213,10 @@ def build(package, home=False):
                 )
             elif task == 'ntfy_notification':
                 info['description'] = 'ntfy-Zertifikate prüfen.'
+            elif task == 'postfix_relay':
+                info['description'] = (
+                    'SMTP-Relay-Zertifikat prüfen (erbt den TLS-Standard). false verlangt weiter STARTTLS.'
+                )
         if key == 'rsyslog_protocol':
             info['choices'] = ['tcp', 'udp']
             info['default'] = 'tcp'

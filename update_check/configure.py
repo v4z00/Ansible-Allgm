@@ -246,8 +246,9 @@ def configure(
     root, here, api, sort_only=False, input_fn=input, secret_fn=getpass.getpass, print_fn=print, selected_keys=None
 ):
     """api ist das bereits SHA-gepruefte gemeinsame Pruefmodul; Eingaben explizit."""
-    catalog = api.load_json(here / 'settings_catalog.json')
-    contract = api.load_json(here / 'settings_contract.json')
+    contract, catalog = api.addon_extensions.settings(
+        root, api.load_json(here / 'settings_contract.json'), api.load_json(here / 'settings_catalog.json')
+    )
     varbase = api.variable_base(root) / 'all'
     if (varbase / 'settings.yml').is_symlink() or (varbase / 'secrets.yml').is_symlink():
         raise ConfigureError(tr("wizard.config_link"))

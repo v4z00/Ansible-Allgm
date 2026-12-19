@@ -163,6 +163,14 @@ def guards(root, combined, temporary, local_files=()):
     install.copy_code(combined, stage)
     here = stage / "update_check"
     contract = check.load_json(here / "settings_contract.json")
+    extensions = [
+        check.load_json(source)
+        for path, source in combined.items()
+        if Path(path).parent.as_posix() == check.addon_extensions.DIRECTORY
+    ]
+    if extensions:
+        catalog = check.load_json(here / "settings_catalog.json")
+        contract["fields"], _, _ = check.addon_extensions.merge(contract["fields"], catalog["fields"], {}, extensions)
     variables = check.check_settings(root, contract, code_root=stage, report_unknown=False, check_links=False)
     issues = [
         {"key": row["key"], "status": row["status"]}
@@ -247,7 +255,9 @@ def rollout(root, args, local_report):
             name = by_key[key]
             addons[name] = checkout(folder / name, name, addon=True)
             sources[name] = addons[name][0]
-        combined, owners = install.addon.combine(combined, owners, addons)
+        combined, owners = install.addon.combine(
+            combined, owners, addons, controller_version=install.version_for(allgm)
+        )
         layout = {"owners": owners, "modules": install.addon.module_info(sources, addons, install.version_for, branch)}
         for name, release in provenance.items():
             layout["modules"][name]["release"] = release
