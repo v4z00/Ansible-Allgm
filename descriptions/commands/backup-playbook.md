@@ -46,9 +46,9 @@ separate operation notification. `--check` lists the selected hosts.
     "playbooks/backup/backup_all.yml"
   ],
   "source_hashes": {
-    "bin/control.d/backup-playbook.json": "2de0c0900a4de0c120cfbbcbf076245a871319ad3b51f07bbc6ebbc525741305",
+    "bin/control.d/backup-playbook.json": "bf32ae104c71d80a06bf052d190726b928c087e4dd688595985721a220b40cf5",
     "bin/control.d/backup-playbook.sh": "84e97659d11b0aa4640022280eaf3a981f85178a24d9d7cc52e9633e4b384c1e",
-    "playbooks/backup/backup_all.yml": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca"
+    "playbooks/backup/backup_all.yml": "17766fe3b281af9bd162931b73c0dd9408e56908be0a3d3e41c36fc3eb0cb59f"
   },
   "i18n": {
     "de": {

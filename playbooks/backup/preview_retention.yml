@@ -1,6 +1,7 @@
 ---
 - name: Preview retention for selected host archives
-  hosts: all_linux_systems
+  # Same host selection as backup_all.yml.
+  hosts: all_linux_systems:all_script_hosts:checkmk_proxmox_hosts:bond_monitor_backup_hosts:certificate_backup_hosts
   gather_facts: false
   vars:
     backup_retention_preview: true
@@ -17,5 +18,7 @@
     - name: Read current archive retention decisions for this host
       ansible.builtin.include_tasks: tasks/host.yml
       when:
-        - features.backup | default(false) | bool
+        - >-
+          (features.backup if (features is mapping and 'backup' in features)
+           else lookup('ansible.builtin.env', 'ALLGM_BACKUP_FEATURE_GATE') == '1') | bool
         - not ansible_check_mode

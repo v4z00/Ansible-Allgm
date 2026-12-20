@@ -1,0 +1,34 @@
+---
+# Status-only coverage check for bin/control backup --coverage: the same plays,
+# host selection and kind/source decisions as backup_all.yml, without any
+# connection to hosts, mount check, archive or log of values. The summary holds
+# counts, kind names and fixed reasons only.
+- name: Resolve the backup selection without backing up
+  ansible.builtin.import_playbook: backup_all.yml
+  vars:
+    backup_coverage_only: true
+
+- name: Summarize the backup coverage
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  pre_tasks:
+    - name: Require an explicit target selection and the private summary file of bin/control
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+          - lookup('ansible.builtin.env', 'ALLGM_BACKUP_COVERAGE_FILE') is match('^/')
+        quiet: true
+      no_log: true
+      tags: [always]
+  tasks:
+    - name: Write counts and categories only
+      ansible.builtin.copy:
+        dest: "{{ lookup('ansible.builtin.env', 'ALLGM_BACKUP_COVERAGE_FILE') }}"
+        mode: '0600'
+        content: >-
+          {{ groups | backup_coverage_summary(hostvars | backup_coverage_results(groups.all),
+                                              lookup('ansible.builtin.env', 'ALLGM_BACKUP_COVERAGE_LIMIT'))
+             | to_json }}
+      no_log: true

@@ -127,7 +127,7 @@
     "descriptions/playbooks/playbooks__scripts__stage_library.md": "8c49026156df9000d45a6229472b995640a1c15427d832a763bac6a4b57393ab",
     "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
     "lib/control/i18n.sh": "920fb9fde9ec3fcde1c86bc1578d6cf5aef3520491d50ea5b02db7a0c5727a53",
-    "lib/controller_environment.sh": "4972da189ec95eb1e86702f134f3a25118b596e40e7baa6f7563673013b4f55f",
+    "lib/controller_environment.sh": "52a5b83b86ff80a63f5f617270ff72681198e91aba0a69cd21098e3fb566cb56",
     "lib/i18n/de.json": "ac8ceb7e71b6adc64e22a47c02aa59a9b338452e2bccf7afc3539c95df70cfad",
     "lib/i18n/de/entrypoints.json": "9755947b21da950ab51c599893e159a004ddc765aeab5d7047bf2160d292c388",
     "lib/i18n/de/errors.json": "847015aa6dafe1ad7d2af606cccde362ed0b96b8154dd01eb4ac9a8a0b90495b",
@@ -269,7 +269,7 @@
     "tools/release-publishers/staging.pub": "c9aae018d8946baa65700230c16aeaa1a8aa4e1985a0ad5fbc324a2f2fbea271",
     "scripts/addon_extensions.py": "63584922c21eacecdab4ad57677c9d637da17171baf3060fc69d122349d8da9b",
     "tools/update_check/security_balance_review.py": "6c8a3feb5b65820aae90b1d1eb2747fbd5f2476937b3a3b7ff9bcf3c3c1d484a",
-    "scripts/controller_local_settings.py": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a",
+    "scripts/controller_local_settings.py": "61239d1e3e8512ff2625d64804b46a2bbe75cd82f64644a9df1844204f4dc2db",
     "lib/ansible_plugins/vars/controller_local_settings.py": "72686c093b6e70f705903b7a54e0b13c86e87bfee778fd9f5b6f1f7d193ed3e8"
   },
   "scope": "Basis und lokale Controller-Installation",

@@ -9,7 +9,7 @@
       "feature_default": false,
       "requires": ["bin/control.d/backup.sh", "lib/control/helpers.sh", "playbooks/backup/backup_all.yml"],
       "aliases": [],
-      "usage": "--limit HOST [--check]"
+      "usage": "--limit HOST [--check | --coverage]"
     }
   ]
 }

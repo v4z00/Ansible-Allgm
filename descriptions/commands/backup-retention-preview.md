@@ -55,7 +55,7 @@ deletion. For the controller itself run
   "source_hashes": {
     "bin/control.d/backup-retention-preview.json": "72ad559b2ea8075e46722e0dfbe62549c89484879a861616124a39e985102c5f",
     "bin/control.d/backup-retention-preview.sh": "8d5ede896972373087610aba2ddb1f5fde058124f014aa7063051ade73e6d279",
-    "playbooks/backup/preview_retention.yml": "a004073b8204ff64dcafff4d1df98347d795533734dcd155a6e2a802d8dcde93",
+    "playbooks/backup/preview_retention.yml": "ac01d30a9f4fdb18c9bb5b8e1415de943b8c2d65f0ba993bc3305c3cd4195c4a",
     "playbooks/backup/tasks/commit.yml": "7644c980287b8cdaab6e15407a05f145a99e633a06c9602f0364adc431efe057"
   },
   "i18n": {

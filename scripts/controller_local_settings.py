@@ -95,10 +95,6 @@ def read_private(root):
         if os.path.lexists(root / RELATIVE):
             raise LocalSettingsError('Die Ablage .local ist kein echtes Verzeichnis.')
         return None
-    if info.st_uid not in owners or info.st_mode & 0o022:
-        raise LocalSettingsError(
-            'Die Ablage .local muss dem Controller-Konto gehören und darf nicht fremd beschreibbar sein.'
-        )
     try:
         directory = os.open(root / DIRECTORY, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     except OSError:
@@ -107,9 +103,16 @@ def read_private(root):
         try:
             fd = os.open(NAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         except FileNotFoundError:
+            # No supplement: .local keeps whatever mode other tools gave it (unchanged behavior).
             return None
         except OSError:
             raise LocalSettingsError('Die Datei ist nicht lesbar oder ein symbolischer Link.') from None
+        info = os.fstat(directory)
+        if info.st_uid not in owners or info.st_mode & 0o022:
+            os.close(fd)
+            raise LocalSettingsError(
+                'Die Ablage .local muss dem Controller-Konto gehören und darf nicht fremd beschreibbar sein.'
+            )
         with os.fdopen(fd, 'rb') as handle:
             info = os.fstat(handle.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:

@@ -12,7 +12,10 @@
     - name: Require an explicitly configured local mount and enabled backups
       ansible.builtin.assert:
         that:
-          - backup_root is defined and backup_root is string and backup_root.startswith('/') and backup_root != '/'
+          # backup_root may also come from the legacy playbooks/backup/vars/settings.yml (checked in preflight).
+          - >-
+            (backup_root is defined and backup_root is string and backup_root.startswith('/') and backup_root != '/')
+            or (backup_root is not defined and (playbook_dir ~ '/vars/settings.yml') is file)
           - features.backup | default(false) | bool
       tags: [always]
 

@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "CONTRACTS.md": {
-      "sha256": "d1cb31762723f0ae8a48ea47648522acea04586e6536575a32bc4e76e29bbb7b",
+      "sha256": "89b21d2e6125785e760799e22d166b822c1f845fa3beefba96244b650680f733",
       "mode": "0644"
     },
     "SECURITY-BALANCE.md": {
@@ -367,7 +367,7 @@
       "mode": "0755"
     },
     "bin/control.d/backup-playbook.json": {
-      "sha256": "2de0c0900a4de0c120cfbbcbf076245a871319ad3b51f07bbc6ebbc525741305",
+      "sha256": "bf32ae104c71d80a06bf052d190726b928c087e4dd688595985721a220b40cf5",
       "mode": "0644"
     },
     "bin/control.d/backup-playbook.sh": {
@@ -383,11 +383,11 @@
       "mode": "0755"
     },
     "bin/control.d/backup.json": {
-      "sha256": "44031772d12c4ca1d761b1f21c3669e19a75d55fff15c93cb4f8cc771907bb07",
+      "sha256": "20601fcd4be71929a3ba9e97f15ffcb06c8987035666942985072ef1d9b60417",
       "mode": "0644"
     },
     "bin/control.d/backup.sh": {
-      "sha256": "3087920f6c6325d68062787ae82dcc501ed9c559dacba6d7bfa09d9214885950",
+      "sha256": "28a7b9fdd34ff2aa2980a55f310da210c7f80546102949c6dd8321e10ae06eb2",
       "mode": "0755"
     },
     "bin/control.d/base-all.json": {
@@ -971,23 +971,23 @@
       "mode": "0644"
     },
     "descriptions/commands/backup-archive-apply.md": {
-      "sha256": "edd836fc17725f92e5a9705dc93c992ffd9ffa4168c29f5aa330e77d6c978a86",
+      "sha256": "23914be65a4b7e7865a262824409a49de94b04f86226dd85a6077f4f99b03254",
       "mode": "0644"
     },
     "descriptions/commands/backup-archive-preview.md": {
-      "sha256": "3303d5fd5a06eb2fb4785cc29f2dcf0806b4d75091ae109db67a494c20bb9415",
+      "sha256": "4d9b08a04db5f1aceda6240bc6b36769f5065f27eb6b5b81c106390eb71e234c",
       "mode": "0644"
     },
     "descriptions/commands/backup-playbook.md": {
-      "sha256": "7d773e9de74fce26f5ea00beec2b878deb4c1a7c41228b4c32ee826085521799",
+      "sha256": "7f91cd5d7fc910bb84a438e46e3f45226e7d54a5642046a2102475b83a1d8e91",
       "mode": "0644"
     },
     "descriptions/commands/backup-retention-preview.md": {
-      "sha256": "2aaa25c64bde050413688a2f310d803df8e9bdf250a376c229e4ecc8b124dd99",
+      "sha256": "be5a1b57f627340ac37bb2eb5808faf1f862f9a4c2c55f13c751fe8c4b2d8813",
       "mode": "0644"
     },
     "descriptions/commands/backup.md": {
-      "sha256": "277694f755ae7bc89e1473b19ccb4347c116502070d2dc2e44c47861c6c196fa",
+      "sha256": "fe9e3ab24a48e05220b34f3763a880d6c16e27e61d53eed5dd4c153083ef3b70",
       "mode": "0644"
     },
     "descriptions/commands/base-all.md": {
@@ -1035,7 +1035,7 @@
       "mode": "0644"
     },
     "descriptions/commands/controller-backup.md": {
-      "sha256": "c1d397168353142f9ebe02bd99f921e4b97a7b95ecf22bcac121eac7d2b683d3",
+      "sha256": "43839cc8451703ca66c9bf767cc008a605f48ba37ac52281f011c4ad12b7b738",
       "mode": "0644"
     },
     "descriptions/commands/controller-restore.md": {
@@ -1183,7 +1183,7 @@
       "mode": "0644"
     },
     "descriptions/commands/schedules.md": {
-      "sha256": "6d27a454836054e98b90184b7f5528d5f4c70f764a7e89d7d2961e43245970ed",
+      "sha256": "f88f4bfe56f50cb9268ddd9f9b75296473befc64813b362da06aaec5e5c72970",
       "mode": "0644"
     },
     "descriptions/commands/scripts-deploy.md": {
@@ -1259,7 +1259,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/controller-local-settings.md": {
-      "sha256": "e0f826c5929e38deb9c6608424c6020cb311ff64c6204eae3ec4631379c8a116",
+      "sha256": "a5304502a4cc1527c92e3da38c7f6c96e52c5f88d2c2ea4f46ae7b39fa0382d1",
       "mode": "0644"
     },
     "descriptions/configurations/gpo-tasks.md": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "1e2b7d7c23665a68dc714541c75be29661d4582a5ae2c1d52321f6f359afdd1a",
+      "sha256": "a40d861c03a7334df936db9d7492eeedee0acdfe22ba850d188168a30d218471",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1667,7 +1667,7 @@
       "mode": "0644"
     },
     "lib/controller_environment.sh": {
-      "sha256": "4972da189ec95eb1e86702f134f3a25118b596e40e7baa6f7563673013b4f55f",
+      "sha256": "52a5b83b86ff80a63f5f617270ff72681198e91aba0a69cd21098e3fb566cb56",
       "mode": "0644"
     },
     "lib/i18n/de.json": {
@@ -1723,11 +1723,11 @@
       "mode": "0644"
     },
     "playbooks/backup/archive_legacy.yml": {
-      "sha256": "445438c2196dbcc00ad9bdeb5c1bd2fca82102bdf90a58a99a4905383a364693",
+      "sha256": "83ac7c59156fad4cd8a34ff7f8bbe6923f85d27e520cc9c007b3db1ceae4eefa",
       "mode": "0644"
     },
     "playbooks/backup/backup_all.yml": {
-      "sha256": "9ad922683d2fd9ce3f0ca35638d34a8d490fc6738c27c80b87b824611f328cca",
+      "sha256": "17766fe3b281af9bd162931b73c0dd9408e56908be0a3d3e41c36fc3eb0cb59f",
       "mode": "0644"
     },
     "playbooks/backup/backup_certificates.yml": {
@@ -1750,12 +1750,20 @@
       "sha256": "a43473333696f856929a7db4810ee5360b44925cb4eaea6514f67ba55cc32c90",
       "mode": "0644"
     },
+    "playbooks/backup/coverage.yml": {
+      "sha256": "1c15ca39c95bd36fe961d9fe4187d001bef9974414b2b1f84b0495ffd78719eb",
+      "mode": "0644"
+    },
+    "playbooks/backup/filter_plugins/backup_selection.py": {
+      "sha256": "595f9f65fd7e1b373120681c530cd6e7ac2877e4c068b90d2e252bf29f58a239",
+      "mode": "0644"
+    },
     "playbooks/backup/notify.yml": {
       "sha256": "61f02a6a9f7a94db479291c397afed7521ac1060b5e1b505c8d388e4c1a04c74",
       "mode": "0644"
     },
     "playbooks/backup/preview_retention.yml": {
-      "sha256": "a004073b8204ff64dcafff4d1df98347d795533734dcd155a6e2a802d8dcde93",
+      "sha256": "ac01d30a9f4fdb18c9bb5b8e1415de943b8c2d65f0ba993bc3305c3cd4195c4a",
       "mode": "0644"
     },
     "playbooks/backup/tasks/commit.yml": {
@@ -1763,7 +1771,7 @@
       "mode": "0644"
     },
     "playbooks/backup/tasks/host.yml": {
-      "sha256": "1e33731f758d5238dd8974e2cfcb42030629a37113756fab2ee4fa39cae59b5a",
+      "sha256": "0d3c4f2a17d027cdc0c4f0e4a59bf03389adabec0f9548535110d5828008a72f",
       "mode": "0644"
     },
     "playbooks/backup/tasks/host_kind.yml": {
@@ -1775,7 +1783,7 @@
       "mode": "0644"
     },
     "playbooks/backup/tasks/load_defaults.yml": {
-      "sha256": "133cae54b4ee25695c94ae318406853d46595229256b9fb072218ff7f4aca78b",
+      "sha256": "1bcbae0e4c6f0250930f73b5f6a66668261de3eec3666af9068f50809ea00137",
       "mode": "0644"
     },
     "playbooks/backup/tasks/preflight.yml": {
@@ -2803,7 +2811,7 @@
       "mode": "0644"
     },
     "scripts/controller_local_settings.py": {
-      "sha256": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a",
+      "sha256": "61239d1e3e8512ff2625d64804b46a2bbe75cd82f64644a9df1844204f4dc2db",
       "mode": "0644"
     },
     "scripts/controller_schedules.py": {
@@ -3043,7 +3051,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_controller_local_settings.py": {
-      "sha256": "0fb4744a8b5ca40ebfe49849c110e1e92f677679fa0abb887ea2b7b51da44f8a",
+      "sha256": "160a161b4207e2df57cfdae634487080f7fd2bb2e22b0e7a4dff7487a0202024",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_schedules.py": {
@@ -3063,7 +3071,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_host_backup_integration.py": {
-      "sha256": "2db200fd77c8fde2170345edaae44ec031559665af3443e5f75191f626f36c8d",
+      "sha256": "f0aee7973b3f476d8a64d701c2a770eeb4e57fb4b11b5d74dd2297fc49269309",
       "mode": "0644"
     },
     "tools/job_tests/test_host_backup_smb.py": {
@@ -3271,7 +3279,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "141c6d26785a78202fec8f93099d5decaf85285a150c57ff5c775fb3832a3167",
+      "sha256": "095d62fd01a8c433bec214c467e9fd89617b38645f8cf80feaaa5fc8c6873cbd",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3291,7 +3299,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "455327200497d009287df98a8f4bd8cccb7a481d59d56a061a422174229fa2b6",
+      "sha256": "56e18b9f11bdef0070bbd42efc7d45582fa6562afad46c2f9f83a3771c2c3b75",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {

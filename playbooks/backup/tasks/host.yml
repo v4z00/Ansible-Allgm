@@ -1,30 +1,55 @@
 ---
 - name: Load defaults shared by file collectors and external collectors
   ansible.builtin.include_tasks: load_defaults.yml
+  vars:
+    backup_legacy_fail: false
 
-- name: Resolve built-in and inventory-configured sources
+# Group memberships (all_linux_systems, all_script_hosts, checkmk_proxmox_hosts,
+# bond_monitor_backup_hosts, certificate_backup_hosts), host_backup_paths and
+# host_backup_kinds decide the kinds; see filter_plugins/backup_selection.py.
+- name: Resolve the backup kinds and sources for this host
   ansible.builtin.set_fact:
-    backup_linux_sources: >-
-      {{ {'cron': none}
-         | combine({'fstab': ['/etc/fstab'], 'scripts': [script_path | default('/scripte')]}
-                   if inventory_hostname in groups.get('all_script_hosts', []) else {})
-         | combine({'root': ['/root']} if inventory_hostname in groups.get('checkmk_proxmox_hosts', []) else {})
-         | combine(host_backup_paths | default({})) }}
+    backup_selection: >-
+      {{ inventory_hostname | backup_host_selection(groups, {
+           'host_backup_paths': host_backup_paths | default(none),
+           'host_backup_kinds': host_backup_kinds | default(none),
+           'bond_monitor_backup_paths': bond_monitor_backup_paths | default(none),
+           'certificate_backup_paths': certificate_backup_paths | default(none),
+           'script_path': script_path | default('/scripte'),
+           'legacy_errors': backup_legacy.errors}) }}
   no_log: true
 
-- name: Resolve enabled backup kinds
+- name: Use the resolved sources and kinds
   ansible.builtin.set_fact:
-    backup_linux_kinds: "{{ host_backup_kinds | default(backup_linux_sources.keys() | list) }}"
+    backup_linux_sources: "{{ backup_selection.sources }}"
+    backup_linux_kinds: "{{ backup_selection.kinds }}"
   no_log: true
 
-- name: Validate the backup kinds selected for this host
-  ansible.builtin.assert:
-    that:
-      - backup_linux_kinds | type_debug == 'list'
-      - backup_linux_kinds | difference(backup_linux_sources.keys() | list) | length == 0
-      - backup_linux_kinds | unique | length == backup_linux_kinds | length
-      - "'openwrt' not in backup_linux_kinds"
-    fail_msg: Configure each selected Linux backup kind once with sources; OpenWrt collection belongs to its add-on.
+- name: Keep the status-only coverage result without values
+  ansible.builtin.set_fact:
+    backup_coverage_result:
+      kinds: "{{ backup_selection.kinds }}"
+      expected: "{{ backup_selection.expected }}"
+      deselected: "{{ backup_selection.deselected }}"
+      errors: "{{ backup_selection.errors }}"
+      legacy_used: "{{ backup_legacy.used }}"
+      legacy_unused: "{{ backup_legacy.unused | length }}"
+  when: backup_coverage_only | default(false) | bool
+
+- name: Record kinds that cannot be backed up as configured
+  ansible.builtin.include_role:
+    name: operation_results
+    tasks_from: record
+  vars:
+    operation_result_scope: "Backup {{ backup_selection_error.kind }}"
+    operation_result_reason: "{{ backup_selection_error.reason }}"
+  loop: >-
+    {{ backup_selection.errors if backup_requested_kind is not defined
+       else backup_selection.errors | selectattr('kind', 'in', [backup_requested_kind, 'configuration']) | list }}
+  loop_control:
+    loop_var: backup_selection_error
+    label: "{{ backup_selection_error.kind }}"
+  when: not (backup_coverage_only | default(false) | bool)
 
 - name: Process selected kinds independently
   ansible.builtin.include_tasks: host_kind.yml
@@ -34,7 +59,9 @@
   loop_control:
     loop_var: backup_kind
   no_log: true
+  when: not (backup_coverage_only | default(false) | bool)
 
 - name: Report unsuccessful backups after independent kinds finish
   ansible.builtin.include_role:
     name: operation_results
+  when: not (backup_coverage_only | default(false) | bool)

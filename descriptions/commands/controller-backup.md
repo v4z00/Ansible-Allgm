@@ -143,7 +143,7 @@ disables rotation even with `--rotate`; if unset, the shared
     "scripts/controller_backup.py": "b5c4a16a5d8650161d9f1a3eb3a8c50b87162b6e10c86e56d088722daaf57c3b",
     "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e",
     "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e",
-    "scripts/controller_local_settings.py": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a"
+    "scripts/controller_local_settings.py": "61239d1e3e8512ff2625d64804b46a2bbe75cd82f64644a9df1844204f4dc2db"
   },
   "i18n": {
     "de": {

@@ -116,6 +116,9 @@ Optional `backup_target_source`, `backup_target_fstype` and
 `preflight.yml` sets `backup_target_check_argv` and `backup_target_spec`; run the
 check command with `backup_target_spec | to_json` as stdin in a `no_log` task.
 `commit.yml` does both itself and reports the archive by name only.
+`load_defaults.yml` also applies the permitted keys of an existing
+`playbooks/backup/vars/settings.yml` (see [Linux host backups](descriptions/commands/backup.md));
+`bin/control` provides its filter through `ANSIBLE_FILTER_PLUGINS`.
 
 Stage a validated `backup.tar.gz` and nonempty `packages.txt` in a private local
 directory, pass that directory as `backup_local_temp.path`, and include

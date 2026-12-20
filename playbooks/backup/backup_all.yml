@@ -1,6 +1,8 @@
 ---
+# Backup groups of the public interface; empty or absent groups select no hosts.
+# Hosts outside all_linux_systems only receive the kinds of their backup groups.
 - name: Back up selected Linux host configurations
-  hosts: all_linux_systems
+  hosts: all_linux_systems:all_script_hosts:checkmk_proxmox_hosts:bond_monitor_backup_hosts:certificate_backup_hosts
   gather_facts: false
   become: true
   pre_tasks:
@@ -10,8 +12,43 @@
         fail_msg: Specify --limit HOST or GROUP for Linux backups.
       tags: [always]
   tasks:
+    # bin/control sets ALLGM_BACKUP_FEATURE_GATE=1 after its features.backup check.
+    # A host whose own features map has no backup switch then follows that switch.
+    - name: Resolve whether backups are enabled for this host
+      ansible.builtin.set_fact:
+        backup_host_enabled: >-
+          {{ (features.backup if (features is mapping and 'backup' in features)
+              else lookup('ansible.builtin.env', 'ALLGM_BACKUP_FEATURE_GATE') == '1') | bool }}
+        backup_host_disabled_explicitly: >-
+          {{ features is mapping and 'backup' in features and not (features.backup | bool) }}
+
+    - name: Keep a disabled selected host visible in the coverage result
+      ansible.builtin.set_fact:
+        backup_coverage_result: {disabled: true}
+      when:
+        - backup_coverage_only | default(false) | bool
+        - not (backup_host_enabled | bool)
+
     - name: Back up the configured sources for this host
       ansible.builtin.include_tasks: tasks/host.yml
       when:
-        - features.backup | default(false) | bool
+        - backup_host_enabled | bool
         - not ansible_check_mode
+
+    - name: Report a selected host of a backup group with backups switched off
+      when:
+        - backup_host_disabled_explicitly | bool
+        - not (backup_coverage_only | default(false) | bool)
+        - not ansible_check_mode
+      block:
+        - name: Record the disabled host without values
+          ansible.builtin.include_role:
+            name: operation_results
+            tasks_from: record
+          vars:
+            operation_result_scope: Backup configuration
+            operation_result_reason: Backup is disabled for a selected host of a backup group
+
+        - name: Report the disabled host
+          ansible.builtin.include_role:
+            name: operation_results

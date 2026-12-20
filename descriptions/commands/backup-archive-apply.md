@@ -26,7 +26,7 @@ runs do not perform this operation.
   "source_hashes": {
     "bin/control.d/backup-archive-apply.json": "6138ac9a0741bfe5463358719310f21de89cd7f787b1e392aad7c28e5ee2fe33",
     "bin/control.d/backup-archive-apply.sh": "b36479a190c19a14ae330e7c0da854d72f04e1681875a8bd830697a4c0d0d112",
-    "playbooks/backup/archive_legacy.yml": "445438c2196dbcc00ad9bdeb5c1bd2fca82102bdf90a58a99a4905383a364693"
+    "playbooks/backup/archive_legacy.yml": "83ac7c59156fad4cd8a34ff7f8bbe6923f85d27e520cc9c007b3db1ceae4eefa"
   },
   "i18n": {
     "de": {

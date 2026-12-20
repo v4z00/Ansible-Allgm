@@ -114,6 +114,12 @@ class Validation(Project):
         self.assertEqual(values['features'], {'docker': True})
         shutil.rmtree(self.root / '.local')
         self.assertIsNone(cls.load(self.root))
+        # Ansible may create .local for its home with a group-writable umask; without the
+        # supplement nothing is checked or refused.
+        (self.root / '.local/ansible').mkdir(parents=True)
+        (self.root / '.local').chmod(0o2770)
+        self.assertIsNone(cls.load(self.root))
+        self.assertEqual(cls.effective_globals(self.root)[0]['features'], {'docker': True})
 
     def test_use_case_is_accepted_and_merged_additively(self):
         self.local()
@@ -264,6 +270,15 @@ class CliFeatureGate(Project):
         self.runtime.inventory_globals.cache_clear()
         return self.runtime.command_state({'handler': 'bin/handler.sh', 'feature': feature, **extra})
 
+    def test_group_writable_local_directory_without_supplement_changes_nothing(self):
+        (self.root / '.local').chmod(0o2770)
+        self.assertEqual(self.state('docker')[0], 'ready')
+        self.assertEqual(self.state('backup')[0], 'skip')
+        self.local()
+        status, reason = self.state('docker')
+        self.assertEqual(status, 'error')
+        self.assertIn('.local', reason)
+
     def test_supplement_enables_missing_switches_only(self):
         self.assertEqual(self.state('backup')[0], 'skip')
         self.local()
@@ -386,6 +401,10 @@ class AnsiblePlugin(Project):
     def test_without_file_the_result_equals_host_group_vars(self):
         builtin = self.hostvars(environment=False)
         self.assertEqual(self.hostvars(), builtin)
+        # Also when .local is group-writable, as Ansible may create it for its home.
+        (self.root / '.local').chmod(0o2770)
+        self.assertEqual(self.hostvars(), builtin)
+        (self.root / '.local').chmod(0o700)
         self.assertEqual(builtin['h1']['features'], {'docker': True, 'web': False})
         self.assertEqual(builtin['h2']['features'], {'web': True})
         self.assertEqual(builtin['h3']['features'], {'docker': False, 'ssh': True})

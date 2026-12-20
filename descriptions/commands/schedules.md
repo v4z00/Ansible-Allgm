@@ -134,7 +134,7 @@ jobs are not adopted or activated.
     "playbooks/maintenance/manage_controller_schedules.yml": "8fa7a094fb82629128145698a8f6e84cdc7a4797c777960d01aad43757f08937",
     "scripts/controller_schedules.py": "794a6dc1419d260415a0dc61eb7ef596cef0b36e06cb3579212a289ce59009f6",
     "scripts/job_cron_guard.py": "7ac6c76c814c2f14876fb0ee085fac2abe879a5e764e559db152bfb4fee32ff7",
-    "scripts/controller_local_settings.py": "21c0c918f04e958bad742db2e2eff29791d9d3978ae175cfcf37599691b8920a"
+    "scripts/controller_local_settings.py": "61239d1e3e8512ff2625d64804b46a2bbe75cd82f64644a9df1844204f4dc2db"
   },
   "i18n": {
     "de": {

@@ -41,6 +41,15 @@ case ":${ANSIBLE_VARS_PLUGINS:-}:" in
   *) ANSIBLE_VARS_PLUGINS="$ROOT_DIR/lib/ansible_plugins/vars${ANSIBLE_VARS_PLUGINS:+:$ANSIBLE_VARS_PLUGINS}" ;;
 esac
 export ANSIBLE_VARS_PLUGINS
+# Shared backup filters for add-on playbooks that include the shared backup tasks.
+if [[ -z "${ANSIBLE_FILTER_PLUGINS:-}" && -f "$ROOT_DIR/ansible.cfg" ]]; then
+  ANSIBLE_FILTER_PLUGINS=$(sed -nE 's/^[[:space:]]*filter_plugins[[:space:]]*=[[:space:]]*//p' "$ROOT_DIR/ansible.cfg" | tail -n 1)
+fi
+case ":${ANSIBLE_FILTER_PLUGINS:-}:" in
+  *":$ROOT_DIR/playbooks/backup/filter_plugins:"*) ;;
+  *) ANSIBLE_FILTER_PLUGINS="$ROOT_DIR/playbooks/backup/filter_plugins${ANSIBLE_FILTER_PLUGINS:+:$ANSIBLE_FILTER_PLUGINS}" ;;
+esac
+export ANSIBLE_FILTER_PLUGINS
 ANSIBLE_VARS_ENABLED=$(allgm_vars_enabled)
 export ANSIBLE_VARS_ENABLED
 unset -f allgm_vars_enabled

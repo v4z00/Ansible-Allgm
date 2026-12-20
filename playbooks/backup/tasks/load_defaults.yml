@@ -1,12 +1,105 @@
 ---
-- name: Resolve backup defaults for this host
+- name: Resolve the controller project for shared backup tasks
   ansible.builtin.set_fact:
-    backup_controller_python: "{{ backup_controller_python | default(ansible_playbook_python) }}"
-    backup_execution_library: "{{ backup_controller_library_root | default(backup_builtin_library) }}"
     backup_publisher_root: >-
       {{ (backup_project_root | default(
            lookup('ansible.builtin.env', 'CONTROL_PROJECT_ROOT') | default(playbook_dir ~ '/../..', true))
            | ansible.builtin.realpath) }}
+
+# Earlier stand-alone backup playbooks loaded playbooks/backup/vars/settings.yml.
+# It is still honored: only permitted backup keys, only where inventory and private
+# settings leave them unset, identical values accepted, everything else refused.
+# The file is read into a private namespace and never shown.
+- name: Note whether the legacy backup settings still need a decision for this host
+  ansible.builtin.set_fact:
+    backup_legacy_pending: "{{ backup_legacy is not defined }}"
+
+- name: Use the optional legacy backup settings once per host
+  when: backup_legacy_pending | bool
+  no_log: true
+  block:
+    - name: Inspect the legacy backup settings file without reading it
+      ansible.builtin.stat:
+        path: "{{ backup_legacy_item }}"
+        follow: false
+        get_checksum: false
+        get_mime: false
+        get_attributes: false
+      loop:
+        - "{{ backup_publisher_root }}"
+        - "{{ backup_publisher_root }}/playbooks/backup/vars"
+        - "{{ backup_publisher_root }}/playbooks/backup/vars/settings.yml"
+      loop_control:
+        loop_var: backup_legacy_item
+      delegate_to: localhost
+      become: false
+      check_mode: false
+      vars:
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+      register: backup_legacy_stat
+
+    - name: Classify the legacy backup settings file
+      ansible.builtin.set_fact:
+        backup_legacy_state: >-
+          {%- set project, folder, file = backup_legacy_stat.results | map(attribute='stat') -%}
+          {%- if not file.exists -%}absent
+          {%- elif folder.islnk or not folder.isdir or folder.wgrp or folder.woth
+                 or file.islnk or not file.isreg or file.wgrp or file.woth
+                 or file.uid not in [0, project.uid] -%}unsafe
+          {%- else -%}present{%- endif -%}
+
+    - name: Read the legacy backup settings into a private namespace
+      ansible.builtin.include_vars:
+        file: "{{ backup_publisher_root }}/playbooks/backup/vars/settings.yml"
+        name: backup_legacy_values
+      when: backup_legacy_state == 'present'
+
+    - name: Decide which legacy backup settings apply
+      ansible.builtin.set_fact:
+        backup_legacy: >-
+          {{ (backup_legacy_values | default({})) | backup_legacy_settings({
+               'backup_root': backup_root | default(none),
+               'backup_retention': backup_retention | default(none),
+               'backup_retention_enabled': backup_retention_enabled | default(none),
+               'bond_monitor_backup_paths': bond_monitor_backup_paths | default(none),
+               'certificate_backup_paths': certificate_backup_paths | default(none),
+               'openwrt_backup_user': openwrt_backup_user | default(none),
+               'backup_remote_python': backup_remote_python | default(none),
+               'backup_controller_python': backup_controller_python | default(none),
+               'script_path': script_path | default(none)}, backup_legacy_state) }}
+      when: backup_legacy_state != 'absent'
+
+    - name: Apply permitted legacy backup settings that are otherwise unset
+      ansible.builtin.set_fact:
+        "{{ backup_legacy_setting.key }}": "{{ backup_legacy_setting.value }}"
+      loop: "{{ (backup_legacy | default({})).apply | default({}) | dict2items }}"
+      loop_control:
+        loop_var: backup_legacy_setting
+  rescue:
+    - name: Refuse legacy backup settings that cannot be resolved
+      ansible.builtin.set_fact:
+        backup_legacy:
+          apply: {}
+          errors: [Legacy backup settings contain a value that cannot be resolved]
+          unused: []
+          used: false
+
+- name: Mark an absent legacy backup settings file
+  ansible.builtin.set_fact:
+    backup_legacy: {apply: {}, errors: [], unused: [], used: false}
+  when: backup_legacy is not defined
+
+- name: Stop when the legacy backup settings cannot be used safely
+  ansible.builtin.assert:
+    that: backup_legacy.errors | length == 0
+    fail_msg: Legacy backup settings were refused; run bin/control backup --coverage for the category.
+    quiet: true
+  when: backup_legacy_fail | default(true) | bool
+
+- name: Resolve backup defaults for this host
+  ansible.builtin.set_fact:
+    backup_controller_python: "{{ backup_controller_python | default(ansible_playbook_python) }}"
+    backup_execution_library: "{{ backup_controller_library_root | default(backup_builtin_library) }}"
     backup_remote_python: "{{ backup_remote_python | default('/usr/bin/python3') }}"
     backup_default_retention:
       cron: {days: 14, weeks: 0, months: 0}

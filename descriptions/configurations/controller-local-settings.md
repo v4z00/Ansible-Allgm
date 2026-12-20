@@ -14,7 +14,7 @@ an update, and is part of `bin/control controller-backup` (category
 | Item | Rule |
 |---|---|
 | Path | `<controller>/.local/controller-settings.yml`, fixed |
-| Directory | `.local` is a real directory (no symlink), owned by the controller account or root, not writable by group or others (installer default `0700`) |
+| Directory | `.local` is a real directory (no symlink), owned by the controller account or root, not writable by group or others (installer default `0700`); checked only when the file exists |
 | File | regular file, no symlink or hard link, owned by the controller account or root, mode `0600` or `0400`, at most 64 KiB |
 | Format | plain YAML with `schema: 1`; no tags (also no `!vault`), aliases, duplicate keys, dates or Jinja expressions |
 | Sections | `features`, `settings`, `hosts`, `controller_schedules` |
