@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "${CONTROL_PROJECT_ROOT:?}/lib/control/helpers.sh"
-scripts/export_docker_users.py "$@"
+# The helper is not executable; run it with the controller runtime python3 like other handlers.
+exec python3 scripts/export_docker_users.py "$@"

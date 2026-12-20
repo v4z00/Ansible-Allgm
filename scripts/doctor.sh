@@ -37,7 +37,9 @@ for link in inventory/group_vars inventory/host_vars; do
 done
 
 if [[ -f group_vars/all/secrets.yml ]]; then
-  secret_mode="$(stat -f '%Lp' group_vars/all/secrets.yml 2>/dev/null || stat -c '%a' group_vars/all/secrets.yml)"
+  # Portable: BSD and GNU stat differ (GNU "stat -f" prints file-system data); read only the mode.
+  secret_mode="$(python3 -c 'import os, stat, sys; print(format(stat.S_IMODE(os.lstat(sys.argv[1]).st_mode), "o"))' \
+    group_vars/all/secrets.yml)"
   if [[ "${secret_mode}" == 600 ]]; then
     printf 'OK   Secret-Dateimodus: 0600\n'
   else

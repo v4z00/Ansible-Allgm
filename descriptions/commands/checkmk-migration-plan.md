@@ -78,7 +78,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   ],
   "source_hashes": {
     "bin/control.d/checkmk-migration-plan.json": "d09a93daf07ecb741cefc23288f69fdd5f7422607a9079a0ec91e63370bd4515",
-    "bin/control.d/checkmk-migration-plan.sh": "69b8b1e8d9cbd6638cea58d60229d5470024d2234371c0182dfdfbd5f0e5531f"
+    "bin/control.d/checkmk-migration-plan.sh": "af10b4cefef39f1e23cb5592e284d9e7d2155453f50eff5c711d780c568e7dcd"
   },
   "i18n": {
     "de": {

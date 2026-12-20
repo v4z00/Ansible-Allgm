@@ -28,5 +28,8 @@ for file in sorted(Path("playbooks").rglob("*")):
             if env.get("ANSIBLE_ROLES_PATH"):
                 paths.append(env["ANSIBLE_ROLES_PATH"])
             env["ANSIBLE_ROLES_PATH"] = os.pathsep.join(paths)
-        subprocess.run(["ansible-playbook", "--syntax-check", str(file)], check=True, env=env)
+        if subprocess.run(["ansible-playbook", "--syntax-check", str(file)], env=env).returncode:
+            # Stop at the first failing playbook with a short message instead of a traceback.
+            print(f"Syntaxprüfung fehlgeschlagen / Syntax check failed: {file}", file=sys.stderr)
+            sys.exit(1)
 PY

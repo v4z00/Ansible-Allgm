@@ -451,7 +451,7 @@
       "mode": "0644"
     },
     "bin/control.d/checkmk-migration-plan.sh": {
-      "sha256": "69b8b1e8d9cbd6638cea58d60229d5470024d2234371c0182dfdfbd5f0e5531f",
+      "sha256": "af10b4cefef39f1e23cb5592e284d9e7d2155453f50eff5c711d780c568e7dcd",
       "mode": "0755"
     },
     "bin/control.d/checkmk-uninstall.json": {
@@ -579,7 +579,7 @@
       "mode": "0644"
     },
     "bin/control.d/docker-users-export.sh": {
-      "sha256": "f90580ede7d8c608dd1b8420c6e0ec1062ac995afd2c3990b0757212ac7c0a4c",
+      "sha256": "ff115a8449b001c522f5b36aba9f3678d32331b3548fbc7f712ab26e14860751",
       "mode": "0755"
     },
     "bin/control.d/doctor.json": {
@@ -819,7 +819,7 @@
       "mode": "0644"
     },
     "bin/control.d/syntax.sh": {
-      "sha256": "a633d6d6b3f6e0096be45653d0457f760a4bd55b18463dfd27e91b2514d3c49b",
+      "sha256": "37e634c08f9c8067f650d995854e4ea294ff81d4f239ff3e51d08df26814fc20",
       "mode": "0755"
     },
     "bin/control.d/telegraf.json": {
@@ -1019,7 +1019,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk-migration-plan.md": {
-      "sha256": "831d8ba0daafdd618d237740cd58e30890c24470e138cc59130192b8c7779ebc",
+      "sha256": "764ffc8208d53530289c0318ac4fc8c075e4b11f57df1f96f8bf3f2f49a58898",
       "mode": "0644"
     },
     "descriptions/commands/checkmk-uninstall.md": {
@@ -1083,7 +1083,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-users-export.md": {
-      "sha256": "48afcff1a3b281c4c5246720167f2b51826d17091072d6b972b0395b35622950",
+      "sha256": "9463ffb7def1de976e1fe9bb00ed3b14f1227658cdfc867c672878972e74be90",
       "mode": "0644"
     },
     "descriptions/commands/doctor.md": {
@@ -1203,7 +1203,7 @@
       "mode": "0644"
     },
     "descriptions/commands/syntax.md": {
-      "sha256": "1d498c5862ca87312d03d555442f9cb7c8f3c048a56862ea908b19e363aecc9e",
+      "sha256": "b8d3212e067952480336a101a4b472fa9a24fbcbbc24a81e7d531f3922cd2b20",
       "mode": "0644"
     },
     "descriptions/commands/telegraf.md": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "a40d861c03a7334df936db9d7492eeedee0acdfe22ba850d188168a30d218471",
+      "sha256": "c488a9d2d910ab394f2973b21b743068647edb05fae4894e69619c1262f2005e",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2823,7 +2823,7 @@
       "mode": "0755"
     },
     "scripts/doctor.sh": {
-      "sha256": "ae889e458867e0bceeb240265f388ade7ae406e181eb67de38d45e261edf6ee3",
+      "sha256": "9a2d5f5d1e03cf577be74b75108853da8782b44a11b5895b9f22393fe88a944a",
       "mode": "0755"
     },
     "scripts/download_checkmk_artifacts.sh": {
@@ -3082,6 +3082,10 @@
       "sha256": "d713685f1b0a716d956ff7629a9878e40044d236423dc25f3f474af1aaa0d891",
       "mode": "0644"
     },
+    "tools/job_tests/test_installed_command_entries.py": {
+      "sha256": "5017b044e537f2fa143cb074edbd260e36ba36a786a21627049b47b0e0c8e78f",
+      "mode": "0644"
+    },
     "tools/job_tests/test_jobs.py": {
       "sha256": "6a7ed16c7d668ce8e393cf8364d11627e244154374f2d5e11f2c14867ba2b84b",
       "mode": "0644"
@@ -3279,7 +3283,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "095d62fd01a8c433bec214c467e9fd89617b38645f8cf80feaaa5fc8c6873cbd",
+      "sha256": "8c0f1514fb88b8d0d01965a97d06c8779984978bf66c028db1363cfccb538dfc",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3299,7 +3303,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "56e18b9f11bdef0070bbd42efc7d45582fa6562afad46c2f9f83a3771c2c3b75",
+      "sha256": "b4aad245a7886938f8c7e91215ff723d13c6ba270cd53f7f5cf4107af7b52881",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
