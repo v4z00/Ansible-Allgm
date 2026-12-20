@@ -725,6 +725,166 @@ class ControllerLeaks(Project):
         self.assert_no_leak()
 
 
+def source_environment(root, times, env=None, cfg=None):
+    """Source lib/controller_environment.sh several times and return the vars plugin settings."""
+    if cfg is not None:
+        write(root / 'ansible.cfg', cfg)
+    script = 'ROOT_DIR=$1; for _ in $(seq "$2"); do source "$ROOT_DIR/lib/controller_environment.sh"; done; '
+    script += 'printf "%s\\n%s" "$ANSIBLE_VARS_ENABLED" "$ANSIBLE_VARS_PLUGINS"'
+    result = subprocess.run(
+        ['bash', '-c', script, '_', str(root), str(times)],
+        env={'PATH': '/usr/bin:/bin', **(env or {})},
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    enabled, plugins = result.stdout.split('\n')
+    return enabled, plugins
+
+
+class EnvironmentReload(Project):
+    """Repeated sourcing keeps controller_local_settings exactly once."""
+
+    def setUp(self):
+        super().setUp()
+        (self.root / 'lib').mkdir()
+        shutil.copy2(ROOT / 'lib/controller_environment.sh', self.root / 'lib/controller_environment.sh')
+
+    def test_repeated_sourcing_is_idempotent(self):
+        plugin_dir = str(self.root / 'lib/ansible_plugins/vars')
+        cases = {
+            'default': ({}, None, 'controller_local_settings'),
+            'already loaded': (
+                {'ANSIBLE_VARS_ENABLED': 'controller_local_settings'},
+                None,
+                'controller_local_settings',
+            ),
+            'empty from a broken parent': ({'ANSIBLE_VARS_ENABLED': ''}, None, 'controller_local_settings'),
+            'both names': (
+                {'ANSIBLE_VARS_ENABLED': 'host_group_vars, controller_local_settings'},
+                None,
+                'controller_local_settings',
+            ),
+            'foreign plugins from env': (
+                {'ANSIBLE_VARS_ENABLED': 'fixture.one, ansible.builtin.host_group_vars, fixture.two, fixture.one'},
+                None,
+                'fixture.one,controller_local_settings,fixture.two',
+            ),
+            'foreign plugins from ansible.cfg': (
+                {},
+                '[defaults]\nvars_plugins_enabled = fixture.one, host_group_vars, fixture.two\n',
+                'fixture.one,controller_local_settings,fixture.two',
+            ),
+            'host_group_vars deliberately absent': ({'ANSIBLE_VARS_ENABLED': 'fixture.only'}, None, 'fixture.only'),
+        }
+        for name, (env, cfg, expected) in cases.items():
+            for times in (1, 2, 3, 5):
+                with self.subTest(name, times=times):
+                    (self.root / 'ansible.cfg').unlink(missing_ok=True)
+                    enabled, plugins = source_environment(self.root, times, env, cfg)
+                    self.assertEqual(enabled, expected)
+                    self.assertEqual(plugins.split(':').count(plugin_dir), 1)
+
+    def test_existing_plugin_path_is_kept(self):
+        enabled, plugins = source_environment(self.root, 3, {'ANSIBLE_VARS_PLUGINS': '/opt/fixture/vars'})
+        self.assertEqual(plugins, f'{self.root}/lib/ansible_plugins/vars:/opt/fixture/vars')
+        self.assertEqual(enabled, 'controller_local_settings')
+
+
+NESTED_HANDLER = """#!/usr/bin/env bash
+set -euo pipefail
+# Like an add-on handler: load the controller environment again before running.
+ROOT_DIR=${CONTROL_PROJECT_ROOT:?}
+source "$ROOT_DIR/lib/controller_environment.sh"
+source "$ROOT_DIR/lib/control/helpers.sh"
+run_playbook_logged fixture-vars playbooks/fixture/vars.yml "$@"
+"""
+OUTER_HANDLER = """#!/usr/bin/env bash
+set -euo pipefail
+# Like a check hook: call bin/control again from inside a handler.
+"${CONTROL_PROJECT_ROOT:?}/bin/control" fixture-vars "$@"
+"""
+VARS_PLAYBOOK = """- hosts: all
+  gather_facts: false
+  tasks:
+    - name: Record the variables this host sees
+      ansible.builtin.copy:
+        dest: "{{ result_dir }}/{{ inventory_hostname }}.json"
+        content: >-
+          {{ {'enabled': lookup('ansible.builtin.env', 'ANSIBLE_VARS_ENABLED'),
+              'features': features | default(none), 'group_marker': group_marker | default(none),
+              'host_marker': host_marker | default(none), 'backup_root': backup_root | default(none)} | to_json }}
+      delegate_to: localhost
+"""
+
+
+@unittest.skipUnless(ANSIBLE_PLAYBOOK.exists(), 'ansible-playbook required')
+class NestedHandlers(Project):
+    """group_vars and host_vars survive nested bin/control calls and re-sourced environments."""
+
+    def setUp(self):
+        super().setUp()
+        ignore = shutil.ignore_patterns('__pycache__', '.ruff_cache', '.ansible', 'tests', '*.pyc')
+        for name in ('bin', 'lib', 'scripts', 'config'):
+            shutil.copytree(ROOT / name, self.root / name, ignore=ignore, dirs_exist_ok=True, symlinks=True)
+        (self.root / 'inventory').mkdir()
+        (self.root / 'inventory/group_vars').symlink_to('../group_vars', target_is_directory=True)
+        (self.root / 'inventory/host_vars').symlink_to('../host_vars', target_is_directory=True)
+        write(
+            self.root / 'inventory/10_static.yml',
+            json.dumps(
+                {'all': {'vars': {'ansible_connection': 'local'}, 'children': {'web': {'hosts': {'h1': {}, 'h2': {}}}}}}
+            ),
+        )
+        write(self.root / 'group_vars/all/settings.yml', 'features: {fixture: true}\n')
+        write(self.root / 'group_vars/web/vars.yml', 'group_marker: from-group\nfeatures: {fixture: true, web: true}\n')
+        write(self.root / 'host_vars/h1.yml', 'host_marker: from-host\n')
+        write(
+            self.root / 'ansible.cfg',
+            f'[defaults]\ninventory = inventory\nhome = {self.tmp}/ansible-home\nlocal_tmp = {self.tmp}/ansible-tmp\n',
+        )
+        write(self.root / 'playbooks/fixture/vars.yml', VARS_PLAYBOOK)
+        for name, handler in (('fixture-vars', NESTED_HANDLER), ('fixture-outer', OUTER_HANDLER)):
+            command = {'name': name, 'description': 'Synthetic nested handler', 'handler': f'bin/control.d/{name}.sh'}
+            write(self.root / f'bin/control.d/{name}.json', json.dumps({'schema': 1, 'commands': [command]}))
+            write(self.root / f'bin/control.d/{name}.sh', handler, 0o700)
+        self.results = self.tmp / 'results'
+
+    def run_command(self, name):
+        shutil.rmtree(self.results, ignore_errors=True)
+        self.results.mkdir()
+        result = subprocess.run(
+            ['bash', str(self.root / 'bin/control'), name, '-e', f'result_dir={self.results}'],
+            cwd=self.root,
+            env=controller_env(self.tmp),
+            capture_output=True,
+            text=True,
+            timeout=180,
+        )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        seen = {path.stem: json.loads(path.read_text()) for path in self.results.glob('*.json')}
+        # No host may be skipped silently: every host wrote its record.
+        self.assertEqual(set(seen), {'h1', 'h2'}, output)
+        return seen
+
+    def test_variables_survive_nesting_with_and_without_supplement(self):
+        for supplement in (False, True):
+            if supplement:
+                self.local(f'schema: 1\nfeatures: {{backup: true}}\nsettings: {{backup_root: /mnt/{MARKER}}}\n')
+            for name in ('fixture-vars', 'fixture-outer'):
+                with self.subTest(supplement=supplement, command=name):
+                    seen = self.run_command(name)
+                    added = {'backup': True} if supplement else {}
+                    for host in ('h1', 'h2'):
+                        self.assertEqual(seen[host]['enabled'], 'controller_local_settings')
+                        self.assertEqual(seen[host]['group_marker'], 'from-group')
+                        self.assertEqual(seen[host]['features'], {'fixture': True, 'web': True} | added)
+                        self.assertEqual(seen[host]['backup_root'], f'/mnt/{MARKER}' if supplement else None)
+                    self.assertEqual(seen['h1']['host_marker'], 'from-host')
+                    self.assertIsNone(seen['h2']['host_marker'])
+
+
 class ControllerBackup(tcb.ControllerFixture):
     """Target, source, opt-in and retention from the supplement; backup and restore."""
 

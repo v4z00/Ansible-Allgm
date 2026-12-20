@@ -9,6 +9,8 @@ fi
 # controller_local_settings loads group_vars/host_vars like host_group_vars and adds
 # the optional private .local/controller-settings.yml without replacing values.
 # It takes the place of host_group_vars; other enabled vars plugins stay enabled.
+# Sourcing this file again (nested bin/control, add-on handlers) yields the same
+# list: controller_local_settings is kept exactly once and never dropped.
 allgm_vars_enabled() {
   local configured=${ANSIBLE_VARS_ENABLED:-}
   if [[ -z "$configured" && -f "$ROOT_DIR/ansible.cfg" ]]; then
@@ -21,8 +23,11 @@ allgm_vars_enabled() {
   for item in "${items[@]}"; do
     item=${item//[[:space:]]/}
     case "$item" in
-      ''|controller_local_settings) continue ;;
+      '') continue ;;
       host_group_vars|ansible.builtin.host_group_vars) item=controller_local_settings ;;
+    esac
+    case ",$result," in
+      *",$item,"*) continue ;;
     esac
     result+="${result:+,}$item"
   done

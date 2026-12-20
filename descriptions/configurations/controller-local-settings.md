@@ -100,7 +100,9 @@ section. No separate Bond command is needed.
 Ansible receives the values through the vars plugin
 `lib/ansible_plugins/vars/controller_local_settings.py`. `lib/controller_environment.sh`
 enables it in place of `host_group_vars`; other enabled vars plugins stay
-active. Start playbooks with `bin/control` or `ansible-run`; a bare
+active. Sourcing the file again, as add-on handlers and nested `bin/control`
+calls do, gives the same list with `controller_local_settings` exactly once.
+Start playbooks with `bin/control` or `ansible-run`; a bare
 `ansible-playbook` call outside this environment does not see the supplement.
 
 ### Schedules
@@ -173,7 +175,8 @@ Inhalt und zulässige Schlüssel wie im englischen Beispiel oben.
 - Es werden keine Extra-Vars verwendet; `-e` bleibt für Zeitpläne gesperrt.
 
 Ansible erhält die Werte über das Vars-Plugin `controller_local_settings`, das
-`lib/controller_environment.sh` anstelle von `host_group_vars` aktiviert.
+`lib/controller_environment.sh` anstelle von `host_group_vars` aktiviert. Erneutes Laden durch
+Add-on-Handler oder verschachteltes `bin/control` ergibt dieselbe Liste.
 Playbooks über `bin/control` oder `ansible-run` starten.
 
 ### Zeitpläne

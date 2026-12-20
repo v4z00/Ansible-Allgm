@@ -1259,7 +1259,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/controller-local-settings.md": {
-      "sha256": "b6bbc018355551d3251ce5fc57c7e9c13276a20161438a77f527d8b04d63823c",
+      "sha256": "e0f826c5929e38deb9c6608424c6020cb311ff64c6204eae3ec4631379c8a116",
       "mode": "0644"
     },
     "descriptions/configurations/gpo-tasks.md": {
@@ -1571,7 +1571,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "9d00784643a98adf5dc41673582dd675ea0ce04b0f5f34cff77fa13c46ba3349",
+      "sha256": "1e2b7d7c23665a68dc714541c75be29661d4582a5ae2c1d52321f6f359afdd1a",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1667,7 +1667,7 @@
       "mode": "0644"
     },
     "lib/controller_environment.sh": {
-      "sha256": "8836c17de785e3623b3893ea0e51be9f5199c7efd7c48a952152f18f70cd034d",
+      "sha256": "4972da189ec95eb1e86702f134f3a25118b596e40e7baa6f7563673013b4f55f",
       "mode": "0644"
     },
     "lib/i18n/de.json": {
@@ -3043,7 +3043,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_controller_local_settings.py": {
-      "sha256": "0547fdd18b04c01fa3e2ef78dc7b2fc900a08177f3ff04a2fd4d10618f3acb07",
+      "sha256": "0fb4744a8b5ca40ebfe49849c110e1e92f677679fa0abb887ea2b7b51da44f8a",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_schedules.py": {
@@ -3271,7 +3271,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "8b422af84d3d6fbad3b30f2a701080e79934c840edb2c3b9e5459b28514b800d",
+      "sha256": "141c6d26785a78202fec8f93099d5decaf85285a150c57ff5c775fb3832a3167",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3291,7 +3291,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "18121b31958f75d684b571c0b5c5ed3c67628f32de1ee5357289f5443e3c12d3",
+      "sha256": "455327200497d009287df98a8f4bd8cccb7a481d59d56a061a422174229fa2b6",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
