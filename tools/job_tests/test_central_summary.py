@@ -191,6 +191,20 @@ def deliver(channel,report,cfg,root):
             # collection, never as a new successful backup or a rerun.
             settings['source_overrides']['beta']['root'] = str(root / 'missing-helper')
             config.write_text(json.dumps(settings))
+            private_vars = project / 'host_vars/beta/manual.yml'
+            private_vars.parent.mkdir(parents=True)
+            private_vars.write_text('central_job_collection_enabled: false\n')
+            state = Store(database)
+            cursor_before = state.cursor('beta')
+            state.close()
+            for entrypoint in (command, failure_command):
+                excluded = subprocess.run(entrypoint, env=env, cwd=project, capture_output=True, text=True)
+                self.assertEqual(excluded.returncode, 0, excluded.stdout + excluded.stderr)
+            state = Store(database)
+            self.assertEqual(state.cursor('beta'), cursor_before)
+            state.close()
+            private_vars.unlink()
+
             third = subprocess.run(command, env=env, cwd=project, capture_output=True, text=True)
             self.assertNotEqual(third.returncode, 0)
             sent = [json.loads(line) for line in messages.read_text().splitlines()]

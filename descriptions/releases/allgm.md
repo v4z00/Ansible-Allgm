@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.1 – 2026-12-23
+
+- **DE:** [`host-participation`](../commands/host-participation.md) zeigt und
+  pflegt die Ansible-Hostschalter für die zentrale Backup-Art `scripts` und die
+  zentrale Jobsammlung einschließlich Fehlerabfrage. Ohne neue Variablen bleibt
+  die bestehende Auswahl wirksam. Änderungen wirken beim nächsten Lauf.
+- **EN:** `host-participation` previews and maintains host-level Ansible
+  switches for central `scripts` backups and central job collection including
+  failure queries. Existing selection remains in effect unless configured.
+
 ## 1.2.0 – 2026-12-22
 
 ### Deutsch

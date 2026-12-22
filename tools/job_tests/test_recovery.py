@@ -264,6 +264,33 @@ class Recovery(unittest.TestCase):
 
 @unittest.skipUnless(os.environ.get('ANSIBLE_JOBS_INTEGRATION') == '1', 'explicit local Ansible integration')
 class TransportIntegration(unittest.TestCase):
+    def test_manual_host_variable_excludes_all_targets_without_remote_contact(self):
+        with tempfile.TemporaryDirectory(prefix='excluded-query-') as temporary:
+            project = Path(temporary).resolve()
+            (project / 'inventory.json').write_text(
+                json.dumps(
+                    {
+                        'all': {'hosts': {'excluded': {'ansible_connection': 'not_a_real_connection'}}},
+                    }
+                )
+            )
+            (project / 'ansible.cfg').write_text('[defaults]\ninventory = inventory.json\n')
+            settings = project / 'host_vars/excluded/manual.yml'
+            settings.parent.mkdir(parents=True)
+            settings.write_text('central_job_collection_enabled: false\ncentral_script_backup_enabled: true\n')
+            for pattern in ('all', 'excluded'):
+                self.assertEqual(
+                    job_console.transport(project, pattern, {}),
+                    [{'host': 'excluded', 'excluded': True}],
+                )
+            controller = Store(project / 'controller.sqlite3')
+            try:
+                self.assertEqual(job_console.collect(controller, project, 'all'), [])
+                self.assertEqual(controller.runs(), [])
+                self.assertEqual(controller.cursor('excluded')['last_id'], 0)
+            finally:
+                controller.close()
+
     def test_real_partial_ansible_failure_cannot_report_green(self):
         with tempfile.TemporaryDirectory(prefix='partial-query-') as temporary:
             root = Path(temporary).resolve()

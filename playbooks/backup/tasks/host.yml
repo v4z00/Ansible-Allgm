@@ -14,9 +14,10 @@
            'host_backup_paths': host_backup_paths | default(none),
            'host_backup_kinds': host_backup_kinds | default(none),
            'bond_monitor_backup_paths': bond_monitor_backup_paths | default(none),
-           'certificate_backup_paths': certificate_backup_paths | default(none),
-           'script_path': script_path | default('/scripte'),
-           'legacy_errors': backup_legacy.errors}) }}
+            'certificate_backup_paths': certificate_backup_paths | default(none),
+            'script_path': script_path | default('/scripte'),
+            'central_script_backup_enabled': central_script_backup_enabled | default(true),
+            'legacy_errors': backup_legacy.errors}) }}
   no_log: true
 
 - name: Use the resolved sources and kinds
@@ -31,6 +32,7 @@
       kinds: "{{ backup_selection.kinds }}"
       expected: "{{ backup_selection.expected }}"
       deselected: "{{ backup_selection.deselected }}"
+      scripts_excluded: "{{ backup_selection.scripts_excluded }}"
       errors: "{{ backup_selection.errors }}"
       legacy_used: "{{ backup_legacy.used }}"
       legacy_unused: "{{ backup_legacy.unused | length }}"

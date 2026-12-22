@@ -43,7 +43,8 @@ DESELECTED = 'host_backup_kinds omits the kind of a dedicated backup group'
 INVALID_SOURCES = 'Configured backup sources are invalid'
 INVALID_SELECTION = 'host_backup_kinds is invalid or names a kind without sources'
 DISABLED = 'Backup is disabled for a selected host of a backup group'
-REASONS = (MISSING_PATHS, CONFLICT, DESELECTED, INVALID_SOURCES, INVALID_SELECTION, DISABLED)
+INVALID_SCRIPT_SWITCH = 'central_script_backup_enabled must be a boolean'
+REASONS = (MISSING_PATHS, CONFLICT, DESELECTED, INVALID_SOURCES, INVALID_SELECTION, DISABLED, INVALID_SCRIPT_SWITCH)
 
 
 def _valid_sources(value, kind):
@@ -133,6 +134,14 @@ def backup_host_selection(host, groups, settings):
                 deselected.append(kind)
     failed = {error['kind'] for error in errors}
     kinds = [kind for kind in kinds if kind not in failed]
+    script_backup_enabled = settings.get('central_script_backup_enabled', True)
+    scripts_excluded = script_backup_enabled is False and 'scripts' in kinds
+    if script_backup_enabled is False:
+        kinds = [kind for kind in kinds if kind != 'scripts']
+        errors = [error for error in errors if error['kind'] != 'scripts']
+    elif type(script_backup_enabled) is not bool:
+        errors.append({'kind': 'scripts', 'reason': INVALID_SCRIPT_SWITCH})
+        kinds = [kind for kind in kinds if kind != 'scripts']
     # Refused legacy backup settings stop every kind of this host (target or sources may differ).
     for reason in settings.get('legacy_errors') or []:
         errors.append({'kind': 'configuration', 'reason': str(reason)})
@@ -143,6 +152,7 @@ def backup_host_selection(host, groups, settings):
         'kinds': kinds,
         'expected': expected,
         'deselected': deselected,
+        'scripts_excluded': scripts_excluded,
         'errors': errors,
     }
 
@@ -288,7 +298,7 @@ def backup_coverage_summary(groups, results, limit):
     covered = [host for host in expected if host in results]
     known = set(groups) | set(groups.get('all') or []) | {'localhost'}
     unknown = sum(1 for name in _limit_names(limit) if name not in known)
-    kinds, reasons, deselected = {}, {}, 0
+    kinds, reasons, deselected, scripts_excluded = {}, {}, 0, 0
     for host in covered:
         result = results[host]
         if result.get('disabled'):
@@ -299,6 +309,7 @@ def backup_coverage_summary(groups, results, limit):
         for error in result.get('errors', []):
             reasons[error['reason']] = reasons.get(error['reason'], 0) + 1
         deselected += len(result.get('deselected', []))
+        scripts_excluded += bool(result.get('scripts_excluded'))
     legacy = {}
     for kind, (group, _) in DEDICATED.items():
         members = set(groups.get(group) or [])
@@ -324,6 +335,7 @@ def backup_coverage_summary(groups, results, limit):
         'unknown_limit_names': unknown,
         'planned_kinds': dict(sorted(kinds.items())),
         'deselected_default_kinds': deselected,
+        'scripts_excluded': scripts_excluded,
         'reasons': dict(sorted(reasons.items())),
         'legacy_groups': legacy,
         'legacy_backup_vars_used': sum(1 for host in covered if results[host].get('legacy_used')),

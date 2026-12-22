@@ -79,6 +79,8 @@ kinds = ', '.join(f'{kind} {count}' for kind, count in report['planned_kinds'].i
 print(f'  planned kinds: {kinds}')
 if report['deselected_default_kinds']:
     print(f"  default kinds narrowed by host_backup_kinds: {report['deselected_default_kinds']} (note)")
+if report.get('scripts_excluded'):
+    print(f"  scripts excluded by central_script_backup_enabled: {report['scripts_excluded']}")
 if report.get('legacy_backup_vars_used'):
     print(f"  playbooks/backup/vars/settings.yml used for targets: {report['legacy_backup_vars_used']}")
 if report.get('legacy_backup_keys_without_effect'):

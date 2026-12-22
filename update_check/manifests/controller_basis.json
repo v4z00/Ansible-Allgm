@@ -277,7 +277,11 @@
     "playbooks/docker/tasks/load_network_imports.yml": "8576cbd65d85912139b213a0702bde451fa435fe4ed77abd363a200182752e68",
     "playbooks/docker/tasks/check_network_imports.yml": "61a9a2bfdf185fc5dc9ece02152ccdf182b7774e3a977fccdc915d6d4c33ff7b",
     "scripts/docker_network_import.py": "b36240efae3633ff8b924bd0864c108fe90535d83e948fea80f4125167020a64",
-    "scripts/docker_network_inventory.py": "e74ad433b6cf7aea4807d0f7e14d1107dddeeb0669f30142ce747a2c4449557e"
+    "scripts/docker_network_inventory.py": "e74ad433b6cf7aea4807d0f7e14d1107dddeeb0669f30142ce747a2c4449557e",
+    "bin/control.d/host-participation.json": "76b0be551cef09dc901a1930dc6d23255b5762a8a8b7c81235114aa92b78df03",
+    "bin/control.d/host-participation.sh": "178a775d9932540dc161a586c5fe32d5c82a3b68373dc74a95d6fbb667edeae8",
+    "descriptions/commands/host-participation.md": "4e0eb0124de6e19e447fb2d931e46537b2c9403df5e5403949cdfa6485653042",
+    "scripts/host_participation.py": "2f2c0ce0acccc8b23674280befd5df4bcb829bced2dcf7cd3b4ac8f7e8a576f8"
   },
   "scope": "Basis und lokale Controller-Installation",
   "version_files": [

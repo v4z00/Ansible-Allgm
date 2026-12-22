@@ -47,6 +47,10 @@ NEW_COMPONENT_FILES = {
         'playbooks/docker/tasks/check_network_imports.yml',
         'scripts/docker_network_import.py',
         'scripts/docker_network_inventory.py',
+        'bin/control.d/host-participation.json',
+        'bin/control.d/host-participation.sh',
+        'descriptions/commands/host-participation.md',
+        'scripts/host_participation.py',
     ),
     'tls_tasks': (
         'playbooks/pki/tasks/install_root_ca.yml',

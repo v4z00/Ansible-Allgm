@@ -58,6 +58,8 @@ bin/control --lang de help
 
 Das Inventory liefert die Ziele. Die Befehlsregistrierung verbindet eine Aktion mit dem passenden Skript oder Playbook. Der Katalog beschreibt die Parameter, damit dieselbe Aktion auch in der TUI funktioniert. Beim Baseline-Lauf wählst du zum Beispiel gezielt eine Inventory-Gruppe oder ausdrücklich alle Hosts. [Baseline und Zielauswahl](descriptions/commands/base.md)
 
+[Skriptbackup und Jobsammlung je Host](descriptions/commands/host-participation.md#kurzbedienung) lassen sich per TUI, CLI oder direkt in den privaten Ansible-Variablen unabhängig pflegen.
+
 | Verzeichnis | Was du dort findest |
 | --- | --- |
 | [playbooks/](playbooks/) und [roles/](roles/) | Wartung, Zertifikatsverteilung und Updates von Docker-Stacks. |

@@ -150,15 +150,15 @@ the built-in schedules.
   ],
   "source_hashes": {
     "bin/control.d/backup.json": "20601fcd4be71929a3ba9e97f15ffcb06c8987035666942985072ef1d9b60417",
-    "bin/control.d/backup.sh": "28a7b9fdd34ff2aa2980a55f310da210c7f80546102949c6dd8321e10ae06eb2",
+    "bin/control.d/backup.sh": "4635ee542fc80cc2360a4fd60190c9180a42939cef09a295b53b638b0d7314e9",
     "playbooks/backup/backup_all.yml": "17766fe3b281af9bd162931b73c0dd9408e56908be0a3d3e41c36fc3eb0cb59f",
-    "playbooks/backup/tasks/host.yml": "0d3c4f2a17d027cdc0c4f0e4a59bf03389adabec0f9548535110d5828008a72f",
+    "playbooks/backup/tasks/host.yml": "a15fc07577e9f287edf22d8ccf31085fefaaf34d8b89c1dfa7f1ae99dec2e0b3",
     "playbooks/backup/tasks/preflight.yml": "dee4d7d0d4044a4971218e7decf0df4c9c8b1d3322490e32b93c48064a7c3fa1",
     "playbooks/backup/tasks/commit.yml": "7644c980287b8cdaab6e15407a05f145a99e633a06c9602f0364adc431efe057",
     "scripts/backup_smb.py": "c0bd4c0a358bcb5f8fd3d091814af06d32831f944b60ae789cb069350923ed51",
     "scripts/backup_retention.py": "9ca90b0922e95541720b98fd875577ad4e6a05bf9ebe69f5044510771d8d899e",
     "playbooks/backup/coverage.yml": "1c15ca39c95bd36fe961d9fe4187d001bef9974414b2b1f84b0495ffd78719eb",
-    "playbooks/backup/filter_plugins/backup_selection.py": "595f9f65fd7e1b373120681c530cd6e7ac2877e4c068b90d2e252bf29f58a239"
+    "playbooks/backup/filter_plugins/backup_selection.py": "f8264c486ad13a101f66e95c5b8612a92db2763b57fa029cae795ac1fa504e8b"
   },
   "i18n": {
     "de": {

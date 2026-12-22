@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "host-participation",
+    "description": "Pflege für zentrales Skriptbackup und Jobsammlung je Host",
+    "handler": "bin/control.d/host-participation.sh",
+    "requires": ["scripts/host_participation.py", "scripts/controller_local_settings.py"],
+    "aliases": [{"name": "host-participation", "args": []}],
+    "usage": "--host HOST [--script-backup an|aus|erben] [--job-collection an|aus|erben] [--apply]"
+  }]
+}

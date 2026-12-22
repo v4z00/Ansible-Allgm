@@ -633,6 +633,75 @@ class BackupGroupsThroughControl(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('host contact refused by the test', output)
 
+    def test_manual_participation_only_excludes_scripts(self):
+        variables = self.root / 'host_vars' / self.hosts['linux'] / 'site.yml'
+        variables.parent.mkdir()
+        variables.write_text('central_script_backup_enabled: false\ncentral_job_collection_enabled: true\n')
+        result, output = self.coverage('all')
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('planned kinds: bond-monitor 2, certificates 2\n', output)
+        self.assertIn('scripts excluded by central_script_backup_enabled: 1', output)
+
+    def test_participation_command_previews_applies_and_inherits(self):
+        host = self.hosts['linux']
+        self.settings('features: {backup: true}\ncentral_job_collection_enabled: false\n')
+        args = ('host-participation', '--host', host)
+        path = self.root / 'host_vars' / host / 'controller-participation.yml'
+        change = ('--script-backup', 'aus', '--job-collection', 'an')
+        result, output = self.control(*args, *change)
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('Vorschau', output)
+        self.assertFalse(path.exists())
+        self.assertFalse((self.root / '.local').exists())
+
+        result, output = self.control(*args, *change, '--apply')
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('Übernommen', output)
+        self.assertIn('central_script_backup_enabled: false', path.read_text())
+        self.assertIn('central_job_collection_enabled: true', path.read_text())
+        backups = self.root / '.local/host-participation-backups'
+        (backup,) = backups.iterdir()
+        self.assertEqual(backup.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(backup.read_text(), '{}\n')
+
+        result, output = self.control(*args, *change, '--apply')
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(list(backups.iterdir()), [backup])
+        result, output = self.control(*args, '--script-backup', 'erben', '--job-collection', 'erben', '--apply')
+        self.assertEqual(result.returncode, 0, output)
+        self.assertFalse(path.exists())
+        self.assertIn('Skriptbackup an', output)
+        self.assertIn('Fehlerabfrage) aus', output)
+
+        result, output = self.control('host-participation', '--host', 'all_script_hosts', *change, '--apply')
+        self.assertNotEqual(result.returncode, 0, output)
+        self.assertFalse((self.root / 'host_vars/all_script_hosts').exists())
+
+    def test_participation_explains_legacy_exclusions_without_editing_them(self):
+        host = self.hosts['linux']
+        pattern = f'all_linux_systems:!{host}'
+        controller = self.root / 'config/script_jobs_controller.json'
+        controller.write_text(
+            json.dumps(
+                {'targets': pattern, 'failure_targets': 'all_script_hosts', 'separate_failure_jobs': ['fixture']}
+            )
+        )
+        old = controller.read_bytes()
+        settings = self.root / 'inventory/10_static.json'
+        inventory = json.loads(settings.read_text())
+        inventory['all']['children']['all_linux_systems']['hosts'][host]['host_backup_kinds'] = ['cron', 'fstab']
+        settings.write_text(json.dumps(inventory))
+        result, output = self.control(
+            'host-participation', '--host', host, '--script-backup', 'an', '--job-collection', 'an', '--apply'
+        )
+        self.assertEqual(result.returncode, 0, output)
+        self.assertIn('host_backup_kinds enthält scripts nicht', output)
+        self.assertIn('Sammler: Host außerhalb', output)
+        self.assertIn('Tagesbericht: Host außerhalb', output)
+        self.assertIn('Fehlerabfrage: Host im Grund-Zielmuster', output)
+        self.assertEqual(controller.read_bytes(), old)
+        self.assertEqual(json.loads(settings.read_text()), inventory)
+
     def test_coverage_fails_for_omitted_targets_unknown_names_and_empty_selection(self):
         result, output = self.coverage('all_linux_systems')
         self.assertEqual(result.returncode, 1, output)

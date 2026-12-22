@@ -31,6 +31,31 @@ PLAY = '''- name: Read local host job events without executing jobs
   vars:
     job_page_hosts: []
     job_is_windows: "{{ ansible_connection | default('ssh') in ['winrm','psrp'] or inventory_hostname in groups.get('all_windows_systems', []) }}"
+  pre_tasks:
+    - name: Require a boolean central job collection switch
+      ansible.builtin.assert:
+        that: central_job_collection_enabled | default(true) is boolean
+        fail_msg: central_job_collection_enabled must be a boolean.
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_connection: local
+        ansible_become: false
+    - name: Mark deliberately excluded hosts without contacting them
+      ansible.builtin.copy:
+        content: "{{ {'host': inventory_hostname, 'excluded': true} | to_json }}"
+        dest: "{{ job_spool }}/{{ inventory_hostname | hash('sha256') }}.json"
+        mode: '0600'
+      delegate_to: localhost
+      become: false
+      vars:
+        ansible_connection: local
+        ansible_python_interpreter: "{{ ansible_playbook_python }}"
+        ansible_become: false
+      when: not (central_job_collection_enabled | default(true))
+    - name: End collection before contacting an excluded host
+      ansible.builtin.meta: end_host
+      when: not (central_job_collection_enabled | default(true))
   tasks:
     - name: Verify Windows authentication prerequisites
       ansible.builtin.include_role:
@@ -206,6 +231,8 @@ def collect_pages(store, project, limit, inventory, source_overrides):
         store.health('controller:collection', 'ok')
         pending = []
         for record in records:
+            if record.get('excluded'):
+                continue
             host = record['host']
             if not record['ok']:
                 state = 'unreachable' if record.get('unreachable') else 'not-attached-or-query-failed'
