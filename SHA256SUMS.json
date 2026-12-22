@@ -1363,7 +1363,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__check_docker.md": {
-      "sha256": "14263c001a13d9d3c4ce2aeaf2f635495e2c1c74eda3b4b4a3a91325903a13e5",
+      "sha256": "7e19ac9b07e3c80e029161dcf3a7f256667945502f67d0a7ce1259f6411e4ee3",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__check_portainer.md": {

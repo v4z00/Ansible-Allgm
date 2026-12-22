@@ -19,9 +19,9 @@ For an external Compose network with fixed addresses and no matching
 once per resolved network name. It accepts only the exact name returned by
 Docker, requires usable subnet and gateway data, and checks address family,
 subnet membership, reserved addresses and duplicate fixed assignments.
-The deployment still uses only `docker_networks`; its present definitions and
-live comparisons take precedence, and `state: absent` is rejected for external
-Compose assignments. With `--skip-tags docker_live`, no network is queried and
+Existing `docker_networks` definitions and live comparisons take precedence;
+`state: absent` is rejected for external Compose assignments. External imports
+do not enter network deployment. With `--skip-tags docker_live`, no network is queried and
 fixed addresses still require explicit IPAM to pass. Raw inspection data are
 hidden.
 
@@ -63,9 +63,9 @@ Für externe Compose-Netze mit festen Adressen ohne passenden Eintrag in
 pro aufgelöstem Netzwerknamen. Es akzeptiert nur den exakt von Docker
 zurückgegebenen Namen und brauchbare Subnetz- und Gateway-Daten. Adressfamilie,
 Subnetzzugehörigkeit, reservierte Adressen und doppelte feste Zuordnungen werden
-geprüft. Das Deployment nutzt weiterhin nur `docker_networks`. Vorhandene
-Sollwerte und ihr Live-Abgleich haben Vorrang; `state: absent` führt bei
-externer Nutzung zum Fehler. Mit `--skip-tags docker_live` entfallen die
+geprüft. Vorhandene Sollwerte in `docker_networks` und ihr Live-Abgleich haben
+Vorrang; `state: absent` führt bei externer Nutzung zum Fehler. Externe Importe
+werden nicht für das Netzwerk-Deployment verwendet. Mit `--skip-tags docker_live` entfallen die
 Zielhostabfragen und feste Adressen benötigen weiterhin explizite IPAM-Daten.
 Rohe Inspektionsdaten bleiben verborgen.
 
@@ -110,12 +110,12 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "i18n": {
     "de": {
       "title": "Playbook playbooks/docker/check_docker.yml",
-      "description": "# Docker-Quellen und Netze prüfen\n\nDas Playbook `playbooks/docker/check_docker.yml` prüft Compose-Quellen auf dem Controller und gleicht verwaltete Netze auf dem Zielhost gegen `docker_networks` ab.\n\nFür externe Netze mit festen Compose-Adressen ohne passenden verwalteten Eintrag prüft es die Docker-IPAM-Pools auf dem Zielhost einmal pro exakt aufgelöstem Netzwerknamen. Adressfamilie, Subnetz, reservierte Adressen und doppelte Zuordnungen bleiben Pflichtprüfungen. Fehlende IPAM-Daten oder `state: absent` führen zum Fehler. Bei `--skip-tags docker_live` benötigen feste Adressen weiterhin explizite IPAM-Daten. Die Prüfung gibt keine rohen Docker-Daten aus und ändert die Deployment-Liste nicht.",
+      "description": "Für externe Compose-Netze mit festen Adressen ohne passenden Eintrag in\n`docker_networks` prüft das Playbook die Docker-IPAM-Pools des Zielhosts einmal\npro aufgelöstem Netzwerknamen. Es akzeptiert nur den exakt von Docker\nzurückgegebenen Namen und brauchbare Subnetz- und Gateway-Daten. Adressfamilie,\nSubnetzzugehörigkeit, reservierte Adressen und doppelte feste Zuordnungen werden\ngeprüft.",
       "fields": {}
     },
     "en": {
       "title": "Playbook playbooks/docker/check_docker.yml",
-      "description": "# Check Docker sources and networks\n\nThe `playbooks/docker/check_docker.yml` playbook checks Compose sources on the controller and compares managed networks on the target host with `docker_networks`.\n\nFor fixed Compose addresses on external networks without a matching managed entry, it checks the target host's Docker IPAM pools once per exact resolved name. Address family, subnet, reserved addresses and duplicate assignments are all checked. Missing IPAM data or `state: absent` fails validation. With `--skip-tags docker_live`, fixed addresses still require explicit IPAM. The check hides raw Docker data and leaves the deployment list untouched.",
+      "description": "For an external Compose network with fixed addresses and no matching\n`docker_networks` entry, the check reads the target host's Docker IPAM pools\nonce per resolved network name. It accepts only the exact name returned by\nDocker, requires usable subnet and gateway data, and checks address family,\nsubnet membership, reserved addresses and duplicate fixed assignments.",
       "fields": {}
     }
   }
