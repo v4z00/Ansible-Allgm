@@ -1,0 +1,46 @@
+---
+- name: Collect existing Docker network definitions without changing Docker
+  hosts: docker_deployment_hosts
+  become: true
+  gather_facts: false
+  any_errors_fatal: true
+  strategy: linear
+
+  pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP.
+      tags: [always]
+
+  tasks:
+    - name: Collect allowlisted network observations on the Docker host
+      ansible.builtin.script:
+        cmd: "{{ (playbook_dir ~ '/../../scripts/docker_network_inventory.py') | quote }}"
+        executable: python3
+      register: docker_network_observation
+      changed_when: false
+      no_log: true
+
+    - name: Prepare the private controller snapshot
+      run_once: true
+      delegate_to: localhost
+      become: false
+      ansible.builtin.command:
+        argv:
+          - "{{ ansible_playbook_python }}"
+          - "{{ playbook_dir }}/../../scripts/docker_network_import.py"
+          - capture
+          - "{{ docker_network_import_result }}"
+        stdin: >-
+          {
+          {% for host in ansible_play_hosts_all %}
+          {{ ',' if not loop.first else '' }}
+          {{ host | to_json }}: {
+            "inventory": {{ hostvars[host].docker_networks | default([]) | to_json }},
+            "observed": {{ hostvars[host].docker_network_observation.stdout | to_json }}
+          }
+          {% endfor %}
+          }
+      changed_when: false
+      no_log: true

@@ -3,7 +3,7 @@
   "profile": "Allgm",
   "files": {
     "CONTRACTS.md": {
-      "sha256": "89b21d2e6125785e760799e22d166b822c1f845fa3beefba96244b650680f733",
+      "sha256": "74d8984164502299038a0f6e4bbe0d9a02c1ef71e99bd14da8fce6fd43039286",
       "mode": "0644"
     },
     "SECURITY-BALANCE.md": {
@@ -558,6 +558,14 @@
       "sha256": "c53f7870a201d3ef0d9da4bf5dbfe44d1bb40b6d188b732b0d96b4f0fdb98453",
       "mode": "0755"
     },
+    "bin/control.d/docker-networks-import.json": {
+      "sha256": "20a5a38d28a1ff6dff8c2df6fd3acf08a338dd1b0c3793e07c469dce44b51007",
+      "mode": "0644"
+    },
+    "bin/control.d/docker-networks-import.sh": {
+      "sha256": "02041187b3daa4cacc8a9d574bda9b2cf8d66d0de67b757d64d9658138c1a9e9",
+      "mode": "0644"
+    },
     "bin/control.d/docker-stop.json": {
       "sha256": "151c762bdecea09862446747db83217db1bde0323dcd76af089947cf4a48f8f0",
       "mode": "0644"
@@ -1035,11 +1043,11 @@
       "mode": "0644"
     },
     "descriptions/commands/controller-backup.md": {
-      "sha256": "43839cc8451703ca66c9bf767cc008a605f48ba37ac52281f011c4ad12b7b738",
+      "sha256": "807432213fabc2c8d18da1988811b505f89ebbab84a9c1e92bdb7eddb20bea5d",
       "mode": "0644"
     },
     "descriptions/commands/controller-restore.md": {
-      "sha256": "d9184cccd50251d699929cad5acd130b4233c6bee916e1d67cfcdc44b4a68042",
+      "sha256": "5d924302d058867d9ad5048c77c14f8bae117e72058899a36e7dcb4acb13e390",
       "mode": "0644"
     },
     "descriptions/commands/crl-renew.md": {
@@ -1072,6 +1080,10 @@
     },
     "descriptions/commands/docker-macvlan-prepare.md": {
       "sha256": "1ef1ce8cfaf8354a7d3337cbd67a16c9d0dcfbf42438dd1a6437e33fdb9724d9",
+      "mode": "0644"
+    },
+    "descriptions/commands/docker-networks-import.md": {
+      "sha256": "93a73992224d40dad0ae36b9417bb9181e18b5595fe07d2eb05110175898ec89",
       "mode": "0644"
     },
     "descriptions/commands/docker-stop.md": {
@@ -1351,7 +1363,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__check_docker.md": {
-      "sha256": "b319507a9426425437af30fd9f4593b384fca6bf78b8631d599de4834e1947a3",
+      "sha256": "14263c001a13d9d3c4ce2aeaf2f635495e2c1c74eda3b4b4a3a91325903a13e5",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__check_portainer.md": {
@@ -1363,7 +1375,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__deploy_docker_networks.md": {
-      "sha256": "316f39ab8cbfa53ae24c0edfe7bf310b834d21714e0eda2ca3364919831f24c6",
+      "sha256": "76f2f447c0b29b2051266f0b43a2a8711e91d4133441d7c526a4e59042cee03b",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__deploy_docker_stacks.md": {
@@ -1571,7 +1583,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "c488a9d2d910ab394f2973b21b743068647edb05fae4894e69619c1262f2005e",
+      "sha256": "7043d86268f307446cc8113a6ce92cd8d692436419ba8773f1664e8514eb346a",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1839,7 +1851,7 @@
       "mode": "0644"
     },
     "playbooks/docker/check_docker.yml": {
-      "sha256": "e5e84bdf35355ff1b04d2c62a3e410f95b36339f3d0c4c8c78107e10a052112f",
+      "sha256": "0af00a5348614700723c2863603da31a1e6406b19134afaad513302e95ce8b1c",
       "mode": "0644"
     },
     "playbooks/docker/check_portainer.yml": {
@@ -1851,7 +1863,7 @@
       "mode": "0644"
     },
     "playbooks/docker/deploy_docker_networks.yaml": {
-      "sha256": "3fa7d15de735aff1f302cbe7acb32a8fc4abd14d7c8930725909d4f840b1a398",
+      "sha256": "74301919c3d7449e726330888d3b4a04b09346db6dc5ff43a25062060e1022db",
       "mode": "0644"
     },
     "playbooks/docker/deploy_docker_stacks.yml": {
@@ -1868,6 +1880,10 @@
     },
     "playbooks/docker/get_docker_ips.yaml": {
       "sha256": "f4446933eccca224054ad6f3bc119e5d84870929cb85d154ae2b8aa2bfcb491a",
+      "mode": "0644"
+    },
+    "playbooks/docker/import_networks.yml": {
+      "sha256": "0c30950c4086bbf872d069e24ce364e3c660fcc361be9165ebfe7778711ef91a",
       "mode": "0644"
     },
     "playbooks/docker/prepare_deployment.yml": {
@@ -1887,7 +1903,15 @@
       "mode": "0644"
     },
     "playbooks/docker/tasks/check_network.yml": {
-      "sha256": "68eb8d2c5c579099bb03ec506ffa0ef3ddcb0c4eed0aead5760f4a40a02c7cba",
+      "sha256": "eca2926581d8329a82e9b64aa49059b07e4e0be4a66196e76ae33df26afbc9fe",
+      "mode": "0644"
+    },
+    "playbooks/docker/tasks/check_network_imports.yml": {
+      "sha256": "61a9a2bfdf185fc5dc9ece02152ccdf182b7774e3a977fccdc915d6d4c33ff7b",
+      "mode": "0644"
+    },
+    "playbooks/docker/tasks/load_network_imports.yml": {
+      "sha256": "8576cbd65d85912139b213a0702bde451fa435fe4ed77abd363a200182752e68",
       "mode": "0644"
     },
     "playbooks/docker/tasks/update_compose_stack.yml": {
@@ -2779,7 +2803,7 @@
       "mode": "0755"
     },
     "scripts/check_docker_sources.py": {
-      "sha256": "0a66f1b15f41c73e74226c3a51dcd312916da8455ff9e18b09786b659d96354b",
+      "sha256": "9976248921505cd167b9e7f86cb9fa76905c9f880236b0635cf5fa4e33e40207",
       "mode": "0644"
     },
     "scripts/checkmk_artifacts.py": {
@@ -2803,7 +2827,7 @@
       "mode": "0644"
     },
     "scripts/controller_backup.py": {
-      "sha256": "b5c4a16a5d8650161d9f1a3eb3a8c50b87162b6e10c86e56d088722daaf57c3b",
+      "sha256": "128e83f176a139bec455499e6d1c4d3f5da664155517ee3951548e312f45bf56",
       "mode": "0644"
     },
     "scripts/controller_i18n.py": {
@@ -2821,6 +2845,14 @@
     "scripts/deploy_apache_certificate.sh": {
       "sha256": "e94115ec8e07b758a6a6b4b72cd9fac5ce5c6c308b9b8f98f9e1bcc360e17b6f",
       "mode": "0755"
+    },
+    "scripts/docker_network_import.py": {
+      "sha256": "b36240efae3633ff8b924bd0864c108fe90535d83e948fea80f4125167020a64",
+      "mode": "0644"
+    },
+    "scripts/docker_network_inventory.py": {
+      "sha256": "e74ad433b6cf7aea4807d0f7e14d1107dddeeb0669f30142ce747a2c4449557e",
+      "mode": "0644"
     },
     "scripts/doctor.sh": {
       "sha256": "9a2d5f5d1e03cf577be74b75108853da8782b44a11b5895b9f22393fe88a944a",
@@ -3043,7 +3075,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_controller_backup.py": {
-      "sha256": "fd3d702e20a9b1a8dde6ba72777b158aad2fdef6153ed5dbbe81a99637a3ea30",
+      "sha256": "392fa460ffb63f9d1249782454c89e01711e53da43c3c4b07cecc877732c9ef5",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_failures.py": {
@@ -3187,7 +3219,7 @@
       "mode": "0644"
     },
     "tools/update_check/seal_index.py": {
-      "sha256": "6c33e8642bb176f660e259303b52a2fe2f98c98339d58a8ac86da3ab702ad861",
+      "sha256": "279d1e4ed70c029c71b7f9c75dcdb19e7474663783d65823dca58c383f77e520",
       "mode": "0644"
     },
     "tools/update_check/security_balance_review.py": {
@@ -3283,7 +3315,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "8c0f1514fb88b8d0d01965a97d06c8779984978bf66c028db1363cfccb538dfc",
+      "sha256": "4a7187d2609a0e1b32f6f83235b06505d9f3c9d08cdf033698f0a107266f74b6",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3303,7 +3335,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "b4aad245a7886938f8c7e91215ff723d13c6ba270cd53f7f5cf4107af7b52881",
+      "sha256": "aeb6f203a85bed27e90e7a18e7afbdd165bfe8da75cd918c120fe8a716487034",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3414,8 +3446,16 @@
       "sha256": "1ed9c8aebaf4622eb3076ea38890b900e3b198985385e712a6c79f12e27de41f",
       "mode": "0644"
     },
+    "update_check/tests/test_docker_check.py": {
+      "sha256": "ac7f0ab275448e5ded9f2b1b4650111db631f73e6cd333586e93603212d4bc37",
+      "mode": "0644"
+    },
     "update_check/tests/test_docker_deploy.py": {
       "sha256": "6d7b557a2717c219fa9f09f552ace77d90833a122b4e19bee14d13ef7d3d8b72",
+      "mode": "0644"
+    },
+    "update_check/tests/test_docker_network_import.py": {
+      "sha256": "81bdd3bc40e53cc6a8d18ea7658c3be18e7011bce05dda32ee98070271464d9e",
       "mode": "0644"
     },
     "update_check/tests/test_docker_update.py": {

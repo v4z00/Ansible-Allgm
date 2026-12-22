@@ -102,6 +102,7 @@ class ControllerFixture(unittest.TestCase):
         )
         write(system / 'root/tokens/addon.token', SECRET)
         write(project / '.controller-install.json', '{"files": {}}\n')
+        write(project / '.local/docker-networks.json', '{"schema": 1, "hosts": {"linux01": {}}}\n')
         write(home / '.ssh/id_ed25519', f'-----BEGIN OPENSSH PRIVATE KEY-----\n{SECRET}\n', 0o644)
         write(home / '.ssh/known_hosts', 'linux01 ssh-ed25519 AAAA\n', 0o644)
         os.chmod(home / '.ssh', 0o700)
@@ -208,6 +209,7 @@ class ControllerBackup(ControllerFixture):
         )
         paths = {entry['path'] for entry in manifest['entries']}
         self.assertIn('project/playbooks/backup/vars/settings.yml', paths)
+        self.assertIn('project/.local/docker-networks.json', paths)
         self.assertNotIn('project/config/control/shipped.json', paths)
         self.assertNotIn('project/roles/example/tasks/main.yml', paths)
         self.assertNotIn('home/.local/state/ansible-allgm/gpo/windows_gpo.lock', paths)
@@ -241,6 +243,7 @@ class ControllerBackup(ControllerFixture):
             'config/script_jobs_controller.json',
             'versions.txt',
             '.controller-install.json',
+            '.local/docker-networks.json',
         ):
             self.assertEqual(project[rel], self.private_file(source[rel]), rel)
         self.assertEqual((self.empty['project'] / 'group_vars/all/secrets.yml').read_bytes(), VAULT)

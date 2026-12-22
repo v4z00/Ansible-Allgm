@@ -40,6 +40,13 @@ NEW_COMPONENT_FILES = {
         'scripts/hyperv_inventory.py',
         'scripts/controller_local_settings.py',
         'lib/ansible_plugins/vars/controller_local_settings.py',
+        'bin/control.d/docker-networks-import.json',
+        'bin/control.d/docker-networks-import.sh',
+        'playbooks/docker/import_networks.yml',
+        'playbooks/docker/tasks/load_network_imports.yml',
+        'playbooks/docker/tasks/check_network_imports.yml',
+        'scripts/docker_network_import.py',
+        'scripts/docker_network_inventory.py',
     ),
     'tls_tasks': (
         'playbooks/pki/tasks/install_root_ca.yml',

@@ -35,19 +35,82 @@ class UniqueLoader(yaml.SafeLoader):
         return super().construct_mapping(node, deep=deep)
 
 
-def check(config):
+def parse_address(raw):
+    if not isinstance(raw, str) or '%' in raw:
+        raise ValueError('IP-Adresse muss ohne Zonenkennung angegeben sein.')
+    return ipaddress.ip_address(raw)
+
+
+def check_address(address, pools, location, name, error):
+    matching = [(network, reserved) for network, reserved in pools if address in network]
+    if len(matching) != 1:
+        error(f'{location}: feste IPv{address.version}-Adresse passt nicht eindeutig zu einem Subnetz in {name}.')
+        return
+    network, reserved = matching[0]
+    if (
+        address in reserved
+        or address == network.network_address
+        or (address.version == 4 and address == network.broadcast_address)
+    ):
+        error(f'{location}: feste IPv{address.version}-Adresse in {name} ist reserviert.')
+
+
+def docker_pools(pools):
+    if not isinstance(pools, list) or not pools:
+        raise ValueError('IPAM.Config fehlt.')
+    parsed = []
+    for pool in pools:
+        subnet, gateway = pool['Subnet'], pool['Gateway']
+        if not isinstance(subnet, str) or '%' in subnet:
+            raise ValueError('Subnetz fehlt oder ist ungueltig.')
+        network = ipaddress.ip_network(subnet)
+        auxiliary = pool.get('AuxiliaryAddresses', {})
+        reserved = {parse_address(raw) for raw in [gateway, *auxiliary.values()]}
+        if any(address not in network for address in reserved):
+            raise ValueError('Reservierte Adresse passt nicht zum Subnetz.')
+        if any(network.overlaps(other) for other, _ in parsed):
+            raise ValueError('Ueberlappende IPAM-Pools.')
+        parsed.append((network, reserved))
+    return parsed
+
+
+def check_live(config, emit):
+    errors = 0
+
+    def error(message):
+        nonlocal errors
+        errors += 1
+        emit('FEHLER: ' + message)
+
+    for name, assignments in config['pending'].items():
+        try:
+            observed = json.loads(config['live_ipam'][name])
+            if observed['Name'] != name:
+                raise ValueError('Docker hat den Namen nicht exakt aufgeloest.')
+            pools = docker_pools(observed['Pools'])
+        except (ValueError, TypeError, KeyError, AttributeError):
+            error(f'{name}: IPAM-Daten des exakt benannten externen Netzes fehlen oder sind unbrauchbar.')
+            continue
+        for location, raw in assignments:
+            check_address(ipaddress.ip_address(raw), pools, location, name, error)
+    if not errors:
+        emit('GEPRUEFT: feste Adressen in externen Netzen anhand der Docker-IPAM-Daten.')
+    return 1 if errors else 0
+
+
+def check(config, emit=print, pending=None):
     errors = 0
     warnings = 0
 
     def error(message):
         nonlocal errors
         errors += 1
-        print('FEHLER: ' + message)
+        emit('FEHLER: ' + message)
 
     def warn(message):
         nonlocal warnings
         warnings += 1
-        print('WARNUNG: ' + message)
+        emit('WARNUNG: ' + message)
 
     host = config['host']
     base = Path(config['base']) / host
@@ -55,18 +118,22 @@ def check(config):
         error('Compose-Quellverzeichnis fuer diesen Host fehlt.')
         return 1
     desired = {}
+    absent = set()
+    imported = {network['name']: network['pools'] for network in config.get('external_ipam', [])}
     ranges = []
     for item in config['networks']:
+        name = item['name']
         if item.get('state', 'present') == 'absent':
+            absent.add(name)
             continue
         families = [(4, '')]
         if str(item.get('enable_ipv6', False)).lower() in ('true', 'yes', '1', 'on'):
             families.append((6, 'ipv6_'))
-        desired[item['name']] = {}
+        desired[name] = []
         for version, prefix in families:
             network = ipaddress.ip_network(item[prefix + 'subnet'])
             gateway = ipaddress.ip_address(item[prefix + 'gateway'])
-            desired[item['name']][version] = (network, gateway)
+            desired[name].append((network, {gateway}))
             for other_name, other in ranges:
                 if other.version == version and network.overlaps(other):
                     error(f'Hostlokal ueberlappende IPAM-Netze: {other_name} / {item["name"]}.')
@@ -137,60 +204,83 @@ def check(config):
                     net = networks[key]
                     external = net.get('external', False)
                     name = net.get('name', key)
+                    fixed = {version: assignment.get(f'ipv{version}_address') for version in (4, 6)}
                     if external:
-                        if name not in desired:
-                            warn(
-                                f'{label}: externes Netz {name} nicht in docker_networks; IPAM hier nicht '
-                                'gegenpruefbar.'
+                        has_fixed = any(fixed.values())
+                        if name in absent:
+                            error(f'{label}/{service}: externes Netz {name} ist mit state: absent definiert.')
+                            continue
+                        if has_fixed and (not isinstance(net.get('name'), str) or not name):
+                            error(f'{label}/{service}: aufgeloester Name fuer externes Netz mit fester Adresse fehlt.')
+                            continue
+                        if name not in desired and name not in imported and not has_fixed:
+                            warn(f'{label}: externes Netz {name} nicht in docker_networks; IPAM nicht geprueft.')
+                        ipam = desired.get(name, [])
+                        if has_fixed and name in imported:
+                            ipam = docker_pools(
+                                [
+                                    {
+                                        'Subnet': pool['subnet'],
+                                        'Gateway': pool['gateway'],
+                                        'AuxiliaryAddresses': dict(enumerate(pool.get('aux_addresses', []))),
+                                    }
+                                    for pool in imported[name]
+                                ]
                             )
-                        ipam = desired.get(name, {})
                         allocation_scope = ('external', name)
                     else:
-                        ipam = {}
+                        ipam = []
                         for pool in net.get('ipam', {}).get('config', []):
                             network = ipaddress.ip_network(pool['subnet'])
                             gateway = ipaddress.ip_address(pool['gateway']) if pool.get('gateway') else None
-                            ipam[network.version] = (network, gateway)
+                            ipam.append((network, {gateway}))
                         allocation_scope = (str(path.parent), key)
-                    for version in (4, 6):
-                        raw = assignment.get(f'ipv{version}_address')
+                    location = f'{label}/{service}'
+                    for version, raw in fixed.items():
                         if not raw:
                             continue
-                        address = ipaddress.ip_address(raw)
+                        address = parse_address(raw)
                         if address.version != version:
                             error(f'{label}/{service}: IPv{version}-Adresse hat falsche Adressfamilie.')
                             continue
-                        if version not in ipam:
-                            error(
-                                f'{label}/{service}: kein explizites IPv{version}-Subnetz fuer feste Adresse in {name}.'
-                            )
-                            continue
-                        network, gateway = ipam[version]
-                        if (
-                            address not in network
-                            or address == gateway
-                            or address == network.network_address
-                            or (version == 4 and address == network.broadcast_address)
-                        ):
-                            error(f'{label}/{service}: feste IPv{version}-Adresse ausserhalb {name} oder reserviert.')
+                        if external and name not in desired and name not in imported and pending is not None:
+                            pending.setdefault(name, []).append((location, str(address)))
+                        elif not any(network.version == version for network, _ in ipam):
+                            error(f'{location}: kein explizites IPv{version}-Subnetz fuer feste Adresse in {name}.')
+                        else:
+                            check_address(address, ipam, location, name, error)
                         allocation_key = (allocation_scope, address)
                         if allocation_key in allocated:
                             error(
                                 f'{label}/{service}: feste IPv{version}-Adresse in {name} bereits durch '
                                 f'{allocated[allocation_key]} belegt.'
                             )
-                        allocated[allocation_key] = f'{label}/{service}'
+                        allocated[allocation_key] = location
         except (ValueError, TypeError, KeyError, AttributeError):
             error(f'{label}: gerenderte Netzwerkdaten ungueltig; Inhalte bleiben verborgen.')
             continue
-        print(f'GEPRUEFT: {label}')
-    print(f'{host}: {len(files)} Compose-Dateien; {errors} Fehler; {warnings} Warnungen.')
+        emit(f'GEPRUEFT: {label}')
+    emit(f'{host}: {len(files)} Compose-Dateien; {errors} Fehler; {warnings} Warnungen.')
+    if pending and not errors:
+        emit('Feste Adressen in externen Netzen werden noch anhand der Docker-IPAM-Daten geprueft.')
     return 1 if errors else 0
+
+
+def main():
+    config = json.load(sys.stdin)
+    if config.get('mode') == 'live':
+        return check_live(config, print)
+    pending = {} if config.get('collect_external') else None
+    status = check(config, pending=pending)
+    if status == 0 and pending:
+        # Ansible keeps stderr under no_log; stdout is the operator report.
+        json.dump(pending, sys.stderr)
+    return status
 
 
 if __name__ == '__main__':
     try:
-        sys.exit(check(json.load(sys.stdin)))
+        sys.exit(main())
     except KeyboardInterrupt:
         sys.exit(130)
     except Exception:

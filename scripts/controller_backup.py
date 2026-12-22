@@ -65,6 +65,7 @@ SOURCES = (
     ('project', 'inventory_config.yml', 'inventory'),
     ('project', 'playbooks/backup/vars/settings.yml', 'settings'),
     LOCAL_SOURCE,
+    ('project', '.local/docker-networks.json', 'settings'),
     ('project', 'config', 'settings'),
     ('project', 'ansible.cfg', 'access'),
     ('project', 'versions.txt', 'addons'),

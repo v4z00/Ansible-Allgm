@@ -1,0 +1,27 @@
+---
+- name: Load host-local Docker network imports on the controller
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/../../scripts/docker_network_import.py"
+      - effective
+    stdin: "{{ {'host': inventory_hostname, 'inventory': docker_networks | default([])} | to_json }}"
+  register: docker_network_import_data
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: Require valid additive Docker network definitions
+  ansible.builtin.assert:
+    that: docker_network_import_data.rc | default(1) == 0
+    fail_msg: >-
+      Lokale Docker-Netzwerkimporte sind ungueltig oder kollidieren mit docker_networks.
+      Ablage .local/docker-networks.json und Hostdefinitionen pruefen.
+
+- name: Set the additive Docker network definitions for this host
+  ansible.builtin.set_fact:
+    docker_network_imports: "{{ docker_network_import_data.stdout | from_json }}"
+  no_log: true

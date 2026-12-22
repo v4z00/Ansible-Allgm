@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "docker-networks-import",
+      "description": "Bestehende Docker-Netze pruefen und gezielt als Definitionen uebernehmen",
+      "handler": "bin/control.d/docker-networks-import.sh",
+      "feature": "docker",
+      "requires": [
+        "scripts/docker_network_import.py",
+        "scripts/docker_network_inventory.py",
+        "playbooks/docker/import_networks.yml"
+      ],
+      "aliases": [{"name": "docker-net-import", "args": []}],
+      "usage": "--limit HOST_OR_GROUP [-i INVENTORY] [--select HOST/NETWORK ...] [--managed] [--apply PLAN_SHA256]",
+      "help": {
+        "de": "Ohne Argumente im Terminal: geführte Zielwahl, Vorschau und Bestätigung. Vorschau ohne dauerhafte Speicherung. Mit Argumenten: --select und --apply PLAN_SHA256. Extern ist Standard; --managed gilt nur für vollständig abbildbare Netze.",
+        "en": "In a terminal, run without arguments for guided target selection and confirmation. Preview without saving. For scripting, use --select and --apply PLAN_SHA256. External is the default; --managed is limited to fully representable networks."
+      }
+    }
+  ]
+}

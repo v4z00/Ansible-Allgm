@@ -9,6 +9,10 @@
     - name: Validate network definitions
       ansible.builtin.import_tasks: tasks/validate_networks.yml
 
+    - name: Load separately imported Docker networks
+      ansible.builtin.import_tasks: tasks/load_network_imports.yml
+      tags: [always]
+
   tasks:
     - name: Check Compose sources on the controller without displaying configuration
       delegate_to: localhost
@@ -20,8 +24,11 @@
         stdin: >-
           {{ {'base': _docker_local_config_dir,
               'host': inventory_hostname,
-              'patterns': (compose_file_patterns | default(docker_compose_file_patterns | default(['docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml']))),
-              'networks': (docker_networks | default([]))} | to_json }}
+              'patterns': (compose_file_patterns | default(docker_compose_file_patterns |
+                default(['docker-compose.yml', 'docker-compose.yaml', 'compose.yml', 'compose.yaml']))),
+              'networks': ((docker_networks | default([])) + (docker_network_imports.managed | default([]))),
+              'external_ipam': (docker_network_imports.external | default([])),
+              'collect_external': ('docker_live' not in ansible_skip_tags)} | to_json }}
       register: source_check
       changed_when: false
       failed_when: false
@@ -47,3 +54,71 @@
         loop_var: network_definition
         label: "{{ network_definition.name }}"
       tags: [docker_live]
+
+    - name: Compare imported external and managed networks with Docker
+      ansible.builtin.include_tasks:
+        file: tasks/check_network_imports.yml
+        apply:
+          tags: [docker_live]
+      vars:
+        docker_import_drift_expected: "{{ docker_network_imports.observed | default({}) }}"
+        docker_import_allow_missing: false
+      when: docker_import_drift_expected | length > 0
+      tags: [docker_live]
+
+    - name: Validate fixed addresses in unmanaged external networks
+      vars:
+        external_assignments: "{{ (source_check.stderr | default('{}', true)) | from_json }}"
+      when:
+        - (source_check | default({})).rc | default(1) == 0
+        - source_check.stderr | default('') | length > 0
+      tags: [docker_live]
+      block:
+        - name: Inspect requested external networks on the Docker host
+          ansible.builtin.command:
+            argv:
+              - docker
+              - network
+              - inspect
+              - --format
+              - '{% raw %}{"Name":{{json .Name}},"Pools":{{json .IPAM.Config}}}{% endraw %}'
+              - --
+              - "{{ external_name }}"
+            expand_argument_vars: false
+          loop: "{{ external_assignments.keys() | list }}"
+          loop_control:
+            loop_var: external_name
+          register: external_networks
+          changed_when: false
+          failed_when: false
+          check_mode: false
+          no_log: true
+
+        - name: Check external addresses against observed IPAM pools
+          delegate_to: localhost
+          become: false
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_playbook_python }}"
+              - "{{ playbook_dir }}/../../scripts/check_docker_sources.py"
+            stdin: >-
+              {"mode": "live", "pending": {{ external_assignments | to_json }}, "live_ipam": {
+              {% for result in external_networks.results if result.rc | default(1) == 0 %}
+              {{ ',' if not loop.first else '' }}
+              {{ result.external_name | to_json }}: {{ result.stdout | to_json }}
+              {% endfor %}
+              }}
+          register: external_check
+          changed_when: false
+          failed_when: false
+          check_mode: false
+          no_log: true
+
+        - name: Show sanitized external address check results
+          ansible.builtin.debug:
+            msg: "{{ external_check.stdout_lines | default(['Externe IPAM-Pruefung konnte nicht ausgefuehrt werden.']) }}"
+
+        - name: Require successful external address validation
+          ansible.builtin.assert:
+            that: external_check.rc | default(1) == 0
+            fail_msg: "Feste Adressen in externen Docker-Netzen konnten nicht bestaetigt werden."

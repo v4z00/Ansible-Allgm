@@ -6,6 +6,7 @@
 
   vars:
     host_docker_networks: "{{ docker_networks | default([]) }}"
+    docker_import_managed_names: "{{ docker_network_imports.managed | default([]) | map(attribute='name') | list }}"
 
   pre_tasks:
     - name: Require an explicit target limit
@@ -18,7 +19,60 @@
       ansible.builtin.import_tasks: tasks/validate_networks.yml
       tags: [docker, docker_networks]
 
+    - name: Load separately imported Docker networks
+      ansible.builtin.import_tasks: tasks/load_network_imports.yml
+      tags: [docker, docker_networks]
+
+    - name: Check existing explicitly managed imports before any network changes
+      ansible.builtin.include_tasks:
+        file: tasks/check_network_imports.yml
+        apply:
+          tags: [docker, docker_networks]
+      vars:
+        docker_import_drift_expected: >-
+          {{ docker_network_imports.observed | dict2items | selectattr('key', 'in', docker_import_managed_names) | items2dict }}
+        docker_import_allow_missing: true
+      when: docker_import_managed_names | length > 0
+      tags: [docker, docker_networks]
+
   tasks:
+    - name: Create only missing explicitly managed imports
+      vars:
+        docker_import_ipam: "{{ item | docker_network_ipam }}"
+      ansible.builtin.command:
+        argv: >-
+          {{ ['docker', 'network', 'create', '--driver', item.driver,
+              '--subnet', docker_import_ipam[0].subnet, '--gateway', docker_import_ipam[0].gateway]
+              + (['--internal'] if item.internal else [])
+              + (['--ipv6', '--subnet', docker_import_ipam[1].subnet, '--gateway', docker_import_ipam[1].gateway]
+                 if item.enable_ipv6 else [])
+              + ['--', item.name] }}
+        expand_argument_vars: false
+      loop: >-
+        {{ docker_network_imports.managed |
+           selectattr('name', 'in', (docker_import_drift_result.stdout | default('[]') | from_json)) | list }}
+      loop_control:
+        label: "{{ item.name }}"
+      register: docker_import_created
+      changed_when: docker_import_created.rc == 0
+      failed_when: false
+      no_log: true
+      tags: [docker, docker_networks]
+
+    - name: Require successful creation of missing managed imports
+      vars:
+        docker_import_create_results: "{{ docker_import_created.results | default([]) }}"
+        docker_import_created_names: >-
+          {{ docker_import_create_results | selectattr('rc', 'defined') | selectattr('rc', 'equalto', 0)
+             | map(attribute='item.name') | list }}
+        docker_import_failed_names: >-
+          {{ docker_import_create_results | map(attribute='item.name') | list | difference(docker_import_created_names) }}
+      ansible.builtin.assert:
+        that: docker_import_failed_names | length == 0
+        fail_msg: "Explizit importierte Docker-Netze konnten nicht angelegt werden: {{ docker_import_failed_names | join(', ') }}."
+      when: not ansible_check_mode
+      tags: [docker, docker_networks]
+
     - name: Create or update Docker networks
       community.docker.docker_network:
         name: "{{ item.name }}"

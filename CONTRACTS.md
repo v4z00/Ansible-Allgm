@@ -41,6 +41,14 @@ key name. Add-on playbooks started through `bin/control` see the supplemented
 not print them (use `no_log` where a task handles paths or sources). See
 [private local settings](descriptions/configurations/controller-local-settings.md).
 
+`docker-networks-import` owns the private, additive `.local/docker-networks.json`
+store (`schema: 1`, keyed by inventory hostname and exact network name). It has
+no precedence over `docker_networks`: an overlap stops Docker checks and network
+deployment. External imports are read-only definitions for `docker-check`; only
+explicit, representable managed imports participate in deployment. The
+controller backup and restore include the store. See
+[Docker network import](descriptions/commands/docker-networks-import.md).
+
 ## Linux backup destinations
 
 Install the `script_library` role with `script_library_root`, owner and group

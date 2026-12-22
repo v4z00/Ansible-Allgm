@@ -1,0 +1,33 @@
+---
+- name: Read exact imported networks on the Docker host
+  ansible.builtin.script:
+    cmd: >-
+      {{ (playbook_dir ~ '/../../scripts/docker_network_inventory.py') | quote }}
+      {{ docker_import_drift_expected.keys() | map('quote') | join(' ') }}
+    executable: python3
+  register: docker_import_observed
+  changed_when: false
+  check_mode: false
+  no_log: true
+
+- name: Compare imported network definitions with Docker observations
+  delegate_to: localhost
+  become: false
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ playbook_dir }}/../../scripts/docker_network_import.py"
+      - drift
+    stdin: >-
+      {{ {'expected': docker_import_drift_expected, 'observed': docker_import_observed.stdout,
+          'allow_missing': docker_import_allow_missing} | to_json }}
+  register: docker_import_drift_result
+  check_mode: false
+  changed_when: false
+  failed_when: false
+  no_log: true
+
+- name: Require no drift in imported Docker networks
+  ansible.builtin.assert:
+    that: docker_import_drift_result.rc | default(1) == 0
+    fail_msg: "{{ docker_import_drift_result.stdout | default('', true) or 'Importierte Docker-Netze konnten nicht sicher verglichen werden.' }}"

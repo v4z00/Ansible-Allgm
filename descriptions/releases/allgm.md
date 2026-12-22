@@ -1,5 +1,31 @@
 # Changelog
 
+## 2026-12-22 – Staging: Docker-Netze gezielt übernehmen
+
+[docker-networks-import](../commands/docker-networks-import.md) erfasst
+bestehende Docker-Netze je ausgewähltem Zielhost. Die Auswahl wird erst mit
+dem geprüften Plan-Hash in `.local/docker-networks.json` übernommen.
+Standard ist `external` mit Driftprüfung in `docker-check`, ohne Änderungen
+durch das Netzwerk-Deployment. Explizites `--managed` ist auf die durch das
+bestehende Deployment vollständig abbildbaren Bridge-Netze beschränkt.
+Controller-Backup und Restore erfassen die private Ablage. Das Inventory bleibt
+unverändert.
+Prüfstand: lokale Ansible-Zielauflösung, Docker-Attrappen, Controller-Backup und
+-Restore sowie `my-help` im Terminal mit Zielwahl, Abbruch, Übernahme und
+Wiederholung. Kein Test gegen einen echten Docker-Daemon.
+
+## 2026-12-22 – Staging: feste IPs in externen Docker-Netzen
+
+`docker-check` prüft feste Compose-Adressen in nicht verwalteten externen
+Netzen gegen die IPAM-Pools des exakt benannten Netzes auf dem Zielhost.
+Dazu sind keine zusätzlichen Einträge in `docker_networks` nötig.
+Die Bereitstellung verwalteter Netze ändert sich dadurch nicht.
+Mit `--skip-tags docker_live` bleiben solche Adressen ohne explizite
+Sollwerte ein Prüffehler. Siehe [Docker-Netzwerkprüfung](../playbooks/playbooks__docker__check_docker.md).
+Prüfstand: synthetische Quellen und Docker-CLI-Attrappe, Ansible-Syntaxprüfung
+und Prüfung des Paketmanifests. Die Prüfung gegen einen echten Docker-Daemon
+steht aus.
+
 ## 1.1.13 Staging – private additive controller settings
 
 The optional private file `.local/controller-settings.yml` adds missing feature switches, the listed host and controller backup settings (target, source, file system type, SMB opt-in, retention, `host_backup_paths`/`host_backup_kinds`, also per host) and named `controller_schedules` without changing inventory files. Values are only added: feature maps and listed mappings already defined by groups, hosts or playbook `group_vars` keep all their entries and receive only missing ones; every overlap stops the run with the key name and without values. Without the file, the vars plugin returns exactly the `host_group_vars` result. The CLI, the scheduled runner, all playbooks started through `bin/control` (including installed add-on playbooks), `controller-backup`, `update-check`, `doctor` and `features-check` use the same rules. `bin/control schedules --local-only` plans only the supplemented schedules and lists inventory entries as not planned. Updates never ship or replace the file; `controller-backup` backs it up and restores it with mode 0600. Without the file, behavior is unchanged, also when Ansible created `.local` with a group-writable mode for its home; the directory permissions are only checked when the file exists. Host backups pass mount path, source, file system type and source paths only as JSON on stdin of `no_log` tasks (`backup-target-check --target-stdin`), never in process arguments or the environment. Host backup results, archive previews and `controller-backup` report archive names instead of paths on the mount. Loading `lib/controller_environment.sh` again (nested `bin/control`, add-on handlers) keeps `controller_local_settings` exactly once and other vars plugins unchanged, so group and host variables stay loaded. See [private local settings](../configurations/controller-local-settings.md).
