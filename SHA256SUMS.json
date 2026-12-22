@@ -11,7 +11,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "c505f143f8138296208a3fb41024a91fc083bf8c1d2fe43973f907d24ece333f",
+      "sha256": "1e5b51cde515396a9fa762909cf8ca6584ccc564b325d2eebeea76175fe95c4d",
       "mode": "0644"
     },
     "artifacts/script-library/bin/backup-target-check": {
@@ -1583,7 +1583,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "7043d86268f307446cc8113a6ce92cd8d692436419ba8773f1664e8514eb346a",
+      "sha256": "088e46dcc2d4c44431b70d262417666518a9008699f2f685a1a6fddc17f4d252",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {

@@ -1,30 +1,55 @@
 # Changelog
 
-## 2026-12-22 – Staging: Docker-Netze gezielt übernehmen
+## 1.2.0 – 2026-12-22
 
-[docker-networks-import](../commands/docker-networks-import.md) erfasst
-bestehende Docker-Netze je ausgewähltem Zielhost. Die Auswahl wird erst mit
-dem geprüften Plan-Hash in `.local/docker-networks.json` übernommen.
-Standard ist `external` mit Driftprüfung in `docker-check`, ohne Änderungen
-durch das Netzwerk-Deployment. Explizites `--managed` ist auf die durch das
-bestehende Deployment vollständig abbildbaren Bridge-Netze beschränkt.
-Controller-Backup und Restore erfassen die private Ablage. Das Inventory bleibt
-unverändert.
-Prüfstand: lokale Ansible-Zielauflösung, Docker-Attrappen, Controller-Backup und
--Restore sowie `my-help` im Terminal mit Zielwahl, Abbruch, Übernahme und
-Wiederholung. Kein Test gegen einen echten Docker-Daemon.
+### Deutsch
 
-## 2026-12-22 – Staging: feste IPs in externen Docker-Netzen
+Nach dem Controller-Update zeigt
+[`my-help docker-networks-import`](../commands/docker-networks-import.md)
+die bestehenden Docker-Netze der ausgewählten Ansible-Ziele. Im Terminal
+Netze aus der Vorschau auswählen und mit `ja` bestätigen; bei einem
+CLI-Aufruf mit Argumenten dieselbe Auswahl nach Prüfung mit
+`--apply PLAN_SHA256` wiederholen. Es gibt keine automatische Netzübernahme.
+Der Import liest Docker und speichert nur die bestätigten Definitionen in
+`.local/docker-networks.json`, das Controller-Backup und Restore erfassen.
+Das Inventory bleibt unverändert.
 
-`docker-check` prüft feste Compose-Adressen in nicht verwalteten externen
-Netzen gegen die IPAM-Pools des exakt benannten Netzes auf dem Zielhost.
-Dazu sind keine zusätzlichen Einträge in `docker_networks` nötig.
-Die Bereitstellung verwalteter Netze ändert sich dadurch nicht.
-Mit `--skip-tags docker_live` bleiben solche Adressen ohne explizite
-Sollwerte ein Prüffehler. Siehe [Docker-Netzwerkprüfung](../playbooks/playbooks__docker__check_docker.md).
-Prüfstand: synthetische Quellen und Docker-CLI-Attrappe, Ansible-Syntaxprüfung
-und Prüfung des Paketmanifests. Die Prüfung gegen einen echten Docker-Daemon
-steht aus.
+Importe sind standardmäßig `external`. `docker-check` prüft diese live auf
+Abweichungen; das Deployment ändert sie nicht. `--managed` ist eine explizite
+Option für vollständig abbildbare lokale Bridge-Netze.
+[Docker-Netzwerkprüfung](../playbooks/playbooks__docker__check_docker.md):
+`docker-check` prüft feste Compose-IP-Adressen in externen Netzen auch ohne
+Import gegen die live ermittelten IPAM-Pools des exakt benannten Netzes auf
+dem Zielhost. Ohne Live-Prüfung (`--skip-tags docker_live`) sind dafür
+explizite Sollwerte nötig.
+
+Prüfstand: synthetische Docker-/IPAM-Tests, Ansible-Zielauswahl, interaktive
+Übernahme und Abbruch sowie Controller-Backup und Restore. Kein Test gegen
+einen echten Docker-Daemon.
+
+### English
+
+After updating the controller, run
+[`my-help docker-networks-import`](../commands/docker-networks-import.md)
+to preview existing Docker networks on selected Ansible targets. Select
+networks and confirm with `yes`, or, when using CLI arguments, review the
+plan and repeat the same selection with `--apply PLAN_SHA256`. Networks
+are never adopted automatically. The import reads Docker and saves only
+confirmed definitions to `.local/docker-networks.json`, which controller
+backup and restore cover. Inventory is unchanged.
+
+Imports default to `external`. `docker-check` checks them live for drift;
+deployment never changes them. `--managed` is an explicit option for fully
+representable local bridge networks.
+[Docker network checks](../playbooks/playbooks__docker__check_docker.md)
+also validate static Compose IP addresses in unimported external networks
+against live IPAM pools for the exact network name on the target host.
+Skipping live checks (`--skip-tags docker_live`) requires explicit expected
+IPAM settings for those addresses.
+
+Verification covered synthetic Docker/IPAM tests, Ansible target selection,
+interactive confirmation and cancellation, and controller backup and
+restore. No real Docker daemon was tested.
 
 ## 1.1.13 Staging – private additive controller settings
 
