@@ -93,6 +93,7 @@ NEW_COMPONENT_FILES = {
     'script_jobs': (
         'roles/script_jobs_checkmk/tasks/health.yml',
         'scripts/health_checkmk.py',
+        'tools/job_tests/conftest.py',
         'tools/job_tests/test_health_checkmk.py',
         'tools/job_tests/test_health_reports.py',
         'roles/script_jobs/tasks/cron_apply.yml',

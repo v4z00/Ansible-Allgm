@@ -26,6 +26,11 @@ HOSTS = {
 }
 
 
+@pytest.fixture
+def tmp_path(checkmk_workspace):
+    return checkmk_workspace
+
+
 def scope(hosts=HOSTS, ages=None):
     return HEALTH.inventory_scope(hosts, list(hosts), ages or {})
 

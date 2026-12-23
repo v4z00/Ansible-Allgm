@@ -479,7 +479,7 @@ def write_fixture_probe(path):
     path.chmod(0o700)
 
 
-def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp_path):
+def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp_path, checkmk_workspace):
     pytest.importorskip('ansible')
     pytest.importorskip('cryptography')
     if not shutil.which('ansible-inventory'):
@@ -590,7 +590,7 @@ def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp
     scope = health_checkmk.inventory_scope(
         {'healthy': {'features': enabled, 'checkmk_hostname': 'SITE_healthy'}}, ['healthy', 'broken'], {}
     )
-    assert health_checkmk.configure(project, tmp_path / 'agent-local', scope, apply=True)
+    assert health_checkmk.configure(project, checkmk_workspace / 'agent-local', scope, apply=True)
     measured = updates('--record')['healthy', 'reboot']['data']
     certificate = certificate_at(run('certificate-report', '--record'), 'localhost', public)['data']
     piggyback = list(health_checkmk.piggyback_lines(project, time.time()))

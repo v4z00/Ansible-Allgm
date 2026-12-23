@@ -3154,6 +3154,10 @@
       "sha256": "ac916b291d7c6ce2764146fe3f6c7bd07568c95993fdd24a8b12f85497b7780a",
       "mode": "0644"
     },
+    "tools/job_tests/conftest.py": {
+      "sha256": "5fcc0efef29356f6e812043e3be8c31f7c5e170d24b1cedc8a731ae3cbe8747e",
+      "mode": "0644"
+    },
     "tools/job_tests/test_active_channels.py": {
       "sha256": "fb2d7a476a2412b1976d934235410a0664265f86eb80ddcaec262647ad689071",
       "mode": "0644"
@@ -3223,11 +3227,11 @@
       "mode": "0644"
     },
     "tools/job_tests/test_health_checkmk.py": {
-      "sha256": "83e5e201250c095e780afaea9e2d5b1c6a9f135a2a25c5003453817de4b2cebd",
+      "sha256": "ca78d32c19d80f64076feab9a6c21a9e1dc13f87e43d4d6215084634d680a612",
       "mode": "0644"
     },
     "tools/job_tests/test_health_reports.py": {
-      "sha256": "10454f7c83bb47c04c4a5c4cf12595116f2fd38206879209449737f06152ea52",
+      "sha256": "cb80d1ff763dffc0d8874c538ef3bff8bcdf7e7db4f72d6a2bcdcc081712cc2e",
       "mode": "0644"
     },
     "tools/job_tests/test_host_backup_archive.py": {
@@ -3363,7 +3367,7 @@
       "mode": "0644"
     },
     "tools/update_check/seal_index.py": {
-      "sha256": "1a954476b9523dd2e5bcfb36eab193b5829347270eddcbd674f88bb67f4810fe",
+      "sha256": "d1a2471529107eb2710282051fdeab5f8cdc7ac4f34d80ccf81b4ae944ba2768",
       "mode": "0644"
     },
     "tools/update_check/security_balance_review.py": {
@@ -3459,7 +3463,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "2278cfa319af6a9ccc0d988a354792d81523a1d5adbff4b5ff8f9f937c714a93",
+      "sha256": "bf9da7ef4cb8daf46129bc5549be2a942825092fb2ee129816a6f681172416d9",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3487,7 +3491,7 @@
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "fbb8b3f92e5e4f12f9229724e380c9ca507962c9408ce2eb3a2918777549d630",
+      "sha256": "f2e710478cf71992547eab41beae1656eab3a3293b46e8f94ff229318dbf6d55",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
