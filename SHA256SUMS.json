@@ -2655,7 +2655,7 @@
       "mode": "0644"
     },
     "roles/windows_code_signing/tasks/sign_on_host.yml": {
-      "sha256": "e3600fd2609fe2fa3243036a5bd5248b3d34d1b5e456aba1d7d0f4a1d32dc404",
+      "sha256": "4a50b2eb485865703bb02585589163e8fecb086184c62845d14a2f65b9a734c0",
       "mode": "0644"
     },
     "roles/windows_code_signing/tasks/trust.yml": {
