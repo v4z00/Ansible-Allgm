@@ -280,7 +280,7 @@
     "scripts/docker_network_inventory.py": "e74ad433b6cf7aea4807d0f7e14d1107dddeeb0669f30142ce747a2c4449557e",
     "bin/control.d/host-participation.json": "76b0be551cef09dc901a1930dc6d23255b5762a8a8b7c81235114aa92b78df03",
     "bin/control.d/host-participation.sh": "178a775d9932540dc161a586c5fe32d5c82a3b68373dc74a95d6fbb667edeae8",
-    "descriptions/commands/host-participation.md": "4e0eb0124de6e19e447fb2d931e46537b2c9403df5e5403949cdfa6485653042",
+    "descriptions/commands/host-participation.md": "3273232b3cd37cab914e8b430aae320813972473a74720114951fade837021a5",
     "scripts/host_participation.py": "2f2c0ce0acccc8b23674280befd5df4bcb829bced2dcf7cd3b4ac8f7e8a576f8"
   },
   "scope": "Basis und lokale Controller-Installation",

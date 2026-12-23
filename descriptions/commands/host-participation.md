@@ -82,14 +82,16 @@ wiederherstellen.
   "schema_version": 1,
   "kind": "command",
   "ref": "host-participation",
-  "title": "Skriptbackup und Jobsammlung je Host",
+  "title": "Zentrales Skriptbackup und Jobsammlung je Host",
   "documented": true,
   "fields": [
     {
       "id": "host",
       "label": "Inventory host",
+      "description": "Exactly one existing inventory hostname",
       "type": "string",
       "required": true,
+      "sensitive": false,
       "binding": {
         "kind": "option",
         "name": "--host"
@@ -101,7 +103,10 @@ wiederherstellen.
     {
       "id": "script_backup",
       "label": "Script backup",
+      "description": "Only the scripts backup kind",
       "type": "string",
+      "required": false,
+      "sensitive": false,
       "choices": [
         "an",
         "aus",
@@ -115,7 +120,10 @@ wiederherstellen.
     {
       "id": "job_collection",
       "label": "Job collection",
+      "description": "Includes the separate failure query",
       "type": "string",
+      "required": false,
+      "sensitive": false,
       "choices": [
         "an",
         "aus",
@@ -129,7 +137,10 @@ wiederherstellen.
     {
       "id": "apply",
       "label": "Apply",
+      "description": "Saves the private host variables and their previous contents",
       "type": "boolean",
+      "required": false,
+      "sensitive": false,
       "binding": {
         "kind": "flag",
         "name": "--apply"

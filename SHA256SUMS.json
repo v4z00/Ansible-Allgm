@@ -1123,7 +1123,7 @@
       "mode": "0644"
     },
     "descriptions/commands/host-participation.md": {
-      "sha256": "4e0eb0124de6e19e447fb2d931e46537b2c9403df5e5403949cdfa6485653042",
+      "sha256": "3273232b3cd37cab914e8b430aae320813972473a74720114951fade837021a5",
       "mode": "0644"
     },
     "descriptions/commands/inventory-check.md": {
@@ -3331,7 +3331,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "e7a087701947d298f7a244f9b9fc6626ab509e1d43c3a8a76be1af2acfa9f394",
+      "sha256": "a4c57eec1ae2299105e94377dc8fe3b8036a4fab85d31736e3451815b08478f5",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3351,7 +3351,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "4835344421d90e099d97262faed594a3ae7cc2307d8b3f876ae4927b9920f63e",
+      "sha256": "2ef63ed6f7109a692003d8b081b82d95907eba5963f048d3ac2d99c705947507",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
