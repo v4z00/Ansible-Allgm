@@ -1,0 +1,32 @@
+---
+- name: Require a local controller and an explicit boolean health switch
+  ansible.builtin.assert:
+    that:
+      - ansible_connection in ['local', 'ansible.builtin.local']
+      - script_jobs_checkmk_health_enabled is boolean
+- name: Resolve the controller report project
+  ansible.builtin.set_fact:
+    script_jobs_checkmk_health_project: "{{ (role_path ~ '/../..') | realpath }}"
+- name: Validate the Checkmk piggyback inventory
+  ansible.builtin.set_fact:
+    script_jobs_checkmk_health_config: >-
+      {{ hostvars | script_jobs_checkmk_health_scope(
+         groups.get('all_linux_systems', []) + groups.get('all_windows_systems', []),
+         script_jobs_checkmk_health_max_age_seconds) }}
+  when: script_jobs_checkmk_health_enabled
+- name: Manage the proven controller check and its private report scope
+  ansible.builtin.command:
+    argv:
+      - "{{ ansible_playbook_python }}"
+      - "{{ script_jobs_checkmk_health_project }}/scripts/health_checkmk.py"
+      - --project
+      - "{{ script_jobs_checkmk_health_project }}"
+      - --agent-local-dir
+      - "{{ script_jobs_checkmk_linux_local_dir }}"
+      - "{{ 'configure' if script_jobs_checkmk_health_enabled else 'disable' }}"
+      - "{{ '--check' if ansible_check_mode else '--apply' }}"
+    expand_argument_vars: false
+    stdin: "{{ script_jobs_checkmk_health_config | default({}) | to_json }}"
+  check_mode: false
+  register: script_jobs_checkmk_health_setup
+  changed_when: script_jobs_checkmk_health_setup.stdout | default('') == 'changed'

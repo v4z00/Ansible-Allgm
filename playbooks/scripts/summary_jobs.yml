@@ -67,6 +67,8 @@
           changed_when: true
           failed_when: false
           no_log: true
+          environment:
+            ALLGM_RETIREMENT_PROJECT: "{{ job_root | ansible.builtin.realpath }}"
       always:
         - name: Remove the temporary delivery file
           ansible.builtin.file:

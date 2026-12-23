@@ -302,6 +302,16 @@ def normalize(entry, root, database, python, registry=None):
 
 
 def render(entries, root, database, python, registry=None, controller_user=None):
+    if os.path.lexists(Path(root) / '.local/host-retire'):
+        from host_retire_state import registry as retirements
+
+        suspended = {name for retirement in retirements(Path(root)) for name in retirement['schedules']}
+        entries = [
+            {'name': entry['name'], 'user': entry.get('user', 'root'), 'state': 'absent'}
+            if isinstance(entry, dict) and isinstance(entry.get('name'), str) and entry['name'] in suspended
+            else entry
+            for entry in entries
+        ]
     items, failed = [], []
     for index, entry in enumerate(entries):
         label = entry.get('name') if isinstance(entry, dict) else None
@@ -410,6 +420,11 @@ def reminder(path, database, job):
         raise EntryError(reason)
     if not job or not job.startswith('controller.') or not NAME.fullmatch(job.removeprefix('controller.')):
         raise EntryError('Invalid approval job name')
+    if os.path.lexists(root / '.local/host-retire'):
+        from host_retire_state import blocked_schedule
+
+        if blocked_schedule(root, job.removeprefix('controller.')):
+            return 0
     request = Path(path)
     expected = Path(database).parent / 'schedule-approvals'
     if request.parent != expected or not re.fullmatch(r'[A-Za-z0-9_.-]+-[0-9a-f]{64}\.json', request.name):

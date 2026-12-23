@@ -12,6 +12,7 @@ import tempfile
 import uuid
 
 from controller_i18n import cli_args, tr
+from host_retire_state import locked, retired_names
 from contextlib import contextmanager
 import fcntl
 import time
@@ -41,6 +42,7 @@ PLAY = '''- name: Read local host job events without executing jobs
       vars:
         ansible_connection: local
         ansible_become: false
+      when: inventory_hostname not in job_retired_hosts
     - name: Mark deliberately excluded hosts without contacting them
       ansible.builtin.copy:
         content: "{{ {'host': inventory_hostname, 'excluded': true} | to_json }}"
@@ -52,10 +54,10 @@ PLAY = '''- name: Read local host job events without executing jobs
         ansible_connection: local
         ansible_python_interpreter: "{{ ansible_playbook_python }}"
         ansible_become: false
-      when: not (central_job_collection_enabled | default(true))
+      when: inventory_hostname in job_retired_hosts or not (central_job_collection_enabled | default(true))
     - name: End collection before contacting an excluded host
       ansible.builtin.meta: end_host
-      when: not (central_job_collection_enabled | default(true))
+      when: inventory_hostname in job_retired_hosts or not (central_job_collection_enabled | default(true))
   tasks:
     - name: Verify Windows authentication prerequisites
       ansible.builtin.include_role:
@@ -132,6 +134,8 @@ PLAY = '''- name: Read local host job events without executing jobs
 def transport(project, limit, cursors, inventory=None, source_overrides=None, systemd_sample=None, page_hosts=None):
     if not limit:
         raise ValueError(tr('jobs.limit'))
+    if limit == 'all:!all':
+        return []
     if not (project / 'ansible.cfg').is_file():
         raise ValueError(tr('jobs.config_required'))
     binary = shutil.which('ansible-playbook')
@@ -164,6 +168,7 @@ def transport(project, limit, cursors, inventory=None, source_overrides=None, sy
                     'job_spool': str(spool),
                     'job_source_overrides': source_overrides or {},
                     'job_systemd_sample': systemd_sample or str(uuid.uuid4()),
+                    'job_retired_hosts': sorted(retired_names(project)),
                 }
             )
         )
@@ -212,7 +217,8 @@ def collect(store, project, limit, inventory=None, source_overrides=None):
         if not acquired:
             store.health('controller:collection', 'backlog-remains', 'Collection already active')
             return [{'host': 'controller:collection', 'status': 'backlog-remains'}]
-        return collect_pages(store, project, limit, inventory, source_overrides)
+        with locked(project, shared=True):
+            return collect_pages(store, project, limit, inventory, source_overrides)
 
 
 def collect_pages(store, project, limit, inventory, source_overrides):

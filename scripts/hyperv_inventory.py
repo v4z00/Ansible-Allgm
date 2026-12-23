@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 from uuid import UUID
 
+from host_retire_state import dynamic_block
+
 
 class HyperVInventoryError(ValueError):
     pass
@@ -121,7 +123,7 @@ def mappings(ini, source):
     return result
 
 
-def collect(root, config, static):
+def collect(root, config, static, retired=()):
     selected = endpoints(config, static)
     if not selected:
         return {}, {}, []
@@ -138,6 +140,11 @@ def collect(root, config, static):
         source_mapping = mappings_by_host[mapping_host or name]
         for vm in responses[name]['vms']:
             vm_id = str(UUID(vm['id']))
+            mapped = source_mapping.get(vm_id)
+            blocked = dynamic_block(retired, mapped[0] if mapped else None, ['hyperv', name, vm_id])
+            if blocked:
+                skipped.append({'hyperv_source': name, 'vm_id': vm_id, 'vm_name': vm['name'], 'reason': blocked})
+                continue
             if vm_id in guest_ids:
                 raise HyperVInventoryError(f'VM {vm_id} appears on multiple Hyper-V sources')
             guest_ids.add(vm_id)

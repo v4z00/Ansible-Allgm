@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "certificate-report",
+      "description": "Zertifikate und ihre Restlaufzeit anzeigen",
+      "handler": "bin/control.d/certificate-report.sh",
+      "schedule_policy": "automatic",
+      "requires": [
+        "scripts/health_reports.py", "scripts/health_report_state.py", "scripts/health_checkmk.py",
+        "scripts/host_retire_state.py",
+        "scripts/certificate_report.py", "scripts/certificate_report_probe.py",
+        "playbooks/pki/certificate_report_read.yml", "playbooks/pki/certificate_report_read.ps1"
+      ],
+      "aliases": [{"name": "certificate-report", "args": []}],
+      "usage": "[--limit MUSTER] [--json] [--expiring TAGE] [--record] [--notify]",
+      "menu": {},
+      "help": {
+        "de": "Lesender Bericht. --record speichert Messungen für Verlauf und Checkmk; --notify speichert und versendet fällige Meldungen.",
+        "en": "Read-only report. --record saves measurements for history and Checkmk; --notify also sends due notifications."
+      }
+    }
+  ]
+}

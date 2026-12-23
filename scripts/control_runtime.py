@@ -2,6 +2,7 @@
 """One registry for controller execution, help and shell shortcuts."""
 
 import functools
+from contextlib import nullcontext
 import json
 import os
 from pathlib import Path
@@ -329,6 +330,12 @@ def main():
     if scheduled:
         from controller_schedules import check_execution, is_extension, registry_owners
 
+        if os.path.lexists(ROOT / '.local/host-retire'):
+            from host_retire_state import blocked_schedule
+
+            if blocked_schedule(ROOT, job.removeprefix('controller.')):
+                print('Zeitplan wegen Hoststilllegung gesperrt. Prüfe die Zielauswahl und Freigabe.', file=sys.stderr)
+                return 0
         schedule_status, schedule_reason = command_state(commands['schedules'])
         if schedule_status != 'ready':
             print(schedule_reason, file=sys.stderr)
@@ -371,7 +378,36 @@ def main():
     if scheduled and ticket is not None:
         env['CONTROL_SCHEDULE_AUTOMATIC'] = '1'
     # Use the controller PATH and resolve registered handlers inside the checkout.
-    result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)  # noqa: S603, S607
+    lock = nullcontext()
+    policy = command.get('schedule_policy')
+    if scheduled and (ROOT / 'scripts/host_retire_state.py').is_file():
+        from host_retire_state import READ_ONLY_SCHEDULES, locked, restart_schedule
+
+        if restart_schedule(name, policy) or name in READ_ONLY_SCHEDULES or policy == 'automatic':
+            lock = locked(ROOT, shared=True)
+    with lock:
+        # A retirement could have started after the initial scheduling check.
+        if scheduled and os.path.lexists(ROOT / '.local/host-retire'):
+            from host_retire_state import approved_schedule_args, schedule_target
+
+            approved = approved_schedule_args(ROOT, job.removeprefix('controller.'), name, args, policy, ticket)
+            if approved is None:
+                print('Zeitplan wegen Hoststilllegung gesperrt. Prüfe die Zielauswahl und Freigabe.', file=sys.stderr)
+                return 0
+            if approved != args:
+                from host_retire_files import inventory
+
+                try:
+                    active_inventory = inventory(ROOT)
+                except (OSError, ValueError, subprocess.SubprocessError):
+                    print('Verbleibende Zeitplanziele nicht nachweisbar. Prüfe das Inventory.', file=sys.stderr)
+                    return 2
+                names = {host for group in active_inventory.values() for host in group.get('hosts', [])}
+                if not set(schedule_target(approved)[2].split(',')) <= names - active_inventory.keys():
+                    print('Verbleibende Zeitplanziele nicht eindeutig. Prüfe Inventory und Freigabe.', file=sys.stderr)
+                    return 2
+            args = approved
+        result = subprocess.run(['bash', str(inside(command['handler'])), *args], cwd=ROOT, env=env)  # noqa: S603, S607
     return result.returncode
 
 

@@ -1,0 +1,115 @@
+---
+- name: Collect update observations using the configured inventory connections
+  hosts: all
+  gather_facts: false
+  strategy: free
+  tasks:
+    - name: Read Linux observations
+      when: _update_report_targets.get(inventory_hostname, {}).get('platform') == 'linux'
+      block:
+        - name: Read existing SSH arguments before overriding the task option
+          ansible.builtin.set_fact:
+            _update_report_ssh_args: >-
+              {{ lookup('ansible.builtin.config', 'ssh_args', plugin_type='connection', plugin_name='ssh') }}
+          no_log: true
+
+        - name: Read reboot marker, uptime, APT lists and package history
+          ansible.builtin.command:
+            argv: [python3, -B, '-']
+            stdin: "{{ lookup('ansible.builtin.file', 'files/update_report_linux.py') }}"
+          vars:
+            ansible_become: false
+            ansible_host_key_checking: true
+            ansible_ssh_host_key_checking: true
+            ansible_ssh_args: >-
+              -o StrictHostKeyChecking=yes
+              {{ _update_report_ssh_args }}
+          timeout: 90
+          changed_when: false
+          check_mode: false
+          ignore_errors: true
+          ignore_unreachable: true
+          no_log: true
+          register: update_report_linux
+
+        - name: Save Linux observation
+          ansible.builtin.include_tasks: save.yml
+          vars:
+            update_report_probe: linux
+            update_report_response: "{{ update_report_linux }}"
+          no_log: true
+
+    - name: Read Windows observations
+      when: _update_report_targets.get(inventory_hostname, {}).get('platform') == 'windows'
+      block:
+        - name: Require verified Windows HTTPS and the configured authentication policy
+          ansible.builtin.assert:
+            that:
+              - ansible_winrm_server_cert_validation | default('validate') == 'validate'
+              - ansible_winrm_scheme | default('') == 'https'
+              - ansible_connection == 'winrm'
+          no_log: true
+
+        - name: Verify the configured Windows authentication prerequisites
+          ansible.builtin.include_role:
+            name: windows_connection_guard
+            apply:
+              no_log: true
+          no_log: true
+
+        - name: Read restart status, uptime and successful update events
+          ansible.windows.win_powershell:
+            script: "{{ lookup('ansible.builtin.file', 'files/update_report_windows.ps1') }}"
+            error_action: stop
+          vars:
+            ansible_become: false
+          timeout: 60
+          changed_when: false
+          check_mode: false
+          ignore_errors: true
+          ignore_unreachable: true
+          no_log: true
+          register: update_report_windows
+
+        - name: Save Windows observations
+          ansible.builtin.include_tasks: save.yml
+          vars:
+            update_report_probe: windows
+            update_report_response: "{{ update_report_windows }}"
+          no_log: true
+
+        - name: Search the cached Windows Update Agent metadata using a local token
+          ansible.windows.win_powershell:
+            script: "{{ lookup('ansible.builtin.file', 'files/update_report_windows.ps1') }}"
+            parameters:
+              Search: true
+            error_action: stop
+          # A local token avoids the WUA remoting restriction without a scheduled task.
+          vars:
+            ansible_become: true
+            ansible_become_method: runas
+            ansible_become_user: SYSTEM
+          when: not (update_report_windows.unreachable | default(false))
+          timeout: 100
+          changed_when: false
+          check_mode: false
+          ignore_errors: true
+          ignore_unreachable: true
+          no_log: true
+          register: update_report_windows_search
+
+        - name: Save Windows search observation
+          ansible.builtin.include_tasks: save.yml
+          vars:
+            update_report_probe: windows_search
+            update_report_response: "{{ update_report_windows_search }}"
+          when: not (update_report_windows.unreachable | default(false))
+          no_log: true
+
+      rescue:
+        - name: Record a Windows connection-policy error before any target contact
+          ansible.builtin.include_tasks: save.yml
+          vars:
+            update_report_probe: windows
+            update_report_response: {policy_error: true}
+          no_log: true

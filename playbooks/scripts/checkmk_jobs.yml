@@ -4,6 +4,12 @@
   gather_facts: false
   become: "{{ ansible_connection | default('ssh') not in ['winrm','psrp'] }}"
   pre_tasks:
+    - name: Keep the dedicated controller run out of the existing job checks
+      ansible.builtin.meta: end_play
+      when:
+        - "'controller-health' in ansible_run_tags"
+        - ansible_limit | default('') | trim == 'localhost'
+      tags: [always]
     - name: Require an explicit target limit
       ansible.builtin.assert:
         that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
@@ -13,3 +19,20 @@
   roles:
     - script_jobs_checkmk
   tags: [scripts, checkmk, monitoring]
+
+- name: Set up Checkmk piggyback for recorded reports on the controller
+  hosts: localhost
+  connection: local
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Manage controller health checks only when explicitly targeting localhost
+      ansible.builtin.include_role:
+        name: script_jobs_checkmk
+        tasks_from: health
+        apply:
+          tags: [controller-health]
+      when:
+        - "'controller-health' in ansible_run_tags"
+        - ansible_limit | default('') | trim == 'localhost'
+      tags: [never, controller-health]

@@ -1,0 +1,94 @@
+---
+- name: Read public certificate observations
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Exclude every host outside the preselected report scope
+      ansible.builtin.meta: end_host
+      when: inventory_hostname not in certificate_read_plan
+
+    - name: Read POSIX public files and TLS observations
+      when: certificate_read_plan[inventory_hostname].platform == 'linux'
+      block:
+        - name: Require the existing SSH transport
+          ansible.builtin.assert:
+            that: ansible_connection | default('ssh') in ['ssh', 'ansible.builtin.ssh']
+          no_log: true
+
+        - name: Measure configured public PKI objects on the POSIX host
+          ansible.builtin.command:
+            argv:
+              - "{{ ansible_python_interpreter if ansible_python_interpreter | default('') is match('^/') else '/usr/bin/python3' }}"
+              - -c
+              - "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../../scripts/certificate_report_probe.py') }}"
+            stdin: "{{ certificate_read_plan[inventory_hostname].payload | to_json }}"
+          vars:
+            ansible_ssh_args: >-
+              -o StrictHostKeyChecking=yes
+              {{ certificate_read_plan[inventory_hostname].ssh_args }}
+          register: certificate_posix_result
+          changed_when: false
+          ignore_errors: true
+          ignore_unreachable: true
+          no_log: true
+
+        - name: Return successful POSIX observations in private controller storage
+          ansible.builtin.copy:
+            content: "{{ certificate_posix_result.stdout }}"
+            dest: "{{ certificate_read_spool }}/{{ certificate_read_plan[inventory_hostname].slot }}.json"
+            mode: "0600"
+          when:
+            - certificate_posix_result is not unreachable
+            - certificate_posix_result is not failed
+          delegate_to: localhost
+          vars: &certificate_local
+            ansible_connection: local
+            ansible_shell_type: sh
+            ansible_python_interpreter: "{{ ansible_playbook_python }}"
+            ansible_become: false
+          changed_when: false
+          no_log: true
+
+    - name: Read Windows listener bindings, public files and trust
+      when: certificate_read_plan[inventory_hostname].platform == 'windows'
+      block:
+        - name: Require validated WinRM HTTPS and the configured single authentication transport
+          ansible.builtin.assert:
+            that:
+              - ansible_connection in ['winrm', 'ansible.builtin.winrm']
+              - ansible_winrm_scheme | default('https') == 'https'
+              - ansible_winrm_server_cert_validation | default('validate') == 'validate'
+              - ansible_winrm_transport | default('') in ['kerberos', 'ntlm']
+              - not (features | default({})).get('kerberos', false) or ansible_winrm_transport == 'kerberos'
+          register: certificate_windows_guard
+          ignore_errors: true
+          no_log: true
+
+        - name: Read actual HTTPS bindings and public certificates with native Windows cmdlets
+          ansible.windows.win_powershell:
+            script: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/certificate_report_read.ps1') }}"
+            error_action: stop
+            parameters:
+              Payload: "{{ certificate_read_plan[inventory_hostname].payload | to_json }}"
+          when: certificate_windows_guard is not failed
+          register: certificate_windows_result
+          changed_when: false
+          ignore_errors: true
+          ignore_unreachable: true
+          no_log: true
+
+        - name: Return Windows observations and the resolved connection name
+          ansible.builtin.copy:
+            content: >-
+              {{ {'observations': certificate_windows_result.result | default({}),
+                  'guard_failed': certificate_windows_guard is failed,
+                  'connection_name': hostvars[inventory_hostname].ansible_winrm_host
+                     | default(hostvars[inventory_hostname].ansible_host | default(inventory_hostname)),
+                  'connection_port': hostvars[inventory_hostname].ansible_port | default(5986),
+                  'connection_ca': hostvars[inventory_hostname].ansible_winrm_ca_trust_path | default(none)} | to_json }}
+            dest: "{{ certificate_read_spool }}/{{ certificate_read_plan[inventory_hostname].slot }}.json"
+            mode: "0600"
+          delegate_to: localhost
+          vars: *certificate_local
+          changed_when: false
+          no_log: true

@@ -166,7 +166,7 @@ wiederherstellen.
     "scripts/host_participation.py": "2f2c0ce0acccc8b23674280befd5df4bcb829bced2dcf7cd3b4ac8f7e8a576f8",
     "playbooks/backup/tasks/host.yml": "a15fc07577e9f287edf22d8ccf31085fefaaf34d8b89c1dfa7f1ae99dec2e0b3",
     "playbooks/backup/filter_plugins/backup_selection.py": "f8264c486ad13a101f66e95c5b8612a92db2763b57fa029cae795ac1fa504e8b",
-    "scripts/job_console.py": "7be05c58b9aa8bae7dedc9071b44793ca336549b91aa40b1e6f7a9f900375106"
+    "scripts/job_console.py": "90e195092cfc768b52ae08d60dd785c60e583036e2f0e502084cea1895f434a6"
   },
   "i18n": {
     "en": {

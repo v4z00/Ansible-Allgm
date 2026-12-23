@@ -28,7 +28,17 @@
     "roles/checkmk_agent/tasks/managed.yml": "4f107d3db613564976f72492ab7ec2a1779db6d078dc0a6109e866de0501e2af",
     "roles/postfix/tasks/configure.yml": "fee4465632036f8a3aeb40196fc0dd8c4ecc69afb6cb4fc358ddf295d574e1ec",
     "roles/postfix/tasks/verify_relay_tls.yml": "ff28a077456690e88cc3dd9a9b6793e4f0e52698a9af7245129a5161e089b9bc",
-    "playbooks/pki/tasks/install_root_ca.yml": "f458cbbd1c5c8db66cf71d754127d7d9d13ba1de9aa64a7474ba586d53413904"
+    "playbooks/pki/tasks/install_root_ca.yml": "f458cbbd1c5c8db66cf71d754127d7d9d13ba1de9aa64a7474ba586d53413904",
+    "bin/control.d/certificate-report.json": "28f490a13376ad9224459debf1e4481065c2a3d42f1471001a98485247fdb58a",
+    "bin/control.d/certificate-report.sh": "f2fd49dd76e9787f92e5c8e1932cbd48da199df177600ff0673189622e490010",
+    "descriptions/commands/certificate-report.md": "9ddb81ff78c516c6b9f38e15dd684d00c4b00a25ff0059b8fd382fcea9c45d04",
+    "playbooks/pki/certificate_report_read.ps1": "a3773b2df5f5892b5a13ffd11f5b354f614b122c62377b8d0eed4596f65ba36f",
+    "playbooks/pki/certificate_report_read.yml": "9420c06193b005876e9940d1c658bb33625e71189bec6c1f751af251157f2973",
+    "scripts/certificate_report.py": "0cb4bc14c1769c0639efe57f6dee3b2f0234b458092e0eb530794adf2d3cf7ba",
+    "scripts/certificate_report_probe.py": "fc17a677e1cb6b345ca3cfedbc81ab1f628ee729d208fb5ee7b130e1975ff4c6",
+    "scripts/retire_checkmk.py": "76e8e5e37aaf3e1ad8d4c1bc246abf051f3611c547c1d3eb0663f3b0596715ba",
+    "tools/job_tests/test_certificate_report.py": "38f22d40c763df3945f176bd2ddc65e62e0ef7df525fe598661c7b7746f2d1bb",
+    "tools/job_tests/test_retire_checkmk.py": "2939c918ff2c9016724ff20370c828d169631654b3af8fcfef54b547928e4cd5"
   },
   "scope": "Gepruefte neutrale Vorlagenquelle, kein Produktivexport",
   "version_files": [],

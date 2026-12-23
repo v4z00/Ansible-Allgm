@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "commands": [{
+    "name": "host-retire",
+    "description": "Genau einen Inventoryhost auf dem Controller stilllegen oder wieder aufnehmen",
+    "handler": "bin/control.d/host-retire.sh",
+    "schedule_policy": "disabled",
+    "requires": [
+      "scripts/host_retire.py", "scripts/host_retire_files.py", "scripts/host_retire_state.py", "scripts/retire_checkmk.py"
+    ],
+    "usage": "--host NAME [--retry | --restore] [--apply [PLAN_SHA256]]"
+  }]
+}

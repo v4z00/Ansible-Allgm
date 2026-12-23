@@ -55,6 +55,7 @@ SETTINGS = {
     'controller_backup_smb_group_access': 'bool',
     'controller_backup_retention': 'policy',
     'controller_backup_retention_enabled': 'bool',
+    'host_retire_backup_retention_days': 'retire_days',
 }
 # Mappings whose missing first-level keys can be added to an inventory mapping.
 ADDITIVE_MAPPINGS = {'backup_retention', 'host_backup_paths'}
@@ -242,6 +243,9 @@ def _value(kind, value, key):
     elif kind == 'retention':
         for policy in _mapping(value, key).values():
             _policy(policy, key)
+    elif kind == 'retire_days':
+        if type(value) is not int or not 0 <= value <= 100000:
+            raise LocalSettingsError('Erwartet wird eine Ganzzahl von 0 bis 100000 Tagen.', key)
     elif kind == 'sources':
         for sources in _mapping(value, key).values():
             if sources is None:

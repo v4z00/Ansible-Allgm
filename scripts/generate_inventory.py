@@ -23,6 +23,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import hyperv_inventory  # noqa: E402 - Also resolve the adjacent source when imported by repo tooling.
+from host_retire_state import active, dynamic_block, locked, registry  # noqa: E402
 
 
 class InventoryError(Exception):
@@ -424,7 +425,7 @@ def select_ip_interactive(name, addresses):
         print('Ungueltige Auswahl.', file=sys.stderr)
 
 
-def collect(api, cfg, static, source_name, interactive=False):
+def collect(api, cfg, static, source_name, interactive=False, retired=()):
     resources = api.get('/cluster/resources?type=vm')
     if not isinstance(resources, list) or not resources:
         raise InventoryError('API liefert keine VMs/LXC; bestehendes Inventory bleibt erhalten')
@@ -437,13 +438,17 @@ def collect(api, cfg, static, source_name, interactive=False):
         name = vm.get('name')
         if not name or not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_.-]*', name):
             raise InventoryError('VM %s: gueltiger eindeutiger Name fehlt' % vm.get('vmid'))
-        if name in seen:
-            raise InventoryError('Doppelter VM/LXC-Name: %s' % name)
-        seen.add(name)
 
         def skip(reason, *, host=name, current_vm=vm):
             skipped.append({'source': source_name, 'host': host, 'vmid': current_vm['vmid'], 'reason': reason})
 
+        blocked = dynamic_block(retired, name, ['proxmox', source_name, kind, int(vm['vmid'])])
+        if blocked:
+            skip(blocked)
+            continue
+        if name in seen:
+            raise InventoryError('Doppelter VM/LXC-Name: %s' % name)
+        seen.add(name)
         if vm.get('template'):
             skip('Template')
             continue
@@ -647,7 +652,13 @@ def publish(root, documents, check=False):
 
 
 def run(args):
+    with locked(Path(args.root).resolve()):
+        return generate(args)
+
+
+def generate(args):
     root = Path(args.root).resolve()
+    retired = active(registry(root))
     config_path = Path(args.config or root / 'inventory_config.yml').resolve()
     cfg = read_yaml(config_path)
     use_proxmox = cfg.get('inventory_mode', 'static') == 'proxmox'
@@ -675,7 +686,7 @@ def run(args):
         hosts, notes, skipped, selected_overrides = {}, [], [], {}
         for source in proxmox_sources(cfg, secrets) if use_proxmox else ():
             source_hosts, source_notes, source_skipped, source_overrides = collect(
-                API(source), cfg, static, source['name'], interactive=args.interactive
+                API(source), cfg, static, source['name'], interactive=args.interactive, retired=retired
             )
             duplicates = sorted(set(hosts).intersection(source_hosts))
             if duplicates:
@@ -687,7 +698,8 @@ def run(args):
                 if name in selected_overrides and selected_overrides[name] != address:
                     raise InventoryError('Widerspruechliche interaktive IP-Auswahl fuer %s' % name)
                 selected_overrides[name] = address
-        if use_proxmox and not hosts and not cfg.get('allow_empty_generated', False):
+        retired_skips = any(row['reason'].startswith(('Stillgelegte ', 'Namenskonflikt ')) for row in skipped)
+        if use_proxmox and not hosts and not retired_skips and not cfg.get('allow_empty_generated', False):
             raise InventoryError(
                 'Kein API-Host mit eindeutiger IPv4 ermittelt; kein Inventory ersetzt. '
                 + json.dumps(skipped, ensure_ascii=False)
@@ -701,7 +713,7 @@ def run(args):
             generated = make_inventory(copy.deepcopy(hosts), cfg, [])
             documents.append(('inventory/20_proxmox.yml', generated))
         if use_hyperv:
-            guests, groups, unmapped = hyperv_inventory.collect(root, cfg, static)
+            guests, groups, unmapped = hyperv_inventory.collect(root, cfg, static, retired=retired)
             existing_names = {name.casefold() for name in hosts}
             duplicates = sorted(name for name in guests if name.casefold() in existing_names)
             if duplicates:

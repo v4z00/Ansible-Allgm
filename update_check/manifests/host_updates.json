@@ -7,7 +7,16 @@
     "bin/control.d/windows-updates.sh": "937d99fd6fced53606f02b08db66808ac0bceacff3d8262d87e8f9773b9bf43b",
     "descriptions/commands/windows-updates.md": "6ec04ca9ce96fca046d302177e527165982b02cac57f52df2d5b4dd7bb3171fd",
     "playbooks/maintenance/update_hosts.yaml": "36b3b3e366e7d4b929dacf285d9f1f99a46e80af72726fde0107b310d185d491",
-    "scripts/run_host_updates.sh": "28a25093d20d06afd3bd674d7f359844cbcfc6749b597932dd3f92e9954f1ef2"
+    "scripts/run_host_updates.sh": "28a25093d20d06afd3bd674d7f359844cbcfc6749b597932dd3f92e9954f1ef2",
+    "bin/control.d/update-report.json": "50cec505d938bbce83f176080cdaa0fb5948e1c06ef4a8e1a280af2bb0eed8a5",
+    "bin/control.d/update-report.sh": "6ac539925d2098f8f462c966ea7536894c4ec4f08986994a441e240ee2346b4d",
+    "descriptions/commands/update-report.md": "250e8e89334db6bdee9b07858483fb023eabadbc0dd6cabe8b8414740b03e641",
+    "playbooks/update_report_collect/files/update_report_linux.py": "55f87ca6c3ef0d909d660fdf7f588a3ab5e65c85a0d3bc9e283a662aca0824fa",
+    "playbooks/update_report_collect/files/update_report_windows.ps1": "2467d5cce78f2f9facd202d63c6c13543b45b4a827a5e632699fcb6eeea5b5a1",
+    "playbooks/update_report_collect/read.yml": "8f3d4414bace348096ec75bee0305e395602f2fc96e9aa92f51893ed17cdfd82",
+    "playbooks/update_report_collect/save.yml": "54060f4acace1f40e8a78bc546f380fbcd047d5a627bcf11042aa7afd74cc161",
+    "scripts/update_report.py": "6788a8c7bcd6f6c0b30bfb3c4eb9413001b5a1c9372305b32c6497aab43d9617",
+    "tools/job_tests/test_update_report.py": "b87010a8e9cf12bf3bf7590f9b317b83bf4061f0a047c84a75755e447790d5b2"
   },
   "scope": "Gepruefte neutrale Vorlagenquelle, kein Produktivexport",
   "version_files": [],

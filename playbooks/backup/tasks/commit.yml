@@ -240,7 +240,7 @@
                   keep[folder.name] = ', '.join(reasons)
           return keep
 
-      def plan(destination, host, kind, policy, now):
+      def plan(destination, host, kind, policy, now, retired_rules=()):
           """Gemeinsame Entscheidung fuer Vorschau und Echtlauf; liest nur."""
           records, entries = [], {}
           for folder in sorted(destination.iterdir()):
@@ -255,9 +255,13 @@
           keep = keep_reasons(records, policy, now)
           for folder, record, created in records:
               kept = folder.name in keep
+              reason = None
+              if retired_rules:
+                  from host_retire_state import archive_reason
+                  reason = archive_reason(created, retired_rules, now)
               entries[folder.name] = {
-                  'decision': 'behalten' if kept else 'loeschkandidat',
-                  'reason': keep[folder.name] if kept else 'Ausserhalb aller Aufbewahrungsfristen',
+                  'decision': 'stillgelegt' if reason else ('behalten' if kept else 'loeschkandidat'),
+                  'reason': reason or keep.get(folder.name, 'Ausserhalb aller Aufbewahrungsfristen'),
                   'created_at': created.isoformat(), 'files': record['files']}
           return records, entries
 
@@ -306,7 +310,7 @@
                           fcntl.flock(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
                       except BlockingIOError as error:
                           raise RuntimeError('Fuer dieses Ziel laeuft gerade eine Sicherung') from error
-                  entries = plan(destination, host, kind, policy, now)[1]
+                  entries = plan(destination, host, kind, policy, now, config.get('retired_rules', ()))[1]
               mount_check(config)
           print(json.dumps({'preview': True, 'host': host, 'kind': kind,
                             'exists': destination.exists(), 'entries': entries}))
@@ -347,6 +351,15 @@
           if config.get('publisher_root'):
               publisher = Path(config['publisher_root'])
               sys.path[:0] = [str(publisher / 'scripts'), str(publisher / 'artifacts/script-library/lib/python')]
+              from host_retire_state import backup_rules, locked
+              with locked(publisher, shared=True):
+                  inactive, rules = backup_rules(publisher, config['host'])
+                  if inactive and not config.get('preview'):
+                      raise RuntimeError('Host ist stillgelegt. Prüfe die Controller-Konfiguration.')
+                  return run_locked(dict(config, retired_rules=rules), now)
+          return run_locked(config, now)
+
+      def run_locked(config, now):
           root = safe(config['root'])
           host, kind = config['host'], config['kind']
           if not re.fullmatch('[A-Za-z0-9][A-Za-z0-9_.-]*', host) or not re.fullmatch('[a-z][a-z0-9-]*', kind):
@@ -428,7 +441,7 @@
               try:
                   verify(final, inspect(final, host, kind, now)[0])
                   if rotate:
-                      records, entries = plan(destination, host, kind, policy, now)
+                      records, entries = plan(destination, host, kind, policy, now, config.get('retired_rules', ()))
                       if entries[final.name]['decision'] != 'behalten':
                           raise Protected(entries[final.name]['reason'])
               except (Protected, KeyError) as error:

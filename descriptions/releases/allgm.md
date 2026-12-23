@@ -1,5 +1,33 @@
 # Changelog
 
+## 1.3.0 – Staging
+
+- **DE:** `update-report` zeigt ausstehende Updates und Neustartbedarf;
+  `certificate-report` zeigt Zertifikatsstatus und Restlaufzeit. Beide sind
+  per CLI und TUI verfügbar. Aufzeichnungen und Versand bleiben ausdrücklich
+  wählbar; Checkmk kann gespeicherte Messungen als Piggyback ausgeben.
+- **EN:** `update-report` shows pending updates and reboot requirements;
+  `certificate-report` shows certificate status and expiry. Both are available
+  in the CLI and TUI. Recording and sending are explicit options; Checkmk can
+  expose recorded observations through piggyback.
+- **DE:** [`host-retire`](../commands/host-retire.md) trägt einen einzelnen
+  Inventory-Host am Controller aus. Begonnene Austragungen sperren den Host
+  auch für beide neuen Reports. Harmlose automatische Mehrfachzeitpläne mit
+  geprüftem Ticket laufen für die eindeutig verbleibenden Hosts weiter.
+  Betroffene Neustartjobs bleiben gesperrt; nicht verwaltete Zeitpläne
+  separat prüfen.
+  Alte Hostbackups werden weder bei der Austragung noch nach Ablauf der
+  Schutzfrist automatisch entfernt. Checkmk-Teilfehler über die geprüfte
+  `--retry`-Vorschau fortsetzen; mehrdeutige Zuordnungen und Namenskonflikte
+  müssen vorher geklärt werden. Die Wiederaufnahme legt kein Checkmk-Objekt an.
+- **EN:** `host-retire` removes one inventory host from controller management.
+  Both reports skip hosts as soon as retirement starts. Safe ticketed schedules
+  can continue for verified remaining hosts. Affected restart jobs stay blocked;
+  review unmanaged schedules separately.
+  Existing host backups are never removed automatically on retirement or
+  expiry of protection. Preview Checkmk retries and resolve ambiguous or
+  conflicting names before applying. Restore does not recreate Checkmk objects.
+
 ## 1.2.2 – 2026-12-23
 
 - **DE:** Neue Jobberichte lassen alte Sammel- und Erwartungsfehler für Hosts

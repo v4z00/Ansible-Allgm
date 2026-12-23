@@ -17,6 +17,7 @@ local memory or temporary storage and verified there before any processing.
 """
 
 import argparse
+from contextlib import nullcontext
 from contextlib import contextmanager, suppress
 import datetime
 import errno
@@ -38,6 +39,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'artifacts/script-library/lib/python')]
 from backup_target import TargetError, checked_target, mount_id, normalize_targets, verify_mount  # noqa: E402
 from backup_retention import DEFAULT_POLICY, bound_entry, policy_values, rotation  # noqa: E402
+from host_retire_state import locked  # noqa: E402
 from controller_local_settings import (  # noqa: E402
     LOCAL_SOURCE,
     LocalSettingsError,
@@ -66,6 +68,8 @@ SOURCES = (
     ('project', 'playbooks/backup/vars/settings.yml', 'settings'),
     LOCAL_SOURCE,
     ('project', '.local/docker-networks.json', 'settings'),
+    ('project', '.local/host-retire', 'settings'),
+    ('project', '.local/health-checkmk/config.json', 'settings'),
     ('project', 'config', 'settings'),
     ('project', 'ansible.cfg', 'access'),
     ('project', 'versions.txt', 'addons'),
@@ -1077,7 +1081,10 @@ def main(argv=None):
     args = parser().parse_args(argv)
     os.umask(0o077)
     try:
-        return backup(args) if args.action == 'backup' else restore(args)
+        project = Path(args.project).resolve()
+        guard = locked(project, shared=args.action == 'backup' or not args.apply) if project.is_dir() else nullcontext()
+        with guard:
+            return backup(args) if args.action == 'backup' else restore(args)
     except (BackupError, TargetError) as error:
         print(f'Abbruch: {error}', file=sys.stderr)
         return 2

@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "update-report",
+      "description": "Ausstehende Updates und Neustartbedarf anzeigen",
+      "handler": "bin/control.d/update-report.sh",
+      "schedule_policy": "automatic",
+      "requires": [
+        "scripts/health_reports.py", "scripts/health_report_state.py", "scripts/health_checkmk.py",
+        "scripts/host_retire_state.py",
+        "scripts/update_report.py", "playbooks/update_report_collect/read.yml", "playbooks/update_report_collect/save.yml",
+        "playbooks/update_report_collect/files/update_report_linux.py",
+        "playbooks/update_report_collect/files/update_report_windows.ps1", "roles/windows_connection_guard/tasks/main.yml"
+      ],
+      "aliases": [{"name": "update-report", "args": []}],
+      "usage": "[--limit MUSTER] [--json] [--pending] [--record] [--notify]",
+      "menu": {},
+      "help": {
+        "de": "Lesender Bericht. --record speichert Messungen für Verlauf und Checkmk; --notify speichert und versendet fällige Meldungen.",
+        "en": "Read-only report. --record saves measurements for history and Checkmk; --notify also sends due notifications."
+      }
+    }
+  ]
+}

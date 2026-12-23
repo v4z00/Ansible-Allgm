@@ -169,7 +169,7 @@ def verify_files(folder, hashes, check_entry):
     return checked
 
 
-def plan(parent, ledger_fd, files, policy, now, check_entry):
+def plan(parent, ledger_fd, files, policy, now, check_entry, retired_rules=()):
     report = {'policy': policy_values(policy), 'entries': {}, 'errors': [], 'removed': []}
     receipts = [] if ledger_fd is None else sorted(name for name in os.listdir(ledger_fd) if name.endswith('.json'))
     records, ages = {}, []
@@ -196,8 +196,16 @@ def plan(parent, ledger_fd, files, policy, now, check_entry):
     for name in os.listdir(parent):
         if BACKUP_ID.fullmatch(name) and name not in records:
             report['entries'][name] = 'geschuetzt'
-    for name in records:
-        if name in keep:
+    for name, created in ages:
+        reason = None
+        if retired_rules:
+            from host_retire_state import archive_reason
+
+            reason = archive_reason(created, retired_rules, now)
+        if reason:
+            report['entries'][name] = 'stillgelegt'
+            report.setdefault('retired', {})[name] = reason
+        elif name in keep:
             report['entries'][name] = 'behalten'
         else:
             report['entries'][name] = 'gesperrt' if report['errors'] else 'loeschkandidat'
@@ -228,6 +236,13 @@ def remove(parent, name, hashes, check_entry, verify_target):
 def rotation(parent, scope, files, policy, now, check_entry, verify_target, *, new=None):
     """Without a fully published new backup this is a read-only preview."""
     verify_target()
+    retired_rules = ()
+    if scope.get('project') and scope.get('host'):
+        from host_retire_state import backup_rules
+
+        inactive, retired_rules = backup_rules(scope['project'], scope['host'])
+        if new is not None and inactive:
+            raise TargetError('Host ist stillgelegt; keine Rotation ausgeführt.')
     with ledger(scope, parent, write=new is not None) as receipts:
         if new is not None:
             name, created, hashes = new
@@ -240,7 +255,7 @@ def rotation(parent, scope, files, policy, now, check_entry, verify_target, *, n
             finally:
                 os.close(folder)
             record_backup(receipts, name, created, hashes)
-        report, records = plan(parent, receipts, files, policy, now, check_entry)
+        report, records = plan(parent, receipts, files, policy, now, check_entry, retired_rules)
         verify_target()
         if new is None or report['errors']:
             return report

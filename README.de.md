@@ -13,6 +13,10 @@ Dokumentationsstand 17.12.2026: Installation, signiertes Update und Rückweg in
 beiden Sprachen erweitert; der zuvor getestete Stable-Stand `v1.1.8` ist keine
 Zusage über den Zustand einer konkreten Installation.
 
+23.12.2026 (Staging): Bedienhinweise für Host-Austragung, Update- und
+Zertifikatsberichte ergänzt. Für regelmäßige Berichte die gewünschten
+Zeitpläne separat konfigurieren und prüfen.
+
 Hallöchen! Hier liegt meine gehärtete Ansible-Controller-Basis für Debian 12 und 13. Sie erzeugt Inventories aus Proxmox, verwaltet Docker-Stacks, bindet Checkmk an und erfasst Jobs lokal in SQLite. Ein optionales Standortprofil und weitere Add-ons nutzen dieselbe SHA-256-Prüfung und denselben Rollback.
 
 ## Inhalt
@@ -59,6 +63,14 @@ bin/control --lang de help
 Das Inventory liefert die Ziele. Die Befehlsregistrierung verbindet eine Aktion mit dem passenden Skript oder Playbook. Der Katalog beschreibt die Parameter, damit dieselbe Aktion auch in der TUI funktioniert. Beim Baseline-Lauf wählst du zum Beispiel gezielt eine Inventory-Gruppe oder ausdrücklich alle Hosts. [Baseline und Zielauswahl](descriptions/commands/base.md)
 
 [Skriptbackup und Jobsammlung je Host](descriptions/commands/host-participation.md#kurzbedienung) lassen sich per TUI, CLI oder direkt in den privaten Ansible-Variablen unabhängig pflegen.
+
+[Host austragen](descriptions/commands/host-retire.md#kurzbedienung) beginnt
+mit einer Vorschau für genau einen Host. Der
+[Update-Bericht](descriptions/commands/update-report.md#kurzbedienung) zeigt
+verfügbare Updates und Neustartbedarf; der
+[Zertifikatsbericht](descriptions/commands/certificate-report.md#kurzbedienung)
+prüft öffentliche Zertifikate und Sperrlisten. Beide Berichte lassen sich
+[freiwillig einplanen](CONTRACTS.md#optional-controller-schedules).
 
 | Verzeichnis | Was du dort findest |
 | --- | --- |

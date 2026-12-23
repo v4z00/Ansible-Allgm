@@ -51,16 +51,50 @@ NEW_COMPONENT_FILES = {
         'bin/control.d/host-participation.sh',
         'descriptions/commands/host-participation.md',
         'scripts/host_participation.py',
+        'scripts/health_report_state.py',
+        'scripts/health_reports.py',
+        'bin/control.d/host-retire.json',
+        'bin/control.d/host-retire.sh',
+        'descriptions/commands/host-retire.md',
+        'scripts/host_retire.py',
+        'scripts/host_retire_files.py',
+        'scripts/host_retire_state.py',
+        'tools/job_tests/test_host_retire.py',
+    ),
+    'host_updates': (
+        'bin/control.d/update-report.json',
+        'bin/control.d/update-report.sh',
+        'descriptions/commands/update-report.md',
+        'playbooks/update_report_collect/files/update_report_linux.py',
+        'playbooks/update_report_collect/files/update_report_windows.ps1',
+        'playbooks/update_report_collect/read.yml',
+        'playbooks/update_report_collect/save.yml',
+        'scripts/update_report.py',
+        'tools/job_tests/test_update_report.py',
     ),
     'tls_tasks': (
+        'bin/control.d/certificate-report.json',
+        'bin/control.d/certificate-report.sh',
+        'descriptions/commands/certificate-report.md',
+        'playbooks/pki/certificate_report_read.ps1',
+        'playbooks/pki/certificate_report_read.yml',
         'playbooks/pki/tasks/install_root_ca.yml',
         'roles/postfix/tasks/configure.yml',
         'roles/postfix/tasks/verify_relay_tls.yml',
         'roles/checkmk_agent/tasks/managed.yml',
         'roles/checkmk_agent/tasks/verify_artifacts.yml',
         'roles/checkmk_agent/tasks/verify_registration.yml',
+        'scripts/certificate_report.py',
+        'scripts/certificate_report_probe.py',
+        'scripts/retire_checkmk.py',
+        'tools/job_tests/test_certificate_report.py',
+        'tools/job_tests/test_retire_checkmk.py',
     ),
     'script_jobs': (
+        'roles/script_jobs_checkmk/tasks/health.yml',
+        'scripts/health_checkmk.py',
+        'tools/job_tests/test_health_checkmk.py',
+        'tools/job_tests/test_health_reports.py',
         'roles/script_jobs/tasks/cron_apply.yml',
         'roles/script_jobs/tasks/cron_guard.yml',
         'artifacts/script-library/lib/common/send_notification.sh',
@@ -155,7 +189,7 @@ def refresh_description(path, changed, read):
     if 'sources' not in data or 'source_hashes' not in data:
         return
     # A newly documented command may reference sources committed in an earlier change.
-    missing = set(data['sources']) - data['source_hashes'].keys() if path in changed else set()
+    missing = {source for source in data['sources'] if path in changed and not data['source_hashes'].get(source)}
     updated = refresh(data['source_hashes'], changed | missing, additions=data['sources'], read=read)
     if updated == data['source_hashes']:
         return

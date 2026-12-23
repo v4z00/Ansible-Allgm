@@ -51,6 +51,19 @@ def dispatch(store, reports, cfg, active=None):
 
 
 def notify(store, category, paths, run=None, preview=False, prune_queue=False):
+    if project := os.environ.get('ALLGM_RETIREMENT_PROJECT'):
+        # This marker is supplied only by the controller's summary play.
+        project = Path(project).resolve()
+        sys.path.insert(0, str(project / 'scripts'))
+        from host_retire_state import job_exclusions, locked
+
+        with locked(project, shared=True):
+            store.hide_retired_jobs(*job_exclusions(project))
+            return report_and_notify(store, category, paths, run, preview, prune_queue)
+    return report_and_notify(store, category, paths, run, preview, prune_queue)
+
+
+def report_and_notify(store, category, paths, run, preview, prune_queue):
     cfg = config(paths)
     liveness = cfg.get('LIVENESS_JOBS') if category == 'general' and not run else None
     route = 'job_alert' if category == 'job-failure' else 'job_liveness' if liveness else 'job_summary'

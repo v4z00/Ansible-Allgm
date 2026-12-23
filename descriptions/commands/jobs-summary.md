@@ -217,7 +217,7 @@ ntfy zeigt die Überschrift im Titel; Mail und Telegram behalten ihre Darstellun
     "bin/control.d/jobs-summary.json": "cd3547b41629df5f3397605610bdc437c8ccfd521afcd43539f9dc0def260705",
     "bin/control.d/jobs-summary.sh": "74416561b388b1d008581f335039243daff4241be88a850e9bcb26f2f974e853",
     "scripts/job_summary.py": "af02321356cdc38cccd32ddf517f00bc36591071bd75bc3fcec181547af7d0e1",
-    "playbooks/scripts/summary_jobs.yml": "ac07504041b0ca7afa769d82a0b76b91d35023b078c2d903c6f79bd8b380210f"
+    "playbooks/scripts/summary_jobs.yml": "1d7ce0ed4b296fea32a05289fe654ec82dccd611b0816755edda483c54e6460f"
   },
   "i18n": {
     "de": {

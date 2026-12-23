@@ -72,6 +72,7 @@ class Store:
             raise ValueError('Database requires private owner permissions')
         self.db = sqlite3.connect(str(self.path), timeout=10, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        self.hide_retired_jobs({}, set())
         for attempt in range(20):
             try:
                 self.db.execute('PRAGMA journal_mode=WAL')
@@ -111,6 +112,26 @@ class Store:
             raise ValueError('Unsupported database schema')
         self.epoch = self.meta('epoch')
         self.host = self.meta('host')
+
+    def hide_retired_jobs(self, hosts, schedules):
+        def hidden(source, job, started):
+            name = source.partition('/')[0]
+            return int(job in schedules or name in hosts and (hosts[name] is None or started <= hosts[name]))
+
+        self.db.create_function('retirement_hidden', 3, hidden, deterministic=True)
+        self.retired_hosts = hosts
+
+    @staticmethod
+    def _visible_report():
+        # Already prepared messages are immutable (including partial delivery).
+        # Leave a mixed report pending for operator review instead of editing it.
+        return ''' AND NOT EXISTS (
+            SELECT 1 FROM report_runs q JOIN runs r USING(source,epoch,run_id)
+            WHERE q.report_id=p.id AND retirement_hidden(r.source,r.job,r.started)
+        ) AND NOT EXISTS (
+            SELECT 1 FROM report_health h
+            WHERE h.report_id=p.id AND retirement_hidden(h.source,'',p.created)
+        )'''
 
     def meta(self, key):
         return self.db.execute('SELECT value FROM meta WHERE key=?', (key,)).fetchone()[0]
@@ -473,6 +494,7 @@ class Store:
                 ) AS position
                 FROM runs r WHERE category='general' AND finished IS NOT NULL
                     AND status IN ('success','failed','warning') AND job IN ({placeholders})
+                    AND NOT retirement_hidden(r.source,r.job,r.started)
             )
             SELECT * FROM ranked WHERE position=1 ORDER BY finished,source,job
             """,  # noqa: S608 - Only parameter placeholders are interpolated.
@@ -489,6 +511,7 @@ class Store:
                 rows = self.db.execute(
                     "SELECT * FROM runs WHERE source=? AND job=? AND category='general' "
                     "AND status IN ('success','failed','warning') AND (finished,started,run_id)>(?,?,?) "
+                    'AND NOT retirement_hidden(source,job,started) '
                     'ORDER BY finished,started,run_id',
                     (last['source'], last['job'], *step),
                 )
@@ -538,6 +561,7 @@ class Store:
                     # The clause contains fixed SQL and parameter placeholders only.
                     "SELECT p.id, p.body FROM reports p WHERE p.category='job-failure' AND "  # noqa: S608
                     + clause
+                    + self._visible_report()
                     + ' ORDER BY p.created, p.id LIMIT 50',
                     params,
                 )
@@ -550,6 +574,7 @@ class Store:
                 f"""
                 SELECT r.* FROM runs r
                 WHERE r.category='general' AND r.status='failed' AND r.job IN ({placeholders})
+                AND NOT retirement_hidden(r.source,r.job,r.started)
                 AND NOT EXISTS (
                     SELECT 1 FROM report_runs p
                     WHERE p.source=r.source AND p.epoch=r.epoch AND p.run_id=r.run_id
@@ -622,6 +647,7 @@ class Store:
             # The clause contains fixed SQL and parameter placeholders only.
             'SELECT p.id,p.body FROM reports p WHERE p.category=? AND '  # noqa: S608
             + clause
+            + self._visible_report()
             + ' ORDER BY p.created LIMIT 1',
             (category, *params),
         ).fetchone()
@@ -645,6 +671,7 @@ class Store:
                     """
                     SELECT r.* FROM runs r WHERE (source,job,category)=(?,?,?)
                         AND finished IS NOT NULL AND status!='running' AND (?=0 OR status!='skipped')
+                        AND NOT retirement_hidden(r.source,r.job,r.started)
                         AND (?=0 OR status!='failed')
                         AND NOT EXISTS(SELECT 1 FROM run_observations o WHERE o.source=r.source
                             AND o.epoch=r.epoch AND o.run_id=r.run_id AND o.kind='systemd')
@@ -874,10 +901,13 @@ class Store:
                 latest = {}
                 for source, jobs in liveness_jobs.items():
                     self._failure_job_names([source])
+                    if source in self.retired_hosts and self.retired_hosts[source] is None:
+                        continue
                     for job in self._failure_job_names(jobs):
                         latest[source, job] = self.db.execute(
                             "SELECT status,finished FROM runs WHERE source=? AND job=? AND category='general' "
                             "AND finished IS NOT NULL AND status IN ('success','failed','warning') "
+                            'AND NOT retirement_hidden(source,job,started) '
                             'ORDER BY finished DESC,started DESC,run_id DESC LIMIT 1',
                             (source, job),
                         ).fetchone()
@@ -898,6 +928,7 @@ class Store:
                 return {'id': identifier, 'body': body}
             params = list(cats)
             where = 'r.category IN (' + ','.join('?' * len(cats)) + ') AND r.status!=?'
+            where += ' AND NOT retirement_hidden(r.source,r.job,r.started)'
             params.append('running')
             separate_failures = self._failure_job_names(separate_failures)
             if category == 'general' and separate_failures:
@@ -939,6 +970,7 @@ class Store:
                     (
                         "SELECT h.source,h.status FROM collection_health h LEFT JOIN meta m ON "
                         "m.key='health_category:'||h.source WHERE h.status!='ok' AND COALESCE(m.value,'general')=? "
+                        "AND NOT retirement_hidden(h.source,'',h.updated) "
                         "ORDER BY h.source"
                     ),
                     (category,),
@@ -1085,7 +1117,7 @@ class Store:
             return self.db.execute(
                 f"""
                 INSERT OR IGNORE INTO report_completions SELECT p.id,? FROM reports p WHERE p.category=?
-                    AND {own}
+                    AND {own} {self._visible_report()}
                     AND EXISTS (SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status='sent')
                     AND NOT EXISTS (
                         SELECT 1 FROM deliveries d WHERE d.report_id=p.id AND d.status!='sent'
@@ -1127,6 +1159,7 @@ class Store:
                     r.finished
                 FROM runs r JOIN report_runs p USING (source,epoch,run_id)
                 WHERE r.finished IS NOT NULL
+                    AND NOT retirement_hidden(r.source,r.job,r.started)
                     AND (
                         EXISTS (SELECT 1 FROM cursors c WHERE c.source=r.source AND c.epoch=r.epoch)
                         OR (r.source=? AND r.epoch=? AND r.category='ansible')
@@ -1151,7 +1184,7 @@ class Store:
                     WHERE category IN (
                         'general','vzdump','job-failure','update_notice','backup','shell-notification','notification-health'
                     )
-                    AND id IN (SELECT p.id FROM reports p WHERE {REPORT_FINISHED})
+                    AND id IN (SELECT p.id FROM reports p WHERE {REPORT_FINISHED} {self._visible_report()})
                     AND NOT EXISTS (SELECT 1 FROM report_runs p WHERE p.report_id=reports.id)
                 """  # noqa: S608 - Only the fixed completion condition is interpolated.
             )
@@ -1159,7 +1192,7 @@ class Store:
                 f"""
                 UPDATE reports SET body=''
                     WHERE category IN ('general','vzdump','job-failure','update_notice','backup') AND body!=''
-                    AND id IN (SELECT p.id FROM reports p WHERE {REPORT_FINISHED})
+                    AND id IN (SELECT p.id FROM reports p WHERE {REPORT_FINISHED} {self._visible_report()})
                 """  # noqa: S608 - Only the fixed completion condition is interpolated.
             )
 
