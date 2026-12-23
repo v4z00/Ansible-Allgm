@@ -1,8 +1,10 @@
 """Retire one controller-managed host through the Checkmk REST API."""
 
+from datetime import datetime
 import hashlib
 import http.client
 import json
+import math
 import re
 import ssl
 import time
@@ -213,15 +215,35 @@ def _host(target):
         or attrs.get('ipaddress') != target.address
         or attrs.get('alias') != target.alias
         or not isinstance(metadata, dict)
-        or metadata.get('created_by') != target.user
-        or type(metadata.get('created_at')) not in (int, float)
     ):
         raise Stop('manual', 'Prüfe Eigentümer, Zuordnung und Clusterstatus des Checkmk-Objekts manuell.')
+    if metadata.get('created_by') != target.user:
+        raise Stop(
+            'manual',
+            'Der Ersteller des Checkmk-Objekts stimmt nicht mit dem API-Konto überein; prüfe die Zuordnung manuell.',
+        )
+    created_at = metadata.get('created_at')
+    if not _valid_creation_time(created_at):
+        raise Stop('manual', 'Prüfe den fehlenden oder ungültigen Erstellungszeitpunkt des Checkmk-Objekts manuell.')
     if not _matches(ETAG, etag):
         raise Stop('error', 'Prüfe den fehlenden oder ungültigen Checkmk-Host-ETag.')
     # The server ETag omits the folder and creation metadata in Checkmk 2.5.
-    identity = {'target': target.binding, 'revision': _digest(etag, metadata['created_at'])}
+    identity = {'target': target.binding, 'revision': _digest(etag, created_at)}
     return identity, etag
+
+
+def _valid_creation_time(value):
+    if type(value) is int or (type(value) is float and math.isfinite(value)):
+        return True
+    if not isinstance(value, str) or not re.fullmatch(
+        r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-](?:[01][0-9]|2[0-3]):[0-5][0-9]', value
+    ):
+        return False
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
 
 
 def _check_cluster_nodes(target):

@@ -76,6 +76,8 @@
           ansible.windows.win_powershell:
             script: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/certificate_report_read.ps1') }}"
             error_action: stop
+            # Preserve result[id].listeners[index].objects, including its certificate strings.
+            depth: 5
             parameters:
               Payload: "{{ certificate_read_plan[inventory_hostname].payload | to_json }}"
           when: certificate_windows_guard is not failed

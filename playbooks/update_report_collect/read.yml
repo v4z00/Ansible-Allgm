@@ -86,7 +86,7 @@
             update_report_response: "{{ update_report_windows }}"
           no_log: true
 
-        - name: Search the cached Windows Update Agent metadata using a local token
+        - name: Read the WUA reboot flag and search cached update metadata using a local token
           ansible.windows.win_powershell:
             script: "{{ lookup('ansible.builtin.file', 'files/update_report_windows.ps1') }}"
             parameters:

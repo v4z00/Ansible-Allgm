@@ -24,6 +24,10 @@ Austragung oder Wiederaufnahme ohne Hostkontakt übersprungen. Ein exaktes
 `--limit HOST` zeigt den Skip auch nach Entfernung aus dem Inventory.
 Der Bericht erstellt oder ändert das Register nicht.
 
+Bei Windows-WinRM-Listenern bleiben die verschachtelten öffentlichen
+Zertifikatsdaten in der Ansible-Antwort erhalten, damit der Bericht die
+Zertifikate auswerten kann.
+
 Ein optionaler [Controller-Zeitplan](schedules.md) kann den Bericht täglich
 um **08:15 Uhr (Europe/Berlin)** automatisch ausführen. Die Zeit bezieht
 sich auf die lokale Cron-Zeitzone des Controllers. Der Zeitplan wird nicht
@@ -126,6 +130,9 @@ contacting their hosts, including during partial retirement or restoration.
 An exact `--limit HOST` still shows the skip after removal from inventory.
 Reading the retirement registry does not write to it. The table above lists
 the default thresholds.
+
+For Windows WinRM listeners, the Ansible response preserves the nested
+public certificate data so the report can evaluate the certificates.
 
 An optional [controller schedule](schedules.md) can run the report every day
 at **08:15 Europe/Berlin**, using the controller's local cron time zone.
@@ -257,7 +264,7 @@ enable Checkmk piggyback reporting.
     "scripts/control_runtime.py": "3c337713b0d79221e37f19700f3e99fbdd7f4a7f14bc53902fd9014272b958f1",
     "bin/control.d/certificate-report.json": "28f490a13376ad9224459debf1e4481065c2a3d42f1471001a98485247fdb58a",
     "bin/control.d/certificate-report.sh": "f2fd49dd76e9787f92e5c8e1932cbd48da199df177600ff0673189622e490010",
-    "scripts/health_reports.py": "a4aa59d318d7198ade7c73a5716d7e208b4e9cc9f0ed69831befe42ffbd0ea4d",
+    "scripts/health_reports.py": "60c55c11d357599928b89e3c2a694bb3c4ded5636357b69bf80ea71db674757e",
     "scripts/health_report_state.py": "61d6066188e1abbc8c6757068b834cf4e5de83e299e53ecf50df61af1a27d8d2",
     "scripts/host_retire_state.py": "72bbf92972bda8279bc1bd34f6ba0921c0021d84760e4d38d18a5ea1b929e925",
     "scripts/health_checkmk.py": "832e12de4ff26eb99fc652b49408997f834ca09441db7a0d6775a5c73741e8ff",
@@ -267,7 +274,7 @@ enable Checkmk piggyback reporting.
     "roles/script_jobs_checkmk/tasks/health.yml": "8334354490d930ee53e1cc04728e2eed6234d8070dbd4f4c9280060d99cbdfb8",
     "scripts/certificate_report.py": "0cb4bc14c1769c0639efe57f6dee3b2f0234b458092e0eb530794adf2d3cf7ba",
     "scripts/certificate_report_probe.py": "fc17a677e1cb6b345ca3cfedbc81ab1f628ee729d208fb5ee7b130e1975ff4c6",
-    "playbooks/pki/certificate_report_read.yml": "05dc4f358fc2c41fdd53c481e51127f4773d04b7ba1fce6db17c361e3fc2da12",
+    "playbooks/pki/certificate_report_read.yml": "75a512c1748dcf938c0abefbd326fde2aa7b3ed89c4bd3f5a38e9cb751711c02",
     "playbooks/pki/certificate_report_read.ps1": "a3773b2df5f5892b5a13ffd11f5b354f614b122c62377b8d0eed4596f65ba36f"
   },
   "i18n": {

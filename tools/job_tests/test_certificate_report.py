@@ -1,8 +1,12 @@
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
+import json
+import os
 from pathlib import Path
+import shutil
 import socket
 import ssl
+import subprocess
 import sys
 from threading import Thread
 
@@ -11,6 +15,7 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import NameOID
 import pytest
+import yaml
 
 PROJECT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(PROJECT / "scripts"))
@@ -280,6 +285,64 @@ def test_windows_listener_and_trust_rows_independent(tmp_path, monkeypatch):
     assert listener["state"] == tls["state"] == "ok"
     assert source["state"] == publisher["state"] == "crit"
     assert "TrustedPublisher" in publisher["message"]
+
+
+@pytest.fixture
+def windows_result_depth():
+    [play] = yaml.safe_load((PROJECT / "playbooks/pki/certificate_report_read.yml").read_text())
+    [module] = [
+        task["ansible.windows.win_powershell"]
+        for block in play["tasks"]
+        for task in block.get("block", [])
+        if "ansible.windows.win_powershell" in task
+    ]
+    return module.get("depth", 2)
+
+
+def test_windows_result_depth_preserves_listener_chain(windows_result_depth):
+    # Result map, check map, listeners array, listener map, objects array.
+    assert type(windows_result_depth) is int and windows_result_depth >= 4
+
+
+def test_installed_windows_converter_preserves_listener_chain(tmp_path, windows_result_depth):
+    pwsh = shutil.which("pwsh")
+    module = os.environ.get("CERTIFICATE_REPORT_WIN_POWERSHELL_MODULE")
+    if not pwsh or not module:
+        pytest.skip("requires pwsh and CERTIFICATE_REPORT_WIN_POWERSHELL_MODULE pointing to the installed module")
+
+    issuer, issuer_key = certificate("fixture root", is_ca=True)
+    leaf, _ = certificate("listener.example", issuer=issuer, key=issuer_key)
+    chain = probe.encode([cert.public_bytes(serialization.Encoding.DER) for cert in (leaf, issuer)])
+    script = tmp_path / "convert-listener.ps1"
+    script.write_text(
+        """
+param([string]$Module, [int]$Depth, [string]$Leaf, [string]$Issuer)
+$ErrorActionPreference = 'Stop'
+$tokens = $errors = $null
+$ast = [System.Management.Automation.Language.Parser]::ParseFile($Module, [ref]$tokens, [ref]$errors)
+$convert = $ast.Find({
+    param($node)
+    $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+        $node.Name -eq 'Convert-OutputObject'
+}, $true)
+if ($errors -or -not $convert) { throw 'Cannot load Convert-OutputObject from the installed module.' }
+. ([scriptblock]::Create($convert.Extent.Text))
+$result = @{'0' = @{listeners = @(@{enabled = $true; objects = @($Leaf, $Issuer)})}}
+@{
+    old = Convert-OutputObject -InputObject $result -Depth 2
+    fixed = Convert-OutputObject -InputObject $result -Depth $Depth
+} | ConvertTo-Json -Depth 10 -Compress
+""".lstrip()
+    )
+    converted = json.loads(
+        subprocess.check_output(
+            [pwsh, "-NoProfile", "-NonInteractive", "-File", str(script), module, str(windows_result_depth), *chain],
+            text=True,
+            timeout=30,
+        )
+    )
+    assert isinstance(converted["old"]["0"]["listeners"][0], str)
+    assert converted["fixed"]["0"]["listeners"][0] == {"enabled": True, "objects": chain}
 
 
 def test_unreachable_tls_keeps_other_results(tmp_path):

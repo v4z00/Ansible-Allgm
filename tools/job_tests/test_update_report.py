@@ -28,10 +28,17 @@ BOOTS = {'linux': 'db8a161d-59fe-4667-8515-c903154e4054', 'windows': 'win:179700
 
 
 def observation(platform, pending=False, **values):
+    reboot = {'pending': pending, 'reboot_status': 'ok'}
+    if platform == 'windows':
+        reboot = {
+            'registry_pending': pending,
+            'registry_reboot_status': 'ok',
+            'wua_pending': pending,
+            'wua_reboot_status': 'ok',
+        }
     return {
         'payload': {
-            'pending': pending,
-            'reboot_status': 'ok',
+            **reboot,
             'boot_id': BOOTS[platform],
             'uptime_seconds': 200,
             'uptime_status': 'ok',
@@ -164,13 +171,54 @@ class ReportTests(unittest.TestCase):
         )
         self.assertEqual(rows['debian', 'reboot']['state'], 'unknown')
         self.assertIsNone(rows['debian', 'reboot']['data']['pending'])
+        self.assertIn('Kernel- und Bibliothekswechsel manuell prüfen', rows['debian', 'reboot']['message'])
         self.assertEqual(rows['debian', 'updates']['state'], 'ok')
         self.assertEqual(rows['windows', 'updates']['state'], 'error')
-        self.assertEqual(rows['windows', 'reboot']['state'], 'ok')
+        self.assertEqual(rows['windows', 'reboot']['state'], 'error')
+        self.assertIsNone(rows['windows', 'reboot']['data']['pending'])
         hosts = {'debian': {'_report_platform': 'linux', 'update_report_enabled': False}}
         with patch.object(report, '_query') as query:
             self.assertTrue(all(row['state'] == 'skip' for row in report.collect(ROOT, hosts, NOW, {})))
         query.assert_not_called()
+
+    def test_windows_restart_evidence_is_independent_of_search_and_positive_wins(self):
+        cases = (
+            (False, 'ok', False, 'ok', False, 'ok'),
+            (True, 'ok', False, 'error', True, 'ok'),
+            (None, 'error', True, 'ok', True, 'ok'),
+            (True, 'ok', False, 'ok', True, 'ok'),
+            (False, 'ok', None, 'unknown', None, 'unknown'),
+            (None, 'error', False, 'ok', None, 'error'),
+        )
+        for registry, registry_status, wua, wua_status, pending, state in cases:
+            with self.subTest(registry=registry, registry_status=registry_status, wua=wua, wua_status=wua_status):
+                facts = observation('windows', registry_pending=registry, registry_reboot_status=registry_status)
+                search = observation('windows', wua_pending=wua, wua_reboot_status=wua_status, updates_status='error')
+                rows = self.run_report({'windows': {'windows': facts, 'windows_search': search}})
+                self.assertEqual(rows['windows', 'updates']['state'], 'error')
+                reboot = rows['windows', 'reboot']
+                self.assertEqual(reboot['state'], state)
+                self.assertIs(reboot['data']['pending'], pending)
+
+    def test_apt_partial_classification_and_oldest_index_are_distinct_from_refresh_age(self):
+        values = {
+            'updates': 32,
+            'security': None,
+            'security_min': 26,
+            'security_unclassified': 6,
+            'cache_age_seconds': None,
+            'apt_oldest_index_age_seconds': 412 * report.DAY,
+            'apt_index_count': 8,
+        }
+        row = self.run_report({'debian': {'linux': observation('linux', **values)}})['debian', 'updates']
+        self.assertEqual(row['state'], 'crit')
+        self.assertIsNone(row['data']['security'])
+        self.assertEqual(row['data']['security_min'], 26)
+        self.assertEqual(row['data']['security_unclassified'], 6)
+        self.assertNotIn('cache_age_seconds', row['data'])
+        self.assertIn('mindestens 26 Sicherheitsupdates; 6 nicht klassifiziert', row['message'])
+        self.assertIn('412.0 Tagen unverändert (8 Indizes', row['message'])
+        self.assertIn('erfolgreiche APT-Aktualisierung ohne Erfolgsstempel nicht belegt', row['message'])
 
     def test_unreachable_retains_last_values_without_affecting_other_hosts(self):
         linux_observation = {'debian': {'linux': observation('linux', True, updates=3)}}
@@ -249,7 +297,49 @@ class LinuxProbeTests(unittest.TestCase):
 
         cache = [SimpleNamespace(is_upgradable=True, candidate=NoOrigin())]
         with patch.dict(sys.modules, {'apt': SimpleNamespace(Cache=lambda **kwargs: cache)}):
-            self.assertEqual(linux.apt_candidates(), (1, None))
+            self.assertEqual(linux.apt_candidates(), (1, 0, 1))
+
+    def test_apt_probe_counts_classified_and_unclassified_candidates_independently(self):
+        security = SimpleNamespace(origin='Debian', archive='stable-security', label='Debian-Security', trusted=True)
+        third_party = SimpleNamespace(origin='Third party', archive='stable', label='Third party', trusted=True)
+        versions = [SimpleNamespace(origins=[security])] * 26 + [SimpleNamespace(origins=[third_party])] * 6
+        candidates = [SimpleNamespace(is_upgradable=True, candidate=version) for version in versions]
+        with patch.dict(sys.modules, {'apt': SimpleNamespace(Cache=lambda **kwargs: candidates)}):
+            self.assertEqual(linux.apt_candidates(), (32, 26, 6))
+
+    def test_apt_probe_keeps_oldest_index_and_periodic_stamp_separate(self):
+        base = Path('/fixture/lists')
+        stamp = Path('/fixture/periodic/success')
+        paths = [base / str(index) for index in range(8)]
+        indexes = {
+            path: SimpleNamespace(st_mode=0o100644, st_size=400, st_ctime=NOW - age * report.DAY)
+            for path, age in zip(paths, (412, 11, 4, 2, 1, 1, 1, 1), strict=True)
+        }
+
+        def stat_file(path):
+            if path not in indexes:
+                raise FileNotFoundError
+            return indexes[path]
+
+        listing = subprocess.CompletedProcess([], 0, '\n'.join(map(str, paths)))
+        with (
+            patch.object(linux, 'APT_LISTS', base),
+            patch.object(linux, 'APT_STAMP', stamp),
+            patch.object(Path, 'stat', stat_file),
+            patch.object(linux.time, 'time', return_value=NOW),
+            patch.object(linux.shutil, 'which', return_value='/fixture/apt-get'),
+            patch.object(linux, 'apt_command', return_value=listing),
+            patch.object(linux, 'apt_candidates', return_value=(32, 26, 6)),
+        ):
+            result = linux.apt_observation()
+            self.assertEqual(result['apt_index_count'], 8)
+            self.assertEqual(result['apt_oldest_index_age_seconds'], 412 * report.DAY)
+            self.assertNotIn('cache_age_seconds', result)
+            self.assertIsNone(result['security'])
+            indexes[stamp] = SimpleNamespace(st_mtime=NOW - 1800)
+            result = linux.apt_observation()
+            self.assertEqual(result['apt_oldest_index_age_seconds'], 412 * report.DAY)
+            self.assertEqual(result['cache_age_seconds'], 1800)
 
     def test_dpkg_history_needs_a_completed_upgrade_and_reads_rotations(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -381,6 +471,9 @@ class WireTests(unittest.TestCase):
 param([string]$Probe)
 function New-Object {
     param([string]$ComObject)
+    if ($ComObject -eq 'Microsoft.Update.SystemInfo') {
+        return @{ RebootRequired = $false }
+    }
     if ($ComObject -eq 'Microsoft.Update.AutoUpdate') {
         return @{ Results = @{ LastSearchSuccessDate = [datetime]'2026-12-01T10:00:00' } }
     }
@@ -411,6 +504,10 @@ $Ansible.Result | ConvertTo-Json -Compress
                 'updates_status': 'ok',
                 'updates': 1,
                 'security': 1,
+                'security_min': 1,
+                'security_unclassified': 0,
+                'wua_pending': False,
+                'wua_reboot_status': 'ok',
                 'search_cache_time': 1796119200,
             },
         )
@@ -419,16 +516,11 @@ $Ansible.Result | ConvertTo-Json -Compress
     def test_windows_pending_requires_evidence_and_access_errors_never_mean_clear(self):
         script = r"""
 param([string]$Probe)
-function New-Object {
-    param([string]$ComObject)
-    if ($ComObject -ne 'Microsoft.Update.SystemInfo') { throw 'Unexpected COM object' }
-    if ($scenario -eq 'provider-error') { throw 'WUA unavailable' }
-    return @{ RebootRequired = $false }
-}
 function Get-Item {
     [CmdletBinding()]
     param([string]$LiteralPath)
     if ($scenario -eq 'pending' -and $LiteralPath.EndsWith('RebootPending')) { return @{} }
+    if ($scenario -eq 'registry-error') { throw [System.UnauthorizedAccessException]::new() }
     throw [System.Management.Automation.ItemNotFoundException]::new()
 }
 function Get-CimInstance {
@@ -441,7 +533,7 @@ function Get-WinEvent {
     return @{ TimeCreated = [datetime]'2026-12-02T10:00:00Z' }
 }
 $results = @()
-foreach ($scenario in @('clear', 'pending', 'provider-error')) {
+foreach ($scenario in @('clear', 'pending', 'registry-error')) {
     $Ansible = @{}
     & $Probe
     $results += $Ansible.Result
@@ -449,12 +541,38 @@ foreach ($scenario in @('clear', 'pending', 'provider-error')) {
 ConvertTo-Json -InputObject $results -Compress
 """
         clear, pending, failed = self.windows_fixture(script)
-        self.assertIs(clear['pending'], False)
-        self.assertIs(pending['pending'], True)
+        self.assertIs(clear['registry_pending'], False)
+        self.assertIs(pending['registry_pending'], True)
         self.assertEqual(pending['last_update'], 1796205600)
         self.assertGreater(pending['uptime_seconds'], 0)
-        self.assertNotIn('pending', failed)
-        self.assertEqual(failed['reboot_status'], 'error')
+        self.assertNotIn('registry_pending', failed)
+        self.assertEqual(failed['registry_reboot_status'], 'error')
+
+    @unittest.skipUnless(shutil.which('pwsh'), 'requires PowerShell for the WUA failure fixture')
+    def test_windows_system_probes_reboot_even_when_the_search_fails(self):
+        script = r"""
+param([string]$Probe)
+function New-Object {
+    param([string]$ComObject)
+    if ($ComObject -eq 'Microsoft.Update.SystemInfo') {
+        if ($scenario -eq 'denied') { throw [System.UnauthorizedAccessException]::new() }
+        if ($scenario -eq 'missing') { return @{} }
+        return @{ RebootRequired = $false }
+    }
+    throw 'WUA search unavailable'
+}
+$results = @()
+foreach ($scenario in @('clear', 'missing', 'denied')) {
+    $Ansible = @{}
+    & $Probe -Search
+    $results += $Ansible.Result
+}
+ConvertTo-Json -InputObject $results -Compress
+"""
+        clear, missing, denied = self.windows_fixture(script)
+        self.assertEqual(clear, {'updates_status': 'error', 'wua_pending': False, 'wua_reboot_status': 'ok'})
+        self.assertEqual(missing, {'updates_status': 'error', 'wua_reboot_status': 'unknown'})
+        self.assertEqual(denied, {'updates_status': 'error', 'wua_reboot_status': 'error'})
 
     def windows_fixture(self, script):
         with tempfile.TemporaryDirectory() as directory:

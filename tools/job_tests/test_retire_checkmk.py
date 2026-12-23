@@ -156,7 +156,9 @@ def apply(plan, variables=None):
     return result
 
 
-def test_read_only_plan_safe_activation_and_idempotence(api):
+@pytest.mark.parametrize('created_at', [1720000000.1, '2026-02-28T13:14:15+00:00'])
+def test_read_only_plan_safe_activation_and_idempotence(api, created_at):
+    api.host['extensions']['attributes']['meta_data']['created_at'] = created_at
     reviewed = json.loads(json.dumps(preview()))
     assert reviewed['status'] == 'ready'
     assert api.writes == []
@@ -188,6 +190,45 @@ def test_foreign_objects_require_manual_review(api, mismatch):
     assert api.writes == []
 
 
+def test_iso_timestamp_with_different_creator_stays_manual(api):
+    api.host['extensions']['attributes']['meta_data']['created_at'] = '2026-02-28T13:14:15+00:00'
+    reviewed = preview()
+    assert reviewed['status'] == 'ready'
+    api.host['extensions']['attributes']['meta_data']['created_by'] = 'a-different-creator'
+    for result in (preview(), apply(reviewed)):
+        assert result['status'] == 'manual'
+        assert 'Ersteller' in result['message'] and 'API-Konto' in result['message']
+        assert 'a-different-creator' not in result['message']
+    assert api.writes == []
+
+
+@pytest.mark.parametrize(
+    'created_at',
+    [
+        True,
+        None,
+        float('nan'),
+        float('inf'),
+        float('-inf'),
+        '1720000000',
+        '2025-02-29T13:14:15+00:00',
+        '2026-02-28T24:14:15+00:00',
+        '2026-02-28T13:14:15',
+        '2026-02-28 13:14:15+00:00',
+        '2026-02-28T13:14:15+00:60',
+        '2026-02-28T13:14:15+24:00',
+        '2026-02-28T13:14:15+00:00\n',
+    ],
+)
+def test_invalid_creation_time_blocks_preview_and_apply(api, created_at):
+    reviewed = preview()
+    api.host['extensions']['attributes']['meta_data']['created_at'] = created_at
+    for result in (preview(), apply(reviewed)):
+        assert result['status'] == 'manual'
+        assert 'Erstellungszeitpunkt' in result['message']
+    assert api.writes == []
+
+
 def test_cluster_member_requires_manual_review(api):
     api.cluster = {'id': 'cluster', 'extensions': {'is_cluster': True, 'cluster_nodes': [NAME, 'other']}}
     assert preview()['status'] == 'manual'
@@ -202,7 +243,12 @@ def test_existing_pending_changes_never_activated_even_from_same_account(api):
     assert api.writes == []
 
 
-def test_revision_rechecked_at_apply_and_immediately_before_delete(api, monkeypatch):
+@pytest.mark.parametrize(
+    ('created_at', 'replacement'),
+    [(1720000000.1, 1720000001.1), ('2026-02-28T13:14:15+00:00', '2026-02-28T14:14:15+01:00')],
+)
+def test_revision_rechecked_at_apply_and_immediately_before_delete(api, monkeypatch, created_at, replacement):
+    api.host['extensions']['attributes']['meta_data']['created_at'] = created_at
     reviewed = preview()
     api.host_etag = '"replacement"'
     assert apply(reviewed)['status'] == 'manual'
@@ -212,7 +258,7 @@ def test_revision_rechecked_at_apply_and_immediately_before_delete(api, monkeypa
     def race(method, path, **kwargs):
         result = request(method, path, **kwargs)
         if path == CHECKMK.PENDING:
-            api.host['extensions']['attributes']['meta_data']['created_at'] += 1
+            api.host['extensions']['attributes']['meta_data']['created_at'] = replacement
         return result
 
     monkeypatch.setattr(api, 'request', race)

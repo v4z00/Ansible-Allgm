@@ -44,13 +44,19 @@ DETAILS = {
 }
 UPDATE_DETAILS = (
     'pending',
+    'registry_pending',
+    'wua_pending',
     'since',
     'since_source',
     'updates',
     'security',
+    'security_min',
+    'security_unclassified',
     'last_update',
     'uptime_seconds',
     'cache_age_seconds',
+    'apt_index_count',
+    'apt_oldest_index_age_seconds',
     'boot_id',
     'measured_at',
     'stale',
@@ -207,7 +213,39 @@ def clean_text(value, secrets):
     return ' '.join(text.split())
 
 
-def validate_row(row, report, secrets):
+def update_evidence(service, data):
+    """Add evidence not already described by the update collector."""
+    if service == 'reboot':
+        status = {True: 'ja', False: 'nein', None: 'unbekannt'}
+        return [
+            f'{label}: {status[data[field]]}.'
+            for field, label in (('registry_pending', 'Registry'), ('wua_pending', 'WUA'))
+            if field in data
+        ]
+    if data.get('stale') is not True:
+        return []
+    details = []
+    total, security = data.get('updates'), data.get('security')
+    minimum, unclassified = data.get('security_min'), data.get('security_unclassified')
+    if type(total) is int:
+        if type(minimum) is int and type(unclassified) is int and unclassified > 0:
+            details.append(
+                f'{total} offene Updates, davon mindestens {minimum} Sicherheitsupdates; '
+                f'{unclassified} nicht klassifiziert.'
+            )
+        elif type(security) is int:
+            details.append(f'{total} offene Updates, davon {security} Sicherheitsupdates.')
+        else:
+            details.append(f'{total} offene Updates; Sicherheitsanteil nicht bestimmbar.')
+    indexes, oldest = data.get('apt_index_count'), data.get('apt_oldest_index_age_seconds')
+    if type(indexes) is int and type(oldest) in (int, float):
+        details.append(
+            f'Älteste lokale APT-Paketliste: {oldest / 3600:.1f} Stunden ({indexes} Indizes; Dateizeitstempel).'
+        )
+    return details
+
+
+def validate_row(row, report, secrets, platform=None):
     service, state = row['service'], row['state']
     if service not in SERVICES[report] or state not in STATES:
         raise ValueError('Unknown row service or status')
@@ -222,6 +260,8 @@ def validate_row(row, report, secrets):
         if field not in row['data']:
             continue
         value = row['data'][field]
+        if field in ('registry_pending', 'wua_pending') and value is not None and type(value) is not bool:
+            raise ValueError('Invalid reboot evidence')
         if isinstance(value, str):
             value = clean_text(value, secrets)
         elif value is not None and type(value) not in (bool, int, float):
@@ -229,6 +269,11 @@ def validate_row(row, report, secrets):
         elif type(value) is float and not math.isfinite(value):
             raise ValueError('Invalid number')
         data[field] = value
+    if report == 'update-report':
+        if platform == 'linux' and data.get('stale') is True and 'apt_index_count' not in data:
+            # Old snapshots used this field for a package-list timestamp too.
+            data.pop('cache_age_seconds', None)
+        message = ' '.join((message, *update_evidence(service, data)))
     return {'host': row['host'], 'service': service, 'name': name, 'state': state, 'message': message, 'data': data}
 
 
@@ -284,7 +329,7 @@ def observe(project, report, hosts, ambiguous, now, previous, settings, retired=
             continue
         host = raw['host']
         try:
-            row = validate_row(raw, report, secrets)
+            row = validate_row(raw, report, secrets, selected[host].get('_report_platform'))
             identity = history.key(row)
             if identity in seen:
                 raise ValueError('Duplicate row')
@@ -348,10 +393,6 @@ def detail_text(row):
     if data.get('stale') is True:
         measured = utc_date(data.get('measured_at'))
         fields.append(f'Alter Messstand vom {measured}' if measured != '—' else 'Alter Messstand')
-    if row['service'] == 'updates':
-        for field, label in (('updates', 'Offen'), ('security', 'Sicherheitsupdates')):
-            if type(data.get(field)) is int:
-                fields.append(f'{label}: {data[field]}')
     if data.get('since') is not None:
         label = {'first_observed': 'Erstmals beobachtet am', 'marker': 'Marker vom'}.get(
             data.get('since_source'), 'Zeitangabe zum Neustartbedarf:'

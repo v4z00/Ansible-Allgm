@@ -6,6 +6,18 @@ $Ansible.Result = $result
 
 if ($Search) {
     try {
+        $flag = (New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired
+        if ($flag -is [bool]) {
+            $result.wua_pending = $flag
+            $result.wua_reboot_status = 'ok'
+        } else {
+            $result.wua_reboot_status = 'unknown'
+        }
+    } catch {
+        $result.wua_reboot_status = 'error'
+    }
+
+    try {
         $autoUpdate = New-Object -ComObject Microsoft.Update.AutoUpdate
         $lastSearch = $autoUpdate.Results.LastSearchSuccessDate
         if ($null -ne $lastSearch -and $lastSearch.Year -gt 1900) {
@@ -31,20 +43,25 @@ if ($Search) {
         }
         $total = 0
         $security = 0
-        $classificationKnown = $true
+        $unclassified = 0
         foreach ($update in $found.Updates) {
             if ($update.Title -match '\b(Preview|Vorschau)\b') { continue }
             $total++
             try {
-                if ($update.Categories.Count -eq 0) { $classificationKnown = $false }
+                $classified = $false
                 foreach ($category in $update.Categories) {
                     if ($category.CategoryID -eq '0fa1201d-4330-4fa8-8ae9-b877473b6441') {
                         $security++
+                        $classified = $true
                         break
                     }
+                    if ($category.Type -eq 'UpdateClassification' -and $category.CategoryID) {
+                        $classified = $true
+                    }
                 }
+                if (-not $classified) { $unclassified++ }
             } catch {
-                $classificationKnown = $false
+                $unclassified++
             }
         }
         if ($total -eq 0 -and -not $result.ContainsKey('search_cache_time')) {
@@ -53,7 +70,9 @@ if ($Search) {
         }
         $result.updates_status = 'ok'
         $result.updates = $total
-        if ($classificationKnown) { $result.security = $security }
+        $result.security_min = $security
+        $result.security_unclassified = $unclassified
+        if ($unclassified -eq 0) { $result.security = $security }
     } catch {
         $result.updates_status = 'error'
     }
@@ -62,11 +81,6 @@ if ($Search) {
 
 $pending = $false
 $readFailed = $false
-try {
-    $pending = (New-Object -ComObject Microsoft.Update.SystemInfo).RebootRequired
-} catch {
-    $readFailed = $true
-}
 foreach ($key in @(
     'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending',
     'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired'
@@ -81,10 +95,10 @@ foreach ($key in @(
     }
 }
 if ($pending -or -not $readFailed) {
-    $result.pending = [bool]$pending
-    $result.reboot_status = 'ok'
+    $result.registry_pending = $pending
+    $result.registry_reboot_status = 'ok'
 } else {
-    $result.reboot_status = 'error'
+    $result.registry_reboot_status = 'error'
 }
 
 try {

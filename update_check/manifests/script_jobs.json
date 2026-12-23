@@ -126,7 +126,7 @@
     "roles/script_jobs_checkmk/tasks/health.yml": "8334354490d930ee53e1cc04728e2eed6234d8070dbd4f4c9280060d99cbdfb8",
     "scripts/health_checkmk.py": "832e12de4ff26eb99fc652b49408997f834ca09441db7a0d6775a5c73741e8ff",
     "tools/job_tests/test_health_checkmk.py": "ca78d32c19d80f64076feab9a6c21a9e1dc13f87e43d4d6215084634d680a612",
-    "tools/job_tests/test_health_reports.py": "cb80d1ff763dffc0d8874c538ef3bff8bcdf7e7db4f72d6a2bcdcc081712cc2e",
+    "tools/job_tests/test_health_reports.py": "dee352ac5fe72395961c820f5b0793eabddee7baaeb0e2d0032521356cc01757",
     "tools/job_tests/conftest.py": "5fcc0efef29356f6e812043e3be8c31f7c5e170d24b1cedc8a731ae3cbe8747e"
   },
   "scope": "Neutrale Library und generische Jobverwaltung; keine produktiven Skripte oder Hostwerte",

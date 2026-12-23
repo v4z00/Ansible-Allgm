@@ -143,6 +143,19 @@ def _data(raw, now):
         data[field] = _number(raw.get(field), count=True)
     if data['updates'] is None or (data['security'] is not None and data['security'] > data['updates']):
         data['security'] = None
+    if data['updates'] is not None:
+        minimum = _number(raw.get('security_min'), count=True, maximum=data['updates'])
+        if minimum is not None:
+            unclassified = _number(raw.get('security_unclassified'), count=True, maximum=data['updates'] - minimum)
+            if unclassified is not None:
+                data.update(security_min=minimum, security_unclassified=unclassified)
+    if count := _number(raw.get('apt_index_count'), count=True):
+        data['apt_index_count'] = count
+        if (oldest := _number(raw.get('apt_oldest_index_age_seconds'))) is not None:
+            data['apt_oldest_index_age_seconds'] = oldest
+    for field in ('registry_pending', 'wua_pending'):
+        if field in raw:
+            data[field] = raw[field] if type(raw[field]) is bool else None
     for field in ('uptime_seconds', 'cache_age_seconds', 'last_update'):
         value = _number(raw.get(field), maximum=now + TIMEOUT if field == 'last_update' else None)
         if value is not None:
@@ -205,14 +218,48 @@ def _level(value, warn, crit):
     return 'warn' if value >= warn else 'ok'
 
 
-def _reboot(host, raw, data, limits, previous, now):
+def _windows_reboot_evidence(registry, wua, registry_issue, wua_issue):
+    states = []
+    evidence = {}
+    for name, response, issue in (('registry', registry, registry_issue), ('wua', wua, wua_issue)):
+        flag = response.get(f'{name}_pending')
+        status = response.get(f'{name}_reboot_status', 'unknown')
+        if issue or status == 'error':
+            states.append('error')
+        elif status == 'ok' and type(flag) is bool:
+            states.append('ok')
+        else:
+            states.append('unknown')
+        evidence[f'{name}_pending'] = flag if states[-1] == 'ok' else None
+    flags = tuple(evidence.values())
+    if True in flags:
+        return dict(evidence, pending=True, reboot_status='ok')
+    if flags == (False, False):
+        return dict(evidence, pending=False, reboot_status='ok')
+    return dict(evidence, pending=None, reboot_status='error' if 'error' in states else 'unknown')
+
+
+def _reboot(host, platform, raw, data, limits, previous, now):
     status = _status(raw, 'reboot_status')
     if status == 'skip':
         return _row(host, 'reboot', 'skip', 'Neustartabfrage für dieses System deaktiviert.', data)
     if status == 'unknown':
-        return _row(host, 'reboot', 'unknown', 'Kein verlässlicher Neustartindikator; Host prüfen.', data)
+        if platform == 'windows':
+            message = 'Neustartbedarf unbekannt; Windows-Neustartmarker und WUA-Flag im SYSTEM-Kontext prüfen.'
+        else:
+            message = (
+                'Kein unterstützter Neustartmarker nachweisbar; Kernel- und Bibliothekswechsel manuell prüfen '
+                'oder einen unterstützten Neustartmarker bereitstellen.'
+            )
+        return _row(host, 'reboot', 'unknown', message, data)
     if status != 'ok' or data['pending'] is None:
-        return _row(host, 'reboot', 'error', 'Neustartindikatoren konnten nicht gelesen werden; Host prüfen.', data)
+        action = (
+            'Windows-Neustartmarker und WUA-Flag im SYSTEM-Kontext prüfen.'
+            if platform == 'windows'
+            else 'Leserechte für die Linux-Neustartmarker prüfen.'
+        )
+        message = f'Neustartindikatoren konnten nicht vollständig gelesen werden; {action}'
+        return _row(host, 'reboot', 'error', message, data)
     if data['pending'] is False:
         return _row(host, 'reboot', 'ok', 'Kein Neustartbedarf in den geprüften Indikatoren.', data)
 
@@ -249,7 +296,15 @@ def _updates(host, platform, raw, data, limits):
         messages.append(f'{data["updates"]} offene Updates ({source}).')
         states.append(_level(data['updates'], limits['updates_warn'], limits['updates_crit']))
         if data['security'] is None:
-            messages.append('Sicherheitsanteil nicht bestimmbar; Updateklassifizierung prüfen.')
+            if 'security_min' in data:
+                minimum = data['security_min']
+                messages.append(
+                    f'Davon mindestens {minimum} Sicherheitsupdates; '
+                    f'{data["security_unclassified"]} nicht klassifiziert.'
+                )
+                states.append(_level(minimum, limits['security_warn'], limits['security_crit']))
+            else:
+                messages.append('Sicherheitsanteil nicht bestimmbar; Updateklassifizierung prüfen.')
         else:
             messages.append(f'Davon {data["security"]} Sicherheitsupdates.')
             states.append(_level(data['security'], limits['security_warn'], limits['security_crit']))
@@ -262,13 +317,30 @@ def _updates(host, platform, raw, data, limits):
     if platform == 'linux':
         cache = _status(raw, 'cache_status')
         age = data.get('cache_age_seconds')
-        if cache == 'ok' and age is not None:
-            if age >= limits['cache_warn_hours'] * HOUR:
+        oldest = data.get('apt_oldest_index_age_seconds')
+        threshold = limits['cache_warn_hours'] * HOUR
+        if oldest is not None:
+            elapsed = f'{oldest / DAY:.1f} Tagen' if oldest >= DAY else f'{oldest / HOUR:.1f} Stunden'
+            messages.append(
+                f'Älteste lokale APT-Paketliste seit {elapsed} unverändert '
+                f'({data["apt_index_count"]} Indizes; lokaler Dateizeitstempel).'
+            )
+        if age is not None:
+            messages.append(f'APT-Erfolgsstempel {age / HOUR:.1f} Stunden alt.')
+            if age >= threshold:
                 states.append('warn')
-                messages.append(f'APT-Listen ohne neueren Stand seit {age / HOUR:.1f} Stunden; Quellen prüfen.')
+                messages.append('APT-Quellen und den letzten Aktualisierungslauf prüfen.')
+        elif oldest is not None:
+            messages.append('Letzte erfolgreiche APT-Aktualisierung ohne Erfolgsstempel nicht belegt.')
+            if oldest >= threshold:
+                states.append('warn')
+                messages.append('APT-Quellen und den letzten Aktualisierungslauf prüfen.')
         else:
-            states.append('unknown' if cache == 'unknown' else 'error')
+            states.append('unknown' if cache in ('ok', 'unknown') else 'error')
             messages.append('Alter der APT-Listen nicht bestimmbar; Listen und Berechtigungen prüfen.')
+        if cache == 'error' and (age is not None or oldest is not None):
+            states.append('error')
+            messages.append('APT-Zeitstempel unplausibel oder nicht vollständig lesbar; Systemzeit und Listen prüfen.')
     elif (stamp := _number(raw.get('search_cache_time'), maximum=data['measured_at'])) is not None:
         age = data['measured_at'] - stamp
         data['cache_age_seconds'] = age
@@ -344,18 +416,28 @@ def collect(project: Path, hosts: dict[str, dict], now: float, previous: dict) -
         if facts and (facts.get('unreachable') or facts.get('policy_error')):
             search_issue = issue
         raw = dict(facts['payload']) if issue is None else {}
+        search_data = search['payload'] if search_issue is None else {}
+        if platform == 'windows':
+            raw.update(_windows_reboot_evidence(raw, search_data, issue, search_issue))
         if search_issue is None:
-            for key in ('updates', 'security', 'updates_status', 'search_cache_time'):
-                if key in search['payload']:
-                    raw[key] = search['payload'][key]
+            for key in (
+                'updates',
+                'security',
+                'security_min',
+                'security_unclassified',
+                'updates_status',
+                'search_cache_time',
+            ):
+                if key in search_data:
+                    raw[key] = search_data[key]
         data = _data(raw, now)
         data['measured_at'] = now
         if search_issue:
             rows.append(_unavailable(host, 'updates', search_issue, history, now))
         else:
             rows.append(_updates(host, platform, raw, data.copy(), limits[host]))
-        if issue:
+        if issue and not (platform == 'windows' and data['pending'] is True):
             rows.append(_unavailable(host, 'reboot', issue, history, now))
         else:
-            rows.append(_reboot(host, raw, data, limits[host], history, now))
+            rows.append(_reboot(host, platform, raw, data, limits[host], history, now))
     return rows

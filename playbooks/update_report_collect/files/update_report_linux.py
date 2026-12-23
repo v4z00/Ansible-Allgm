@@ -79,32 +79,33 @@ def apt_candidates():
         lines = [line for line in listing[1:] if line]
         if any(not re.match(r'^\S+/\S+\s+\S+\s+\S+\s+\[upgradable from:', line) for line in lines):
             raise ValueError('Unexpected APT listing format') from None
-        return len(lines), None if lines else 0
+        return len(lines), 0, len(lines)
 
     cache = apt.Cache(memonly=True)
     candidates = [package.candidate for package in cache if package.is_upgradable]
     security = 0
-    classified = True
-    try:
-        for version in candidates:
+    unclassified = 0
+    for version in candidates:
+        try:
             origins = version.origins or ()
             if any(
-                (origin.origin == 'Ubuntu' and origin.archive.endswith('-security'))
+                (origin.origin == 'Ubuntu' and (origin.archive or '').endswith('-security'))
                 or (
                     origin.origin == 'Debian'
-                    and (origin.archive.endswith('-security') or origin.label == 'Debian-Security')
+                    and ((origin.archive or '').endswith('-security') or origin.label == 'Debian-Security')
                 )
                 for origin in origins
                 if origin.trusted
             ):
                 security += 1
             elif not origins or any(
-                origin.origin not in {'Ubuntu', 'Debian'} or not origin.trusted for origin in origins
+                origin.origin not in {'Ubuntu', 'Debian'} or not origin.trusted or not origin.archive
+                for origin in origins
             ):
-                classified = False
-    except (AttributeError, OSError, RuntimeError, ValueError):
-        classified = False
-    return len(candidates), security if classified else None
+                unclassified += 1
+        except (AttributeError, OSError, RuntimeError, ValueError):
+            unclassified += 1
+    return len(candidates), security, unclassified
 
 
 def apt_observation():
@@ -123,24 +124,40 @@ def apt_observation():
             return {'updates_status': 'unknown', 'cache_status': 'unknown'}
         if any(not stat.S_ISREG(index.st_mode) or not index.st_size for index in indexes):
             return {'updates_status': 'unknown', 'cache_status': 'unknown'}
-        # Without a periodic success stamp, use the oldest participating list
-        # change so a newer list cannot hide stale metadata from another source.
-        # File mtime may come from the mirror.
-        oldest = min(index.st_ctime for index in indexes)
-        stamp = APT_STAMP if all(APT_LISTS in path.parents for path in paths) else None
-        if stamp is not None and present(stamp):
-            oldest = max(oldest, stamp.stat().st_mtime)
-        age = time.time() - oldest
-        if age >= 0:
-            result.update(cache_age_seconds=age, cache_status='ok')
+        # List ctime records a local file change, not a successful APT refresh.
+        now = time.time()
+        oldest_age = now - min(index.st_ctime for index in indexes)
+        result['apt_index_count'] = len(indexes)
+        result['cache_status'] = 'ok'
+        if oldest_age >= 0:
+            result['apt_oldest_index_age_seconds'] = oldest_age
         else:
             result['cache_status'] = 'error'
+        stamp = APT_STAMP if all(APT_LISTS in path.parents for path in paths) else None
+        if stamp is not None:
+            try:
+                age = now - stamp.stat().st_mtime
+            except FileNotFoundError:
+                pass
+            except OSError:
+                result['cache_status'] = 'error'
+            else:
+                if age >= 0:
+                    result['cache_age_seconds'] = age
+                else:
+                    result['cache_status'] = 'error'
     except (OSError, ValueError, subprocess.SubprocessError):
         return {'updates_status': 'error', 'cache_status': 'error'}
 
     try:
-        updates, security = apt_candidates()
-        result.update(updates=updates, security=security, updates_status='ok')
+        updates, security, unclassified = apt_candidates()
+        result.update(
+            updates=updates,
+            security=security if not unclassified else None,
+            security_min=security,
+            security_unclassified=unclassified,
+            updates_status='ok',
+        )
     except (OSError, RuntimeError, ValueError, subprocess.SubprocessError):
         result['updates_status'] = 'error'
     return result

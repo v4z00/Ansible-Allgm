@@ -2,6 +2,22 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** Der Zertifikatsbericht erhält auch die verschachtelten
+  Zertifikatsdaten der Windows-WinRM-Listener. Der Update-Bericht unterscheidet
+  Registry- und WUA-Neustartindikatoren. Bei unvollständig klassifizierten
+  APT-Updates zeigt er eine belegte Sicherheits-Mindestzahl und die noch
+  unklassifizierten Updates. Das Alter einer Paketliste weist keinen
+  erfolgreichen Abruf nach. Die Checkmk-Stilllegung akzeptiert gültige
+  ISO-Erstellungszeitpunkte mit Zeitzone; ein abweichender Ersteller bleibt
+  ein manueller Fall.
+- **EN:** The certificate report keeps the nested certificate data for
+  Windows WinRM listeners. The update report distinguishes registry and WUA
+  reboot indicators, and reports a confirmed minimum and the unclassified
+  update count when APT classification is incomplete. Package-list age does
+  not establish a successful refresh. Checkmk retirement accepts valid ISO
+  creation timestamps with an offset; a different creator still requires
+  manual review.
+
 - **DE:** `update-report` zeigt ausstehende Updates und Neustartbedarf;
   `certificate-report` zeigt Zertifikatsstatus und Restlaufzeit. Beide sind
   per CLI und TUI verfügbar. Aufzeichnungen und Versand bleiben ausdrücklich

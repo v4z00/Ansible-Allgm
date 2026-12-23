@@ -27,6 +27,21 @@ lokalen WUA-Suche (Windows Update Agent) ohne Online-Suche. Der Bericht
 aktualisiert diese Metadaten nicht. Leere, fehlende oder veraltete Listen
 sind kein Nachweis, dass alle Updates installiert sind.
 
+Bei teilweise klassifizierten APT-Updates nennt der Bericht die Gesamtzahl,
+die belegte Mindestzahl der Sicherheitsupdates und die Zahl der
+unklassifizierten Updates. Im JSON stehen dafür `updates`, `security_min`
+und `security_unclassified`; die exakte Zahl `security` bleibt `null`.
+`apt_index_count` zählt die lokalen Paketlisten.
+`apt_oldest_index_age_seconds` beschreibt das Alter der ältesten Liste
+anhand ihres lokalen Dateizeitstempels. Unter APT enthält `cache_age_seconds`
+nur das Alter eines vorhandenen Erfolgsstempels. Ohne Stempel ist der letzte
+erfolgreiche Abruf nicht belegt.
+
+Unter Windows werden der Neustartindikator der Registry (`registry_pending`)
+und das separat erhobene WUA-Flag (`wua_pending`) als `true`, `false` oder
+`null` ausgegeben. Ein positives Signal belegt den Neustartbedarf auch bei
+unbekannter zweiter Quelle; eine Entwarnung erfordert zwei negative Signale.
+
 Für das Alter des Neustartbedarfs nutzt der Bericht einen plausiblen
 Marker-Zeitpunkt aus dem aktuellen Systemstart, etwa von
 `/run/reboot-required` unter Linux. Fehlt ein solcher Zeitpunkt, zählt
@@ -84,7 +99,20 @@ the default thresholds.
 Counts reflect existing local APT lists or a local Windows Update Agent
 (WUA) search with online search disabled. The report does not refresh these
 metadata. Missing, empty or stale lists do not establish that the host is
-fully updated. Reboot age uses a plausible marker timestamp from the current
+fully updated. With partial APT classification, `updates` is the overall
+count, `security_min` the confirmed minimum, and `security_unclassified`
+the number left unclassified. The exact `security` count is `null`.
+`apt_index_count` counts local package lists; `apt_oldest_index_age_seconds`
+is the age of the oldest list from its local file timestamp. For APT,
+`cache_age_seconds` is the age of an existing success stamp. Without that
+stamp the last successful refresh is unverified.
+
+On Windows, the registry reboot indicator (`registry_pending`) and the
+separately collected WUA flag (`wua_pending`) are `true`, `false`, or `null`.
+One positive signal establishes a reboot requirement even when the other
+is unknown; two negative signals are required to clear it.
+
+Reboot age uses a plausible marker timestamp from the current
 boot (for example, `/run/reboot-required` on Linux). Without one it uses
 the first observation, reusing an earlier measurement recorded with
 `--record` or `--notify` for the same boot when available. First observed
@@ -204,7 +232,7 @@ ones older than **8 days** show as `UNKNOWN` by default.
     "scripts/control_runtime.py": "3c337713b0d79221e37f19700f3e99fbdd7f4a7f14bc53902fd9014272b958f1",
     "bin/control.d/update-report.json": "50cec505d938bbce83f176080cdaa0fb5948e1c06ef4a8e1a280af2bb0eed8a5",
     "bin/control.d/update-report.sh": "6ac539925d2098f8f462c966ea7536894c4ec4f08986994a441e240ee2346b4d",
-    "scripts/health_reports.py": "a4aa59d318d7198ade7c73a5716d7e208b4e9cc9f0ed69831befe42ffbd0ea4d",
+    "scripts/health_reports.py": "60c55c11d357599928b89e3c2a694bb3c4ded5636357b69bf80ea71db674757e",
     "scripts/health_report_state.py": "61d6066188e1abbc8c6757068b834cf4e5de83e299e53ecf50df61af1a27d8d2",
     "scripts/host_retire_state.py": "72bbf92972bda8279bc1bd34f6ba0921c0021d84760e4d38d18a5ea1b929e925",
     "scripts/health_checkmk.py": "832e12de4ff26eb99fc652b49408997f834ca09441db7a0d6775a5c73741e8ff",
@@ -212,11 +240,11 @@ ones older than **8 days** show as `UNKNOWN` by default.
     "roles/script_jobs_checkmk/defaults/main.yml": "3bb0fae1aa0568bbe0debf81c4bb3b58a37e8b9e69f6ec59e90d3e9135771aae",
     "roles/script_jobs_checkmk/filter_plugins/checks.py": "6a5e0edabf5df5bba08d453b09c20c2407f46a26ed850f8420bdba0698ecf061",
     "roles/script_jobs_checkmk/tasks/health.yml": "8334354490d930ee53e1cc04728e2eed6234d8070dbd4f4c9280060d99cbdfb8",
-    "scripts/update_report.py": "6788a8c7bcd6f6c0b30bfb3c4eb9413001b5a1c9372305b32c6497aab43d9617",
-    "playbooks/update_report_collect/read.yml": "9b78efa749f3a3f371e84c41703add2121bbb9b96f4c2b5cd0d7014a5722665c",
+    "scripts/update_report.py": "b70ef4f02d25033e1a768161586e374df3dd14d155fb4219113f70d9e809cca8",
+    "playbooks/update_report_collect/read.yml": "f89d0ab8a241d56b4c26f433ff75eee04dfad2829276aee9ef97b1f648a8a669",
     "playbooks/update_report_collect/save.yml": "54060f4acace1f40e8a78bc546f380fbcd047d5a627bcf11042aa7afd74cc161",
-    "playbooks/update_report_collect/files/update_report_linux.py": "55f87ca6c3ef0d909d660fdf7f588a3ab5e65c85a0d3bc9e283a662aca0824fa",
-    "playbooks/update_report_collect/files/update_report_windows.ps1": "2467d5cce78f2f9facd202d63c6c13543b45b4a827a5e632699fcb6eeea5b5a1",
+    "playbooks/update_report_collect/files/update_report_linux.py": "4819f8518cb73c7917c0a2b5ad869c6d40d111b8cd62e1c18a014e3c442c98b6",
+    "playbooks/update_report_collect/files/update_report_windows.ps1": "bce512614f24708eb340e85529331360ef37ad15e96c970224364fd97db7f33c",
     "roles/windows_connection_guard/tasks/main.yml": "4b154aa17c16a329f6a44186a241a3e45b1e98c1035eabf34475e88e050798b0"
   },
   "i18n": {

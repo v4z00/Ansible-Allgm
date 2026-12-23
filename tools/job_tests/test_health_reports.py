@@ -180,6 +180,54 @@ def test_filters_include_exact_boundary_pending_updates_and_errors():
     assert not reports.visible(row(service='updates', updates=0, pending=True), only_pending, NOW)
 
 
+def test_windows_reboot_sources_in_json_history_and_notifications(tmp_path, monkeypatch, capsys):
+    database = tmp_path / 'controller.sqlite3'
+    monkeypatch.setattr(state, 'database_path', lambda project: database)
+    monkeypatch.setattr(
+        reports, 'load_inventory', lambda *args: ({'alpha': {'_report_platform': 'windows'}}, set(), {})
+    )
+    evidence = {'pending': True, 'registry_pending': None, 'wua_pending': True}
+    measured = [
+        row(service='updates', updates=0),
+        row(service='reboot', **evidence) | {'message': 'Neustartbedarf belegt.'},
+    ]
+    monkeypatch.setattr(
+        reports,
+        'import_module',
+        lambda name: SimpleNamespace(collect=lambda *args: measured, write_snapshot=lambda *args: None),
+    )
+    assert reports.execute(tmp_path, options('update-report', record=True)) == 0
+    result = next(item for item in json.loads(capsys.readouterr().out)['rows'] if item['service'] == 'reboot')
+    assert result['data'] == evidence
+    assert result['message'].count('Registry: unbekannt. WUA: ja.') == 1
+    saved = state.read_previous(database, 'update-report')['alpha']
+    assert result == next(item for item in saved if item['service'] == 'reboot')
+    assert 'Registry: unbekannt. WUA: ja.' in state.message('update-report', [result], NOW).text
+    with pytest.raises(ValueError, match='Invalid reboot evidence'):
+        reports.validate_row(row(service='reboot', registry_pending=0), 'update-report', ())
+
+
+def test_stale_linux_data_never_treats_the_legacy_list_age_as_a_success_stamp():
+    legacy = row(service='updates', cache_age_seconds=40, stale=True)
+    result = reports.validate_row(legacy, 'update-report', (), 'linux')
+    assert 'cache_age_seconds' not in result['data']
+    stamped = row(
+        service='updates',
+        updates=32,
+        security=None,
+        security_min=26,
+        security_unclassified=6,
+        apt_index_count=8,
+        apt_oldest_index_age_seconds=412 * state.DAY,
+        cache_age_seconds=40,
+        stale=True,
+    )
+    result = reports.validate_row(stamped, 'update-report', (), 'linux')
+    assert result['data']['cache_age_seconds'] == 40
+    assert '32 offene Updates, davon mindestens 26 Sicherheitsupdates; 6 nicht klassifiziert.' in result['message']
+    assert 'Dateizeitstempel' in result['message']
+
+
 def test_no_default_write_and_record_keeps_complete_measurements(tmp_path, monkeypatch, capsys):
     db = tmp_path / 'controller.sqlite3'
     monkeypatch.setenv('SCRIPT_JOBS_CONTROLLER_DB', str(db))
@@ -470,9 +518,10 @@ def write_fixture_probe(path):
         '        result["unreachable"] = True\n'
         '    else:\n'
         '        result["payload"] = dict(pending=True, reboot_status="ok", uptime_seconds=176400,\n'
-        f'            boot_id="{BOOT}", updates=3, security=0, updates_status="ok",\n'
+        f'            boot_id="{BOOT}", updates=32, security=None, security_min=26,\n'
+        '            security_unclassified=6, updates_status="ok",\n'
         '            uptime_status="ok", last_update=1700000000, history_status="ok",\n'
-        '            cache_status="ok", cache_age_seconds=40)\n'
+        '            cache_status="ok", apt_index_count=8, apt_oldest_index_age_seconds=35596800)\n'
         '    work = Path(request["_update_report_directory"])\n'
         '    (work / f"{target[\'id\']}-linux.json").write_text(json.dumps(result))\n'
     )
@@ -572,7 +621,30 @@ def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp
         return next(entry for entry in rows if entry['host'] == host and entry['data'].get('location') == str(path))
 
     update = updates('--limit', 'all')
-    assert update['healthy', 'updates']['data']['updates'] == 3
+    linux = update['healthy', 'updates']
+    assert {
+        key: linux['data'][key]
+        for key in (
+            'updates',
+            'security',
+            'security_min',
+            'security_unclassified',
+            'apt_index_count',
+            'apt_oldest_index_age_seconds',
+        )
+    } == {
+        'updates': 32,
+        'security': None,
+        'security_min': 26,
+        'security_unclassified': 6,
+        'apt_index_count': 8,
+        'apt_oldest_index_age_seconds': 35596800,
+    }
+    assert 'cache_age_seconds' not in linux['data']
+    assert 'Letzte erfolgreiche APT-Aktualisierung ohne Erfolgsstempel nicht belegt.' in linux['message']
+    evidence = 'Davon mindestens 26 Sicherheitsupdates; 6 nicht klassifiziert.'
+    assert linux['message'].count(evidence) == 1
+    assert state.message('update-report', [linux], NOW).text.count(evidence) == 1
     assert update['broken', 'updates']['state'] == 'error'
     assert 'features.update_report' in update['feature-off', 'updates']['message']
     assert update['win-off', 'reboot']['state'] == 'skip'
@@ -582,7 +654,9 @@ def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp
     assert certificate_at(cert, 'broken', missing)['state'] == 'error'
     assert any(entry['host'] == 'feature-off' and 'features.certificate_report' in entry['message'] for entry in cert)
     assert any(entry['host'] == 'healthy' and 'features.postfix' in entry['message'] for entry in cert)
-    assert 'Laufzeit: 2 T. 1 Std.' in run('update-report', machine=False)
+    table = run('update-report', machine=False)
+    assert 'Laufzeit: 2 T. 1 Std.' in table
+    assert table.count(evidence) == 1 and 'Sicherheitsupdates: 26' not in table
     assert f'Fundort: {public}' in run('certificate-report', machine=False)
     assert not database.exists()
     assert not (project / '.local').exists()
@@ -597,10 +671,13 @@ def test_real_control_and_collectors_keep_read_only_runs_and_isolate_targets(tmp
     start = piggyback.index('<<<<SITE_healthy>>>>')
     assert any(line.startswith('0 "Zertifikatsablauf"') for line in piggyback[:start])
     local_checks = piggyback[start : piggyback.index('<<<<>>>>', start)]
-    assert any('"Ausstehende Updates"' in line and '3' in line for line in local_checks)
+    assert any('"Ausstehende Updates"' in line and line.count(evidence) == 1 for line in local_checks)
     assert any('"Neustartbedarf"' in line for line in local_checks)
     stored = state.read_previous(database, 'update-report')
     assert next(item for item in stored['healthy'] if item['service'] == 'reboot')['data']['boot_id'] == BOOT
+    saved = next(item for item in stored['healthy'] if item['service'] == 'updates')
+    public_data = {key: value for key, value in saved['data'].items() if key != 'boot_id'}
+    assert public_data | {'measured_at': linux['data']['measured_at']} == linux['data']
     before = database.read_bytes(), database.stat().st_mtime_ns
     stale = updates(failure=True)['healthy', 'reboot']['data']
     assert stale['stale'] and 'boot_id' not in stale
