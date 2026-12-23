@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2.2 – 2026-12-23
+
+- **DE:** Neue Jobberichte lassen alte Sammel- und Erwartungsfehler für Hosts
+  mit `central_job_collection_enabled: false` aus, auch bei Teilabfragen.
+  Gespeicherte Zustände, Jobfehler und bereits erzeugte Berichte bleiben erhalten.
+- **EN:** New job reports omit stale collection and expectation health for
+  explicitly disabled hosts even when the query targets only some hosts.
+  Stored health, failed runs and already generated reports are preserved.
+- **DE:** Dienstberichte unterscheiden belegte Abschaltfenster von historischer
+  Inaktivität mit späterer aktiver Beobachtung. Exit 143 erhält einen
+  Abbruchhinweis; Controller-Backups eindeutige Namen. Eindeutig verknüpfte
+  Wrapper-/Ansible-Läufe teilen eine Berichtszeile, ntfy wiederholt den Titel
+  nicht im Text.
+- **EN:** Service reports distinguish verified shutdown windows from historical
+  inactivity followed by an active observation. Exit 143 shows an interruption,
+  controller backups have distinct names, and explicitly linked wrapper/Ansible
+  runs share one report line. ntfy no longer repeats the title in the message.
+
 ## 1.2.1 – 2026-12-23
 
 - **DE:** [`host-participation`](../commands/host-participation.md) zeigt und

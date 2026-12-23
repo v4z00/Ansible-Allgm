@@ -1,6 +1,7 @@
 """Summary presentation, autonomous execution and latest-state regressions."""
 
 import importlib.util
+from datetime import datetime
 import os
 from pathlib import Path
 import subprocess
@@ -13,7 +14,7 @@ import urllib.parse
 ROOT = Path(__file__).resolve().parents[2]
 LIB = ROOT / 'artifacts/script-library'
 sys.path.insert(0, str(LIB / 'lib/python'))
-from job_store import Store  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
+from job_store import Store, Systemd  # noqa: E402 - Resolve checkout-local imports after setting up the module search path.
 import job_notify  # noqa: E402
 
 
@@ -223,9 +224,143 @@ class Summary(unittest.TestCase):
         report = self.store.report()
         self.assertIn('Docker02 Abfrage ❌', report['body'])
         self.store.health('docker02', 'ok')
-        retry = self.store.report()
+        retry = self.store.report(collection_excluded_hosts=['docker02'])
         self.assertEqual(retry, report)
         self.assertIn('Host nicht erreichbar', retry['body'])
+
+    def test_collection_exclusion_preserves_health_and_actual_failed_runs(self):
+        host = self.store.host
+        self.store.health(host, 'unreachable')
+        self.store.health(f'{host}/weekly', 'missing-expected-run', category='vzdump')
+        self.store.health('docker01-sibling', 'unreachable')
+        self.store.health('controller:collection', 'query-failed')
+        health_before = [tuple(row) for row in self.store.db.execute('SELECT * FROM collection_health ORDER BY source')]
+        run = self.finish(job='actual-backup', status='failed')
+
+        options = {'reserve': False, 'collection_excluded_hosts': [host]}
+        body = self.store.report(**options)['body']
+        self.assertNotIn('Docker01 Abfrage', body)
+        self.assertIn('Docker01-sibling Abfrage ❌', body)
+        self.assertIn('Ergebnisabfrage ❌', body)
+        self.assertIn('Docker01 Backup ❌', body)
+        self.assertIsNone(self.store.report('vzdump', **options))
+        self.assertIn('Docker01 Vzdump ❌', self.store.report('vzdump', reserve=False)['body'])
+        self.assertIn('Docker01 Abfrage ❌', self.store.report(reserve=False)['body'])
+        failures = self.store.failure_reports(['actual-backup'], reserve=False)
+        self.assertIn('Docker01 Backup ❌', failures[0]['body'])
+        self.assertEqual(self.store.details(run)[0]['status'], 'failed')
+        self.assertEqual(
+            [tuple(row) for row in self.store.db.execute('SELECT * FROM collection_health ORDER BY source')],
+            health_before,
+        )
+
+    def test_shutdown_notice_requires_same_host_boot_and_positive_systemd_observation(self):
+        source = self.store.host
+        jobs = {'shutdown': 'site-shutdown', 'boot': 'site-boot'}
+        options = {'reserve': False, 'lifecycle_jobs': jobs}
+        origin = 1766476800
+
+        def mark(offset, job):
+            with patch('job_store.utc', return_value=origin + offset):
+                self.finish(job)
+
+        def observe(store, offset, service, status, summary):
+            row = {'name': f'systemd:{service}', 'status': status, 'summary': summary}
+            with (
+                patch('job_store.utc', return_value=origin + offset),
+                patch.object(Systemd, 'observe', return_value=[row]),
+            ):
+                Systemd.record(store, [], '00000000-0000-4000-8000-' + f'{offset:012d}')
+
+        observe(self.store, 5, 'early', 'failed', Systemd.INACTIVE)
+        mark(10, jobs['shutdown'])
+        observe(self.store, 34, 'bond-monitor', 'failed', Systemd.INACTIVE)
+        observe(self.store, 213, 'bond-monitor', 'failed', Systemd.INACTIVE)
+        observe(self.store, 240, 'broken', 'failed', 'Watchdog hat einen Fehler erkannt.')
+        observe(self.store, 241, 'never-back', 'failed', Systemd.INACTIVE)
+        other = Store(self.root / 'other.sqlite3', 'other-host')
+        try:
+            observe(other, 242, 'bond-monitor', 'failed', Systemd.INACTIVE)
+            self.store.ingest('other-host', other.export())
+        finally:
+            other.close()
+        mark(1692, jobs['boot'])
+        before = self.store.report(**options)['body']
+        self.assertIn('Docker01 Dienst bond monitor ❌', before)
+        observe(self.store, 1695, 'bond-monitor', 'success', Systemd.ACTIVE)
+        observe(self.store, 1696, 'early', 'success', Systemd.ACTIVE)
+        observe(self.store, 1697, 'broken', 'success', Systemd.ACTIVE)
+        observe(self.store, 1698, 'later', 'failed', Systemd.INACTIVE)
+        after = self.store.report(**options)['body']
+        self.assertIn('Docker01 Dienst bond monitor ℹ️', after)
+        self.assertEqual(after.count('Nach Systemstart'), 1)
+        for line in (
+            'Other-host Dienst bond monitor ❌',
+            'Docker01 Dienst early ❌',
+            'Docker01 Dienst broken ❌',
+            'Docker01 Dienst never back ❌',
+            'Docker01 Dienst later ❌',
+        ):
+            self.assertIn(line, after)
+        self.assertIn('Watchdog hat einen Fehler erkannt.', after)
+        self.assertNotIn('Notstrom', after)
+        failed = [run for run in self.store.runs() if run['source'] == source and run['status'] == 'failed']
+        self.assertEqual(len(failed), 6)
+        observe(self.store, 1730, 'bond-monitor', 'failed', Systemd.INACTIVE)
+        self.assertIn('Docker01 Dienst bond monitor ❌', self.store.report(**options)['body'])
+
+    def test_backup_labels_interruption_and_explicit_parent_link(self):
+        parent = self.store.begin('controller.linux-backup')
+        child = self.store.begin('ansible:backup_all.yml', 'ansible', parent_run=parent)
+        self.store.update(child, 'failed', 'Sicherungsziel nicht erreichbar.', 'test-host')
+        self.store.update(child, 'failed', exit_code=1)
+        self.store.update(parent, 'failed', exit_code=143)
+        self.finish('controller.linux-backup')
+        self.finish('controller.controller-backup')
+        self.finish('controller.openwrt-backup')
+        unlinked = self.store.begin('ansible:other-backup.yml', 'ansible', parent_run=parent)
+        self.store.update(unlinked, 'failed', exit_code=1)
+        body = self.store.report(reserve=False)['body']
+        self.assertIn('Docker01 Controller-Backup ✅', body)
+        self.assertIn('Docker01 OpenWrt-Backup ✅', body)
+        self.assertIn('Docker01 Linux-Host-Backup ❌', body)
+        self.assertIn('test-host: Sicherungsziel nicht erreichbar.', body)
+        self.assertIn('Docker01 Ansible Other backup ❌', body)
+        self.assertNotIn('Ansible Backup all', body)
+        self.assertRegex(body, r'Unterbrochen am \d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4}: Exitcode 143')
+        self.assertIn('SIGTERM', body)
+        self.assertIn('Sicherung und Ursache noch prüfen.', body)
+        self.assertNotIn('Strom', body)
+        labels = {'jobs': {'docker01.example.invalid/controller.linux-backup': 'Privater Name'}}
+        self.assertIn('Docker01 Privater Name ❌', self.store.report(reserve=False, labels=labels)['body'])
+        self.assertEqual(self.store.details(child)[0]['status'], 'failed')
+
+    def test_simultaneous_oneshot_snapshots_do_not_establish_shutdown_or_boot_times(self):
+        def capture(hour, minute, second, rows):
+            now = datetime(2026, 12, 23, hour, minute, second).timestamp()
+            observations = [{'name': name, 'status': status, 'summary': summary} for name, status, summary in rows]
+            with patch('job_store.utc', return_value=now), patch.object(Systemd, 'observe', return_value=observations):
+                Systemd.record(self.store, [], f'00000000-0000-4000-8000-{int(now):012d}')
+
+        snapshots = [
+            ('system-shutdown', 'success', 'Letzter von systemd gespeicherter Oneshot-Abschluss erfolgreich.'),
+            ('system-startup', 'success', 'Letzter von systemd gespeicherter Oneshot-Abschluss erfolgreich.'),
+            ('systemd:bond-monitor', 'failed', Systemd.INACTIVE),
+        ]
+        capture(7, 17, 5, snapshots)
+        capture(7, 20, 4, snapshots)
+        before = self.store.report(reserve=False)['body']
+        self.assertIn('Docker01 Dienst bond monitor ❌', before)
+        capture(7, 57, 6, [('systemd:bond-monitor', 'success', Systemd.ACTIVE)])
+        after = self.store.report(reserve=False)['body']
+        self.assertIn('Docker01 Dienst bond monitor ⚠️', after)
+        self.assertIn('Historische Inaktivität', after)
+        self.assertIn('07:57:06', after)
+        self.assertIn('Abschaltzeit und Ursache nicht belegt.', after)
+        for unsupported in ('07:17:05', '07:20:04', '07:44:43', 'Nach Systemstart', 'Notstrom'):
+            self.assertNotIn(unsupported, after)
+        states = [run['status'] for run in self.store.runs(job='systemd:bond-monitor')]
+        self.assertEqual(states, ['success', 'failed', 'failed'])
 
     def test_old_queued_report_is_reformatted_without_losing_acknowledgements(self):
         self.finish()

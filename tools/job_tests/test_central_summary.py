@@ -72,7 +72,8 @@ def deliver(channel,report,cfg,root):
                                 }
                                 for host in sources
                             }
-                        }
+                        },
+                        'unrelated': {'hosts': {'other-source': {'central_job_collection_enabled': 'false'}}},
                     }
                 }
             }
@@ -191,17 +192,29 @@ def deliver(channel,report,cfg,root):
             # collection, never as a new successful backup or a rerun.
             settings['source_overrides']['beta']['root'] = str(root / 'missing-helper')
             config.write_text(json.dumps(settings))
+            before_exclusion = subprocess.run(command, env=env, cwd=project, capture_output=True, text=True)
+            self.assertNotEqual(before_exclusion.returncode, 0)
+            sent = [json.loads(line) for line in messages.read_text().splitlines()]
+            self.assertIn('Server B Abfrage ❌', sent[-1]['body'])
             private_vars = project / 'host_vars/beta/manual.yml'
             private_vars.parent.mkdir(parents=True)
             private_vars.write_text('central_job_collection_enabled: false\n')
             state = Store(database)
             cursor_before = state.cursor('beta')
+            health_query = "SELECT * FROM collection_health WHERE source='beta'"
+            health_before = tuple(state.db.execute(health_query).fetchone())
+            state.health('other-source', 'unreachable')
             state.close()
-            for entrypoint in (command, failure_command):
+            partial = command + ['-e', 'script_jobs_query_override=alpha']
+            for entrypoint in (partial, command, failure_command):
                 excluded = subprocess.run(entrypoint, env=env, cwd=project, capture_output=True, text=True)
                 self.assertEqual(excluded.returncode, 0, excluded.stdout + excluded.stderr)
+            new_messages = [json.loads(line)['body'] for line in messages.read_text().splitlines()[len(sent) :]]
+            self.assertTrue(any('Other-source Abfrage ❌' in body for body in new_messages))
+            self.assertTrue(all('Server B Abfrage' not in body for body in new_messages))
             state = Store(database)
             self.assertEqual(state.cursor('beta'), cursor_before)
+            self.assertEqual(tuple(state.db.execute(health_query).fetchone()), health_before)
             state.close()
             private_vars.unlink()
 

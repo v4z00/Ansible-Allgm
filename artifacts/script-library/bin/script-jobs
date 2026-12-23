@@ -66,6 +66,8 @@ def notify(store, category, paths, run=None, preview=False, prune_queue=False):
             **options,
             'separate_failures': jobs,
             'liveness_jobs': liveness,
+            'collection_excluded_hosts': cfg.get('COLLECTION_EXCLUDED_HOSTS', []),
+            'lifecycle_jobs': cfg.get('LIFECYCLE_JOBS'),
             'rolling_jobs': cfg.get('ROLLING_STATUS_JOBS', []),
             'route': route,
         }

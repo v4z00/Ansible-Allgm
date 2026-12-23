@@ -1,9 +1,15 @@
 """Human summaries; identifiers and full histories stay in the local query API."""
 
 import collections
+from datetime import datetime
 import re
 
-SYMBOLS = {'success': '✅', 'failed': '❌', 'warning': '⚠️', 'skipped': '⏭️', 'running': '⏳'}
+SYMBOLS = {'success': '✅', 'failed': '❌', 'warning': '⚠️', 'skipped': '⏭️', 'running': '⏳', 'notice': 'ℹ️'}
+CONTROLLER_BACKUPS = {
+    'controller.controller-backup': 'Controller-Backup',
+    'controller.openwrt-backup': 'OpenWrt-Backup',
+    'controller.linux-backup': 'Linux-Host-Backup',
+}
 HEALTH = {
     'unreachable': ('failed', 'Host nicht erreichbar; Ergebnisse konnten nicht abgefragt werden.'),
     'query-failed': ('failed', 'Ergebnisabfrage fehlgeschlagen.'),
@@ -59,6 +65,8 @@ def label(source, job, category, labels):
         elif job.startswith('ansible:'):
             name = re.sub(r'\.ya?ml$', '', job.split(':', 1)[1]).replace('_', ' ').replace('-', ' ')
             chosen = 'Ansible ' + name[:1].upper() + name[1:]
+        elif job in CONTROLLER_BACKUPS:
+            chosen = CONTROLLER_BACKUPS[job]
         elif job.lower().endswith('backup'):
             chosen = 'Backup'
         else:
@@ -99,16 +107,45 @@ def outcome(status, items):
     return 'failed' if 'failed' in states else 'warning' if 'warning' in states else status
 
 
-def format_report(rows, items, health, category='general', labels=None):
+def report_time(timestamp):
+    return datetime.fromtimestamp(timestamp).astimezone().strftime('%Y-%m-%d %H:%M:%S %z')
+
+
+def format_report(rows, items, health, category='general', labels=None, *, shutdown_notices=None, parents=None):
     """One line per host/job, worst unreported outcome; details only for problems."""
     labels = labels or {}
+    shutdown_notices = shutdown_notices or {}
+    parents = parents or {}
     groups = collections.OrderedDict()
     for row in rows:
-        key = (row['source'], row['job'])
+        identity = (row['source'], row['epoch'], row['run_id'])
+        key = (row['source'], parents.get(identity, row['job']))
         group = groups.setdefault(key, {'rows': [], 'details': [], 'states': []})
         group['rows'].append(row)
+        if identity in shutdown_notices:
+            stopped, boot, active = shutdown_notices[identity]
+            if stopped is None:
+                group['states'].append('warning')
+                group['details'].append(
+                    f'Historische Inaktivität; am {report_time(active)} wieder aktiv beobachtet. '
+                    'Abschaltzeit und Ursache nicht belegt.'
+                )
+                continue
+            group['states'].append('notice')
+            group['details'].append(
+                f'Während des Herunterfahrens ({report_time(stopped)}) inaktiv. '
+                f'Nach Systemstart ({report_time(boot)}) aktiv beobachtet ({report_time(active)}).'
+            )
+            continue
         group['states'].append(row['status'])
-        objects = items.get((row['source'], row['epoch'], row['run_id']), [])
+        interrupted = row.get('exit_code') == 143 and row['status'] == 'failed' and row.get('finished') is not None
+        if interrupted:
+            group['details'].insert(
+                0,
+                f'Unterbrochen am {report_time(row["finished"])}: Exitcode 143 (üblicherweise SIGTERM). '
+                'Sicherung und Ursache noch prüfen.',
+            )
+        objects = items.get(identity, [])
         problems = [obj for obj in objects if obj['status'] in ('failed', 'warning')]
         for obj in problems:
             group['states'].append(obj['status'])
@@ -119,7 +156,9 @@ def format_report(rows, items, health, category='general', labels=None):
             )
             group['details'].append(prefix + detail(obj['message'], row.get('exit_code')))
         if row['status'] in ('failed', 'warning') and not problems:
-            group['details'].append(detail(row.get('summary', ''), row.get('exit_code')))
+            message = detail(row.get('summary', ''), row.get('exit_code'))
+            if not interrupted or message != 'Job fehlgeschlagen (Exitcode 143).':
+                group['details'].append(message)
     for entry in health:
         state, message = HEALTH.get(entry['status'], ('warning', clean(entry['status']).replace('-', ' ')))
         source = entry['source']
@@ -136,10 +175,10 @@ def format_report(rows, items, health, category='general', labels=None):
     lines = [title(category), '']
     for key, group in sorted(groups.items()):
         states = group['states']
-        status = 'failed' if 'failed' in states else 'warning' if 'warning' in states else states[-1]
+        status = next((state for state in ('failed', 'warning', 'notice') if state in states), states[-1])
         heading = group.get('label') or label(key[0], key[1], category, labels)
         lines.append(heading + ' ' + SYMBOLS.get(status, '⚠️'))
-        if status in ('failed', 'warning'):
+        if status in ('failed', 'warning', 'notice'):
             details = list(dict.fromkeys(group['details']))
             for message in details[:5]:
                 lines.extend('  ' + line for line in clean(message).splitlines())

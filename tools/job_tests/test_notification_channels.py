@@ -120,6 +120,22 @@ def test_ntfy_encoding_priority_tags_and_length():
         assert b'tk_fixture' not in request.data
 
 
+def test_ntfy_summary_keeps_heading_only_in_header():
+    response = MagicMock()
+    response.__enter__.return_value.status = 200
+    title = 'Job-Zusammenfassung'
+    with patch('notify_channels.urllib.request.build_opener') as opener:
+        opener.return_value.open.return_value = response
+        sender = NtfyChannel(NTFY)
+        assert sender.send(Message(title, title + '\n\nJob ❌', severity='critical', legacy_body=True)).ok
+        request = opener.return_value.open.call_args.args[0]
+        assert request.get_header('Title') == title
+        assert request.get_header('Tags') == 'critical'
+        assert request.get_header('Priority') == '5'
+        assert title not in request.data.decode()
+        assert 'Job ❌' in request.data.decode()
+
+
 def test_telegram_stays_plain_and_sanitizes_errors():
     sender = TelegramChannel(TELEGRAM)
     response = MagicMock()

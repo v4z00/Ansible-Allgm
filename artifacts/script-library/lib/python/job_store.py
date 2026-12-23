@@ -96,6 +96,12 @@ class Store:
                 'CREATE TABLE IF NOT EXISTS report_routes(report_id TEXT PRIMARY KEY,route TEXT NOT NULL,'
                 'FOREIGN KEY(report_id) REFERENCES reports(id) ON DELETE CASCADE)'
             )
+            self.db.execute(
+                'CREATE TABLE IF NOT EXISTS run_parents(source TEXT,epoch TEXT,child TEXT,parent TEXT,'
+                'PRIMARY KEY(source,epoch,child),'
+                'FOREIGN KEY(source,epoch,child) REFERENCES runs(source,epoch,run_id) ON DELETE CASCADE,'
+                'FOREIGN KEY(source,epoch,parent) REFERENCES runs(source,epoch,run_id) ON DELETE CASCADE)'
+            )
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('schema', str(SCHEMA)))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('epoch', str(uuid.uuid4())))
             self.db.execute('INSERT OR IGNORE INTO meta VALUES(?,?)', ('host', host or os.uname().nodename))
@@ -141,7 +147,7 @@ class Store:
             (*key, utc(), kind, json.dumps(payload)),
         )
 
-    def begin(self, job, category='general'):
+    def begin(self, job, category='general', *, parent_run=None):
         if not re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', job):
             raise ValueError('Invalid job name')
         if category not in CATEGORIES:
@@ -153,6 +159,13 @@ class Store:
                 'INSERT INTO runs(source,epoch,run_id,job,category,status,started,activity) VALUES(?,?,?,?,?,?,?,?)',
                 (*self._key(run), job, category, 'running', now, now),
             )
+            if parent_run and category == 'ansible':
+                self.db.execute(
+                    "INSERT INTO run_parents SELECT source,epoch,?,run_id FROM runs WHERE "
+                    "(source,epoch,run_id)=(?,?,?) AND status='running' AND category='general' "
+                    "AND job LIKE 'controller.%'",
+                    (run, *self._key(parent_run)),
+                )
             self._event(run, 'start')
         return run
 
@@ -620,7 +633,7 @@ class Store:
         selected = []
         groups = {}
         for row in rows:
-            if row['service_observation']:
+            if row['service_observation'] or (row['status'] == 'failed' and row['exit_code'] == 143):
                 selected.append(row)
             else:
                 groups[row['source'], row['job'], row['category']] = row
@@ -649,7 +662,7 @@ class Store:
                     selected.append(history[outcomes.index(status)])
             else:
                 selected.append(history[0] if history else groups[key])
-        return selected
+        return list({(row['source'], row['epoch'], row['run_id']): row for row in selected}.values())
 
     def _report_items(self, row):
         return [
@@ -659,6 +672,112 @@ class Store:
                 (row['source'], row['epoch'], row['run_id']),
             )
         ]
+
+    def _report_parents(self, rows):
+        names = {(row['source'], row['epoch'], row['run_id']): row['job'] for row in rows}
+        result = {}
+        for row in rows:
+            if row['category'] != 'ansible':
+                continue
+            key = row['source'], row['epoch'], row['run_id']
+            link = self.db.execute('SELECT parent FROM run_parents WHERE (source,epoch,child)=(?,?,?)', key).fetchone()
+            if link and (parent := names.get((*key[:2], link['parent']))):
+                result[key] = parent
+        return result
+
+    def _shutdown_notices(self, rows, items, lifecycle_jobs):
+        explicit_events = lifecycle_jobs is not None
+        if lifecycle_jobs is None:
+            lifecycle_jobs = {'shutdown': 'system-shutdown', 'boot': 'system-startup'}
+        if not isinstance(lifecycle_jobs, dict) or set(lifecycle_jobs) != {'shutdown', 'boot'}:
+            raise ValueError('Lifecycle jobs require shutdown and boot job names')
+        shutdown_job, boot_job = (lifecycle_jobs[key] for key in ('shutdown', 'boot'))
+        if (
+            not all(
+                isinstance(job, str) and re.fullmatch(r'[A-Za-z0-9_.:-]{1,160}', job)
+                for job in (shutdown_job, boot_job)
+            )
+            or shutdown_job == boot_job
+        ):
+            raise ValueError('Invalid lifecycle job names')
+
+        notices = {}
+        for row in rows:
+            key = row['source'], row['epoch'], row['run_id']
+            if (
+                not row.get('service_observation')
+                or row['status'] != 'failed'
+                or row['summary'] != Systemd.INACTIVE
+                or row['finished'] is None
+                or items.get(key)
+            ):
+                continue
+            source_epoch = key[:2]
+            latest = self.db.execute(
+                'SELECT r.* FROM runs r JOIN run_observations o USING(source,epoch,run_id) '
+                "WHERE (r.source,r.epoch,r.job)=(?,?,?) AND o.kind='systemd' AND r.finished IS NOT NULL "
+                'ORDER BY r.finished DESC,r.rowid DESC LIMIT 1',
+                (*source_epoch, row['job']),
+            ).fetchone()
+            if (
+                not latest
+                or latest['status'] != 'success'
+                or latest['summary'] != Systemd.ACTIVE
+                or latest['finished'] <= row['finished']
+                or latest['exit_code'] != 0
+                or self._report_items(latest)
+            ):
+                continue
+            # Oneshot snapshots are deliberately not event boundaries: their times are polling times.
+            events_only = (
+                ' AND NOT EXISTS(SELECT 1 FROM run_observations o WHERE '
+                '(o.source,o.epoch,o.run_id)=(runs.source,runs.epoch,runs.run_id))'
+            )
+            bounds = []
+            for earlier in (True, False):
+                operator, order = ('<', 'DESC') if earlier else ('>', 'ASC')
+                bounds.append(
+                    self.db.execute(
+                        'SELECT * FROM runs WHERE (source,epoch)=(?,?) AND category=? AND job IN (?,?) '  # noqa: S608
+                        f'AND finished {operator} ?'
+                        + events_only
+                        + f' ORDER BY finished {order},rowid {order} LIMIT 1',
+                        (*source_epoch, 'general', shutdown_job, boot_job, row['finished']),
+                    ).fetchone()
+                )
+            shutdown, boot = bounds
+            if (
+                explicit_events
+                and shutdown
+                and boot
+                and shutdown['job'] == shutdown_job
+                and boot['job'] == boot_job
+                and latest['finished'] > boot['finished']
+                and all(
+                    event['status'] == 'success'
+                    and event['exit_code'] == 0
+                    and not any(item['status'] != 'success' for item in self._report_items(event))
+                    for event in (shutdown, boot)
+                )
+                and not self.db.execute(
+                    'SELECT 1 FROM runs WHERE (source,epoch)=(?,?) AND category=? AND job IN (?,?) '  # noqa: S608
+                    'AND finished>? AND finished<=?' + events_only + ' LIMIT 1',
+                    (*source_epoch, 'general', shutdown_job, boot_job, boot['finished'], latest['finished']),
+                ).fetchone()
+            ):
+                notices[key] = shutdown['finished'], boot['finished'], latest['finished']
+            elif (
+                self.db.execute(
+                    'SELECT COUNT(DISTINCT r.job) FROM runs r JOIN run_observations o USING(source,epoch,run_id) '
+                    "WHERE (r.source,r.epoch,r.finished)=(?,?,?) AND o.kind='systemd' AND r.job IN (?,?) "
+                    "AND r.status='success' AND r.exit_code=0",
+                    (*source_epoch, row['finished'], shutdown_job, boot_job),
+                ).fetchone()[0]
+                == 2
+            ):
+                # Both oneshots were visible in this snapshot, not necessarily run during it.
+                notices[key] = None, None, latest['finished']
+        return notices
 
     def report(
         self,
@@ -672,6 +791,8 @@ class Store:
         include_pending=True,
         rolling_jobs=(),
         route=None,
+        collection_excluded_hosts=(),
+        lifecycle_jobs=None,
     ):
         from job_report import format_report, legacy_health, clean_legacy_body, format_liveness, title
 
@@ -811,6 +932,7 @@ class Store:
                     params,
                 )
             ]
+            excluded_hosts = set(collection_excluded_hosts)
             health = [
                 dict(r)
                 for r in self.db.execute(
@@ -821,6 +943,7 @@ class Store:
                     ),
                     (category,),
                 )
+                if r['source'].startswith('controller:') or r['source'].partition('/')[0] not in excluded_hosts
             ]
             if len(rows) > 2000:
                 rows = rows[:2000]
@@ -841,7 +964,15 @@ class Store:
                 rows if run_id else self._summary_runs(rows, self._failure_job_names(rolling_jobs), separate_failures)
             )
             items = {(row['source'], row['epoch'], row['run_id']): self._report_items(row) for row in display_rows}
-            body = format_report(display_rows, items, health, category, labels)
+            body = format_report(
+                display_rows,
+                items,
+                health,
+                category,
+                labels,
+                shutdown_notices=self._shutdown_notices(display_rows, items, lifecycle_jobs) if not run_id else {},
+                parents=self._report_parents(display_rows) if not run_id else {},
+            )
             if not reserve:
                 return {'id': identifier, 'body': body}
             self.db.execute('INSERT INTO reports VALUES(?,?,?,?)', (identifier, category, utc(), body))
@@ -1038,6 +1169,8 @@ class Systemd:
 
     import subprocess
 
+    ACTIVE = 'Systemd-Dienst zum Abfragezeitpunkt aktiv.'
+    INACTIVE = 'Erwarteter dauerhaft aktiver Systemd-Dienst ist inaktiv.'
     UNIT = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.:@\\-]*\.service\Z')
     PROPERTIES = (
         'LoadState',
@@ -1158,11 +1291,11 @@ class Systemd:
                 return 'success', 'Letzter von systemd gespeicherter Oneshot-Abschluss erfolgreich.'
             return 'warning', 'Kein eindeutiger erfolgreicher Oneshot-Abschluss vorhanden.'
         if active == 'active' and result == 'success':
-            return 'success', 'Systemd-Dienst zum Abfragezeitpunkt aktiv.'
+            return 'success', cls.ACTIVE
         if active == 'inactive':
             if mode == 'observe':
                 return 'skipped', 'Systemd-Dienst inaktiv; keine Dauerlaufpflicht konfiguriert.'
-            return 'failed', 'Erwarteter dauerhaft aktiver Systemd-Dienst ist inaktiv.'
+            return 'failed', cls.INACTIVE
         return 'warning', 'Systemd-Dienstzustand nicht eindeutig auswertbar.'
 
     @classmethod

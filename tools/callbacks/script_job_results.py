@@ -55,7 +55,7 @@ class CallbackModule(CallbackBase):
 
         self.store = Store(os.environ.get('SCRIPT_JOBS_CONTROLLER_DB', '/var/lib/script-jobs/controller.sqlite3'))
         self.started = time.monotonic()
-        self.run = self.store.begin('ansible:' + path.name, 'ansible')
+        self.run = self.store.begin('ansible:' + path.name, 'ansible', parent_run=os.environ.get('HM_JOB_RUN_ID'))
 
     def v2_playbook_on_stats(self, stats):
         if not self.store:

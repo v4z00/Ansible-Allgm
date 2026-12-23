@@ -53,8 +53,10 @@ def project(tmp_path):
     return tmp_path
 
 
-def run(project, *args):
-    env = {key: value for key, value in os.environ.items() if not key.startswith(('ANSIBLE_', 'SCRIPT_JOBS_'))}
+def run(project, *args, parent_run=None):
+    env = {
+        key: value for key, value in os.environ.items() if not key.startswith(('ANSIBLE_', 'SCRIPT_JOBS_', 'HM_JOB_'))
+    }
     env.update(
         LC_ALL='en_US.UTF-8' if sys.platform == 'darwin' else 'C.UTF-8',
         CONTROL_PROJECT_ROOT=str(project),
@@ -64,6 +66,8 @@ def run(project, *args):
         ANSIBLE_REMOTE_TEMP=str(project / 'tmp'),
         ANSIBLE_SSH_RETRIES='0',
     )
+    if parent_run:
+        env['HM_JOB_RUN_ID'] = parent_run
     return subprocess.run(['bash', '-c', PART, 'part', *args], cwd=project, env=env, capture_output=True, text=True)
 
 
@@ -83,6 +87,20 @@ def test_published_backup_is_healthy(project):
     result = run(project, '--limit', 'local')
     assert result.returncode == 0, result.stdout + result.stderr
     assert results(project)[0] == {'ansible:play.yml': ('success', {'one': 'success', 'two': 'success'})}
+
+
+def test_scheduled_wrapper_and_callback_share_one_line_with_host_error(project):
+    (project / 'receipt').write_text('published\n')
+    with closing(Store(project / 'db', 'fixture-controller')) as store:
+        wrapper = store.begin('controller.linux-backup')
+        result = run(project, '--limit', 'local', '-e', 'broken=two', parent_run=wrapper)
+        assert result.returncode == 1, result.stdout + result.stderr
+        store.update(wrapper, 'failed', exit_code=1)
+        report = store.report(reserve=False)
+        assert 'Fixture-controller Linux-Host-Backup ❌' in report['body']
+        assert 'two: Ansible tasks failed' in report['body']
+        assert 'Ansible Play ❌' not in report['body']
+        assert len(store.runs()) == 2
 
 
 def test_missing_publication_stays_visible_after_callback_success(project):

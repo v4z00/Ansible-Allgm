@@ -253,7 +253,7 @@ class NtfyChannel(Channel):
         text = message.text
         if message.legacy_body and text.startswith(message.title + '\n'):
             text = text.partition('\n')[2]
-        data = clipped(replace(message, legacy_body=False, text=text).body(), 4096).encode('utf-8')
+        data = clipped(replace(message, title='', legacy_body=False, text=text).body(), 4096).encode('utf-8')
         request = urllib.request.Request(url, data=data, headers=headers, method='POST')  # noqa: S310 - validated URL
 
         def publish():

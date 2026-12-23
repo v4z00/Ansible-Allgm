@@ -48,8 +48,12 @@ dessen Vorgabe `false` ist, wähle für eine Hostausnahme ausdrücklich `an`.
 Die Änderung gilt beim nächsten Lauf. Es ist kein `jobs-setup` nötig:
 Zeitpläne, `script_jobs_targets`, `script_jobs_failure_targets` und
 `config/script_jobs_controller.json` bleiben erhalten. Die Standard- und
-Fehlerabfrage sowie `jobs collect` werten beim Sammlerlauf den Hostschalter aus;
-bereits gespeicherte Daten und ausstehende Berichte bleiben erhalten. Beim
+Fehlerabfrage sowie `jobs collect` werten beim Sammlerlauf den Hostschalter aus.
+Neue Sammelberichte zeigen für ausdrücklich ausgeschlossene Hosts keine alten
+Abfrage- oder Erwartungsfehler, auch wenn der Lauf nur eine Teilmenge abfragt.
+Gespeicherte Fehlerzustände, Laufdaten, tatsächlich fehlgeschlagene Jobs und
+bereits erzeugte Berichte bleiben erhalten. Nach Wiederaktivierung gelten die
+vorhandenen Fehler bis zur nächsten erfolgreichen Abfrage wieder. Beim
 Backup wird ausschließlich die Art `scripts` ausgefiltert. Andere Backup-Arten,
 lokale Hostjobs und deren Zeitpläne bleiben erhalten.
 
