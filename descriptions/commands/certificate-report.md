@@ -261,13 +261,13 @@ enable Checkmk piggyback reporting.
     "scripts/health_report_state.py": "61d6066188e1abbc8c6757068b834cf4e5de83e299e53ecf50df61af1a27d8d2",
     "scripts/host_retire_state.py": "72bbf92972bda8279bc1bd34f6ba0921c0021d84760e4d38d18a5ea1b929e925",
     "scripts/health_checkmk.py": "832e12de4ff26eb99fc652b49408997f834ca09441db7a0d6775a5c73741e8ff",
-    "playbooks/scripts/checkmk_jobs.yml": "2a1802a80c3ab1afeef6e03ce11763164da7d611ef396eeb497ed458b47769be",
+    "playbooks/scripts/checkmk_jobs.yml": "cb34ed669d9866affa44497a2e158a80cd97b3ca1e9179944bdc6c4d3d84f9b8",
     "roles/script_jobs_checkmk/defaults/main.yml": "3bb0fae1aa0568bbe0debf81c4bb3b58a37e8b9e69f6ec59e90d3e9135771aae",
     "roles/script_jobs_checkmk/filter_plugins/checks.py": "6a5e0edabf5df5bba08d453b09c20c2407f46a26ed850f8420bdba0698ecf061",
     "roles/script_jobs_checkmk/tasks/health.yml": "8334354490d930ee53e1cc04728e2eed6234d8070dbd4f4c9280060d99cbdfb8",
     "scripts/certificate_report.py": "0cb4bc14c1769c0639efe57f6dee3b2f0234b458092e0eb530794adf2d3cf7ba",
     "scripts/certificate_report_probe.py": "fc17a677e1cb6b345ca3cfedbc81ab1f628ee729d208fb5ee7b130e1975ff4c6",
-    "playbooks/pki/certificate_report_read.yml": "9420c06193b005876e9940d1c658bb33625e71189bec6c1f751af251157f2973",
+    "playbooks/pki/certificate_report_read.yml": "05dc4f358fc2c41fdd53c481e51127f4773d04b7ba1fce6db17c361e3fc2da12",
     "playbooks/pki/certificate_report_read.ps1": "a3773b2df5f5892b5a13ffd11f5b354f614b122c62377b8d0eed4596f65ba36f"
   },
   "i18n": {

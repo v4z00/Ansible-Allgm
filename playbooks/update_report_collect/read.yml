@@ -3,6 +3,14 @@
   hosts: all
   gather_facts: false
   strategy: free
+  pre_tasks:
+    - name: Require the explicit scope prepared by the update report
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+          - _update_report_targets is defined
+        fail_msg: Run this collector through bin/control update-report.
+      tags: [always]
   tasks:
     - name: Read Linux observations
       when: _update_report_targets.get(inventory_hostname, {}).get('platform') == 'linux'

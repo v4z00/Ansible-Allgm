@@ -2,6 +2,14 @@
 - name: Read public certificate observations
   hosts: all
   gather_facts: false
+  pre_tasks:
+    - name: Require the explicit scope prepared by the certificate report
+      ansible.builtin.assert:
+        that:
+          - ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+          - certificate_read_plan is defined
+        fail_msg: Run this collector through bin/control certificate-report.
+      tags: [always]
   tasks:
     - name: Exclude every host outside the preselected report scope
       ansible.builtin.meta: end_host

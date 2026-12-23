@@ -92,12 +92,19 @@ class PlaybookTargetGuards(unittest.TestCase):
             "checkmk/migrate_hosts.yml",
             "docker/deploy_docker_stacks.yml",
             "maintenance/manage_controller_schedules.yml",
+            "scripts/checkmk_jobs.yml",
             "windows/read_hyperv_inventory.yml",
         }
         for path in PLAYBOOKS.rglob("*"):
             if path.suffix not in {".yaml", ".yml"} or path.parent.name in {"tasks", "vars"}:
                 continue
             relative = path.relative_to(PLAYBOOKS).as_posix()
+            if relative == "update_report_collect/save.yml":
+                # This task include only writes the controller-side report spool.
+                for task in load_playbook(path):
+                    self.assertNotIn("hosts", task)
+                    self.assertEqual(task["delegate_to"], "localhost")
+                continue
             if relative in special | UNTARGETED:
                 continue
             for play in load_playbook(path):
@@ -106,6 +113,15 @@ class PlaybookTargetGuards(unittest.TestCase):
                         self.assertTrue((path.parent / play["ansible.builtin.import_playbook"]).is_file())
                     else:
                         self.assert_guard(play)
+
+    def test_checkmk_jobs_requires_exact_localhost_for_health_setup(self):
+        existing, health = load_playbook("scripts/checkmk_jobs.yml")
+        self.assert_guard(existing)
+        self.assertEqual(health["hosts"], "localhost")
+        self.assert_guard(health, "== 'localhost'")
+        conditions = health["pre_tasks"][0]["ansible.builtin.assert"]["that"]
+        self.assertIn("ansible_limit", conditions)
+        self.assertIn("'controller-health' not in ansible_run_tags", conditions)
 
     def test_explicit_target_variables_for_bootstrap_migration_and_hyperv(self):
         for path, selector in (

@@ -1047,7 +1047,7 @@
       "mode": "0644"
     },
     "descriptions/commands/certificate-report.md": {
-      "sha256": "9ddb81ff78c516c6b9f38e15dd684d00c4b00a25ff0059b8fd382fcea9c45d04",
+      "sha256": "003f40ec2689a951fc4b6559de82a5d380d46029e968bb73ccc05e8489a3b259",
       "mode": "0644"
     },
     "descriptions/commands/check.md": {
@@ -1275,7 +1275,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-report.md": {
-      "sha256": "250e8e89334db6bdee9b07858483fb023eabadbc0dd6cabe8b8414740b03e641",
+      "sha256": "c0464afd4f0be01d391f7ed86894415403f086f61d97647fad908e2ff5743317",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1339,7 +1339,7 @@
       "mode": "0644"
     },
     "descriptions/configurations/job-local-checks.md": {
-      "sha256": "e3c528f0753de048e72dd3f63e335b0bdb070a73598c450061e07f9cd2b39515",
+      "sha256": "e4a18d0dcbfe44a41dc8309686dd216ebaa2794aeb1a5bab59d6d20a3a74589e",
       "mode": "0644"
     },
     "descriptions/configurations/notifications.md": {
@@ -2079,7 +2079,7 @@
       "mode": "0644"
     },
     "playbooks/pki/certificate_report_read.yml": {
-      "sha256": "9420c06193b005876e9940d1c658bb33625e71189bec6c1f751af251157f2973",
+      "sha256": "05dc4f358fc2c41fdd53c481e51127f4773d04b7ba1fce6db17c361e3fc2da12",
       "mode": "0644"
     },
     "playbooks/pki/deploy_apache_certificate.yml": {
@@ -2103,7 +2103,7 @@
       "mode": "0644"
     },
     "playbooks/scripts/checkmk_jobs.yml": {
-      "sha256": "2a1802a80c3ab1afeef6e03ce11763164da7d611ef396eeb497ed458b47769be",
+      "sha256": "cb34ed669d9866affa44497a2e158a80cd97b3ca1e9179944bdc6c4d3d84f9b8",
       "mode": "0644"
     },
     "playbooks/scripts/deploy_jobs.yml": {
@@ -2159,7 +2159,7 @@
       "mode": "0644"
     },
     "playbooks/update_report_collect/read.yml": {
-      "sha256": "8f3d4414bace348096ec75bee0305e395602f2fc96e9aa92f51893ed17cdfd82",
+      "sha256": "9b78efa749f3a3f371e84c41703add2121bbb9b96f4c2b5cd0d7014a5722665c",
       "mode": "0644"
     },
     "playbooks/update_report_collect/save.yml": {
@@ -3459,7 +3459,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "7030dee797d0b47c744a7e79badd0d4badb1611de7fa5421168c60a4cae6d5af",
+      "sha256": "2278cfa319af6a9ccc0d988a354792d81523a1d5adbff4b5ff8f9f937c714a93",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3483,15 +3483,15 @@
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
-      "sha256": "43f4ce6f52e33a40b648f86afadc1dd4d1cf39383b9a3fd32365da9fdafd06b2",
+      "sha256": "30b591911fd6d27169eb8fdbc61130d81bf74c395e05bfe3f3baf0c34d79ca2d",
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
-      "sha256": "c271871a95e17d09ba90eca9603714feee997c2db6da23f4e9d2a262026a04f5",
+      "sha256": "fbb8b3f92e5e4f12f9229724e380c9ca507962c9408ce2eb3a2918777549d630",
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
-      "sha256": "22811fd614cbb89e734fe248cde953f0e2da8bed05759c3c4480e6e8fe650113",
+      "sha256": "a0a4b883a7fb43e7e9c942d32fa4b232da91e17d0807e58450c39da41bcdb291",
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
@@ -3639,7 +3639,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_playbook_target_guards.py": {
-      "sha256": "b9658152592dc4ec924c4cd3e42c8486578327981d692b0f6211a0e675c68287",
+      "sha256": "ff55623cb2e03ed2722a628c9c62624300a08830add39cec372d05abc306357a",
       "mode": "0644"
     },
     "update_check/tests/test_preview_changes.py": {

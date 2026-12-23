@@ -4,16 +4,17 @@
   gather_facts: false
   become: "{{ ansible_connection | default('ssh') not in ['winrm','psrp'] }}"
   pre_tasks:
+    - name: Require an explicit target limit
+      ansible.builtin.assert:
+        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
+        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
+      tags: [always]
+
     - name: Keep the dedicated controller run out of the existing job checks
       ansible.builtin.meta: end_play
       when:
         - "'controller-health' in ansible_run_tags"
         - ansible_limit | default('') | trim == 'localhost'
-      tags: [always]
-    - name: Require an explicit target limit
-      ansible.builtin.assert:
-        that: ansible_limit | default('', true) | regex_replace('[,:]', '') | trim | length > 0
-        fail_msg: Specify --limit HOST or --limit GROUP (use --limit all for all eligible hosts).
       tags: [always]
 
   roles:
@@ -25,6 +26,14 @@
   connection: local
   become: true
   gather_facts: false
+  pre_tasks:
+    - name: Require the exact controller target for health-check setup
+      ansible.builtin.assert:
+        that: >-
+          'controller-health' not in ansible_run_tags or
+          ansible_limit | default('', true) | trim == 'localhost'
+        fail_msg: Use --limit localhost together with --tags controller-health.
+      tags: [always]
   tasks:
     - name: Manage controller health checks only when explicitly targeting localhost
       ansible.builtin.include_role:
