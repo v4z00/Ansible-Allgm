@@ -995,7 +995,7 @@
       "mode": "0644"
     },
     "config/shell_aliases.sh": {
-      "sha256": "8923ed115823e794678ebe6b6ecb2b4951787a401e1de5029996ac22cf22f59b",
+      "sha256": "7ced4deec5128e908ced87ca13f0082cb2f7b992c2b1b3fdbb05283c853327dc",
       "mode": "0755"
     },
     "configure_server_BASE.sh": {
@@ -1059,7 +1059,7 @@
       "mode": "0644"
     },
     "descriptions/commands/certificate-report.md": {
-      "sha256": "ecd489e6b2ca9bbe3bc62020568089fff8d98ef50eff0d2acbadde3bdb7d7c00",
+      "sha256": "c14e65d599a774375f68d2e50150b764124a6980f4a11ee529c30fbd11c19802",
       "mode": "0644"
     },
     "descriptions/commands/check.md": {
@@ -1171,7 +1171,7 @@
       "mode": "0644"
     },
     "descriptions/commands/host-retire.md": {
-      "sha256": "701f4f85aa0484eaf7c2e7746cf2c19b2e56c2716033feb676d511a78c1eab44",
+      "sha256": "9b069b7e892b9b0542ee01f3b035da70d4d159a5febb4e501586ec45463a2d1e",
       "mode": "0644"
     },
     "descriptions/commands/inventory-check.md": {
@@ -1291,7 +1291,7 @@
       "mode": "0644"
     },
     "descriptions/commands/update-report.md": {
-      "sha256": "0454a88665f5af96b2e49a69c7f5d597c4e1e3237a1cdc0a929f0444346632e2",
+      "sha256": "eb1c6f15d1179f52d8ffd341bb8d76434c34193beaa511e026d6dfd292331ee2",
       "mode": "0644"
     },
     "descriptions/commands/updates.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "629fc5d2ca1e4192d25ccfea849c02cde3be033185d8a6053f090ed5aac9e31e",
+      "sha256": "009007fbdb62df56dec8d0d1f80952eb5e1b14b02c2c78cdbedcf9ae1dd4339b",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1751,7 +1751,7 @@
       "mode": "0644"
     },
     "lib/i18n/de/entrypoints.json": {
-      "sha256": "9755947b21da950ab51c599893e159a004ddc765aeab5d7047bf2160d292c388",
+      "sha256": "8c959f605c46c990d86efeed172e9e964211300ad755f52354283a585873e7d0",
       "mode": "0644"
     },
     "lib/i18n/de/errors.json": {
@@ -1779,7 +1779,7 @@
       "mode": "0644"
     },
     "lib/i18n/en/entrypoints.json": {
-      "sha256": "2f278c2acd571300bdd34422bdd1596b5a5e8535f2ac9751642968e0eff40a44",
+      "sha256": "f80e44c70a449b207e3e32f38a78d331182eb37d1dccb2a5e526c3e6a82d87ef",
       "mode": "0644"
     },
     "lib/i18n/en/errors.json": {
@@ -2955,7 +2955,7 @@
       "mode": "0644"
     },
     "scripts/control_runtime.py": {
-      "sha256": "35d694c91e4ba0903ebe309b7236d7b7f851aaa7f3bc329bb80f357e58e0d641",
+      "sha256": "b015c0d5fc7e30f3b1ca602cdda9b84ebf9e69d1771fe0ee2cfed099e65ae463",
       "mode": "0644"
     },
     "scripts/controller_backup.py": {
@@ -3527,7 +3527,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "b3b65ceefe5bf063ce9df8ecdd8c51962f4c095b4b428681a9a2f3aeaa6d18d4",
+      "sha256": "b0c5488b8f275fe03246112929c18c50bc77e3d7b7f4f91eee3a8d4ed3317489",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3547,11 +3547,11 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "4c1e3ab204f3af4315e6f76a88f93547ef5260949bf1a0fa0024d4dec54170a9",
+      "sha256": "b37f11205d9ba667c1d81f28c87776dd76cd8f0a66173c77e971e573d93c35eb",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
-      "sha256": "e05963f8a73eb9de2cce37f5b3e0b9e3378c8c848fbcdaf65782c6e177d02856",
+      "sha256": "dec7ff4eb53d4d9986eb095dfe779813b9ab14c7782a2c0b439052d3cdc52d15",
       "mode": "0644"
     },
     "update_check/manifests/script_jobs.json": {
@@ -3559,11 +3559,11 @@
       "mode": "0644"
     },
     "update_check/manifests/tls_tasks.json": {
-      "sha256": "9de895313e77be8b03f82223dd1538fb6f6618f0f3725c53cdb197cf3d8d8472",
+      "sha256": "6013c60e5a999efa4dd0440b4ca970826513ac5c2b6e9d54e332536e686bb6be",
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "740ffc1df509965793761922f17d4a4f9ead77eca6d025fb0e369ec0dc026d0d",
+      "sha256": "6e5d3b5d176e3bd37616419087988ffa8c763501f51f4879b12b0538bfbe965f",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -3639,7 +3639,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {
-      "sha256": "36d55ee7c3a8e1df543299dbb6ed0e3630fae791a619b313dee7c67d1734b478",
+      "sha256": "a77be2be627982dd073f538c12544a6d05b93dc17f41333ead36423e95260586",
       "mode": "0644"
     },
     "update_check/tests/test_controller_paths.py": {

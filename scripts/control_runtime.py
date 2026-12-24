@@ -259,9 +259,10 @@ def local_help(commands):
         'my-help': tr('control.local.my_help'),
     }
     pattern = r'^# help: ([^\n]+)\n([a-zA-Z0-9_-]+)\(\)\s*\{(.*?)^\}'
+    always_shown = {'help', 'local-help', 'graph', 'last-log'}
     for description, name, body in re.findall(pattern, text, re.M | re.S):
         target = re.search(r'^\s+control ([a-z0-9-]+)', body, re.M)
-        if target and target[1] not in {'help', 'graph', 'last-log'} and target[1] not in available(commands):
+        if target and target[1] not in always_shown and target[1] not in available(commands):
             continue
         print(f'  {name:<28} {localized.get(name, description)}')
     for description, name, value in re.findall(r'^# help: (.+)\nalias ([a-zA-Z0-9_-]+)=(.+)$', text, re.M):
@@ -315,7 +316,14 @@ def main():
                 print('alias ' + shlex.quote(alias + '=' + value))
         return 0
     if name == 'local-help':
+        overview = args == ['--overview']
+        if overview:
+            print(tr('control.shell_help_header', project=ROOT))
         local_help(commands)
+        if overview:
+            print(tr('control.shell_help_commands'))
+            help_text(commands)
+            print(tr('control.shell_help_footer'))
         return 0
     if name == 'modules-check':
         for command, entry in sorted(commands.items()):

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -156,6 +157,74 @@ class PostfixQueueHelp(unittest.TestCase):
                 self.assertIn('postqueue -f', result.stdout)
                 for phrase in phrases:
                     self.assertIn(phrase, result.stdout)
+
+
+class ShellHelp(unittest.TestCase):
+    def test_overview_uses_controller_language(self):
+        area = tempfile.TemporaryDirectory()
+        self.addCleanup(area.cleanup)
+        root = Path(area.name).resolve()
+        for directory in ('bin', 'config', 'lib', 'scripts'):
+            shutil.copytree(ROOT / directory, root / directory)
+        settings = root / 'group_vars/all/settings.yml'
+        settings.parent.mkdir(parents=True)
+        env = {
+            'ANSIBLE_PROJECT_ROOT': str(root),
+            'HOME': str(root),
+            'PATH': str(Path(sys.executable).parent) + os.pathsep + os.defpath,
+        }
+        cases = (
+            ('', '', 'my-help', 'de'),
+            ('en', '', 'my-help', 'en'),
+            ('en', 'de', 'my-help', 'de'),
+            ('de', 'en', 'my-help', 'en'),
+            ('en', 'de', 'my-help --lang en', 'en'),
+            ('de', 'en', 'my-help --lang=de', 'de'),
+            ('de', '', 'myhelp --lang=en', 'en'),
+        )
+        strings = {
+            'de': ('Projekt:', 'Lokale Helfer', 'Befehle und Shortcuts', 'Alle registrierten Befehle:', 'Modulstatus:'),
+            'en': ('Project:', 'Local helpers', 'Commands and shortcuts', 'All registered commands:', 'Module status:'),
+        }
+        helpful_text = {
+            'de': 'In das Ansible-Projekt wechseln',
+            'en': 'Change to the Ansible project directory',
+        }
+        for executable in ('bash', 'zsh'):
+            shell = shutil.which(executable)
+            if shell is None and executable == 'zsh':
+                continue
+            for setting, environment, command, lang in cases:
+                with self.subTest(shell=executable, setting=setting, environment=environment, command=command):
+                    settings.write_text(f'controller_lang: {setting}\n' if setting else '')
+                    result = subprocess.run(
+                        [shell, '-c', f'source config/shell_aliases.sh; {command}'],
+                        cwd=root,
+                        env={**env, **({'CONTROLLER_LANG': environment} if environment else {})},
+                        capture_output=True,
+                        text=True,
+                        timeout=15,
+                    )
+                    self.assertEqual((result.returncode, result.stderr), (0, ''))
+                    for phrase in strings[lang]:
+                        self.assertIn(phrase, result.stdout)
+                    for phrase in strings['en' if lang == 'de' else 'de']:
+                        self.assertNotIn(phrase, result.stdout)
+                    self.assertRegex(result.stdout, r'(?m)^  my-help +\S')
+                    self.assertIn('control help-all', result.stdout)
+                    self.assertIn('control modules-check', result.stdout)
+                    self.assertIn(helpful_text[lang], result.stdout)
+            result = subprocess.run(
+                [shell, '-c', 'source config/shell_aliases.sh; my-help --lang en help postfix-queue-clear'],
+                cwd=root,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual((result.returncode, result.stderr), (0, ''))
+            self.assertIn('postqueue -f triggers another delivery attempt', result.stdout)
+            self.assertNotIn('Local helpers', result.stdout)
 
 
 class DirectCommandGuidance(unittest.TestCase):

@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE (P3-my-help):** Überschriften, lokale Helfer und Footer der Übersicht
+  nutzen dieselbe Sprachwahl wie `control`, auch bei `my-help --lang en`.
+  Keine Umstellung nötig.
+- **EN (P3 my-help):** The overview headings, local helpers, and footer use
+  the same language selection as `control`, including `my-help --lang en`.
+  No migration is needed.
+
 - **DE (P3-Postfix):** Hilfe und Katalog für `postfix-queue-clear` beschreiben
   den erneuten Zustellversuch für alle wartenden Nachrichten. Der Befehl löscht
   keine Nachrichten; unzustellbare können verbleiben. Keine Umstellung nötig.

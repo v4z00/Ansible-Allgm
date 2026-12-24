@@ -166,15 +166,11 @@ alias bashrc-install='install -m 0644 "${ANSIBLE_PROJECT_ROOT}/config/bashrc" "$
 # control-modules-v1: generated aliases from the command registry.
 # help: Dynamische Hilfe aus der Befehlsregistry
 my-help() {
-    if (($#)); then
+    if (($# == 0)) || [[ $# == 1 && $1 == --lang=* || $# == 2 && $1 == --lang ]]; then
+        control local-help --overview "$@"
+    else
         control "$@"
-        return
     fi
-    printf '\nAnsible Command Center\nProjekt: %s\n\nLokale Helfer\n' "$ANSIBLE_PROJECT_ROOT"
-    control local-help || return
-    printf '\nBefehle und Shortcuts\n'
-    control help
-    printf '\nAlle registrierten Befehle: control help-all\nModulstatus: control modules-check\n'
 }
 # Compute first: a malformed registry must not partially replace working aliases.
 if _control_new_alias_code="$(control shell-init)"; then
