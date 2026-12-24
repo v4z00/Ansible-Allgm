@@ -30,6 +30,7 @@ def inside(path, *, root=None):
 
 
 def registry(*, root=None):
+    resolve = inside if root is None else functools.partial(inside, root=root)
     root = ROOT if root is None else root
     commands, aliases = {}, {}
     for path in sorted((root / 'bin/control.d').glob('*.json')):
@@ -42,9 +43,9 @@ def registry(*, root=None):
                 raise ValueError(tr('control.invalid_command', name=name))
             if path.stem != name:
                 raise ValueError(tr('control.bad_filename', file=path.name))
-            inside(command['handler'], root=root)
+            resolve(command['handler'])
             for requirement in command.get('requires', []):
-                inside(requirement, root=root)
+                resolve(requirement)
             commands[name] = command
     for name, command in commands.items():
         for shortcut in command.get('aliases', []):
@@ -82,7 +83,8 @@ def local_setting(settings, keys):
 
 
 def command_state(command, *, root=None, local_reader=local_setting, settings_reader=None):
-    missing = [p for p in [command['handler'], *command.get('requires', [])] if not inside(p, root=root).is_file()]
+    resolve = inside if root is None else functools.partial(inside, root=root)
+    missing = [p for p in [command['handler'], *command.get('requires', [])] if not resolve(p).is_file()]
     if missing:
         return 'error', tr('control.missing', paths=', '.join(missing))
     feature = command.get('feature')
@@ -91,7 +93,7 @@ def command_state(command, *, root=None, local_reader=local_setting, settings_re
     path = command.get('settings', 'group_vars/all/settings.yml')
     keys = command.get('setting_path', ['features', feature])
     try:
-        settings_path = inside(path, root=root)
+        settings_path = resolve(path)
         data = (settings_reader(settings_path) if settings_reader else yaml.safe_load(settings_path.read_text())) or {}
         value = data
         if path == 'group_vars/all/settings.yml':

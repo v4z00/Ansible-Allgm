@@ -1,4 +1,5 @@
 from contextlib import suppress
+import fcntl
 import json
 import os
 from pathlib import Path
@@ -6,8 +7,10 @@ import pty
 import select
 import shutil
 import signal
+import struct
 import subprocess
 import sys
+import termios
 import time
 
 import pytest
@@ -180,7 +183,9 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
     home.mkdir()
     rc = home / (".bashrc" if shell == "bash" else ".zshrc")
     lines = [
-        "PS1='P6> '",
+        "p6_prompt_number=0",
+        'p6_prompt() { p6_prompt_number=$((p6_prompt_number + 1)); PS1="P6-${p6_prompt_number}> "; }',
+        "PROMPT_COMMAND=p6_prompt" if shell == "bash" else "autoload -Uz add-zsh-hook; add-zsh-hook precmd p6_prompt",
         f"export ANSIBLE_PROJECT_ROOT={project!s}",
         "alias docker-net-import='control docker-networks-import'",
         "_CONTROL_MANAGED_ALIASES=docker-net-import",
@@ -223,8 +228,9 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
         return data
 
     try:
-        assert b"UNEXPECTED_COMPINIT" not in read_until(b"P6> ")
-        for line, suffix in (
+        fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 160, 0, 0))
+        assert b"UNEXPECTED_COMPINIT" not in read_until(b"P6-1> ")
+        probes = (
             (b"my-help inventory-ch", b"eck"),
             (b"cat p6-native-fi", b"le"),
             (b"control inventory-check -i oth", b"er\\ inventory.yml"),
@@ -233,13 +239,17 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
             (b'control docker-networks-import -i "other inventory.yml" --limit p6-', b"b01"),
             (b'control docker-networks-import --inventory="other inventory.yml" --limit=p6-', b"b01"),
             (b"docker-net-import --man", b"aged"),
-        ):
+        )
+        for prompt, (line, suffix) in enumerate(probes, start=2):
             os.write(fd, line)
             read_until(line[-4:])
             os.write(fd, b"\t")
-            read_until(suffix)
+            try:
+                read_until(suffix)
+            except AssertionError as error:
+                pytest.fail(f"{line!r}: {error}")
             os.write(fd, b"\x03")
-            read_until(b"P6> ")
+            read_until(f"P6-{prompt}> ".encode())
     finally:
         os.close(fd)
         with suppress(ProcessLookupError):
