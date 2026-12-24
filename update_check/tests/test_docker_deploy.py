@@ -1,5 +1,6 @@
 """Docker deployment controls against isolated local hosts and a recording Docker CLI."""
 
+import grp
 import json
 import os
 from pathlib import Path
@@ -90,6 +91,119 @@ class DockerDeploymentTests(unittest.TestCase):
             "-e",
             json.dumps({**self.extra, **(extra or {})}),
         ]
+
+    def test_check_aliases_validate_sources_without_startup_wait_or_report(self):
+        for directory in ("bin", "config", "lib", "scripts"):
+            shutil.copytree(BASE / directory, self.root / directory, ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(BASE / "playbooks/docker", self.plays, dirs_exist_ok=True)
+        # The disposable local hosts use the name of GID 0 on the test platform.
+        for name in ("prepare_deployment.yml", "deploy_docker_stacks.yml"):
+            play = self.plays / name
+            play.write_text(play.read_text().replace("group: root", f"group: {grp.getgrgid(0).gr_name}"))
+        settings = self.root / "group_vars/all/settings.yml"
+        settings.parent.mkdir(parents=True)
+        settings.write_text("features:\n  docker: true\n")
+        source = self.work / "source" / "sample"
+        source.mkdir(parents=True)
+        compose = source / "compose.yaml"
+        compose.write_text("services:\n  web:\n    image: local-only\n    container_name: fixed-web\n")
+        docker = self.work / "bin/docker"
+        docker.write_text(
+            """#!/bin/sh
+printf '%s\\n' "$*" >> "$DOCKER_TEST_TRACE"
+case "$*" in
+    'compose version') exit 0 ;;
+    'compose ls --format json') printf '[{"Name":"retired","ConfigFiles":"/old/compose.yml"}]\\n' ;;
+    'compose --file '*'/compose.yaml config --quiet')
+        grep -q '^    image: ' "$3" ;;
+    *) exit 99 ;;
+esac
+"""
+        )
+        reports = self.work / "reports"
+        destination = self.work / "fresh-target"
+        extra = {
+            "ansible_become": False,
+            "ansible_python_interpreter": sys.executable,
+            "local_base_dir": str(source.parent),
+            "remote_base_dir": str(destination),
+            "controller_reports_dir": str(reports),
+            "compose_file_patterns": ["compose.yaml"],
+        }
+        env = {
+            **self.env,
+            "ANSIBLE_COLLECTIONS_PATH": os.environ.get(
+                "ANSIBLE_COLLECTIONS_PATH", str(Path.home() / ".ansible/collections")
+            ),
+        }
+
+        def check(command, status, message):
+            self.trace.unlink(missing_ok=True)
+            result = subprocess.run(
+                [
+                    "bash",
+                    "bin/control",
+                    command,
+                    "--check",
+                    "-i",
+                    str(self.inventory),
+                    "--limit",
+                    "sample",
+                    "-e",
+                    json.dumps(extra),
+                ],
+                cwd=self.root,
+                env=env,
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            output = result.stdout + result.stderr
+            self.assertEqual(result.returncode, status, output)
+            self.assertIn(message, output)
+            self.assertNotIn("FAILED - RETRYING", output)
+            self.assertFalse(reports.exists())
+            self.assertFalse(destination.exists())
+            calls = self.trace.read_text().splitlines()
+            self.assertIn(f"compose --file {compose} config --quiet", calls)
+            self.assertLessEqual(
+                set(calls),
+                {"compose version", f"compose --file {compose} config --quiet", "compose ls --format json"},
+            )
+            if status == 0:
+                self.assertIn("retired", output)
+
+        for command in ("docker-deploy", "docker-push", "docker-deploy-all"):
+            with self.subTest(command=command):
+                check(command, 0, "Nur Vorschau")
+        compose.write_text("services:\n  - invalid\n")
+        check("docker-deploy", 2, "Quelldatei mit docker compose config --quiet korrigieren")
+
+    def test_macvlan_check_validates_cidr_and_gateway_without_creating_networks(self):
+        self.play = self.plays / "prepare_macvlan_parents.yml"
+        shutil.copy2(BASE / "playbooks/docker/prepare_macvlan_parents.yml", self.play)
+        definition = {"name": "config-only", "parent": "eth0.42", "subnet": "192.0.2.0/24", "gateway": "192.0.2.1"}
+        self.env["ANSIBLE_COLLECTIONS_PATH"] = os.environ.get(
+            "ANSIBLE_COLLECTIONS_PATH", str(Path.home() / ".ansible/collections")
+        )
+        for overrides in ({}, {"subnet": "bad/24"}, {"gateway": "198.51.100.1"}, {"gateway": "192.0.2.1/24"}):
+            with self.subTest(overrides=overrides):
+                self.trace.unlink(missing_ok=True)
+                result = subprocess.run(
+                    [*self.command({"docker_macvlan_config_networks": [{**definition, **overrides}]}), "--check"],
+                    env=self.env,
+                    capture_output=True,
+                    text=True,
+                    timeout=25,
+                )
+                output = result.stdout + result.stderr
+                self.assertEqual(result.returncode, 2 if overrides else 0, output)
+                if overrides:
+                    self.assertIn("ein CIDR-Netz und ein Gateway", output)
+                    self.assertFalse(self.trace.exists())
+                else:
+                    self.assertIn("Config-only-Netz würde angelegt", output)
+                    self.assertEqual(self.trace.read_text().splitlines(), ["network", "ls", "--format", "{{.Name}}"])
 
     def test_controller_steps_reject_omitted_limit_before_prompt_or_report(self):
         report_root = self.work / "chosen reports"

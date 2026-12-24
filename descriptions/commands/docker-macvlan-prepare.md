@@ -8,6 +8,10 @@ Aliases: `docker-macvlan-prepare`.
 
 Feature: docker. Control checks availability at runtime.
 
+Define the macvlan parent, CIDR network and an address within it as gateway in
+`docker_macvlan_config_networks`. `--check` validates the definitions and lists
+missing config-only networks without creating them.
+
 Registry prerequisites:
 - `lib/control/helpers.sh`
 - `playbooks/docker/prepare_macvlan_parents.yml`
@@ -26,6 +30,10 @@ Maintain this description and its source hashes together when the code changes. 
 
 <details>
 <summary>Deutsch</summary>
+
+Parent, CIDR-Netz und eine Adresse aus diesem Netz als Gateway in
+`docker_macvlan_config_networks` angeben. `--check` prüft die Angaben und zeigt
+fehlende Config-only-Netze, ohne sie anzulegen.
 
 # Macvlan-Parent-Interfaces vorbereiten
 

@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE (P3-Docker):** Macvlan-Definitionen werden mit dem IP-Filter geprüft.
+  `docker-deploy`, `docker-push` und `docker-deploy-all` prüfen mit `--check`
+  die Quelldateien auf dem Controller (Docker Compose erforderlich), ohne auf
+  Containerstarts zu warten oder einen Deployment-Bericht zu lesen.
+- **EN (P3 Docker):** Macvlan definitions use the IP filter. In check mode,
+  all Docker deployment commands validate sources on the controller (Docker
+  Compose required) without startup waits or deployment report reads.
 - **DE (ALLGM-P5-02):** `first-run` erkennt signiert installierte Allgm-Basen
   anhand des kanonischen Profilnamens `allgm` und des gebundenen
   Release-Eintrags `Allgm`. Der Installer muss seine Belege nicht umschreiben.

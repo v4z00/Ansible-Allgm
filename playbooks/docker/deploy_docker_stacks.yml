@@ -55,6 +55,43 @@
       register: local_compose_projects
       failed_when: local_compose_projects is failed or local_compose_projects.skipped_paths | default({}) | length > 0
 
+    - name: Validate controller Compose sources for check mode
+      when: ansible_check_mode
+      block:
+        - name: Require at least one Compose source
+          ansible.builtin.assert:
+            that: local_compose_projects.files | length > 0
+            fail_msg: >-
+              {{ 'Add a Compose file to the controller source directory for '
+                 if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en'
+                 else 'Eine Compose-Datei im Controller-Quellverzeichnis für diesen Host ablegen: ' }}{{ inventory_hostname }}
+
+        - name: Render Compose configuration without deployment
+          delegate_to: localhost
+          ansible.builtin.command:
+            argv: [docker, compose, --file, "{{ item.path }}", config, --quiet]
+            chdir: "{{ item.path | dirname }}"
+            expand_argument_vars: false
+          loop: "{{ local_compose_projects.files }}"
+          no_log: true
+          check_mode: false
+          changed_when: false
+          failed_when: false
+          register: compose_preview_validation
+
+        - name: Require each Compose configuration to render successfully
+          ansible.builtin.assert:
+            that: compose_preview_validation.results[preview_index].rc | default(1) == 0
+            fail_msg: >-
+              {{ 'Check Docker Compose on the controller and correct the source file with docker compose config --quiet: '
+                 if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en' else
+                 'Docker Compose auf dem Controller prüfen und die Quelldatei mit docker compose config --quiet korrigieren: ' }}
+              {{ item.path }}
+          loop: "{{ local_compose_projects.files }}"
+          loop_control:
+            index_var: preview_index
+            label: "{{ item.path }}"
+
     - name: "TASK 2.2: Collect managed Compose project names"
       ansible.builtin.set_fact:
         managed_project_names: >-
@@ -72,7 +109,7 @@
       ansible.builtin.command: "docker compose ls --format json"
       register: running_projects_raw
       changed_when: false
-      failed_when: false
+      check_mode: false
 
     - name: "TASK 2.4: Parse running Compose projects"
       ansible.builtin.set_fact:
@@ -186,7 +223,9 @@
           Any other answer skips removal.
           ==============================================================
       register: global_prune_confirmation
-      when: global_prune_candidate_count | int > 0
+      when:
+        - not ansible_check_mode
+        - global_prune_candidate_count | int > 0
 
     - name: "TASK 2.5.3: Record the global prune decision"
       ansible.builtin.set_fact:
@@ -242,6 +281,7 @@
         fi
       loop: "{{ prune_candidates | default([]) }}"
       when:
+        - not ansible_check_mode
         - prune_candidates | default([]) | length > 0
         - hostvars['localhost'].global_prune_confirmed | default(false)
         - (hostvars['localhost'].global_prune_confirmation | default({})).get('user_input', '') == 'yes'
@@ -291,6 +331,21 @@
   gather_facts: no
 
   tasks:
+    - name: Check whether the destination base already exists for the rsync preview
+      ansible.builtin.stat:
+        path: "{{ _docker_remote_config_dir }}"
+        follow: true
+      register: preview_sync_base
+      when: ansible_check_mode
+
+    - name: Reject a destination base that is not a directory
+      ansible.builtin.assert:
+        that: not preview_sync_base.stat.exists or preview_sync_base.stat.isdir
+        fail_msg: >-
+          {{ 'Set remote_base_dir to a directory for ' if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en'
+             else 'remote_base_dir für diesen Host auf ein Verzeichnis setzen: ' }}{{ inventory_hostname }}
+      when: ansible_check_mode
+
     - name: "TASK 3.1: Create the target directory"
       ansible.builtin.file:
         path: "{{ _docker_remote_config_dir }}/{{ inventory_hostname }}"
@@ -307,6 +362,15 @@
         delete: yes
         archive: yes
       delegate_to: localhost
+      when: not ansible_check_mode or preview_sync_base.stat.isdir | default(false)
+
+    - name: Explain why rsync cannot be simulated before creating the destination base
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'Rsync preview skipped: the deployment will create the missing destination base first.'
+             if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en' else
+             'Rsync-Vorschau übersprungen: Der Ausrolllauf legt zuerst das fehlende Zielbasisverzeichnis an.' }}
+      when: ansible_check_mode and not preview_sync_base.stat.exists
 
     - name: "TASK 3.3: Find Compose projects on the target host"
       ansible.builtin.find:
@@ -314,6 +378,7 @@
         patterns: "{{ compose_file_patterns }}"
         recurse: yes
       register: all_compose_projects
+      when: not ansible_check_mode
 
     - name: "TASK 3.4: Check whether any Compose projects were found"
       ansible.builtin.assert:
@@ -321,6 +386,7 @@
           - all_compose_projects.files | default([]) | length > 0
         fail_msg: "No Compose files found on {{ inventory_hostname }}."
         success_msg: "Compose files found on {{ inventory_hostname }}."
+      when: not ansible_check_mode
 
 
 # ==============================================================================
@@ -382,6 +448,11 @@
 
   vars:
     critical_stacks: "{{ docker_critical_stacks | default([]) }}"
+
+  pre_tasks:
+    - name: Do not deploy or wait for critical stacks in check mode
+      ansible.builtin.meta: end_play
+      when: ansible_check_mode
 
   tasks:
     - name: "TASK 6.1: Select critical Compose projects"
@@ -455,6 +526,11 @@
   hosts: docker_deployment_hosts
   become: yes
   gather_facts: no
+
+  pre_tasks:
+    - name: Check running containers only after a real deployment
+      ansible.builtin.meta: end_play
+      when: ansible_check_mode
 
   tasks:
     - name: "TASK 7.1: Read Compose files"
@@ -574,17 +650,27 @@
     log_file: "{{ log_dir }}/deployment-{{ ansible_date_time.iso8601_basic_short }}.log"
 
   tasks:
+    - name: Explain the scope of the preview without reading a deployment report
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'Preview only: no stacks were removed or started, no startup check ran, and no deployment report was written.'
+             if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en' else
+             'Nur Vorschau: Keine Stacks entfernt oder gestartet, keine Container-Startprüfung ausgeführt und keinen Deployment-Bericht geschrieben.' }}
+      when: ansible_check_mode
+
     - name: "TASK 9.1: Create the log directory"
       ansible.builtin.file:
         path: "{{ log_dir }}"
         state: directory
         mode: '0755'
+      when: not ansible_check_mode
 
     - name: "TASK 9.2: Generate the deployment summary"
       ansible.builtin.template:
         src: "{{ playbook_dir | dirname | dirname }}/templates/summary_templates.j2"
         dest: "{{ log_file }}"
         mode: '0644'
+      when: not ansible_check_mode
 
     - name: "TASK 9.3: Display the deployment summary and wait for acknowledgement"
       tags: [controller_docker_summary_ack]
@@ -593,9 +679,13 @@
           Deployment summary (log contents):
           {{ lookup('file', log_file) }}
           Press Enter to continue.
-      when: docker_deploy_pause_summary | default(true) | bool
+      when:
+        - not ansible_check_mode
+        - docker_deploy_pause_summary | default(true) | bool
 
     - name: Report the deployment summary without waiting
       ansible.builtin.debug:
         msg: "{{ lookup('ansible.builtin.file', log_file) }}"
-      when: not (docker_deploy_pause_summary | default(true) | bool)
+      when:
+        - not ansible_check_mode
+        - not (docker_deploy_pause_summary | default(true) | bool)

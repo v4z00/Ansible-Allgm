@@ -15,6 +15,12 @@ must add `--all` or use `docker-deploy-all`. The command includes the
 controller steps for the selected hosts. Orphan removal still requires
 confirmation at the terminal.
 
+`--check` validates the controller's Compose sources with `docker compose config
+--quiet` and lists unmanaged Compose projects on the target. It previews rsync
+when the destination base already exists. Install Docker Compose on the
+controller for this check. No stacks are removed or started, no startup wait
+runs, and no deployment summary file is written or read.
+
 Set `docker_deploy_pause_summary: false` in your settings or pass `-e '{"docker_deploy_pause_summary":false}'` to print the summary without waiting for Enter. The default is to pause. The report is saved under `x/reports/docker/`. Removing orphan stacks still requires typing `yes` at the terminal. An unattended run leaves them in place.
 
 By default, Compose sources live in `docker-configs` next to the controller project (`/root/docker-configs` for `/root/ansible`). The controller uses `local_base_dir`, then `docker_local_base_dir`, then `ANSIBLE_DOCKER_CONFIG_ROOT`. For targets it uses `remote_base_dir`, then `docker_remote_base_dir`, or `/srv/docker-configs` by default. For reports, `controller_reports_dir` takes precedence over `ANSIBLE_REPORTS_DIR`. The default is `x/reports` inside the project. Set `ANSIBLE_PROJECT_ROOT` to override the project path.
@@ -45,6 +51,13 @@ The docker-push/docker-deploy workflow builds Compose services with a build sect
 
 <details>
 <summary>Deutsch</summary>
+
+`--check` validiert die Compose-Quelldateien mit `docker compose config --quiet`
+auf dem Controller und listet nicht verwaltete Compose-Projekte des Zielhosts.
+Rsync wird simuliert, wenn das Zielbasisverzeichnis vorhanden ist. Dazu Docker
+Compose auf dem Controller bereitstellen. Die Vorschau entfernt und startet
+keine Stacks, wartet auf keine Container und schreibt oder liest keinen
+Deployment-Bericht.
 
 # Docker vorbereiten, Benutzer/Netze/Stacks ausrollen
 

@@ -37,7 +37,7 @@
     "update_check/tests/test_cli_languages.py": "2341392a6974a973bba26736d7dfa41a6554e520774c0dcba17cdca827d6099c",
     "update_check/tests/test_controller_paths.py": "35a6398e49c27c22db91bd2783ddc00d080555212e89d3134408342edda4684e",
     "update_check/tests/test_description_languages.py": "72dac25aff66fcd6aac362e77f1afc0ed5b2bd122bbe5451d8fb1c1c1593600b",
-    "update_check/tests/test_docker_deploy.py": "6d7b557a2717c219fa9f09f552ace77d90833a122b4e19bee14d13ef7d3d8b72",
+    "update_check/tests/test_docker_deploy.py": "dc9ab9cb2936428a615714633960e92528ac689679f536a47a8573bea8eeef5b",
     "update_check/tests/test_docker_update.py": "bc337e269c44ff213f285e4d988112de35ce478a9b8739254c033143a256c1a0",
     "update_check/tests/test_extending_examples.py": "44cba3384766da06fed158236cecba9294197b0225b583c40a6965fe4b16d577",
     "update_check/tests/test_handler_aliases.py": "7f6192df3de64a28d9c5b4cf32c2578e5c7f710e016a876220e26cd83dcab87d",

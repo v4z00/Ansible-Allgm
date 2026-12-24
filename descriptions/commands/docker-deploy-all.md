@@ -8,6 +8,9 @@ Aliases: `docker-deploy-all`.
 
 Feature: docker. Control checks availability at runtime.
 
+`--check` includes user and network checks, then uses the same Compose preview
+as [docker-deploy](docker-deploy.md), without starting containers or producing a deployment report.
+
 Set `docker_deploy_pause_summary: false` in your settings or pass `-e '{"docker_deploy_pause_summary":false}'` to print the summary without waiting for Enter. The default is to pause. The report is saved under `x/reports/docker/`. Removing orphan stacks still requires typing `yes` at the terminal. An unattended run leaves them in place. The command adds `localhost` for the confirmation and report plays when you limit the target hosts.
 
 By default, Compose sources live in `docker-configs` next to the controller project (`/root/docker-configs` for `/root/ansible`). The controller uses `local_base_dir`, then `docker_local_base_dir`, then `ANSIBLE_DOCKER_CONFIG_ROOT`. For targets it uses `remote_base_dir`, then `docker_remote_base_dir`, or `/srv/docker-configs` by default. For reports, `controller_reports_dir` takes precedence over `ANSIBLE_REPORTS_DIR`. The default is `x/reports` inside the project. Set `ANSIBLE_PROJECT_ROOT` to override the project path.
@@ -38,6 +41,9 @@ The docker-push/docker-deploy workflow builds Compose services with a build sect
 
 <details>
 <summary>Deutsch</summary>
+
+`--check` prüft auch Benutzer und Netze. Danach folgt dieselbe Compose-Vorschau
+wie bei [docker-deploy](docker-deploy.md), ohne Containerstart oder Deployment-Bericht.
 
 # Alle Docker-Schritte ausrollen
 

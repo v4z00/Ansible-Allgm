@@ -13,24 +13,40 @@
     - name: Validate macvlan definitions
       ansible.builtin.assert:
         that:
-          - item.name is match('^[A-Za-z0-9_.-]+$')
-          - item.subnet is ansible.utils.ipaddr('network')
-          - item.gateway is ansible.utils.ipaddr
-          - item.parent is match('^[A-Za-z0-9_.:-]+$')
-        fail_msg: "Ungueltige docker_macvlan_config_networks-Definition: {{ item }}"
+          - item.name | default('') is match('^[A-Za-z0-9][A-Za-z0-9_.-]*$')
+          - item.parent | default('') is match('^[A-Za-z0-9_.:-]+$')
+          - item.subnet is defined and item.subnet is string and '/' in item.subnet
+          - (item.subnet | ansible.utils.ipaddr('net')) is string
+          - item.gateway is defined and item.gateway is string and item.gateway is search('[.:]')
+          - (item.gateway | ansible.utils.ipaddr('address')) is string and '/' not in item.gateway
+          - (item.gateway | ansible.utils.ipaddr(item.subnet)) is string
+        fail_msg: >-
+          {{ 'Set a valid name, parent, CIDR network and gateway within that network in docker_macvlan_config_networks.'
+             if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en' else
+             'In docker_macvlan_config_networks einen gültigen Namen, Parent, ein CIDR-Netz und ein Gateway in diesem Netz angeben.' }}
       loop: "{{ docker_macvlan_config_networks | default([]) }}"
       loop_control:
         label: "{{ item.name | default('unbenannt') }}"
   tasks:
-    - name: Identify config-only macvlan networks
+    - name: List existing Docker network names without changing them
       ansible.builtin.command:
-        argv: [docker, network, inspect, "{{ item.name }}"]
+        argv: [docker, network, ls, --format, "{{ '{{' }}.Name{{ '}}' }}"]
+      register: macvlan_existing
+      changed_when: false
+      check_mode: false
+      when: docker_macvlan_config_networks | default([]) | length > 0
+
+    - name: Preview missing config-only networks
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'Would create config-only network ' if lookup('ansible.builtin.env', 'CONTROLLER_LANG') == 'en'
+             else 'Config-only-Netz würde angelegt: ' }}{{ item.name }}
       loop: "{{ docker_macvlan_config_networks | default([]) }}"
       loop_control:
         label: "{{ item.name }}"
-      register: macvlan_existing
-      changed_when: false
-      failed_when: false
+      when:
+        - ansible_check_mode
+        - item.name not in macvlan_existing.stdout_lines
 
     - name: Create missing config-only macvlan networks
       ansible.builtin.command:
@@ -40,14 +56,17 @@
           - create
           - --config-only
           - --subnet
-          - "{{ item.item.subnet }}"
+          - "{{ item.subnet }}"
           - --gateway
-          - "{{ item.item.gateway }}"
+          - "{{ item.gateway }}"
           - -o
-          - "parent={{ item.item.parent }}"
-          - "{{ item.item.name }}"
-      loop: "{{ macvlan_existing.results | default([]) }}"
-      when: item.rc != 0
+          - "parent={{ item.parent }}"
+          - "{{ item.name }}"
+        expand_argument_vars: false
+      loop: "{{ docker_macvlan_config_networks | default([]) }}"
+      when:
+        - not ansible_check_mode
+        - item.name not in macvlan_existing.stdout_lines
       changed_when: true
       loop_control:
-        label: "{{ item.item.name }}"
+        label: "{{ item.name }}"

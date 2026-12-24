@@ -1115,11 +1115,11 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy-all.md": {
-      "sha256": "87289c33aecdeb5b5e94932bf9329416ada6410455757b0529bbf3062814dd5c",
+      "sha256": "1569ec5d8b858ec2ae5fbac449d53b70ad5ccfe896e7239d834b300fbc478740",
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy.md": {
-      "sha256": "3c88c9304a60b6e0147f45ea3054c7a447521edb6449b5c91a37ccd3bb5721ab",
+      "sha256": "15535c9a01606bf74503c534552b536fa13fbf50f688a36e194c7548f3894607",
       "mode": "0644"
     },
     "descriptions/commands/docker-ips.md": {
@@ -1127,7 +1127,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-macvlan-prepare.md": {
-      "sha256": "1ef1ce8cfaf8354a7d3337cbd67a16c9d0dcfbf42438dd1a6437e33fdb9724d9",
+      "sha256": "d900e2dbce193de8316fd1a5156bd8e4587cbb77e42ae688e91b596a7f3b991f",
       "mode": "0644"
     },
     "descriptions/commands/docker-networks-import.md": {
@@ -1443,7 +1443,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__deploy_docker_stacks.md": {
-      "sha256": "77a7531f8a1940ffe6771c8f72a8ed54cfd1f0a8cd797513e5415021dbaf525f",
+      "sha256": "1a873169c02d858e59afe52ed8dfaa996dd64a9b27ff0c40f8e01a09e270eb13",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__deploy_docker_users.md": {
@@ -1459,7 +1459,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__prepare_macvlan_parents.md": {
-      "sha256": "6a6b1197862331e79bce6ce3533ec3eccdaca4528493fa54668f5f348847be9b",
+      "sha256": "0cf00dac72588e860899dddef9501f196e3198e6f6930eae2f2f1b2eba351b08",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__stop_all_docker.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "5e668e19ccf1819494330ae37eda8ae56dfe8460fb8085cfc9bae85a233a44dd",
+      "sha256": "6b98d5ac2c8526f2f1d0c2c47fbefc0852d78aaf3ea4a4bef83472ede790b3c5",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1939,7 +1939,7 @@
       "mode": "0644"
     },
     "playbooks/docker/deploy_docker_stacks.yml": {
-      "sha256": "cd50a23440f6aa2596167482808e744e7cb8f240b5ed0fbe2d860a0736b312c1",
+      "sha256": "ecc3025b6339545920c202629c027d51b8312240b9f077ab991db8820acf0a6b",
       "mode": "0644"
     },
     "playbooks/docker/deploy_docker_users.yml": {
@@ -1963,7 +1963,7 @@
       "mode": "0644"
     },
     "playbooks/docker/prepare_macvlan_parents.yml": {
-      "sha256": "8904350677a4db0b2869a4bc6ca8dc7e5d13a9a73b5f9de9bdd157e76ef03056",
+      "sha256": "3750401180fc1f3343c23e36ad8013c92ca7058a204cfc6e80332a5819749f18",
       "mode": "0644"
     },
     "playbooks/docker/stop_all_docker.yaml": {
@@ -3507,7 +3507,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "5abc606b51d2cb85431fd27543fab61ed061b91e6d3b6b137da8d7cd810d5fb2",
+      "sha256": "4028aaf1a74085e786e39f669930bc6cac914168e7dffd2e493e3c949e7c5d10",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3527,7 +3527,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "db35dd424d53b6657d223f05e47024b2d6daa1048a2adb30cc77c183c7e55f30",
+      "sha256": "3296c708661ae5e0fe68bb44ea68170822b65c7a6edfdb70693ef07e4b8137d1",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3543,7 +3543,7 @@
       "mode": "0644"
     },
     "update_check/manifests/version_pruefer.json": {
-      "sha256": "51d65e3c758f53f8f33dfd838f8ff16c8f2897d2ee5909fb95d4b6a291e9d4d9",
+      "sha256": "740ffc1df509965793761922f17d4a4f9ead77eca6d025fb0e369ec0dc026d0d",
       "mode": "0644"
     },
     "update_check/manifests/windows_foundation.json": {
@@ -3643,7 +3643,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_docker_deploy.py": {
-      "sha256": "6d7b557a2717c219fa9f09f552ace77d90833a122b4e19bee14d13ef7d3d8b72",
+      "sha256": "dc9ab9cb2936428a615714633960e92528ac689679f536a47a8573bea8eeef5b",
       "mode": "0644"
     },
     "update_check/tests/test_docker_network_import.py": {
