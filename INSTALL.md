@@ -7,33 +7,119 @@
 ## Contents
 
 - [Prepare once](#prepare-once)
+- [Provision the signed bootstrap and launcher](#provision-the-signed-bootstrap-and-launcher)
 - [One command](#one-command)
 - [Install through an HTTPS proxy](#install-through-an-https-proxy)
+- [Install offline](#install-offline)
 - [Verify, update and roll back](#verify-update-and-roll-back)
 - [Private launcher distribution, if needed](#private-launcher-distribution-if-needed)
 - [Troubleshooting and migration](#troubleshooting-and-migration)
 
 ## Prepare once
 
-Use Debian 12 or 13 with `ca-certificates`, `curl`, `git`, `openssh-client`,
-`python3`, `python3-venv`, `python3-yaml`, `rsync` and `jq`. Provision any missing
-Debian packages separately.
-The installer does not run APT, configure an update cron job, or restart the host.
+Use Debian 12 (Bookworm) or 13 (Trixie) with administrative access. Enable
+Debian-signed package sources for the installed suite, or provision a verified
+offline pool for that suite. Refresh the package lists and review the plan:
 
-Obtain the installer bundle from your authorized provisioning channel. It
-includes the stable and staging **public** release keys. Compare their
-fingerprints with the authorized publisher and confirm once. The bootstrap
-creates the controller policy under `/etc/ansible-controller/release-trust/`.
-An existing independently provisioned policy is reused. See
-[Signed releases](descriptions/configurations/signed-releases.md) for rotation
-and add-on publisher enrollment.
+```bash
+sudo apt-get update
+sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install \
+  ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq
+```
+
+Check the source, versions, package availability and service hooks. If the
+plan asks for upgrades or removals, stop and resolve them separately. Apply an
+approved plan by repeating the install command without `-s`. The Debian
+launcher checks all nine packages and stops if one is missing. When you
+invoke `release_bootstrap.py` or `install.sh` directly, the downstream
+`bin/install-controller` can run `apt-get update` and `apt-get install` for a
+fresh Debian target. Preinstall the same prerequisites for either entry point
+so the direct path does not need to fetch packages during installation.
+
+## Provision the signed bootstrap and launcher
+
+The following example pins the signed Stable release `v1.2.2`. Before running
+it, obtain the **public** Stable signing key via your independently
+authenticated provisioning channel and set `ALLGM_STABLE_KEY` to its absolute
+file path. Confirm the currently authorized Stable and Staging fingerprints
+with that channel. The values in the example are for this release. A key
+downloaded from the unverified Git tree does not establish trust.
+
+Run in Bash. If the Debian target is offline, perform the source verification
+on a trusted connected workstation and transfer the verified files and
+one-tag bundle through the authenticated provisioning channel. On the
+workstation set `ALLGM_BOOTSTRAP_OUT` and `ALLGM_BUNDLE_OUT` to unused
+absolute paths to retain both. The script then exports the verified files
+instead of provisioning the workstation. On Debian set `bootstrap` as below
+and run the three `sudo` lines against the verified copy (replace
+`"$work/bootstrap/."` with the transferred directory followed by `/.`).
+Reuse an already provisioned bootstrap only after checking that its version
+and files match the intended source; do not overwrite it with this example.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  : "${ALLGM_STABLE_KEY:?Set the path to the independently obtained Stable public key}"
+  stable='SHA256:QkWqD4undjb5t1x/tvhLJ3P60xP5sni8/oDJS4Z/jFI'
+  staging='SHA256:VFET3/tT9B/c5mpVH02zNvAsltP7Tz8eHMbqPBMeupw'
+  fingerprint() { ssh-keygen -lf "$1" | awk 'NR == 1 {print $2}'; }
+  test "$(fingerprint "$ALLGM_STABLE_KEY")" = "$stable"
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  awk 'NR == 1 && $1 == "ssh-ed25519" && NF >= 2 {
+    print "ansible-controller-release namespaces=\"git\" " $1 " " $2; ok=1
+  } END { exit !ok }' "$ALLGM_STABLE_KEY" > "$work/allowed-signers"
+  ref=refs/tags/v1.2.2
+  git init -q "$work/release"
+  git -C "$work/release" fetch --no-tags https://github.com/v4z00/Ansible-Allgm.git "$ref:$ref"
+  git -C "$work/release" -c gpg.format=ssh \
+    -c gpg.ssh.allowedSignersFile="$work/allowed-signers" verify-tag "$ref"
+  test "$(git -C "$work/release" rev-parse "$ref")" = 931d91fb1947d88ed46d8f74f2a74f7c120a843e
+  test "$(git -C "$work/release" rev-parse "$ref^{commit}")" = 48af03adfcb8f9ffba3315f369efe9e1de8afaa0
+
+  mkdir "$work/bootstrap"
+  git -C "$work/release" archive "$ref^{commit}" \
+    install-debian.sh tools/release_bootstrap.py tools/release_trust.py \
+    tools/release_policy.py tools/release-publishers scripts/controller_i18n.py lib/i18n |
+    tar -xf - -C "$work/bootstrap"
+  test "$(fingerprint "$work/bootstrap/tools/release-publishers/stable.pub")" = "$stable"
+  test "$(fingerprint "$work/bootstrap/tools/release-publishers/staging.pub")" = "$staging"
+  if [[ -n ${ALLGM_BUNDLE_OUT:-} ]]; then
+    [[ $ALLGM_BUNDLE_OUT = /* && ! -e $ALLGM_BUNDLE_OUT && ! -L $ALLGM_BUNDLE_OUT ]]
+    git -C "$work/release" bundle create "$ALLGM_BUNDLE_OUT" "$ref"
+  fi
+
+  if [[ -n ${ALLGM_BOOTSTRAP_OUT:-} ]]; then
+    [[ $ALLGM_BOOTSTRAP_OUT = /* && ! -e $ALLGM_BOOTSTRAP_OUT && ! -L $ALLGM_BOOTSTRAP_OUT ]]
+    install -d -m 0700 "$ALLGM_BOOTSTRAP_OUT"
+    cp -R "$work/bootstrap/." "$ALLGM_BOOTSTRAP_OUT/"
+  else
+    bootstrap=/usr/local/lib/ansible-controller
+    sudo test ! -e "$bootstrap" && sudo test ! -L "$bootstrap" || exit 1
+    sudo install -d -m 0755 "$bootstrap"
+    sudo cp -R "$work/bootstrap/." "$bootstrap/"
+  fi
+)
+```
+
+The archive is taken directly from the verified Git tree, including the
+launcher. The root-owned bootstrap lives under `/usr/local/lib/ansible-controller/`.
+Before running it, keep an existing independently provisioned policy under
+`/etc/ansible-controller/release-trust/` or provision one through your trusted
+channel. With no existing policy, the bootstrap displays both fingerprints and
+requires an interactive confirmation. Compare both again with the authorized
+values before typing `yes`; stop on any mismatch. See
+[Signed releases](descriptions/configurations/signed-releases.md#provision-controller-trust).
 
 ## One command
 
-Run this from the checkout containing the reviewed launcher:
+With the verified launcher and bootstrap provisioned above, this installs the
+exact example release into a new isolated target. It is not a preview:
 
 ```bash
-sudo bash ./install-debian.sh
+sudo bash /usr/local/lib/ansible-controller/install-debian.sh \
+  --version 1.2.2 --target /root/allgm-test --lang en
 ```
 
 In the public `v4z00/Ansible-Allgm` repository, neither launcher download nor
@@ -117,6 +203,53 @@ runtime setup also needs `pypi.org`, `files.pythonhosted.org`, `galaxy.ansible.c
 and the observed Galaxy artifact redirect host
 `ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com` (all HTTPS).
 
+## Install offline
+
+Supply four inputs separately: suite-matched Debian packages and signed APT
+indices, the authenticated bootstrap above, the verified one-tag Git bundle,
+and matching Linux/Python wheels plus the Galaxy archive from the release
+locks. A bundle replaces the GitHub release fetch only. The normal runtime
+installer still uses PyPI and Galaxy; `PIP_NO_INDEX` alone cannot take it
+offline. Do not mix Bookworm and Trixie packages or use wheels for the wrong
+Python ABI. Stop if a source or artifact cannot be verified.
+
+After provisioning APT packages and trust, set `ALLGM_BUNDLE` to the verified
+bundle's absolute path. Install the signed code without running runtime setup:
+
+```bash
+sudo /usr/bin/python3 -I -B /usr/local/lib/ansible-controller/tools/release_bootstrap.py \
+  --profile Allgm --bundle "Allgm=${ALLGM_BUNDLE:?Set the verified bundle path}" \
+  --target /root/allgm-test --lang en --skip-runtime
+```
+
+`--skip-runtime` leaves signature, policy, and release-manifest checks enabled.
+For the pinned `v1.2.2` example use the release's `requirements-controller.txt`
+and its single locked `checkmk.general` archive. Set `ALLGM_WHEELS` and
+`ALLGM_GALAXY` to the absolute wheel directory and Galaxy archive paths.
+Run as the same administrator from the installed target, with UTF-8:
+
+```bash
+(
+  set -euo pipefail
+  export LC_ALL=C.UTF-8
+  cd /root/allgm-test
+  : "${ALLGM_WHEELS:?Set the verified wheel directory}"
+  : "${ALLGM_GALAXY:?Set the Galaxy archive path}"
+  /usr/bin/python3 -m venv .venv
+  env -i HOME="$HOME" PATH=/usr/bin:/bin LC_ALL=C.UTF-8 PIP_CONFIG_FILE=/dev/null \
+    .venv/bin/python -m pip --disable-pip-version-check --no-cache-dir install \
+    --no-index --find-links "$ALLGM_WHEELS" --only-binary=:all: --require-hashes \
+    -r requirements-controller.txt
+  expected=$(jq -er '.collections["checkmk.general"] |
+    select(.version == "8.5.1") | .sha256 | select(test("^[0-9a-f]{64}$"))' collections.lock.json)
+  actual=$(sha256sum < "$ALLGM_GALAXY")
+  test "${actual%% *}" = "$expected"
+  ANSIBLE_CONFIG="$PWD/ansible.cfg" .venv/bin/ansible-galaxy collection install \
+    --offline --no-deps --force -p "$PWD/collections" "$ALLGM_GALAXY"
+  .venv/bin/python -m pip check
+)
+```
+
 ## Verify, update and roll back
 
 For a fresh isolated install use `--target /root/allgm-test`. After an install,
@@ -127,6 +260,7 @@ cd /root/allgm-test
 bin/control module-versions
 bin/control list
 bin/control update-check --check --offline
+bin/control doctor
 ```
 
 A rerun against a populated target is a preview. It preserves inventory, local
@@ -145,8 +279,12 @@ files; it is not a preview and does not restore separate runtime data. For an
 existing profile or add-ons, use the installed `bin/control update-check` or
 follow [the signed migration procedure](descriptions/configurations/signed-releases.md)
 with all registered modules. If initial runtime setup fails after code was
-installed, verify the installed release offline, then run `bin/setup-runtime`
-inside the target to retry the runtime separately.
+installed, keep the target and release receipt. From the target run
+`bin/control update-check --check --offline` and stop if the installed release
+or manifest does not match. Once network access and prerequisites are fixed,
+run `bin/setup-runtime` there and repeat the checks above. If the target must
+remain offline, use the verified local wheel and Galaxy steps instead. A
+launcher rerun on a populated target is an update preview, not a runtime retry.
 
 ## Private launcher distribution, if needed
 

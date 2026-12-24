@@ -97,23 +97,28 @@ verification. A private add-on may additionally require a protected token file.
 
 ## Get started
 
-First provision independent release trust and the listed packages as described in
-`INSTALL.md` in the source repository. From a reviewed checkout, the following
-performs a real installation to an isolated target; it is not a dry run:
+On a fresh system, first [prepare the Debian packages](INSTALL.md#prepare-once)
+and [provision the bootstrap and launcher from the signed release](INSTALL.md#provision-the-signed-bootstrap-and-launcher).
+Then run the verified launcher. This example installs Stable `v1.2.2` into a
+new isolated target; it is not a dry run:
 
 ```bash
-sudo bash ./install-debian.sh --target /root/allgm-test --lang en
+sudo bash /usr/local/lib/ansible-controller/install-debian.sh \
+  --version 1.2.2 --target /root/allgm-test --lang en
 cd /root/allgm-test
 bin/control module-versions
 bin/control list
 bin/control update-check --check --offline
+bin/control doctor
 ```
 
 Default target is `/root/ansible`; choose a dedicated absolute path that is not
 a symlink. Existing populated targets are previewed rather than automatically
 replaced. The public source requires no token. A launcher obtained separately
 must be checked against an independently supplied digest. Installation and
-runtime setup need the network access described in that guide.
+runtime setup normally require network access. Follow the
+[offline path](INSTALL.md#install-offline) when the Debian host has no network;
+a release bundle alone does not provide Debian packages, wheels, or collections.
 Existing controllers need the migration procedure before updating.
 
 The launcher supports `--branch`, `--tag` or `--version`, `--lang`, `--target`,

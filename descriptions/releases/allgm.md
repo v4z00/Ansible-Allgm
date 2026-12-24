@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** Der Debian-Einstieg zeigt den verifizierten Bezug von Bootstrap und
+  Launcher, die APT-Voraussetzungen je Einstieg und die getrennte
+  Wiederaufnahme der Online- oder Offline-Laufzeit.
+- **EN:** The Debian guide explains verified bootstrap and launcher
+  provisioning, APT prerequisites per entry point, and how to resume
+  online or offline runtime setup separately.
+
 - **DE:** Der Zertifikatsbericht erhält auch die verschachtelten
   Zertifikatsdaten der Windows-WinRM-Listener. Der Update-Bericht unterscheidet
   Registry- und WUA-Neustartindikatoren. Bei unvollständig klassifizierten

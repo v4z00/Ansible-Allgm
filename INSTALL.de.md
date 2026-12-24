@@ -7,37 +7,125 @@
 ## Inhalt
 
 - [Einmalig vorbereiten](#einmalig-vorbereiten)
+- [Signierten Bootstrap und Launcher bereitstellen](#signierten-bootstrap-und-launcher-bereitstellen)
 - [Installation aus geprüftem Checkout](#installation-aus-geprüftem-checkout)
 - [Launcher einzeln beziehen](#launcher-einzeln-beziehen)
 - [Optionen](#optionen)
 - [Installation über HTTPS-Proxy](#installation-über-https-proxy)
+- [Offline installieren](#offline-installieren)
 - [Prüfen, aktualisieren und zurückrollen](#prüfen-aktualisieren-und-zurückrollen)
 - [Privater Launcher-Bezug](#privater-launcher-bezug)
 - [Fehlersuche und Migration](#fehlersuche-und-migration)
 
 ## Einmalig vorbereiten
 
-Debian 12 oder 13 und Root-Rechte beziehungsweise `sudo` verwenden. Die Debian-Pakete
-`ca-certificates`, `curl`, `git`, `openssh-client`, `python3`, `python3-venv`,
-`python3-yaml`, `rsync` und `jq` müssen bereits installiert sein; fehlende Pakete
-separat bereitstellen. Der Debian-Launcher führt kein APT aus, richtet keinen
-Update-Cronjob ein und startet den Host nicht neu.
+Debian 12 (Bookworm) oder 13 (Trixie) mit administrativem Zugang verwenden.
+Debian-signierte Paketquellen für die installierte Suite oder einen geprüften
+Offline-Pool derselben Suite bereitstellen. Paketlisten aktualisieren und den
+Plan prüfen:
 
-Bootstrap und öffentliche Release-Richtlinie unabhängig authentifiziert
-bereitstellen, nicht aus derselben ungeprüften Quelle wie den Launcher. Die
-Vertrauensbasis unter `/usr/local/lib/ansible-controller/` sowie Richtlinie und
-öffentliche Schlüssel unter `/etc/ansible-controller/release-trust/` wie in
-[Signierte Releases](descriptions/configurations/signed-releases.md#provision-controller-trust)
-beschrieben rootgeschützt installieren. Der Launcher liefert keine vertrauenswürdigen
-Schlüssel und ändert sie nicht. Den Launcher nur aus geprüftem Checkout verwenden
-oder mit unabhängig bezogenem SHA-256 verifizieren.
+```bash
+sudo apt-get update
+sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install \
+  ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq
+```
+
+Quelle, Versionen, verfügbare Pakete und Dienst-Hooks prüfen. Bei geplanten
+Upgrades oder Entfernungen anhalten und diese getrennt klären. Einen
+freigegebenen Plan mit demselben Installationsbefehl ohne `-s` anwenden.
+Der Debian-Launcher prüft alle neun Pakete und stoppt, wenn eines fehlt.
+Beim direkten Aufruf von `release_bootstrap.py` oder `install.sh` kann der
+nachgelagerte `bin/install-controller` auf einem frischen Debian-Ziel
+`apt-get update` und `apt-get install` ausführen. Für beide Einstiegspfade
+dieselben Voraussetzungen vorher installieren, damit im direkten Pfad kein
+Paketabruf während der Installation nötig ist.
+
+## Signierten Bootstrap und Launcher bereitstellen
+
+Das Beispiel bindet den Bezug an das signierte Stable-Release `v1.2.2`.
+Zuerst den **öffentlichen** Stable-Signaturschlüssel über den unabhängig
+authentifizierten Bereitstellungskanal beziehen und seinen absoluten
+Dateipfad in `ALLGM_STABLE_KEY` setzen. Die aktuell zugelassenen Stable- und
+Staging-Fingerabdrücke über denselben vertrauenswürdigen Kanal bestätigen.
+Die Werte im Beispiel gehören zu diesem Release. Ein Schlüssel aus dem noch
+ungeprüften Git-Baum begründet kein Vertrauen.
+
+Den Block in Bash ausführen. Ist Debian offline, die Quelle auf einem
+vertrauenswürdigen Arbeitsplatz mit Netz prüfen und die verifizierten Dateien
+samt Ein-Tag-Bundle über den authentifizierten Kanal übertragen. Dazu auf
+dem Arbeitsplatz `ALLGM_BOOTSTRAP_OUT` und `ALLGM_BUNDLE_OUT` auf freie
+absolute Pfade setzen. Der Block exportiert dann die geprüften Dateien, ohne
+den Arbeitsplatz zu provisionieren. Auf Debian `bootstrap` wie unten setzen
+und die drei `sudo`-Zeilen mit der geprüften Kopie ausführen (anstelle von
+`"$work/bootstrap/."` deren Verzeichnis mit abschließendem `/.` einsetzen).
+Einen bereits provisionierten Bootstrap nach Versions- und Datei-Abgleich
+weiterverwenden; mit diesem Beispiel nicht überschreiben.
+
+```bash
+(
+  set -euo pipefail
+  umask 077
+  : "${ALLGM_STABLE_KEY:?Pfad zum unabhängig bezogenen Stable-Public-Key setzen}"
+  stable='SHA256:QkWqD4undjb5t1x/tvhLJ3P60xP5sni8/oDJS4Z/jFI'
+  staging='SHA256:VFET3/tT9B/c5mpVH02zNvAsltP7Tz8eHMbqPBMeupw'
+  fingerprint() { ssh-keygen -lf "$1" | awk 'NR == 1 {print $2}'; }
+  test "$(fingerprint "$ALLGM_STABLE_KEY")" = "$stable"
+  work=$(mktemp -d)
+  trap 'rm -rf -- "$work"' EXIT
+  awk 'NR == 1 && $1 == "ssh-ed25519" && NF >= 2 {
+    print "ansible-controller-release namespaces=\"git\" " $1 " " $2; ok=1
+  } END { exit !ok }' "$ALLGM_STABLE_KEY" > "$work/allowed-signers"
+  ref=refs/tags/v1.2.2
+  git init -q "$work/release"
+  git -C "$work/release" fetch --no-tags https://github.com/v4z00/Ansible-Allgm.git "$ref:$ref"
+  git -C "$work/release" -c gpg.format=ssh \
+    -c gpg.ssh.allowedSignersFile="$work/allowed-signers" verify-tag "$ref"
+  test "$(git -C "$work/release" rev-parse "$ref")" = 931d91fb1947d88ed46d8f74f2a74f7c120a843e
+  test "$(git -C "$work/release" rev-parse "$ref^{commit}")" = 48af03adfcb8f9ffba3315f369efe9e1de8afaa0
+
+  mkdir "$work/bootstrap"
+  git -C "$work/release" archive "$ref^{commit}" \
+    install-debian.sh tools/release_bootstrap.py tools/release_trust.py \
+    tools/release_policy.py tools/release-publishers scripts/controller_i18n.py lib/i18n |
+    tar -xf - -C "$work/bootstrap"
+  test "$(fingerprint "$work/bootstrap/tools/release-publishers/stable.pub")" = "$stable"
+  test "$(fingerprint "$work/bootstrap/tools/release-publishers/staging.pub")" = "$staging"
+  if [[ -n ${ALLGM_BUNDLE_OUT:-} ]]; then
+    [[ $ALLGM_BUNDLE_OUT = /* && ! -e $ALLGM_BUNDLE_OUT && ! -L $ALLGM_BUNDLE_OUT ]]
+    git -C "$work/release" bundle create "$ALLGM_BUNDLE_OUT" "$ref"
+  fi
+
+  if [[ -n ${ALLGM_BOOTSTRAP_OUT:-} ]]; then
+    [[ $ALLGM_BOOTSTRAP_OUT = /* && ! -e $ALLGM_BOOTSTRAP_OUT && ! -L $ALLGM_BOOTSTRAP_OUT ]]
+    install -d -m 0700 "$ALLGM_BOOTSTRAP_OUT"
+    cp -R "$work/bootstrap/." "$ALLGM_BOOTSTRAP_OUT/"
+  else
+    bootstrap=/usr/local/lib/ansible-controller
+    sudo test ! -e "$bootstrap" && sudo test ! -L "$bootstrap" || exit 1
+    sudo install -d -m 0755 "$bootstrap"
+    sudo cp -R "$work/bootstrap/." "$bootstrap/"
+  fi
+)
+```
+
+Der Launcher stammt zusammen mit dem Bootstrap aus dem verifizierten Git-Baum.
+Der Bootstrap liegt rootgeschützt unter `/usr/local/lib/ansible-controller/`.
+Vor der Ausführung die vorhandene, unabhängig provisionierte Richtlinie unter
+`/etc/ansible-controller/release-trust/` beibehalten oder über den
+vertrauenswürdigen Kanal einrichten. Fehlt dort eine Richtlinie, zeigt der
+Bootstrap beide Fingerabdrücke an und verlangt eine interaktive Bestätigung.
+Erst nach erneutem Abgleich mit den zugelassenen Werten `yes` eingeben; bei
+Abweichung anhalten. Siehe
+[Signierte Releases](descriptions/configurations/signed-releases.md#provision-controller-trust).
 
 ## Installation aus geprüftem Checkout
 
-Im Verzeichnis des geprüften Launchers:
+Der gerade bereitgestellte Launcher installiert den fest gewählten
+Beispielstand in ein neues isoliertes Ziel:
 
 ```bash
-sudo bash ./install-debian.sh --lang de
+sudo bash /usr/local/lib/ansible-controller/install-debian.sh \
+  --version 1.2.2 --target /root/allgm-test --lang de
 ```
 
 Das ist eine tatsächliche Installation, keine Vorschau. Das Standardziel ist
@@ -129,6 +217,56 @@ Der gepinnte Git-Abruf benötigt `github.com`, die Laufzeit zusätzlich
 Galaxy-Artefakt-Redirect `ansible-galaxy-ng.s3.dualstack.us-east-1.amazonaws.com`,
 jeweils über HTTPS. Launcher gegebenenfalls zuvor geprüft bereitstellen.
 
+## Offline installieren
+
+Vier Teile getrennt bereitstellen: Debian-Pakete und signierte APT-Indizes
+zur installierten Suite, den authentifizierten Bootstrap von oben, das
+verifizierte Ein-Tag-Git-Bundle und die zu Linux/Python passenden Wheels samt
+Galaxy-Archiv nach den Release-Locks. Das Bundle ersetzt nur den Abruf des
+Releases von GitHub. Der reguläre Runtime-Installer verwendet weiterhin PyPI
+und Galaxy; `PIP_NO_INDEX` allein genügt nicht. Bookworm- und Trixie-Pakete
+nicht mischen und keine Wheels einer anderen Python-ABI verwenden. Wenn
+eine Quelle oder Datei nicht verifiziert werden kann, anhalten.
+
+Nach Bereitstellung von Debian-Paketen und Trust `ALLGM_BUNDLE` auf den
+absoluten Pfad zum verifizierten Bundle setzen. Den signierten Code ohne
+Runtime-Aufbau installieren:
+
+```bash
+sudo /usr/bin/python3 -I -B /usr/local/lib/ansible-controller/tools/release_bootstrap.py \
+  --profile Allgm --bundle "Allgm=${ALLGM_BUNDLE:?Pfad zum verifizierten Bundle setzen}" \
+  --target /root/allgm-test --lang de --skip-runtime
+```
+
+`--skip-runtime` lässt Signatur-, Richtlinien- und Manifestprüfung aktiv.
+Für das feste Beispiel `v1.2.2` die `requirements-controller.txt` des Releases
+und sein einziges gelocktes `checkmk.general`-Archiv verwenden.
+`ALLGM_WHEELS` und `ALLGM_GALAXY` auf die absoluten Pfade zum Wheel-Verzeichnis
+und Galaxy-Archiv setzen. Als derselbe Administrator aus dem installierten
+Ziel mit UTF-8 ausführen:
+
+```bash
+(
+  set -euo pipefail
+  export LC_ALL=C.UTF-8
+  cd /root/allgm-test
+  : "${ALLGM_WHEELS:?Pfad zum verifizierten Wheel-Verzeichnis setzen}"
+  : "${ALLGM_GALAXY:?Pfad zum Galaxy-Archiv setzen}"
+  /usr/bin/python3 -m venv .venv
+  env -i HOME="$HOME" PATH=/usr/bin:/bin LC_ALL=C.UTF-8 PIP_CONFIG_FILE=/dev/null \
+    .venv/bin/python -m pip --disable-pip-version-check --no-cache-dir install \
+    --no-index --find-links "$ALLGM_WHEELS" --only-binary=:all: --require-hashes \
+    -r requirements-controller.txt
+  expected=$(jq -er '.collections["checkmk.general"] |
+    select(.version == "8.5.1") | .sha256 | select(test("^[0-9a-f]{64}$"))' collections.lock.json)
+  actual=$(sha256sum < "$ALLGM_GALAXY")
+  test "${actual%% *}" = "$expected"
+  ANSIBLE_CONFIG="$PWD/ansible.cfg" .venv/bin/ansible-galaxy collection install \
+    --offline --no-deps --force -p "$PWD/collections" "$ALLGM_GALAXY"
+  .venv/bin/python -m pip check
+)
+```
+
 ## Prüfen, aktualisieren und zurückrollen
 
 Nach einer Installation im isolierten Ziel, sonst den tatsächlichen Pfad einsetzen:
@@ -138,6 +276,7 @@ cd /root/allgm-test
 bin/control module-versions
 bin/control list
 bin/control update-check --check --offline
+bin/control doctor
 ```
 
 Ein erneuter Aufruf gegen ein belegtes Ziel ist eine Vorschau und erhält
@@ -165,7 +304,13 @@ vor Wiederaufnahme prüfen. Bei Profilen oder Add-ons alle registrierten Module
 mit dem installierten `bin/control update-check` oder dem
 [signierten Migrationsverfahren](descriptions/configurations/signed-releases.md)
 berücksichtigen. Scheitert nur die initiale Laufzeitinstallation nach dem
-Code-Rollout, Release offline prüfen und im Ziel `bin/setup-runtime` erneut starten.
+Code-Rollout Ziel und Installationsbeleg erhalten. Im Ziel
+`bin/control update-check --check --offline` aufrufen und bei Abweichung von
+Release oder Manifest anhalten. Nach Wiederherstellung der Netzverbindung und
+Voraussetzungen dort `bin/setup-runtime` ausführen und die Prüfungen oben
+wiederholen. Muss das Ziel offline bleiben, die geprüften lokalen Wheel- und
+Galaxy-Schritte verwenden. Ein erneuter Launcher-Aufruf auf einem belegten
+Ziel zeigt eine Update-Vorschau; er setzt die Runtime nicht fort.
 
 ## Privater Launcher-Bezug
 

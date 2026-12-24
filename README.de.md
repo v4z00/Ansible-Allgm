@@ -111,23 +111,28 @@ prüfen. Ein privates Add-on kann eine geschützte Token-Datei benötigen.
 
 ## Einstieg
 
-Zuerst unabhängiges Release-Vertrauen und die genannten Pakete gemäß
-[Installation](INSTALL.de.md) bereitstellen. Im geprüften Checkout führt dies
-eine tatsächliche Installation in ein isoliertes Ziel aus, keine Simulation:
+Auf einem frischen System zuerst die [Debian-Pakete vorbereiten](INSTALL.de.md#einmalig-vorbereiten)
+und [Bootstrap und Launcher aus dem signierten Release bereitstellen](INSTALL.de.md#signierten-bootstrap-und-launcher-bereitstellen).
+Dann den verifizierten Launcher aufrufen. Das Beispiel installiert Stable
+`v1.2.2` in ein neues isoliertes Ziel; es ist keine Simulation:
 
 ```bash
-sudo bash ./install-debian.sh --target /root/allgm-test --lang de
+sudo bash /usr/local/lib/ansible-controller/install-debian.sh \
+  --version 1.2.2 --target /root/allgm-test --lang de
 cd /root/allgm-test
 bin/control module-versions
 bin/control list
 bin/control update-check --check --offline
+bin/control doctor
 ```
 
 Standardziel ist `/root/ansible`; einen eigenen absoluten Pfad ohne Ziel-Symlink
 wählen. Bereits belegte Ziele werden zunächst nur vorgeschlagen. Die öffentliche
 Quelle benötigt kein Token. Ein einzeln bezogener Launcher muss gegen eine
 unabhängig gelieferte Prüfsumme geprüft werden. Installation und Laufzeitaufbau
-benötigen die in [INSTALL.de.md](INSTALL.de.md) genannten Netzverbindungen.
+brauchen normalerweise Netz. Für einen Debian-Host ohne Netz den
+[Offline-Pfad](INSTALL.de.md#offline-installieren) verwenden; das Release-Bundle
+allein enthält keine Debian-Pakete, Wheels oder Collections.
 Bei bestehenden Controllern zuerst das Migrationsverfahren lesen.
 
 Der Launcher unterstützt `--branch`, `--tag` oder `--version`, `--lang`,
