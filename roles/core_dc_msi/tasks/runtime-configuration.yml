@@ -1,7 +1,7 @@
 ---
 - name: Reconcile approved settings in the protected configuration directory
   become: true
-  become_method: runas
+  become_method: ansible.builtin.runas
   become_user: SYSTEM
   block:
     - name: Read the current runtime configuration fingerprint

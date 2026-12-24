@@ -2343,7 +2343,7 @@
       "mode": "0644"
     },
     "roles/core_dc_msi/tasks/runtime-configuration.yml": {
-      "sha256": "3c8f5e44d556d75eca4f0db568ee381bef82a22d03d0d04afb638849831002f1",
+      "sha256": "4f11a6f9fbe93870f01ee046e5e482cf20e22ad5d562a5f701fc58abd685a336",
       "mode": "0644"
     },
     "roles/core_dc_msi/tasks/upgrade.yml": {
