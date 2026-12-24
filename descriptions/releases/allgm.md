@@ -2,6 +2,12 @@
 
 ## 1.3.0 – Staging
 
+- **DE (ALLGM-P5-02):** `first-run` erkennt signiert installierte Allgm-Basen
+  anhand des kanonischen Profilnamens `allgm` und des gebundenen
+  Release-Eintrags `Allgm`. Der Installer muss seine Belege nicht umschreiben.
+- **EN (ALLGM-P5-02):** `first-run` recognizes verified Allgm installations
+  by the canonical `allgm` profile and bound `Allgm` release record.
+
 - **DE:** Vier Einzelaufrufe ab unabhängig authentifiziertem öffentlichem
   Bootstrap-Medium: APT-Plan prüfen, signiert installieren, einrichten und
   abnehmen. Die vorgelagerte Medien- und Testbereitstellung wird separat gezählt.

@@ -615,7 +615,7 @@
       "mode": "0755"
     },
     "bin/control.d/first-run.json": {
-      "sha256": "fa3b1689bd9f8b8b2821e03b2b7660547cd485c26876cfbddef3f687b8d17117",
+      "sha256": "4952f4e67075540f417fe597aaf185d42db3f3f8fff550f1bdd2c9ca8d463ae3",
       "mode": "0644"
     },
     "bin/control.d/first-run.sh": {
@@ -1155,7 +1155,7 @@
       "mode": "0644"
     },
     "descriptions/commands/first-run.md": {
-      "sha256": "7ae2793eb318debf59b247e8692a66f5ad08a3ce63c5d361134d5752f6a9f600",
+      "sha256": "01c095f8c736f90c3e6f06e20e135fef585f76b95c8b22f1ab8da2494d75ac49",
       "mode": "0644"
     },
     "descriptions/commands/fstab-audit.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "5b61098a6652755c85ec11f40d0c2bd00c46ce7f51309545ba2bf9e09cb4f61f",
+      "sha256": "5e668e19ccf1819494330ae37eda8ae56dfe8460fb8085cfc9bae85a233a44dd",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2991,7 +2991,7 @@
       "mode": "0644"
     },
     "scripts/first_run.py": {
-      "sha256": "f12cac338ad05e8a95a0e3b4c7ee96759b2650d883eef8f48fa3400e82083d4b",
+      "sha256": "e4237f826b047a1e145d0c4759323a31fb29779922bfe2556a71d8ccbfc1b4e0",
       "mode": "0644"
     },
     "scripts/generate_inventory.py": {
@@ -3263,7 +3263,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_first_run.py": {
-      "sha256": "bbc43d957611023c9b573006d923db5f8429eb9a7fa6a7f9640d78f53f79c11a",
+      "sha256": "56e04e091d375727e9c53838a89e62da13e013f3cfd9d3fe011392ae3b0347a7",
       "mode": "0644"
     },
     "tools/job_tests/test_gpo_ownership_regression.py": {

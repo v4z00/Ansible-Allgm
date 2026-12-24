@@ -8,6 +8,9 @@
       "requires": [
         "scripts/first_run.py",
         "tools/controller_transaction.py",
+        "tools/controller_addons.py",
+        "tools/release_trust.py",
+        "update_check/staging_manifest.py",
         "artifacts/script-library/lib/python/notify_config.py"
       ],
       "usage": "[--accept]",

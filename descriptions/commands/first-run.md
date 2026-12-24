@@ -40,9 +40,9 @@ Siehe [Debian-Installationsanleitung](../../INSTALL.de.md#geführter-erstlauf).
     "scripts/first_run.py"
   ],
   "source_hashes": {
-    "bin/control.d/first-run.json": "fa3b1689bd9f8b8b2821e03b2b7660547cd485c26876cfbddef3f687b8d17117",
+    "bin/control.d/first-run.json": "4952f4e67075540f417fe597aaf185d42db3f3f8fff550f1bdd2c9ca8d463ae3",
     "bin/control.d/first-run.sh": "3393660fd18ebc5c6fea16acd13414fbf24e4d7a060c6d38a2206975a543a2c2",
-    "scripts/first_run.py": "f12cac338ad05e8a95a0e3b4c7ee96759b2650d883eef8f48fa3400e82083d4b"
+    "scripts/first_run.py": "e4237f826b047a1e145d0c4759323a31fb29779922bfe2556a71d8ccbfc1b4e0"
   },
   "i18n": {
     "en": {

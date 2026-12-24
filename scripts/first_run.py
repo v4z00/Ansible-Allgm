@@ -22,11 +22,13 @@ import yaml
 from controller_i18n import configure, tr
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "artifacts/script-library/lib/python")]
+sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "update_check"), str(ROOT / "artifacts/script-library/lib/python")]
 import controller_transaction as transaction  # noqa: E402
+import controller_addons  # noqa: E402
 import controller_backup  # noqa: E402
 import controller_shell  # noqa: E402
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
+from release_trust import Release, canonical_url, tag_version  # noqa: E402
 from trusted_source import SourceError, ssh_config_options, ssh_destination  # noqa: E402
 
 SETTINGS = "group_vars/all/settings.yml"
@@ -164,18 +166,31 @@ def check_layout(root, *, resuming):
 
 def signed_base(root):
     path = safe(root, RECEIPT)
-    if not path.is_file():
-        fail(tr("first_run.signed_required"))
-    receipt = json.loads(path.read_text())
-    modules = receipt.get("modules", {})
-    if (
-        receipt.get("schema") != 2
-        or receipt.get("profile") != "Allgm"
-        or set(modules) != {"Allgm"}
-        or receipt.get("verification") == "unverified"
-        or modules["Allgm"].get("release", {}).get("channel") not in {"stable", "staging"}
-    ):
-        fail(tr("first_run.signed_required"))
+    try:
+        receipt = controller_addons.receipt(path)
+        # The installer uses a lowercase profile ID and the distinct release module ID.
+        if (
+            receipt.get("schema") == 2
+            and receipt.get("profile") == "allgm"
+            and set(receipt["modules"]) == {"Allgm"}
+            and "verification" not in receipt
+        ):
+            base = receipt["modules"]["Allgm"]
+            release = Release.from_record("Allgm", base["release"])
+            staging = release.channel == "staging"
+            version = ".".join(map(str, tag_version(release.channel, release.tag)[:3]))
+            if (
+                base["kind"] == "base"
+                and base["commit"] == release.commit
+                and base["version"] == ("s" + version if staging else version)
+                and receipt["source"] == ("staging" if staging else "main")
+                and canonical_url(release.url) == "https://github.com/v4z00/ansible-allgm.git"
+                and re.fullmatch(r"SHA256:[A-Za-z0-9+/]{43}", release.fingerprint)
+            ):
+                return
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    fail(tr("first_run.signed_required"))
 
 
 def plan(root):
@@ -474,8 +489,8 @@ def acceptance(root, state):
 
 
 def run(root, accept):
-    signed_base(root)
     with locked(root):
+        signed_base(root)
         journal = safe(root, ".local/first-run")
         state_path = safe(root, STATE)
         for parent in (root, journal.parent, journal):

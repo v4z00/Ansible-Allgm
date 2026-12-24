@@ -14,6 +14,32 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import first_run  # noqa: E402
 
 
+def installer_receipt(channel="staging"):
+    staging = channel == "staging"
+    return {
+        "schema": 2,
+        "profile": "allgm",
+        "source": "staging" if staging else "main",
+        "files": {"VERSION.txt": "c" * 64},
+        "owners": {"VERSION.txt": "Allgm"},
+        "modules": {
+            "Allgm": {
+                "kind": "base",
+                "commit": "a" * 40,
+                "version": "s1.3.0" if staging else "1.3.0",
+                "release": {
+                    "tag": "staging/v1.3.0-test.4" if staging else "v1.3.0",
+                    "tag_oid": "b" * 40,
+                    "commit": "a" * 40,
+                    "fingerprint": "SHA256:" + "C" * 43,
+                    "url": "https://github.com/v4z00/ansible-allgm.git",
+                    "channel": channel,
+                },
+            }
+        },
+    }
+
+
 @pytest.fixture
 def fresh(tmp_path):
     previous = os.umask(0o077)
@@ -27,9 +53,7 @@ def fresh(tmp_path):
         (root / "host_vars").mkdir()
         for name in ("host_vars", "group_vars"):
             (root / "inventory" / name).symlink_to(f"../{name}")
-        (root / ".controller-install.json").write_text(
-            json.dumps({"schema": 2, "profile": "Allgm", "modules": {"Allgm": {"release": {"channel": "staging"}}}})
-        )
+        (root / first_run.RECEIPT).write_text(json.dumps(installer_receipt()))
         yield root
     finally:
         os.umask(previous)
@@ -39,7 +63,11 @@ def snapshot(root):
     return {path: (root / path).read_bytes() for path in first_run.EXAMPLES}
 
 
-def test_abort_and_resume_do_not_rewrite_files(fresh):
+@pytest.mark.parametrize("channel", ["stable", "staging"])
+def test_abort_and_resume_do_not_rewrite_files(fresh, channel):
+    receipt = fresh / first_run.RECEIPT
+    receipt.write_text(json.dumps(installer_receipt(channel)))
+    unchanged_receipt = receipt.read_bytes()
     before = snapshot(fresh)
     with (
         patch.object(first_run, "control", return_value=""),
@@ -62,6 +90,102 @@ def test_abort_and_resume_do_not_rewrite_files(fresh):
         assert first_run.run(fresh, True) == 0
         assert [call.args[1] for call in control.call_args_list] == ["doctor"]
     assert snapshot(fresh) == new
+    assert receipt.read_bytes() == unchanged_receipt
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"schema": 1},
+        {"profile": "homelab"},
+        {"verification": "unverified"},
+        {"source": "main"},
+        {"owners": {"VERSION.txt": "Foreign"}},
+        {"modules": {}},
+    ],
+)
+def test_non_base_or_unverified_receipt_stops_before_dialog(fresh, change):
+    (fresh / first_run.RECEIPT).write_text(json.dumps(installer_receipt() | change))
+    with patch.object(first_run, "control") as control, patch.object(first_run, "plan") as plan:
+        with pytest.raises(first_run.FirstRunError):
+            first_run.run(fresh, False)
+        control.assert_not_called()
+        plan.assert_not_called()
+    assert not (fresh / first_run.STATE).exists()
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("url", "https://github.com/example/ansible-allgm.git"),
+        ("channel", "stable"),
+        ("tag_oid", "malformed"),
+        ("commit", "d" * 40),
+        ("fingerprint", ""),
+    ],
+)
+def test_inconsistent_release_record_is_rejected(fresh, field, value):
+    data = installer_receipt()
+    data["modules"]["Allgm"]["release"][field] = value
+    (fresh / first_run.RECEIPT).write_text(json.dumps(data))
+    with pytest.raises(first_run.FirstRunError):
+        first_run.signed_base(fresh)
+
+
+@pytest.mark.parametrize("kind", ["profile", "addon"])
+def test_additional_installed_modules_are_rejected(fresh, kind):
+    data = installer_receipt()
+    data["modules"]["Other"] = {"kind": kind, "version": "1.0.0"}
+    (fresh / first_run.RECEIPT).write_text(json.dumps(data))
+    with pytest.raises(first_run.FirstRunError):
+        first_run.signed_base(fresh)
+
+
+def test_missing_or_symlinked_receipt_is_rejected(fresh):
+    receipt = fresh / first_run.RECEIPT
+    content = receipt.read_bytes()
+    receipt.unlink()
+    with pytest.raises(first_run.FirstRunError):
+        first_run.signed_base(fresh)
+    other = fresh.parent / "other-receipt.json"
+    other.write_bytes(content)
+    receipt.symlink_to(other)
+    with pytest.raises(first_run.FirstRunError):
+        first_run.signed_base(fresh)
+
+
+@pytest.mark.parametrize("relative", ["host_vars/foreign.yml", "inventory/20_other.yml", "inventory.yml"])
+def test_foreign_inventory_layout_is_refused_before_dialog(fresh, relative):
+    (fresh / relative).write_text("{}\n")
+    with (
+        patch.object(first_run, "control") as control,
+        patch.object(first_run, "plan") as plan,
+        pytest.raises(first_run.FirstRunError),
+    ):
+        first_run.run(fresh, False)
+    control.assert_not_called()
+    plan.assert_not_called()
+
+
+def test_failed_doctor_can_resume_without_reapplying_plan(fresh):
+    def control(_root, command, *_args, error):
+        if command == "doctor":
+            raise first_run.FirstRunError(error)
+
+    before = (fresh / first_run.RECEIPT).read_bytes()
+    with (
+        patch.object(first_run, "control", side_effect=control),
+        patch.object(first_run, "confirm", side_effect=[False, False, False, True]),
+        pytest.raises(first_run.FirstRunError),
+    ):
+        first_run.run(fresh, False)
+    planned = snapshot(fresh)
+    with patch.object(first_run, "confirm") as confirm, patch.object(first_run, "control") as retry:
+        assert first_run.run(fresh, False) == 0
+        confirm.assert_not_called()
+        assert [call.args[1] for call in retry.call_args_list] == ["doctor"]
+    assert snapshot(fresh) == planned
+    assert (fresh / first_run.RECEIPT).read_bytes() == before
 
 
 def test_refuse_existing_and_changed_user_files(fresh):
