@@ -7,7 +7,8 @@ export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 
 usage() {
   cat <<'EOF'
-Usage: install-debian.sh [--branch BRANCH] [--tag TAG | --version X.Y.Z]
+Usage: install-debian.sh --prepare
+       install-debian.sh [--from-media] [--branch BRANCH] [--tag TAG | --version X.Y.Z]
                          [--target PATH] [--lang en|de]
                          [--https-proxy URL]
                          [--update [--apply PLAN_SHA256]]
@@ -17,6 +18,9 @@ Other branches require an exact tag reachable from that branch.
 --version selects vX.Y.Z on main; use --tag for staging.
 --https-proxy accepts an HTTPS URL or a local HTTP CONNECT endpoint without credentials.
 Default target: /root/ansible. Existing targets are previewed by default.
+Run --prepare from independently authenticated public media to review and
+install Debian prerequisites. --from-media uses that medium's signed-release
+bootstrap instead of an already provisioned bootstrap on the target.
 EOF
 }
 
@@ -33,9 +37,17 @@ lang=
 proxy=
 update=false
 apply=
+prepare=false
+from_media=false
+if [[ $# == 1 && $1 == --prepare ]]; then
+  prepare=true
+  shift
+fi
 while (( $# )); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
+    --prepare) fail 'Use --prepare by itself.' ;;
+    --from-media) from_media=true; shift ;;
     --update) update=true; shift ;;
     --branch|--tag|--version|--target|--lang|--https-proxy|--apply)
       (( $# >= 2 )) && [[ -n $2 && $2 != --* ]] || fail "Missing value for $1"
@@ -95,15 +107,31 @@ fi
 [[ ${ID:-} == debian && ${VERSION_ID:-} =~ ^(12|13)$ ]] || fail 'Debian 12 or 13 is required.'
 (( EUID == 0 )) || fail 'Run as root, for example: sudo bash ./install-debian.sh'
 
+packages=(ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq)
+if [[ $prepare == true ]]; then
+  [[ -t 0 ]] || fail 'APT preparation requires an interactive terminal.'
+  apt-get -o APT::Update::Error-Mode=any update
+  apt_args=(--no-upgrade --no-remove --no-install-recommends install "${packages[@]}")
+  plan=$(LC_ALL=C apt-get -s "${apt_args[@]}")
+  printf '%s\n' "$plan"
+  if grep -Eq '^Remv |^Inst [^ ]+ \[' <<< "$plan"; then
+    fail 'The APT plan contains a removal or upgrade; resolve it separately.'
+  fi
+  read -r -p 'After reviewing sources, package changes and hooks, type yes to install: ' approval
+  [[ $approval == yes ]] || fail 'APT installation cancelled.'
+  [[ $(LC_ALL=C apt-get -s "${apt_args[@]}") == "$plan" ]] || fail 'APT plan changed; review it again.'
+  exec apt-get "${apt_args[@]}"
+fi
+
 # Include the signed installer's fresh-install dependencies so its APT fallback
 # is not needed, including when installing the previous stable release.
-for package in ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq; do
+for package in "${packages[@]}"; do
   status=$(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) || status=
   [[ $status == installed ]] ||
     fail "Missing Debian package: $package. See INSTALL.md for the required packages."
 done
 bootstrap=/usr/local/lib/ansible-controller/tools/release_bootstrap.py
-if [[ ! -r $bootstrap ]]; then
+if [[ $from_media == true || ! -r $bootstrap ]]; then
   installer_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
   bootstrap="$installer_root/tools/release_bootstrap.py"
   [[ -r $bootstrap ]] || fail 'Use the authorized installer bundle with its public release keys; see INSTALL.md.'

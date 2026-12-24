@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** Vier Einzelaufrufe ab unabhängig authentifiziertem öffentlichem
+  Bootstrap-Medium: APT-Plan prüfen, signiert installieren, einrichten und
+  abnehmen. Die vorgelagerte Medien- und Testbereitstellung wird separat gezählt.
+- **EN:** Four individual calls from independently authenticated public
+  bootstrap media cover the APT plan, verified install, wizard and acceptance.
+  Upstream media and test provisioning are counted separately.
+
 - **DE:** Die Backup-Abnahme prüft den tatsächlichen Mount und verwendet
   private anonyme Testdateien (`O_TMPFILE`, etwa auf tmpfs). Archiv und
   Manifest hinterlassen auch beim Abbruch keinen Eintrag auf dem Mount.

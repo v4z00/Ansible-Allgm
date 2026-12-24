@@ -269,19 +269,30 @@ does not contain the new command. For a pilot, use the authorized signed
 Staging tag for the feature and a separate, empty target and trust context.
 An unsigned branch is not an installation source.
 
-On a connected fresh Debian 12/13 host, count these five operator invocations:
+On a connected fresh Debian 12/13 host, start with the independently
+authenticated, read-only **public bootstrap medium** available at
+`/media/allgm`. It must contain this launcher, its sibling `tools` bootstrap
+and policies/public keys, and `scripts/controller_i18n.py` and `lib/i18n`.
+Obtain the medium identity and authorized key fingerprints independently;
+authenticate the launcher and bootstrap themselves before running as root.
+The Stable example above provides the independent verification procedure;
+use the corresponding authorized signed revision containing the new launcher.
+No private keys or service credentials belong on the medium.
 
-1. Run the package preparation block above, review the plan, and confirm.
-2. Run the signed bootstrap provisioning block above with the independently
-   obtained public key; enter its path when prompted.
-3. Run the provisioned launcher with the authorized signed tag and
-   `--target /root/allgm-test --lang en`. For a pilot use `--branch staging
-   --tag staging/vX.Y.Z-test.N`, replacing the example with the approved tag.
-4. Run `sudo /root/allgm-test/bin/control first-run`. Choose the required
-   features in the dialog and confirm the local plan. It creates a minimal
-   inventory, uses the existing private variables, and runs `doctor`.
-5. Run `sudo /root/allgm-test/bin/control first-run --accept`. It runs
-   `doctor` and asks separately before any external or destination write.
+Enter these four individual commands (substitute the approved tag):
+
+```bash
+sudo bash /media/allgm/install-debian.sh --prepare
+sudo bash /media/allgm/install-debian.sh --from-media --branch staging --tag staging/vX.Y.Z-test.N --target /root/allgm-test
+sudo /root/allgm-test/bin/control first-run
+sudo /root/allgm-test/bin/control first-run --accept
+```
+
+In the first call, review signed APT sources, the simulated changes and
+hooks before approving the install. The launcher checks the plan again
+before applying. The second call verifies the signed release and uses the
+normal trust policy. The last two calls run `doctor`, collect the minimal
+configuration interactively and ask separately before external writes.
 
 The wizard only accepts a fresh signed Allgm base. It supports a single Debian
 Checkmk agent on a dedicated test site, controller backup on a dedicated
@@ -291,6 +302,12 @@ registration credentials, a writable mount with known source and filesystem,
 and an accessible test topic. The agent's selected SSH user needs the necessary
 privileges without a password prompt. The dialog collects only the required
 values. Secrets use hidden input and the existing `0600` variables file.
+Enter the agent SSH port (blank for 22; e.g. 2222) and optionally the
+absolute path to the controller-owned OpenSSH config. The same config is
+used for the agent and Checkmk artifact/enrollment SSH; use a separate
+`Host` entry for the site alias and set its port there. Use verified
+known-hosts entries and pre-provisioned identities. The dialog stores
+the config path and port, with no SSH credentials.
 
 Acceptance means **UUID-bound Checkmk Standard Pull over mutual TLS**, a
 **verified synthetic backup and byte-identical restore** on the configured
@@ -301,16 +318,21 @@ start agent services. Check the agent package hooks and dependencies first;
 do not confirm if a guest reboot cannot be ruled out. Use a site without
 unrelated pending changes and an agent without an existing registration.
 Each declined operation stays open. Repeat `--accept` after fixing a
-failure; completed steps are not repeated. For an interrupted backup
-inspect the mount before confirming a retry. If a message may already have
+failure; completed steps are not repeated. Backup acceptance requires a mount
+supporting private Linux unnamed files (`O_TMPFILE`, e.g. tmpfs). It uses the
+exact source/type, verifies the archive and manifest on that mount, and
+cannot publish a named test backup. If interrupted, confirm a retry on the
+same checked mount. For archives left by older builds, identify them
+independently before manual cleanup. If a message may already have
 been sent, check the recipient and confirm receipt or explicitly approve a
 resend. A changed project is refused rather than rewritten.
 
-Count operator shell invocations, confirmations, prerequisites provided
-outside the host, repairs, elapsed time and per-feature outcomes separately
-on each Debian suite. The five-invocation path assumes usable signed APT
-and runtime sources; the separate offline provisioning and failure recovery
-can require additional invocations and must be measured separately.
+The four calls begin after provisioning. Count upstream work separately:
+authenticate the publisher/key, verify and assemble the medium, deliver and
+expose it read-only, prepare signed APT/runtime access, and provision and
+check the test site, agent, SSH/TLS, ntfy and backup mount. Record the actual
+commands and confirmations for those steps, offline media, repairs, cleanup
+and elapsed time separately per Debian suite.
 
 ## Shell completion
 

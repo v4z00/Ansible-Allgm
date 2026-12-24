@@ -287,22 +287,32 @@ signierten Staging-Tag mit der Funktion sowie ein getrenntes, leeres Ziel
 und einen eigenen Vertrauenskontext verwenden. Ein unsignierter Branch ist
 keine Installationsquelle.
 
-Auf einem frischen Debian 12/13 mit Netz zählen diese fünf Bedienaufrufe:
+Auf einem frischen Debian 12/13 mit Netz beginnt die Strecke mit dem
+unabhängig authentifizierten, schreibgeschützten **öffentlichen Bootstrap-
+Medium** unter `/media/allgm`. Es enthält den Launcher, daneben den
+Bootstrap mit Richtlinien und öffentlichen Schlüsseln in `tools`, sowie
+`scripts/controller_i18n.py` und `lib/i18n`. Medienidentität und zugelassene
+Fingerabdrücke unabhängig beziehen; Launcher und Bootstrap vor Ausführung
+als Root authentifizieren. Das Stable-Beispiel oben zeigt die unabhängige
+Prüfung; für das Medium den entsprechenden autorisierten signierten Stand
+mit neuem Launcher verwenden. Keine privaten Schlüssel oder Dienstzugänge
+auf dem Medium ablegen.
 
-1. Paketblock oben ausführen, Plan prüfen und bestätigen.
-2. Block für den signierten Bootstrap oben ausführen und den Pfad zum
-   unabhängig erhaltenen öffentlichen Schlüssel eingeben.
-3. Bereitgestellten Launcher mit zugelassenem signiertem Tag sowie
-   `--target /root/allgm-test --lang de` aufrufen. Für den Pilot
-   `--branch staging --tag staging/vX.Y.Z-test.N` mit dem tatsächlich
-   freigegebenen Tag verwenden.
-4. `sudo /root/allgm-test/bin/control first-run` aufrufen. Gewünschte
-   Funktionen im Dialog wählen und den lokalen Plan bestätigen. Der
-   Erstlauf legt ein minimales Inventory an, nutzt die bestehenden privaten
-   Variablendateien und führt `doctor` aus.
-5. `sudo /root/allgm-test/bin/control first-run --accept` aufrufen. Der Befehl
-   führt `doctor` aus und fragt vor jedem externen Eingriff oder Schreibzugriff
-   auf das Sicherungsziel getrennt nach.
+Vier einzelne Aufrufe (zugelassenen Tag einsetzen):
+
+```bash
+sudo bash /media/allgm/install-debian.sh --prepare
+sudo bash /media/allgm/install-debian.sh --from-media --branch staging --tag staging/vX.Y.Z-test.N --target /root/allgm-test
+sudo /root/allgm-test/bin/control first-run
+sudo /root/allgm-test/bin/control first-run --accept
+```
+
+Beim ersten Aufruf signierte APT-Quellen, Simulation und Hooks vor der
+Bestätigung prüfen. Der Launcher prüft den Plan unmittelbar danach erneut.
+Der zweite Aufruf verifiziert das signierte Release über die reguläre
+Vertrauensrichtlinie. Die letzten beiden Aufrufe führen `doctor` aus,
+erfassen die minimale Konfiguration im Dialog und fragen vor externen
+Schreibzugriffen getrennt nach.
 
 Der Dialog ist auf eine frisch signiert installierte Allgm-Basis begrenzt.
 Unterstützt werden ein Debian-Agent auf einer eigenen Checkmk-Test-Site,
@@ -313,6 +323,12 @@ Dateisystemtyp sowie ein erreichbares Testtopic bereitstellen. Der SSH-Benutzer
 des Agenten braucht die nötigen Rechte ohne Passwortabfrage. Der Dialog
 fragt nur die nötigen Werte ab. Geheimnisse werden verdeckt eingegeben und
 in der vorhandenen Variablenstruktur mit Dateimodus `0600` geschützt.
+Agenten-SSH-Port eingeben (leer für 22, z. B. 2222), optional den absoluten
+Pfad zur geprüften OpenSSH-Konfiguration des Controller-Kontos. Diese gilt
+für Agent und Site-SSH zum Abruf und zur Registrierung. Den Port der Site
+im eigenen `Host`-Eintrag für ihren Alias setzen. Vorab geprüfte
+Known-Hosts-Einträge und Identitäten bereitstellen; der Dialog speichert
+Konfigurationspfad und Port ohne SSH-Zugangsdaten.
 
 Zur Abnahme gehören **UUID-gebundener Checkmk-Standard-Pull mit gegenseitigem
 TLS**, ein **geprüftes synthetisches Backup mit bytegleichem Restore** auf
@@ -324,16 +340,23 @@ Abhängigkeiten prüfen; bei nicht ausschließbarem Gastneustart nicht bestätig
 Eine Site ohne fremde offene Änderungen und einen Agenten ohne
 bestehende Registrierung verwenden. Abgelehnte Schritte bleiben offen.
 Nach Korrekturen `--accept` wiederholen; erledigte Schritte laufen nicht erneut.
-Bei unterbrochenem Backup zuerst den Mount prüfen. Wenn eine Meldung
+Der Backup-Mount muss private anonyme Linux-Dateien unterstützen
+(`O_TMPFILE`, etwa tmpfs). Die Abnahme prüft exakte Quelle und Typ sowie
+Archiv und Manifest auf diesem Mount. Es wird kein benanntes Testarchiv
+publiziert. Nach Abbruch Wiederholung auf dem geprüften Mount bestätigen;
+Altarchive früherer Fassungen vor einem manuellen Rückbau separat zuordnen.
+Wenn eine Meldung
 bereits versandt worden sein könnte, Empfänger prüfen und Empfang oder den
 erneuten Versand bewusst bestätigen. Geänderte Projekte werden nicht
 überschrieben.
 
-Pro Suite Bedienbefehle, Bestätigungen, außerhalb des Gasts bereitgestellte
-Voraussetzungen, Korrekturen, Zeit und Ergebnisse je Funktion separat zählen.
-Die fünf Aufrufe setzen nutzbare signierte APT- und Runtime-Quellen voraus;
-vollständig offline oder nach Fehlern können zusätzliche Aufrufe nötig sein,
-die separat zu messen sind.
+Die vier Aufrufe beginnen nach der Bereitstellung. Vorgelagerten Aufwand
+getrennt zählen: Herausgeber und Schlüssel authentifizieren, Medium prüfen
+und zusammenstellen, übertragen und schreibgeschützt bereitstellen, signierte
+APT-/Laufzeitquellen einrichten sowie Test-Site, Agent, SSH/TLS, ntfy und
+Backup-Mount bereitstellen und prüfen. Tatsächliche Befehle und Bestätigungen
+für diese Schritte, Offline-Medien, Korrekturen, Rückbau und Dauer je
+Debian-Suite separat erfassen.
 
 ## Shell-Vervollständigung
 
