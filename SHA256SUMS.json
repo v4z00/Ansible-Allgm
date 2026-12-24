@@ -1151,7 +1151,7 @@
       "mode": "0644"
     },
     "descriptions/commands/first-run.md": {
-      "sha256": "87fee2c6ef69b12307547afd14fa0799cb976a7935c657246a5db3557b14bcd3",
+      "sha256": "8b521fb25a7b725f3c28893f0bb62ed7e416e53ff29eb83d2e7ae0ca695af785",
       "mode": "0644"
     },
     "descriptions/commands/fstab-audit.md": {
@@ -2983,7 +2983,7 @@
       "mode": "0644"
     },
     "scripts/first_run.py": {
-      "sha256": "52f7aacac7ddc9e4bdab4bfa2e60ccc22cd56dad2b153f401b58aef9aa82077b",
+      "sha256": "201e05517be82450df0dbe1b791d8a9db9b0047949ae2c7455763aa231104924",
       "mode": "0644"
     },
     "scripts/generate_inventory.py": {

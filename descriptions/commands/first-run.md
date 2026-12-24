@@ -12,3 +12,59 @@ ausführen. Der Dialog schreibt nur das neue Inventory und die privaten
 Variablen für den Erstlauf und führt `doctor` aus. `bin/control first-run
 --accept` prüft die gewählten Funktionen nach separater Bestätigung.
 Siehe [Debian-Installationsanleitung](../../INSTALL.de.md#geführter-erstlauf).
+
+```json
+{
+  "schema_version": 1,
+  "kind": "command",
+  "ref": "first-run",
+  "title": "Geführter Controller-Erstlauf",
+  "documented": true,
+  "fields": [
+    {
+      "id": "accept",
+      "label": "Functional checks",
+      "description": "Verify the selected functions after separate confirmations in the terminal.",
+      "type": "boolean",
+      "required": false,
+      "sensitive": false,
+      "binding": {
+        "kind": "flag",
+        "name": "--accept"
+      }
+    }
+  ],
+  "sources": [
+    "bin/control.d/first-run.json",
+    "bin/control.d/first-run.sh",
+    "scripts/first_run.py"
+  ],
+  "source_hashes": {
+    "bin/control.d/first-run.json": "fa3b1689bd9f8b8b2821e03b2b7660547cd485c26876cfbddef3f687b8d17117",
+    "bin/control.d/first-run.sh": "3393660fd18ebc5c6fea16acd13414fbf24e4d7a060c6d38a2206975a543a2c2",
+    "scripts/first_run.py": "201e05517be82450df0dbe1b791d8a9db9b0047949ae2c7455763aa231104924"
+  },
+  "i18n": {
+    "en": {
+      "title": "Guided controller first run",
+      "description": "Configure a fresh signed Allgm controller interactively, or verify its selected functions.",
+      "fields": {
+        "accept": {
+          "label": "Functional checks",
+          "description": "Verify the selected functions after separate confirmations in the terminal."
+        }
+      }
+    },
+    "de": {
+      "title": "Geführter Controller-Erstlauf",
+      "description": "Frischen signierten Allgm-Controller interaktiv einrichten oder gewählte Funktionen abnehmen.",
+      "fields": {
+        "accept": {
+          "label": "Funktionsabnahme",
+          "description": "Gewählte Funktionen nach getrennten Bestätigungen im Terminal prüfen."
+        }
+      }
+    }
+  }
+}
+```

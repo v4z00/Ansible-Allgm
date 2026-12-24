@@ -53,33 +53,37 @@ class FirstRunError(ValueError):
     pass
 
 
-def fail(key):
-    raise FirstRunError(tr("first_run." + key))
+def fail(message):
+    raise FirstRunError(message)
 
 
-def text(key):
-    return tr("first_run." + key)
+def labels():
+    return {
+        "checkmk": tr("first_run.choose_checkmk"),
+        "backup": tr("first_run.choose_backup"),
+        "notify": tr("first_run.choose_notify"),
+    }
 
 
-def ask(key, valid, *, secret=False):
+def ask(prompt, valid, *, secret=False):
     if secret:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
-            value = getpass.getpass(text(key) + ": ")
+            value = getpass.getpass(prompt + ": ")
     else:
-        value = input(text(key) + ": ").strip()
+        value = input(prompt + ": ").strip()
     if (
         not value
         or any(ord(char) < 32 or ord(char) == 127 for char in value)
         or any(mark in value for mark in ("{{", "{%", "{#"))
         or not valid(value)
     ):
-        fail("invalid_input")
+        fail(tr("first_run.invalid_input"))
     return value
 
 
-def confirm(key):
-    return input(text(key) + " [yes/no]: ").strip() == "yes"
+def confirm(prompt):
+    return input(prompt + " [yes/no]: ").strip() == "yes"
 
 
 def named(value):
@@ -111,23 +115,23 @@ def safe(root, rel):
     for part in Path(rel).parts:
         path /= part
         if path.is_symlink():
-            fail("existing")
+            fail(tr("first_run.existing"))
     return path
 
 
 def check_layout(root, *, resuming):
     for rel, names in CONFIG_DIRS.items():
         if {path.name for path in safe(root, rel).iterdir()} - names:
-            fail("existing")
+            fail(tr("first_run.existing"))
     for name in ("group_vars", "host_vars"):
         link = root / "inventory" / name
         if not link.is_symlink() or os.readlink(link) != f"../{name}":
-            fail("existing")
+            fail(tr("first_run.existing"))
     if any(
         os.path.lexists(root / rel)
         for rel in ("inventory.yml", ".local/controller-settings.yml", "config/script_jobs_controller.json")
     ):
-        fail("existing")
+        fail(tr("first_run.existing"))
     for file, example in EXAMPLES.items():
         if resuming and file in FILES:
             continue
@@ -136,15 +140,15 @@ def check_layout(root, *, resuming):
         if file == SETTINGS:
             current = re.sub(r"^controller_lang: (en|de)$", "controller_lang: de", current, flags=re.MULTILINE)
         if transaction.state(safe(root, file))[1] != 0o600 or current != start:
-            fail("existing")
+            fail(tr("first_run.existing"))
     if not resuming and os.path.lexists(root / SECRETS):
-        fail("existing")
+        fail(tr("first_run.existing"))
 
 
 def signed_base(root):
     path = safe(root, RECEIPT)
     if not path.is_file():
-        fail("signed_required")
+        fail(tr("first_run.signed_required"))
     receipt = json.loads(path.read_text())
     modules = receipt.get("modules", {})
     if (
@@ -154,7 +158,7 @@ def signed_base(root):
         or receipt.get("verification") == "unverified"
         or modules["Allgm"].get("release", {}).get("channel") not in {"stable", "staging"}
     ):
-        fail("signed_required")
+        fail(tr("first_run.signed_required"))
 
 
 def plan(root):
@@ -167,11 +171,11 @@ def plan(root):
             "children": {"controller_smoke": {"hosts": {"controller-smoke": {"ansible_connection": "local"}}}},
         }
     }
-    if confirm("choose_checkmk"):
-        address = ask("host", lambda value: re.fullmatch(ADDRESS, value) is not None)
-        checkmk_name = ask("checkmk_host", named)
+    if confirm(tr("first_run.choose_checkmk")):
+        address = ask(tr("first_run.host"), lambda value: re.fullmatch(ADDRESS, value) is not None)
+        checkmk_name = ask(tr("first_run.checkmk_host"), named)
         folder = ask(
-            "folder",
+            tr("first_run.folder"),
             lambda value: (
                 re.fullmatch(r"/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]*", value) is not None
                 and ".." not in Path(value).parts
@@ -186,36 +190,37 @@ def plan(root):
         inventory["all"]["hosts"][HOST] = host
         for group in ("all_linux_systems", "checkmk_managed_hosts", "checkmk_inventory_hosts"):
             inventory["all"]["children"][group] = {"hosts": {HOST: {}}}
-        user = ask("ssh_user", named)
+        user = ask(tr("first_run.ssh_user"), named)
         settings["managed_host_access"] = {HOST: {"user": user, "become": user != "root"}}
         settings.update(
-            checkmk_server_url=ask("checkmk_url", https),
-            checkmk_server=ask("receiver", receiver),
-            checkmk_site=ask("site", named),
+            checkmk_server_url=ask(tr("first_run.checkmk_url"), https),
+            checkmk_server=ask(tr("first_run.receiver"), receiver),
+            checkmk_site=ask(tr("first_run.site"), named),
             checkmk_artifact_ssh=ask(
-                "site_ssh", lambda value: re.fullmatch(r"[A-Za-z0-9_.@:-]+", value) is not None and value[0].isalnum()
+                tr("first_run.site_ssh"),
+                lambda value: re.fullmatch(r"[A-Za-z0-9_.@:-]+", value) is not None and value[0].isalnum(),
             ),
-            checkmk_api_user=ask("api_user", named),
-            checkmk_registration_user=ask("registration_user", named),
+            checkmk_api_user=ask(tr("first_run.api_user"), named),
+            checkmk_registration_user=ask(tr("first_run.registration_user"), named),
             checkmk_default_folder=folder,
             checkmk_folders=[],
             checkmk_enable_base_plugins=False,
             checkmk_linux_plugins=[],
-            checkmk_backup_mode=ask("site_mode", lambda value: value in {"native", "docker"}),
+            checkmk_backup_mode=ask(tr("first_run.site_mode"), lambda value: value in {"native", "docker"}),
         )
         if settings["checkmk_backup_mode"] == "docker":
-            settings["checkmk_container_name"] = ask("container", named)
+            settings["checkmk_container_name"] = ask(tr("first_run.container"), named)
         settings.pop("checkmk_agent_version", None)
         settings.pop("checkmk_download_base_url", None)
-        for key in ("checkmk_api_password", "checkmk_registration_password"):
-            secrets[key] = ask(key, bool, secret=True)
+        secrets["checkmk_api_password"] = ask(tr("first_run.checkmk_api_password"), bool, secret=True)
+        secrets["checkmk_registration_password"] = ask(tr("first_run.checkmk_registration_password"), bool, secret=True)
         settings["features"]["checkmk"] = True
         selected["checkmk"] = [settings["checkmk_server_url"], settings["checkmk_site"], checkmk_name, address, folder]
-    if confirm("choose_backup"):
+    if confirm(tr("first_run.choose_backup")):
         settings.update(
-            controller_backup_target=ask("mount", absolute),
-            controller_backup_target_source=ask("mount_source", lambda value: "@" not in value),
-            controller_backup_target_fstype=ask("mount_type", named),
+            controller_backup_target=ask(tr("first_run.mount"), absolute),
+            controller_backup_target_source=ask(tr("first_run.mount_source"), lambda value: "@" not in value),
+            controller_backup_target_fstype=ask(tr("first_run.mount_type"), named),
             controller_backup_retention_enabled=False,
         )
         selected["backup"] = [
@@ -223,19 +228,24 @@ def plan(root):
             settings["controller_backup_target_source"],
             settings["controller_backup_target_fstype"],
         ]
-    if confirm("choose_notify"):
-        url = ask("notify_url", https)
-        topic = ask("topic", named)
+    if confirm(tr("first_run.choose_notify")):
+        url = ask(tr("first_run.notify_url"), https)
+        topic = ask(tr("first_run.topic"), named)
         secrets["notification_channels"] = {
             "mail": {"enabled": False},
             "telegram": {"enabled": False},
-            "ntfy": {"enabled": True, "server_url": url, "topic": topic, "token": ask("token", bool, secret=True)},
+            "ntfy": {
+                "enabled": True,
+                "server_url": url,
+                "topic": topic,
+                "token": ask(tr("first_run.token"), bool, secret=True),
+            },
         }
         settings["notification_routes"] = dict.fromkeys(ROUTE_DEFAULTS, ["ntfy"])
         try:
             resolve(settings | secrets, ROUTE_DEFAULTS)
         except ConfigurationError:
-            fail("invalid_input")
+            fail(tr("first_run.invalid_input"))
         selected["notify"] = [url, topic]
     return settings, inventory, secrets, selected
 
@@ -245,11 +255,11 @@ def locked(root):
     lock = root.parent / f".{root.name}.controller-lock"
     with os.fdopen(os.open(lock, os.O_CREAT | os.O_NOFOLLOW | os.O_RDWR | os.O_NONBLOCK, 0o600), "r+") as stream:
         if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-            fail("existing")
+            fail(tr("first_run.existing"))
         try:
             fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
-            fail("locked")
+            fail(tr("first_run.locked"))
         yield
 
 
@@ -265,9 +275,9 @@ def configure_new(root, journal):
     baseline = {rel: (root / rel).read_bytes() for rel in FILES if (root / rel).exists()}
     settings, inventory, secrets, selected = plan(root)
     for key, values in selected.items():
-        print(text("choose_" + key) + ":", " | ".join(values))
-    if not confirm("write"):
-        fail("cancelled")
+        print(labels()[key] + ":", " | ".join(values))
+    if not confirm(tr("first_run.write")):
+        fail(tr("first_run.cancelled"))
     check_layout(root, resuming=False)
     journal.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=journal) as tmp:
@@ -323,21 +333,23 @@ def control(root, *args, error, env=None):
 
 def checkmk(root):
     args = ("checkmk", "--inventory", str(root / "inventory"), "--limit", f"localhost,{HOST}")
-    control(root, *args, "--check", error="checkmk_failed")
-    if not confirm("checkmk_apply"):
-        fail("cancelled")
-    output = control(root, *args, error="checkmk_failed")
+    error = tr("first_run.checkmk_failed")
+    control(root, *args, "--check", error=error)
+    if not confirm(tr("first_run.checkmk_apply")):
+        fail(tr("first_run.cancelled"))
+    output = control(root, *args, error=error)
     task = "TASK [checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site]"
     if task not in output or not re.search(rf"^ok: \[{HOST}\]", output.split(task, 1)[1].split("TASK [", 1)[0], re.M):
-        fail("checkmk_failed")
+        fail(error)
 
 
 def backup(root, state, selected):
     target, source, fstype = selected
     mount = ("--target", target, "--source", source, "--fstype", fstype)
-    control(root, "controller-backup", *mount, "--retention-preview", error="backup_failed")
-    if not confirm("backup_apply"):
-        fail("cancelled")
+    error = tr("first_run.backup_failed")
+    control(root, "controller-backup", *mount, "--retention-preview", error=error)
+    if not confirm(tr("first_run.backup_apply")):
+        fail(tr("first_run.cancelled"))
     state["progress"]["backup"] = "pending"
     save_state(root, state)
     with tempfile.TemporaryDirectory(dir=safe(root, ".local/first-run")) as tmp:
@@ -355,13 +367,13 @@ def backup(root, state, selected):
             str(project),
             "--system-root",
             str(system),
-            error="backup_failed",
+            error=error,
             env={"HOME": str(home)},
         )
         name = re.search(r"^Controller-Sicherung erstellt: (controller-backup-[0-9TZ-]+[0-9a-f]{8}) ", output, re.M)
         digest = re.search(r"^Manifest-SHA256: ([0-9a-f]{64})$", output, re.M)
         if not name or not digest:
-            fail("backup_failed")
+            fail(error)
         args = (
             "controller-restore",
             str(Path(target) / name[1]),
@@ -374,45 +386,61 @@ def backup(root, state, selected):
             "--manifest-sha256",
             digest[1],
         )
-        control(root, *args, error="backup_failed", env={"HOME": str(home)})
-        control(root, *args, "--apply", error="backup_failed", env={"HOME": str(home)})
+        control(root, *args, error=error, env={"HOME": str(home)})
+        control(root, *args, "--apply", error=error, env={"HOME": str(home)})
         recovered = restore / "config" / "first-run.json"
         if not recovered.is_file() or recovered.read_bytes() != fixture:
-            fail("backup_failed")
-        print(text("backup_saved"), name[1])
+            fail(error)
+        print(tr("first_run.backup_saved"), name[1])
 
 
 def acceptance(root, state):
     failures = False
+    done = {
+        "checkmk": tr("first_run.checkmk_ok"),
+        "backup": tr("first_run.backup_ok"),
+        "notify": tr("first_run.notify_ok"),
+    }
     for key, selected in state["selected"].items():
         progress = state["progress"]
         if progress.get(key) == "done":
-            print(text(key + "_ok"))
+            print(done[key])
             continue
-        print(text("choose_" + key) + ":", " | ".join(selected))
+        print(labels()[key] + ":", " | ".join(selected))
         try:
             if key == "checkmk":
                 checkmk(root)
             elif key == "backup":
-                if progress.get(key) == "pending" and not confirm("backup_retry"):
-                    fail("backup_pending")
+                if progress.get(key) == "pending" and not confirm(tr("first_run.backup_retry")):
+                    fail(tr("first_run.backup_pending"))
                 backup(root, state, selected)
             else:
-                if progress.get(key) != "pending" or not confirm("notify_received"):
-                    if not confirm("notify_retry" if progress.get(key) == "pending" else "notify_send"):
-                        fail("notify_pending")
+                if progress.get(key) != "pending" or not confirm(tr("first_run.notify_received")):
+                    prompt = (
+                        tr("first_run.notify_retry") if progress.get(key) == "pending" else tr("first_run.notify_send")
+                    )
+                    if not confirm(prompt):
+                        fail(tr("first_run.notify_pending"))
                     progress[key] = "pending"
                     save_state(root, state)
-                    control(root, "notify-test", "--channel", "ntfy", "--route", "backup", error="notify_failed")
-                    if not confirm("notify_received"):
-                        fail("notify_pending")
+                    control(
+                        root,
+                        "notify-test",
+                        "--channel",
+                        "ntfy",
+                        "--route",
+                        "backup",
+                        error=tr("first_run.notify_failed"),
+                    )
+                    if not confirm(tr("first_run.notify_received")):
+                        fail(tr("first_run.notify_pending"))
         except FirstRunError as error:
             print(error, file=sys.stderr)
             failures = True
         else:
             progress[key] = "done"
             save_state(root, state)
-            print(text(key + "_ok"))
+            print(done[key])
     return not failures
 
 
@@ -423,7 +451,7 @@ def run(root, accept):
         state_path = safe(root, STATE)
         for parent in (root, journal.parent, journal):
             if parent.exists() and (parent.stat().st_uid != os.geteuid() or parent.stat().st_mode & 0o022):
-                fail("existing")
+                fail(tr("first_run.existing"))
         if journal.exists():
             transaction.recover(root, journal, safe)
         check_layout(root, resuming=state_path.exists())
@@ -432,37 +460,37 @@ def run(root, accept):
             if state["release"] != transaction.state(safe(root, RECEIPT)) or state["files"] != {
                 rel: transaction.state(safe(root, rel)) for rel in FILES
             }:
-                fail("existing")
+                fail(tr("first_run.existing"))
         else:
             if accept:
-                fail("configure_first")
-            control(root, "update-check", "--check", "--offline", error="release_check")
+                fail(tr("first_run.configure_first"))
+            control(root, "update-check", "--check", "--offline", error=tr("first_run.release_check"))
             state = configure_new(root, journal)
-        control(root, "doctor", error="doctor_failed")
-        print(text("doctor_ok"))
+        control(root, "doctor", error=tr("first_run.doctor_failed"))
+        print(tr("first_run.doctor_ok"))
         if accept:
             return 0 if acceptance(root, state) else 1
         if state["selected"]:
-            print(text("next"))
+            print(tr("first_run.next"))
         return 0
 
 
 def main():
     configure(ROOT)
-    parser = argparse.ArgumentParser(description=text("help"))
-    parser.add_argument("--accept", action="store_true", help=text("accept_help"))
+    parser = argparse.ArgumentParser(description=tr("first_run.help"))
+    parser.add_argument("--accept", action="store_true", help=tr("first_run.accept_help"))
     args = parser.parse_args()
     os.umask(0o077)
     try:
         if not sys.stdin.isatty():
-            fail("terminal")
+            fail(tr("first_run.terminal"))
         return run(ROOT, args.accept)
     except FirstRunError as error:
         print(error, file=sys.stderr)
     except (EOFError, KeyboardInterrupt):
-        print(text("cancelled"), file=sys.stderr)
+        print(tr("first_run.cancelled"), file=sys.stderr)
     except (OSError, ValueError, KeyError, TypeError, getpass.GetPassWarning, yaml.YAMLError):
-        print(text("failed"), file=sys.stderr)
+        print(tr("first_run.failed"), file=sys.stderr)
     return 2
 
 
