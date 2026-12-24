@@ -1,0 +1,46 @@
+---
+- name: Reconcile approved settings in the protected configuration directory
+  become: true
+  become_method: runas
+  become_user: SYSTEM
+  block:
+    - name: Read the current runtime configuration fingerprint
+      ansible.windows.win_command:
+        argv: ["{{ core_dc_msi_executable }}", config, get, --settings-hash]
+      changed_when: false
+      register: core_dc_msi_settings_fingerprint
+
+    - name: Reserve a temporary file inside the protected configuration directory
+      ansible.windows.win_tempfile:
+        path: "{{ core_dc_msi_settings_dir }}"
+        state: file
+        prefix: settings-incoming-
+      register: core_dc_msi_incoming_settings
+      changed_when: false
+
+    - name: Transfer the approved private runtime settings
+      ansible.windows.win_copy:
+        src: "{{ core_dc_msi_settings_src }}"
+        dest: "{{ core_dc_msi_incoming_settings.path }}"
+      changed_when: false
+      no_log: true
+
+    - name: Replace existing settings only if the previous fingerprint is unchanged
+      ansible.windows.win_command:
+        argv:
+          - "{{ core_dc_msi_executable }}"
+          - config
+          - set
+          - --settings-file
+          - "{{ core_dc_msi_incoming_settings.path }}"
+          - --if-sha256
+          - "{{ (core_dc_msi_settings_fingerprint.stdout | from_json).sha256 }}"
+      register: core_dc_msi_runtime_config
+      changed_when: core_dc_msi_runtime_config.rc == 0 and (core_dc_msi_runtime_config.stdout | from_json).changed
+  always:
+    - name: Remove the private transfer file
+      ansible.windows.win_file:
+        path: "{{ core_dc_msi_incoming_settings.path }}"
+        state: absent
+      when: core_dc_msi_incoming_settings.path is defined
+      changed_when: false

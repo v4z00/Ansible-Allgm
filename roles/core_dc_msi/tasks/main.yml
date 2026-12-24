@@ -56,7 +56,7 @@
   register: core_dc_msi_configuration
 
 - name: Reconcile the approved private runtime settings through the CLI
-  ansible.builtin.include_tasks: settings.yml
+  ansible.builtin.include_tasks: runtime-configuration.yml
   when:
     - not ansible_check_mode
     - core_dc_msi_settings_src | length > 0
