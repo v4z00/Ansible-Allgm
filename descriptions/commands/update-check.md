@@ -536,7 +536,7 @@ Ein Ziel ohne deklarierte Unterstützung der internen Ablage wird bei Update und
     "update_check/cleanup.py": "fde920c1ff03c45d4c98ca1a79489fb6a7d53e7a0bddc7a155c8402c36ce6cdd",
     "update_check/rollout.py": "0dca338a1921a45c6d720912a260a5a0ea771d1427fa6338c95fcf80206ef055",
     "tools/github_https.py": "d94b51309f1c85e4e6fc6f1b2b28da77b5672ad8e50e084601458ea52ad9a085",
-    "tools/install_controller.py": "ac916b291d7c6ce2764146fe3f6c7bd07568c95993fdd24a8b12f85497b7780a",
+    "tools/install_controller.py": "d027291445896321769757ad6463354655b44407519d3f454a152d21000f09e3",
     "tools/migrate_local_extensions.py": "9ccc68c09fc510a38db990499c64b0ba452b8e619b6279614748984e469b3bec",
     "tools/local_extension.py": "c3805742c1e33243937942412826894c86b5fb6cf68b26a93a85cf41fa36480f",
     "update_check/local_extensions.py": "3a6cf6eb29c53553a6687677c75685131708b7eed9bb7f81e1d21deb1fadc9c8",

@@ -24,6 +24,7 @@ import staging_manifest  # noqa: E402
 from staging_manifest import public_library  # noqa: E402
 import controller_addons as addon  # noqa: E402
 import controller_login  # noqa: E402
+import controller_shell  # noqa: E402
 import controller_transaction as transaction  # noqa: E402
 import github_https  # noqa: E402
 import local_extensions  # noqa: E402
@@ -1057,6 +1058,7 @@ def main():
                         history.store(releases)
                         history.clear_rollback_hold(releases)
                         controller_login.install(target)
+                        controller_shell.install(target)
                     return 0
                 existing_install(target, files, layout, profile, previous, baseline, retired, receipt_source)
             else:
@@ -1089,6 +1091,7 @@ def main():
             if history:
                 history.store(releases)
                 controller_login.install(target)
+                controller_shell.install(target)
             if not (args.skip_runtime or args.export_code):
                 # Execute the controller tool with separate arguments.
                 subprocess.run(["bash", str(target / "bin/setup-runtime")], check=True)  # noqa: S603, S607

@@ -12,6 +12,7 @@
 - [Install through an HTTPS proxy](#install-through-an-https-proxy)
 - [Install offline](#install-offline)
 - [Guided first run](#guided-first-run)
+- [Shell completion](#shell-completion)
 - [Verify, update and roll back](#verify-update-and-roll-back)
 - [Private launcher distribution, if needed](#private-launcher-distribution-if-needed)
 - [Troubleshooting and migration](#troubleshooting-and-migration)
@@ -310,6 +311,34 @@ outside the host, repairs, elapsed time and per-feature outcomes separately
 on each Debian suite. The five-invocation path assumes usable signed APT
 and runtime sources; the separate offline provisioning and failure recovery
 can require additional invocations and must be measured separately.
+
+## Shell completion
+
+A verified Debian install registers the controller for new interactive root
+shells. The installer and `first-run` add one guarded hook to existing
+`/etc/bash.bashrc` and `/etc/zsh/zshrc` files and retain the first controller
+path in `/etc/ansible-controller/shell-project`. They leave user profiles
+untouched. If a shell package is installed later, run the signed installer
+or the first-run check again to register its system hook. Other project shells
+that already load the managed `config/bashrc` also gain completion.
+
+Use TAB on `bin/control`, `control`, `my-help`, `myhelp` and registered
+shortcuts. For example, `my-help inventory-ch<TAB>` completes
+`inventory-check`, and `control help docker-net<TAB>` completes a help topic.
+Options and fixed choices come from the registry and command descriptions;
+options already fixed by a shortcut are accounted for. New add-on metadata is
+picked up without editing a completion file. An already open shell can run
+`reload` to expose new executable aliases directly in that shell.
+
+Limits use names from static YAML/JSON/INI inventory sources, including an
+explicit `-i` or `--inventory`; put paths with spaces in quotes. Dynamic
+sources are never executed. Their already generated static inventory is
+eligible. TAB does not run Ansible, handlers, vault lookups or network
+requests. Missing dependencies and invalid data produce no suggestions.
+The short private cache is keyed by project and invalidated by changes to
+tracked metadata or inventory; it stores only suggestions and file metadata.
+Zsh uses the existing completion initialized by Oh My Zsh or the user, and
+initializes Plain Zsh at the first prompt if needed.
 
 ## Verify, update and roll back
 

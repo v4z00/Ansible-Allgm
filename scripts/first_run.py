@@ -23,6 +23,7 @@ from controller_i18n import configure, tr
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "artifacts/script-library/lib/python")]
 import controller_transaction as transaction  # noqa: E402
+import controller_shell  # noqa: E402
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
 
 SETTINGS = "group_vars/all/settings.yml"
@@ -468,6 +469,7 @@ def run(root, accept):
             state = configure_new(root, journal)
         control(root, "doctor", error=tr("first_run.doctor_failed"))
         print(tr("first_run.doctor_ok"))
+        controller_shell.install(root)
         if accept:
             return 0 if acceptance(root, state) else 1
         if state["selected"]:

@@ -79,7 +79,7 @@ def local_setting(settings, keys):
     return values.get(keys[0])
 
 
-def command_state(command):
+def command_state(command, *, local_reader=local_setting, settings_reader=None):
     missing = [p for p in [command['handler'], *command.get('requires', [])] if not inside(p).is_file()]
     if missing:
         return 'error', tr('control.missing', paths=', '.join(missing))
@@ -89,11 +89,11 @@ def command_state(command):
     path = command.get('settings', 'group_vars/all/settings.yml')
     keys = command.get('setting_path', ['features', feature])
     try:
-        data = yaml.safe_load(inside(path).read_text()) or {}
+        data = (settings_reader(inside(path)) if settings_reader else yaml.safe_load(inside(path).read_text())) or {}
         value = data
         if path == 'group_vars/all/settings.yml':
             # Private additive settings can supply missing switches but never replace one.
-            local_value = local_setting(data, keys)
+            local_value = local_reader(data, keys)
             if local_value is not None:
                 value = {keys[0]: local_value}
         for key in keys:

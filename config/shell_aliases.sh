@@ -192,3 +192,8 @@ else
     printf 'Control-Module konnten nicht geladen werden.\n' >&2
 fi
 unset _control_old_alias _control_new_alias_code
+
+if [[ -r "${ANSIBLE_PROJECT_ROOT}/config/completion.sh" ]]; then
+    # shellcheck disable=SC1091
+    source "${ANSIBLE_PROJECT_ROOT}/config/completion.sh"
+fi

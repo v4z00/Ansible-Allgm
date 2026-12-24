@@ -229,7 +229,7 @@ ones older than **8 days** show as `UNKNOWN` by default.
   ],
   "source_hashes": {
     "bin/control": "3aadb8082f643249208ed21a5b32c73290ecc92ef4d85c011bd4d2a49f237f0a",
-    "scripts/control_runtime.py": "3c337713b0d79221e37f19700f3e99fbdd7f4a7f14bc53902fd9014272b958f1",
+    "scripts/control_runtime.py": "b76249ed8b2bee052ebefbd8b0034a0e158ee8eb873fcfaef741227141aea90d",
     "bin/control.d/update-report.json": "50cec505d938bbce83f176080cdaa0fb5948e1c06ef4a8e1a280af2bb0eed8a5",
     "bin/control.d/update-report.sh": "6ac539925d2098f8f462c966ea7536894c4ec4f08986994a441e240ee2346b4d",
     "scripts/health_reports.py": "60c55c11d357599928b89e3c2a694bb3c4ded5636357b69bf80ea71db674757e",

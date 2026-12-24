@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** Bash und Zsh vervollständigen Allgm-Befehle, Aliasse, Optionen und
+  statische Inventarnamen über TAB; der signierte Debian-Einstieg richtet
+  den Start-Hook ohne Änderung von Benutzerprofilen ein.
+- **EN:** Bash and Zsh complete Allgm commands, aliases, options and static
+  inventory names; verified Debian installation registers the startup hook
+  without changing user profiles.
+
 - **DE:** `first-run` richtet eine neue signierte Debian-Basis ohne YAML-Handarbeit
   ein und prüft `doctor`, Checkmk-Pull, Backup/Restore und die gewählte
   ntfy-Testmeldung mit getrennten Bestätigungen.

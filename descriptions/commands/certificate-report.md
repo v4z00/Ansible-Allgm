@@ -261,7 +261,7 @@ enable Checkmk piggyback reporting.
   ],
   "source_hashes": {
     "bin/control": "3aadb8082f643249208ed21a5b32c73290ecc92ef4d85c011bd4d2a49f237f0a",
-    "scripts/control_runtime.py": "3c337713b0d79221e37f19700f3e99fbdd7f4a7f14bc53902fd9014272b958f1",
+    "scripts/control_runtime.py": "b76249ed8b2bee052ebefbd8b0034a0e158ee8eb873fcfaef741227141aea90d",
     "bin/control.d/certificate-report.json": "28f490a13376ad9224459debf1e4481065c2a3d42f1471001a98485247fdb58a",
     "bin/control.d/certificate-report.sh": "f2fd49dd76e9787f92e5c8e1932cbd48da199df177600ff0673189622e490010",
     "scripts/health_reports.py": "60c55c11d357599928b89e3c2a694bb3c4ded5636357b69bf80ea71db674757e",

@@ -14,6 +14,7 @@
 - [Installation über HTTPS-Proxy](#installation-über-https-proxy)
 - [Offline installieren](#offline-installieren)
 - [Geführter Erstlauf](#geführter-erstlauf)
+- [Shell-Vervollständigung](#shell-vervollständigung)
 - [Prüfen, aktualisieren und zurückrollen](#prüfen-aktualisieren-und-zurückrollen)
 - [Privater Launcher-Bezug](#privater-launcher-bezug)
 - [Fehlersuche und Migration](#fehlersuche-und-migration)
@@ -333,6 +334,35 @@ Voraussetzungen, Korrekturen, Zeit und Ergebnisse je Funktion separat zählen.
 Die fünf Aufrufe setzen nutzbare signierte APT- und Runtime-Quellen voraus;
 vollständig offline oder nach Fehlern können zusätzliche Aufrufe nötig sein,
 die separat zu messen sind.
+
+## Shell-Vervollständigung
+
+Eine verifizierte Debian-Installation registriert den Controller für neue
+interaktive Root-Shells. Installer und `first-run` ergänzen je einen
+Start-Hook in vorhandenen `/etc/bash.bashrc` und `/etc/zsh/zshrc` und behalten
+das erste Controller-Ziel in `/etc/ansible-controller/shell-project`.
+Benutzerprofile bleiben unverändert. Wird ein Shell-Paket später installiert,
+den signierten Installer oder die Erstlaufprüfung erneut ausführen, um den
+System-Hook für diese Shell einzutragen. Andere Projekt-Shells, die bereits
+die verwaltete `config/bashrc` laden, erhalten die Vervollständigung ebenfalls.
+
+TAB ergänzt `bin/control`, `control`, `my-help`, `myhelp` und Registry-Aliasse.
+Beispiele: `my-help inventory-ch<TAB>` ergibt `inventory-check`;
+`control help docker-net<TAB>` ergänzt ein Hilfethema. Optionen und feste
+Werte stammen aus Registry und Befehlsbeschreibungen. Fest im Alias gebundene
+Optionen werden berücksichtigt. Neue Add-on-Metadaten brauchen keine
+Shell-Nachpflege; `reload` übernimmt die neuen ausführbaren Aliasse auch
+direkt in einem bereits offenen Prompt.
+
+Limits verwenden Namen aus statischem YAML-/JSON-/INI-Inventar, auch bei
+explizitem `-i` oder `--inventory`; Pfade mit Leerzeichen zitieren.
+Dynamische Quellen werden nie ausgeführt, statische Ausgaben daraus können
+gelesen werden. TAB startet weder Ansible noch Handler, Vault-Abfragen oder
+Netzabrufe. Bei fehlenden Paketen oder ungültigen Daten bleiben die
+Vorschläge aus. Der kurze private Cache ist nach Projekt getrennt, reagiert
+auf Änderungen und speichert nur Vorschläge und Dateimetadaten. Zsh übernimmt
+das vorhandene Completion-System von Oh My Zsh oder dem Benutzer; Plain
+Zsh initialisiert es bei Bedarf vor dem ersten Prompt.
 
 ## Prüfen, aktualisieren und zurückrollen
 

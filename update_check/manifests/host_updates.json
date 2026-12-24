@@ -10,7 +10,7 @@
     "scripts/run_host_updates.sh": "28a25093d20d06afd3bd674d7f359844cbcfc6749b597932dd3f92e9954f1ef2",
     "bin/control.d/update-report.json": "50cec505d938bbce83f176080cdaa0fb5948e1c06ef4a8e1a280af2bb0eed8a5",
     "bin/control.d/update-report.sh": "6ac539925d2098f8f462c966ea7536894c4ec4f08986994a441e240ee2346b4d",
-    "descriptions/commands/update-report.md": "12ff216f6168da401631d8a9139ec92c399f01bff54ec6e2afaba04998ff696a",
+    "descriptions/commands/update-report.md": "24f1604de0ea673ad55ac89f367fabf0ad17a01b517bab393a3736cec8e9aeaa",
     "playbooks/update_report_collect/files/update_report_linux.py": "4819f8518cb73c7917c0a2b5ad869c6d40d111b8cd62e1c18a014e3c442c98b6",
     "playbooks/update_report_collect/files/update_report_windows.ps1": "bce512614f24708eb340e85529331360ef37ad15e96c970224364fd97db7f33c",
     "playbooks/update_report_collect/read.yml": "f89d0ab8a241d56b4c26f433ff75eee04dfad2829276aee9ef97b1f648a8a669",

@@ -177,7 +177,7 @@ host backups are protected: `host_retire_backup_retention_days` defaults to
     "scripts/host_retire_state.py": "72bbf92972bda8279bc1bd34f6ba0921c0021d84760e4d38d18a5ea1b929e925",
     "scripts/retire_checkmk.py": "56964ace8179d7ef752b0a1cab89ebf8e2d89a2335e2811a8cc5cb97afa20ce1",
     "bin/control": "3aadb8082f643249208ed21a5b32c73290ecc92ef4d85c011bd4d2a49f237f0a",
-    "scripts/control_runtime.py": "3c337713b0d79221e37f19700f3e99fbdd7f4a7f14bc53902fd9014272b958f1"
+    "scripts/control_runtime.py": "b76249ed8b2bee052ebefbd8b0034a0e158ee8eb873fcfaef741227141aea90d"
   },
   "i18n": {
     "de": {
