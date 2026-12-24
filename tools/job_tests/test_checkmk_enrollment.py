@@ -69,6 +69,37 @@ def test_site_lock_serializes_the_next_check_for_same_host(tmp_path):
     assert reads == [agent_uuid]
 
 
+def test_fresh_receiver_parent_is_created_only_for_apply(tmp_path):
+    var = tmp_path / 'var'
+    var.mkdir(mode=0o700)
+    receiver = var / 'agent-receiver'
+    with pytest.raises(FileNotFoundError), SITE.locked(tmp_path, HOST):
+        pytest.fail('verification entered the receiver')
+    assert not receiver.exists()
+    with SITE.locked(tmp_path, HOST, create_receiver=True):
+        assert receiver.stat().st_uid == os.geteuid()
+        assert receiver.stat().st_mode & 0o777 == 0o700
+        assert SITE.lookup(tmp_path, HOST) is None
+
+
+def test_receiver_apply_refuses_symlink_and_leaves_existing_modes(tmp_path):
+    var = tmp_path / 'var'
+    var.mkdir(mode=0o700)
+    foreign = tmp_path / 'untouched'
+    foreign.mkdir(mode=0o755)
+    receiver = var / 'agent-receiver'
+    receiver.symlink_to(foreign, target_is_directory=True)
+    with pytest.raises(OSError), SITE.locked(tmp_path, HOST, create_receiver=True):
+        pytest.fail('apply followed a receiver symlink')
+    assert not list(foreign.iterdir())
+    receiver.unlink()
+    receiver.mkdir()
+    receiver.chmod(0o775)
+    with pytest.raises(SITE.EnrollmentError), SITE.locked(tmp_path, HOST, create_receiver=True):
+        pytest.fail('apply accepted a writable receiver')
+    assert receiver.stat().st_mode & 0o777 == 0o775
+
+
 def test_register_uses_the_current_site_assignment_and_requires_remote_confirmation(tmp_path):
     request = {'user': 'automation', 'password': 'fixture-secret', 'version': '2.5.0p8'}
     calls = []

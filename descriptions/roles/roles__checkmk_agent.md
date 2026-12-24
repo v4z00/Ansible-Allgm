@@ -315,15 +315,15 @@ verwenden unabhaengig davon true als Default, ausser bei explizitem Task-Overrid
     "scripts/checkmk_registration_site.py"
   ],
   "source_hashes": {
-    "roles/checkmk_agent/defaults/main.yml": "22fd54d18636e7314054518468afd4b128fd37bd6ca7154ad2a78a2cb9e2492b",
+    "roles/checkmk_agent/defaults/main.yml": "d719047be1a2077918359a9ab01d80bbdd44333154bd21db1e00285f7830f76c",
     "roles/checkmk_agent/tasks/main.yml": "f51293435db3f6bc35c9abf7df66bcabe28994ca3c994809d5e6f27b7d8ad554",
-    "roles/checkmk_agent/tasks/verify_artifacts.yml": "f6d5eeba5f83f9ee41432e03c83df45c05bab5b779f5cd871bd5e8853ef48c96",
-    "scripts/checkmk_artifacts.py": "704c6769f0d83b5451a59240488fad9dfe968f2d857d38bc6baae8dbb352a4fb",
+    "roles/checkmk_agent/tasks/verify_artifacts.yml": "4b4c1ca9a1defced97b42a80d4be7271d34af7816878676a42c7192421804319",
+    "scripts/checkmk_artifacts.py": "9fd583c0fd5fc974bc580c3622323ac209ccf413151c21159175777c19192e1b",
     "roles/checkmk_agent/tasks/enroll.yml": "d58f072508a9b7e9c6e466fc03398f86df5f4d73d6906f3fdabe259dbd40249a",
     "roles/checkmk_agent/tasks/register_pull.yml": "8c1575f5eddedc431b7f4c790f61c76797a0343e248bb600dafb268c71fa9793",
     "roles/checkmk_agent/tasks/pull_status.yml": "7d4576fef98e93893428b204b7b7d6f75c871c7d4d1e58163b8608012aea4054",
     "scripts/checkmk_registration.py": "467a3f999b96be414138863b00a121f929e715049a95cac8daa32995adf65e69",
-    "scripts/checkmk_registration_site.py": "6aaa0ac28728deea612001d5466952b16c43a8f3a8e756305c872511335d4fff",
+    "scripts/checkmk_registration_site.py": "c347cb8fa81aa351233c4454a43ee3a362177ab6adbe3fc08f890c09c39b0da8",
     "roles/checkmk_agent/tasks/managed.yml": "4f107d3db613564976f72492ab7ec2a1779db6d078dc0a6109e866de0501e2af"
   },
   "i18n": {

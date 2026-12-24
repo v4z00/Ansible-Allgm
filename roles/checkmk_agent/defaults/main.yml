@@ -6,6 +6,7 @@ checkmk_agent_verify_host_api: >-
 checkmk_agent_enrollment_command: "{{ [ansible_playbook_python, role_path ~ '/../../scripts/checkmk_registration.py'] }}"
 checkmk_agent_enrollment_site:
   checkmk_artifact_ssh: "{{ checkmk_artifact_ssh | default('') }}"
+  checkmk_artifact_ssh_config: "{{ checkmk_artifact_ssh_config | default('') }}"
   checkmk_server: "{{ checkmk_server | default('') }}"
   checkmk_site: "{{ checkmk_site }}"
   checkmk_backup_mode: "{{ checkmk_backup_mode | default('docker') }}"

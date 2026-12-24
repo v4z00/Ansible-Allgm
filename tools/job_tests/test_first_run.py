@@ -118,7 +118,7 @@ def test_checkmk_requires_pull_proof_not_just_success(fresh):
         first_run.checkmk(fresh)
     output = (
         "TASK [checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site] ***\n"
-        f"ok: [{first_run.HOST}]\n\nPLAY RECAP ***\n"
+        f"ok: [{first_run.HOST} -> localhost]\n\nPLAY RECAP ***\n"
     )
     with (
         patch.object(first_run, "control", side_effect=["preview", output]) as control,
@@ -127,6 +127,69 @@ def test_checkmk_requires_pull_proof_not_just_success(fresh):
         first_run.checkmk(fresh)
     assert control.call_args_list[0].args[-1] == "--check"
     assert control.call_args_list[1].args[-1] == f"localhost,{first_run.HOST}"
+
+
+@pytest.mark.parametrize(
+    ("result", "valid"),
+    [
+        ("ok: [first-run-linux -> localhost (127.0.0.1)]", True),
+        ("ok: [first-run-linux]", False),
+        ("ok: [first-run-linux -> remote]", False),
+        ("ok: [first-run-linux -> localhost (192.0.2.1)]", False),
+        ("ok: [another-agent -> localhost]", False),
+        ("skipping: [first-run-linux -> localhost]", False),
+        ("fatal: [first-run-linux -> localhost]: FAILED!", False),
+        ("ok: [first-run-linux -> localhost]\nfatal: [first-run-linux -> localhost]: FAILED!", False),
+    ],
+)
+def test_mtls_callback_exact_task_and_delegation(result, valid):
+    task = "TASK [checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site] ***\n"
+    assert first_run.pull_verified(task + result + "\nTASK [unrelated] ***\n") is valid
+    assert not first_run.pull_verified(task + "TASK [unrelated] ***\n" + result)
+
+
+@pytest.mark.parametrize("value", ["0", "65536", "2222/tcp", "+2222", "２２２２", ""])
+def test_invalid_agent_port(value):
+    assert not first_run.ssh_port(value)
+
+
+def test_private_ssh_config_for_site_and_agent(fresh, tmp_path):
+    config = tmp_path / "ssh configuration"
+    config.write_text("Host site-test\n  Port 2222\n")
+    config.chmod(0o600)
+    with (
+        patch.object(first_run, "confirm", side_effect=[True, False, False]),
+        patch.object(
+            first_run,
+            "ask",
+            side_effect=[
+                "192.0.2.12",
+                "agent-test",
+                "/",
+                "automation",
+                "2222",
+                str(config),
+                "https://checkmk.example.invalid",
+                "checkmk.example.invalid:8000",
+                "testsite",
+                "site-test",
+                "api",
+                "register",
+                "native",
+                "fixture-api",
+                "fixture-register",
+            ],
+        ),
+    ):
+        settings, inventory, _, _ = first_run.plan(fresh)
+    host = inventory["all"]["hosts"][first_run.HOST]
+    assert first_run.shlex.split(host["ansible_ssh_common_args"]) == ["-F", str(config)]
+    assert host["ansible_ssh_transfer_method"] == "piped"
+    assert settings["checkmk_artifact_ssh_config"] == str(config)
+    assert first_run.ssh_config_options(str(config)) == ["-F", str(config)]
+    config.chmod(0o622)
+    with pytest.raises(first_run.SourceError):
+        first_run.ssh_config_options(str(config))
 
 
 def test_checkmk_and_backup_plan_uses_existing_schema(fresh):
@@ -141,6 +204,8 @@ def test_checkmk_and_backup_plan_uses_existing_schema(fresh):
                 "agent-test",
                 "/",
                 "automation",
+                "2222",
+                "",
                 "https://checkmk.example.invalid",
                 "checkmk.example.invalid:8000",
                 "testsite",
@@ -164,7 +229,7 @@ def test_checkmk_and_backup_plan_uses_existing_schema(fresh):
     assert "checkmk_agent_version" not in settings
     assert settings["controller_backup_retention_enabled"] is False
     assert settings["controller_backup_target"] == "/mnt/test"
-    assert settings["managed_host_access"][first_run.HOST] == {"user": "automation", "become": True}
+    assert settings["managed_host_access"][first_run.HOST] == {"user": "automation", "port": 2222, "become": True}
     assert list(inventory["all"]["children"]["checkmk_managed_hosts"]["hosts"]) == [first_run.HOST]
     assert yaml.safe_load((fresh / first_run.SECRETS).read_text())["checkmk_api_password"] == "fixture-api"
 

@@ -133,7 +133,7 @@ def site_command(settings, arguments):
         if not valid(container, NAME):
             raise ValueError('Set checkmk_container_name for the Docker checksum source.')
         remote = ['docker', 'exec', '-i', container, *remote]
-    return ssh_command(destination, remote)
+    return ssh_command(destination, remote, config=settings.get('checkmk_artifact_ssh_config'))
 
 
 def site_manifest(settings, sources):

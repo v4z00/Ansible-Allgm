@@ -44,9 +44,22 @@ def ssh_destination(value):
     return f'{parsed["user"]}@{host}' if parsed['user'] else host
 
 
-def ssh_command(destination, arguments):
+def ssh_config_options(value):
+    if not value:
+        return []
+    path = Path(value)
+    if not path.is_absolute() or path.resolve() != path:
+        raise SourceError('Use an absolute, non-symlink SSH configuration path.')
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o022:
+        raise SourceError('Use an SSH configuration owned by the controller account and protected against writes.')
+    return ['-F', str(path)]
+
+
+def ssh_command(destination, arguments, *, config=None):
     return [
         'ssh',
+        *ssh_config_options(config),
         '-T',
         '-a',
         '-x',

@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import stat
 import subprocess
 import sys
@@ -25,6 +26,7 @@ sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "artifacts/script-library/lib/py
 import controller_transaction as transaction  # noqa: E402
 import controller_shell  # noqa: E402
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
+from trusted_source import SourceError, ssh_config_options, ssh_destination  # noqa: E402
 
 SETTINGS = "group_vars/all/settings.yml"
 SECRETS = "group_vars/all/secrets.yml"  # noqa: S105
@@ -66,13 +68,15 @@ def labels():
     }
 
 
-def ask(prompt, valid, *, secret=False):
+def ask(prompt, valid, *, secret=False, default=None):
     if secret:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
             value = getpass.getpass(prompt + ": ")
     else:
         value = input(prompt + ": ").strip()
+    if not value and default is not None:
+        return default
     if (
         not value
         or any(ord(char) < 32 or ord(char) == 127 for char in value)
@@ -109,6 +113,17 @@ def receiver(value):
 
 def absolute(value):
     return Path(value).is_absolute() and ".." not in Path(value).parts
+
+
+def ssh_port(value):
+    return bool(re.fullmatch(r"[0-9]{1,5}", value)) and 1 <= int(value) <= 65535
+
+
+def site_ssh(value):
+    try:
+        return bool(ssh_destination(value))
+    except SourceError:
+        return False
 
 
 def safe(root, rel):
@@ -192,15 +207,22 @@ def plan(root):
         for group in ("all_linux_systems", "checkmk_managed_hosts", "checkmk_inventory_hosts"):
             inventory["all"]["children"][group] = {"hosts": {HOST: {}}}
         user = ask(tr("first_run.ssh_user"), named)
-        settings["managed_host_access"] = {HOST: {"user": user, "become": user != "root"}}
+        port = int(ask(tr("first_run.ssh_port"), ssh_port, default="22"))
+        config = ask(tr("first_run.ssh_config"), absolute, default="")
+        try:
+            config_args = ssh_config_options(config)
+        except (OSError, SourceError):
+            fail(tr("first_run.ssh_config_error"))
+        if config_args:
+            host["ansible_ssh_common_args"] = shlex.join(config_args)
+            host["ansible_ssh_transfer_method"] = "piped"
+        settings["managed_host_access"] = {HOST: {"user": user, "port": port, "become": user != "root"}}
         settings.update(
             checkmk_server_url=ask(tr("first_run.checkmk_url"), https),
             checkmk_server=ask(tr("first_run.receiver"), receiver),
             checkmk_site=ask(tr("first_run.site"), named),
-            checkmk_artifact_ssh=ask(
-                tr("first_run.site_ssh"),
-                lambda value: re.fullmatch(r"[A-Za-z0-9_.@:-]+", value) is not None and value[0].isalnum(),
-            ),
+            checkmk_artifact_ssh=ask(tr("first_run.site_ssh"), site_ssh),
+            checkmk_artifact_ssh_config=config,
             checkmk_api_user=ask(tr("first_run.api_user"), named),
             checkmk_registration_user=ask(tr("first_run.registration_user"), named),
             checkmk_default_folder=folder,
@@ -335,20 +357,41 @@ def control(root, *args, error, env=None):
 def checkmk(root):
     args = ("checkmk", "--inventory", str(root / "inventory"), "--limit", f"localhost,{HOST}")
     error = tr("first_run.checkmk_failed")
-    control(root, *args, "--check", error=error)
+    env = {
+        "ANSIBLE_SSH_ARGS": (
+            "-oStrictHostKeyChecking=yes -oBatchMode=yes -oUpdateHostKeys=no -oVerifyHostKeyDNS=no "
+            "-oKnownHostsCommand=none -oControlPath=none -oClearAllForwardings=yes"
+        )
+    }
+    control(root, *args, "--check", error=error, env=env)
     if not confirm(tr("first_run.checkmk_apply")):
         fail(tr("first_run.cancelled"))
-    output = control(root, *args, error=error)
-    task = "TASK [checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site]"
-    if task not in output or not re.search(rf"^ok: \[{HOST}\]", output.split(task, 1)[1].split("TASK [", 1)[0], re.M):
+    output = control(root, *args, error=error, env=env)
+    if not pull_verified(output):
         fail(error)
+
+
+def pull_verified(output):
+    title = "checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site"
+    tasks = re.split(r"^(?:TASK \[|PLAY RECAP\b)", output, flags=re.M)
+    matches = [task for task in tasks[1:] if task.startswith(title + "]")]
+    if len(matches) != 1:
+        return False
+    results = [line for line in matches[0].splitlines()[1:] if re.match(r"^(ok|changed|fatal|failed|skipping):", line)]
+    return (
+        len(results) == 1
+        and re.fullmatch(rf"ok: \[{HOST} -> localhost(?:\s*\((?:127\.0\.0\.1|::1)\))?\]\s*", results[0]) is not None
+    )
 
 
 def backup(root, state, selected):
     target, source, fstype = selected
-    mount = ("--target", target, "--source", source, "--fstype", fstype)
     error = tr("first_run.backup_failed")
-    control(root, "controller-backup", *mount, "--retention-preview", error=error)
+    try:
+        with controller_backup.open_target(target, source, fstype, read_only=True):
+            pass
+    except (OSError, controller_backup.BackupError):
+        fail(error)
     if not confirm(tr("first_run.backup_apply")):
         fail(tr("first_run.cancelled"))
     state["progress"]["backup"] = "pending"

@@ -1,7 +1,7 @@
 """Checkmk 2.5 standard-Pull enrollment, executed on the trusted OMD host."""
 
 import base64
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager, suppress
 import fcntl
 import http.client
 import ipaddress
@@ -107,14 +107,79 @@ def receiver_request(site, port, ca, leaf, action, *, body=None, auth=None, iden
 
 
 @contextmanager
-def locked(site_root, hostname):
-    directory = site_root / 'var/agent-receiver/.ansible-registration'
-    directory.mkdir(mode=0o700, exist_ok=True)
-    info = directory.lstat()
-    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
-        raise EnrollmentError('The Checkmk registration lock directory is not private.')
-    fd = os.open(directory / hostname.lower(), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+def receiver_directory(site_root, *, create=False):
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    with ExitStack() as stack:
+
+        def opened(path, *, dir_fd=None):
+            fd = os.open(path, flags, dir_fd=dir_fd)
+            stack.callback(os.close, fd)
+            return fd
+
+        site = opened(site_root)
+        var = opened('var', dir_fd=site)
+        site_info = os.fstat(site)
+        site_owner = site_info.st_uid
+        parent = os.fstat(var)
+        if (
+            parent.st_uid != site_owner
+            or (site_info.st_mode | parent.st_mode) & 0o022
+            or os.geteuid() not in (0, site_owner)
+        ):
+            raise EnrollmentError('The OMD site var directory is not privately controlled by the site.')
+        if create:
+            if os.geteuid() != site_owner:
+                # The root-side Docker command may read an existing site path,
+                # but must create it with the site account's identity.
+                try:
+                    os.stat('agent-receiver', dir_fd=var, follow_symlinks=False)
+                except FileNotFoundError:
+                    subprocess.run(  # noqa: S603 - Fixed command, numeric site identity and pinned parent.
+                        [
+                            '/usr/bin/setpriv',
+                            f'--reuid={site_owner}',
+                            f'--regid={parent.st_gid}',
+                            '--clear-groups',
+                            '/bin/mkdir',
+                            '-m',
+                            '0700',
+                            '--',
+                            f'/proc/self/fd/{var}/agent-receiver',
+                        ],
+                        pass_fds=(var,),
+                        check=False,
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                    )
+            else:
+                with suppress(FileExistsError):
+                    os.mkdir('agent-receiver', mode=0o700, dir_fd=var)
+        receiver = opened('agent-receiver', dir_fd=var)
+        info = os.fstat(receiver)
+        if info.st_uid != site_owner or info.st_mode & 0o022:
+            raise EnrollmentError('The Checkmk receiver directory has unexpected ownership or permissions.')
+        yield receiver
+
+
+@contextmanager
+def locked(site_root, hostname, *, create_receiver=False):
+    with receiver_directory(site_root, create=create_receiver) as receiver:
+        with suppress(FileExistsError):
+            os.mkdir('.ansible-registration', mode=0o700, dir_fd=receiver)
+        directory = os.open('.ansible-registration', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=receiver)
+        try:
+            info = os.fstat(directory)
+            if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+                raise EnrollmentError('The Checkmk registration lock directory is not private.')
+            fd = os.open(
+                hostname.lower(), os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600, dir_fd=directory
+            )
+        finally:
+            os.close(directory)
     with os.fdopen(fd, 'rb') as lock:
+        info = os.fstat(lock.fileno())
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise EnrollmentError('The Checkmk registration lock file is not private.')
         deadline = time.monotonic() + 55
         while True:
             try:
@@ -295,15 +360,15 @@ def run(site_root, site, request):
     hostname = request['hostname']
     if not isinstance(hostname, str) or not re.fullmatch(NAME, hostname):
         raise EnrollmentError('Unsupported Checkmk hostname for automatic Pull enrollment.')
-    with locked(site_root, hostname):
+    if operation not in ('enroll', 'verify'):
+        raise EnrollmentError('Unknown Checkmk enrollment operation.')
+    with locked(site_root, hostname, create_receiver=operation == 'enroll'):
         if operation == 'enroll':
             anchors = run(site_root, site, {'operation': 'anchor'})
             if anchors['leaf'] != request['leaf']:
                 raise EnrollmentError('The OMD Receiver certificate changed during enrollment.', 43)
             return enroll(site, site_root, hostname, request, anchors['ca'], anchors['leaf'])
-        if operation == 'verify':
-            return verify_pull(site_root, site, hostname, request)
-        raise EnrollmentError('Unknown Checkmk enrollment operation.')
+        return verify_pull(site_root, site, hostname, request)
 
 
 def main():

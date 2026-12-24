@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** `first-run` unterstützt einen eigenen Agenten-SSH-Port und eine
+  geprüfte SSH-Konfiguration. Der Checkmk-Nachweis erkennt genau den lokal
+  delegierten mTLS-Task; Apply kann den fehlenden Site-eigenen Receiver-Pfad anlegen.
+- **EN:** `first-run` supports a custom agent SSH port and verified SSH
+  configuration, recognizes the exact delegated mTLS task, and can create
+  the missing site-owned Receiver directory during apply.
+
 - **DE:** Bash und Zsh vervollständigen Allgm-Befehle, Aliasse, Optionen und
   statische Inventarnamen über TAB; der signierte Debian-Einstieg richtet
   den Start-Hook ohne Änderung von Benutzerprofilen ein.
