@@ -138,8 +138,14 @@ class PostfixQueueHelp(unittest.TestCase):
         for language, phrases in explanations.items():
             with self.subTest(language=language):
                 result = subprocess.run(
-                    [sys.executable, str(ROOT / 'scripts/control_runtime.py'),
-                     '--lang', language, 'help', 'postfix-queue-clear'],
+                    [
+                        sys.executable,
+                        str(ROOT / 'scripts/control_runtime.py'),
+                        '--lang',
+                        language,
+                        'help',
+                        'postfix-queue-clear',
+                    ],
                     cwd=ROOT,
                     capture_output=True,
                     text=True,

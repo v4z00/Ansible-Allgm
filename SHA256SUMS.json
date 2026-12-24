@@ -3639,7 +3639,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {
-      "sha256": "ff1fb812f147ae851fdacedfc3c2df5d451ff49bb8268a03fef9f6f9175da2fa",
+      "sha256": "36d55ee7c3a8e1df543299dbb6ed0e3630fae791a619b313dee7c67d1734b478",
       "mode": "0644"
     },
     "update_check/tests/test_controller_paths.py": {
