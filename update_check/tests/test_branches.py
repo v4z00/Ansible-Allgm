@@ -44,6 +44,7 @@ class BranchTests(unittest.TestCase):
             "tools/install_controller.py",
             "tools/controller_addons.py",
             "tools/controller_login.py",
+            "tools/controller_shell.py",
             "tools/controller_transaction.py",
             "tools/release_trust.py",
             "update_check/check.sh",

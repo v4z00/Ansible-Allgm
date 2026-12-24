@@ -47,6 +47,7 @@ def answer(root, line):
 
 
 def test_registry_help_options_and_fixed_alias(project):
+    runtime_root = completion.runtime.ROOT
     for command in ("control", "my-help", "myhelp", "bin/control", "./bin/control"):
         assert answer(project, f"{command} inventory-ch") == ["inventory-check"]
     assert answer(project, "control help docker-net-") == ["docker-net-import"]
@@ -56,6 +57,7 @@ def test_registry_help_options_and_fixed_alias(project):
     assert answer(project, "control update-check --ver") == ["--versions"]
     assert answer(project, "myhelp --lang e") == ["en"]
     assert answer(project, "control notify-test --channel n") == ["ntfy"]
+    assert runtime_root == completion.runtime.ROOT
 
 
 def test_static_inventory_override_and_immediate_invalidation(project):

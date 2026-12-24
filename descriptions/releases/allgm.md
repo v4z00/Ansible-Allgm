@@ -29,6 +29,10 @@
 - **EN:** Bash and Zsh complete Allgm commands, aliases, options and static
   inventory names; verified Debian installation registers the startup hook
   without changing user profiles.
+- **DE:** Die Shell-Registrierung bleibt auf root-kontrollierte Projektpfade
+  begrenzt; TAB-Abfragen halten ihre Registry von laufender Befehlsausführung getrennt.
+- **EN:** Shell registration is limited to root-controlled project paths;
+  TAB lookups keep their registry root separate from normal execution.
 
 - **DE:** `first-run` richtet eine neue signierte Debian-Basis ohne YAML-Handarbeit
   ein und prüft `doctor`, Checkmk-Pull, Backup/Restore und die gewählte

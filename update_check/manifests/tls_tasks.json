@@ -31,7 +31,7 @@
     "playbooks/pki/tasks/install_root_ca.yml": "f458cbbd1c5c8db66cf71d754127d7d9d13ba1de9aa64a7474ba586d53413904",
     "bin/control.d/certificate-report.json": "28f490a13376ad9224459debf1e4481065c2a3d42f1471001a98485247fdb58a",
     "bin/control.d/certificate-report.sh": "f2fd49dd76e9787f92e5c8e1932cbd48da199df177600ff0673189622e490010",
-    "descriptions/commands/certificate-report.md": "354f7f22f0473f03cdb13361fbfb44623e1917b49aad007493c09bda2f8d6840",
+    "descriptions/commands/certificate-report.md": "8b603735a6febbd67f07764dde70bd03116a58e9bffe7cbc36d84eeb0ff373ca",
     "playbooks/pki/certificate_report_read.ps1": "a3773b2df5f5892b5a13ffd11f5b354f614b122c62377b8d0eed4596f65ba36f",
     "playbooks/pki/certificate_report_read.yml": "75a512c1748dcf938c0abefbd326fde2aa7b3ed89c4bd3f5a38e9cb751711c02",
     "scripts/certificate_report.py": "0cb4bc14c1769c0639efe57f6dee3b2f0234b458092e0eb530794adf2d3cf7ba",

@@ -360,8 +360,8 @@ Debian-Suite separat erfassen.
 
 ## Shell-Vervollständigung
 
-Eine verifizierte Debian-Installation registriert den Controller für neue
-interaktive Root-Shells. Installer und `first-run` ergänzen je einen
+Eine verifizierte Debian-Installation auf einem Root-kontrollierten Pfad
+registriert den Controller für neue interaktive Root-Shells. Installer und `first-run` ergänzen je einen
 Start-Hook in vorhandenen `/etc/bash.bashrc` und `/etc/zsh/zshrc` und behalten
 das erste Controller-Ziel in `/etc/ansible-controller/shell-project`.
 Benutzerprofile bleiben unverändert. Wird ein Shell-Paket später installiert,

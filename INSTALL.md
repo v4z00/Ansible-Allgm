@@ -336,8 +336,8 @@ and elapsed time separately per Debian suite.
 
 ## Shell completion
 
-A verified Debian install registers the controller for new interactive root
-shells. The installer and `first-run` add one guarded hook to existing
+A verified Debian install in a root-controlled path registers the controller
+for new interactive root shells. The installer and `first-run` add one guarded hook to existing
 `/etc/bash.bashrc` and `/etc/zsh/zshrc` files and retain the first controller
 path in `/etc/ansible-controller/shell-project`. They leave user profiles
 untouched. If a shell package is installed later, run the signed installer

@@ -108,13 +108,12 @@ def metadata(root):
     registry = sorted((root / "bin/control.d").glob("*.json"))
     if len(registry) > 512:
         return {}, {}, []
-    runtime.ROOT = root
     # Validate before trusting any handler paths or offering cached command names.
     for item in registry:
         info = item.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE:
             raise ValueError("Invalid registry file")
-    commands, aliases = runtime.registry()
+    commands, aliases = runtime.registry(root=root)
     paths = [
         root / "bin/control.d",
         *registry,
@@ -123,10 +122,10 @@ def metadata(root):
         Path(__file__),
     ]
     for name, entry in commands.items():
-        paths.extend(runtime.inside(p) for p in (entry["handler"], *entry.get("requires", [])))
+        paths.extend(runtime.inside(p, root=root) for p in (entry["handler"], *entry.get("requires", [])))
         paths.append(root / "descriptions/commands" / f"{name}.md")
         if entry.get("settings"):
-            paths.append(runtime.inside(entry["settings"]))
+            paths.append(runtime.inside(entry["settings"], root=root))
 
     def build():
         supplement = load(root)
@@ -143,7 +142,8 @@ def metadata(root):
         ready = {
             name: options(root, name, entry)
             for name, entry in commands.items()
-            if runtime.command_state(entry, local_reader=local_reader, settings_reader=feature_settings)[0] == "ready"
+            if runtime.command_state(entry, root=root, local_reader=local_reader, settings_reader=feature_settings)[0]
+            == "ready"
         }
         shortcuts = {alias: [name, fixed] for alias, (name, fixed) in aliases.items() if name in ready}
         return [ready, shortcuts, sorted(commands.keys() | aliases.keys())]

@@ -21,16 +21,18 @@ NAME = re.compile(r'^[a-z0-9][a-z0-9-]*$')
 BUILTINS = {'help', 'help-all', 'list', 'menu', 'shell-init', 'alias-names', 'local-help', 'modules-check'}
 
 
-def inside(path):
-    p = (ROOT / path).resolve()
-    if not p.is_relative_to(ROOT) or Path(path).is_absolute():
+def inside(path, *, root=None):
+    root = ROOT if root is None else root
+    p = (root / path).resolve()
+    if not p.is_relative_to(root) or Path(path).is_absolute():
         raise ValueError(tr('control.invalid_path', path=path))
     return p
 
 
-def registry():
+def registry(*, root=None):
+    root = ROOT if root is None else root
     commands, aliases = {}, {}
-    for path in sorted((ROOT / 'bin/control.d').glob('*.json')):
+    for path in sorted((root / 'bin/control.d').glob('*.json')):
         data = json.loads(path.read_text())
         if data.get('schema') != 1 or not isinstance(data.get('commands'), list) or len(data['commands']) != 1:
             raise ValueError(tr('control.invalid_module', file=path.name))
@@ -40,9 +42,9 @@ def registry():
                 raise ValueError(tr('control.invalid_command', name=name))
             if path.stem != name:
                 raise ValueError(tr('control.bad_filename', file=path.name))
-            inside(command['handler'])
+            inside(command['handler'], root=root)
             for requirement in command.get('requires', []):
-                inside(requirement)
+                inside(requirement, root=root)
             commands[name] = command
     for name, command in commands.items():
         for shortcut in command.get('aliases', []):
@@ -79,8 +81,8 @@ def local_setting(settings, keys):
     return values.get(keys[0])
 
 
-def command_state(command, *, local_reader=local_setting, settings_reader=None):
-    missing = [p for p in [command['handler'], *command.get('requires', [])] if not inside(p).is_file()]
+def command_state(command, *, root=None, local_reader=local_setting, settings_reader=None):
+    missing = [p for p in [command['handler'], *command.get('requires', [])] if not inside(p, root=root).is_file()]
     if missing:
         return 'error', tr('control.missing', paths=', '.join(missing))
     feature = command.get('feature')
@@ -89,7 +91,8 @@ def command_state(command, *, local_reader=local_setting, settings_reader=None):
     path = command.get('settings', 'group_vars/all/settings.yml')
     keys = command.get('setting_path', ['features', feature])
     try:
-        data = (settings_reader(inside(path)) if settings_reader else yaml.safe_load(inside(path).read_text())) or {}
+        settings_path = inside(path, root=root)
+        data = (settings_reader(settings_path) if settings_reader else yaml.safe_load(settings_path.read_text())) or {}
         value = data
         if path == 'group_vars/all/settings.yml':
             # Private additive settings can supply missing switches but never replace one.

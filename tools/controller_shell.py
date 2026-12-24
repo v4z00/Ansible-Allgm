@@ -21,9 +21,10 @@ def startup(previous):
         + """# allgm-shell-start
 case $- in
     *i*)
-        if [ "${EUID:-1}" = 0 ] && [ -z "${ANSIBLE_PROJECT_ROOT:-}" ] &&
+        if [ "${EUID:-1}" = 0 ] &&
            [ -r /etc/ansible-controller/shell-project ] &&
            IFS= read -r _allgm_start_root < /etc/ansible-controller/shell-project &&
+           [ "${ANSIBLE_PROJECT_ROOT:-$_allgm_start_root}" = "$_allgm_start_root" ] &&
            [ -r "$_allgm_start_root/config/bashrc" ]; then
             ANSIBLE_PROJECT_ROOT=$_allgm_start_root
             export ANSIBLE_PROJECT_ROOT
@@ -57,6 +58,11 @@ def install(target):
         return
     etc = Path("/etc")
     try:
+        # A system startup hook must not execute a project that another account can replace.
+        for directory in (target, *target.parents):
+            info = directory.lstat()
+            if not stat.S_ISDIR(info.st_mode) or info.st_uid != 0 or info.st_mode & 0o022:
+                return
         if not re.search(r'^ID=(?:"debian"|debian)$', (etc / "os-release").read_text(), re.M):
             return
         parent = (etc / PROJECT).parent.lstat()
