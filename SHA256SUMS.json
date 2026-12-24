@@ -1115,19 +1115,19 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy-all.md": {
-      "sha256": "1569ec5d8b858ec2ae5fbac449d53b70ad5ccfe896e7239d834b300fbc478740",
+      "sha256": "a667a3c4053894bb27f7ff0c4617fe31a34b2f3f46e38fbac472d40dff7a14f6",
       "mode": "0644"
     },
     "descriptions/commands/docker-deploy.md": {
-      "sha256": "15535c9a01606bf74503c534552b536fa13fbf50f688a36e194c7548f3894607",
+      "sha256": "ff62d96c01087a1718f410debb5391f63d4462ded6d69adc0ede6256fb6546bd",
       "mode": "0644"
     },
     "descriptions/commands/docker-ips.md": {
-      "sha256": "3a005a8ea1e4200b49aeba2edda86cb4d3b7e9645b6d6ae88c233d756d50b811",
+      "sha256": "1143dc8672152b51a153f8ead27071ccb959ddc85bdba2a50b13285c93321db4",
       "mode": "0644"
     },
     "descriptions/commands/docker-macvlan-prepare.md": {
-      "sha256": "d900e2dbce193de8316fd1a5156bd8e4587cbb77e42ae688e91b596a7f3b991f",
+      "sha256": "a5ed4013bcf4111eb2cf21568606195d49d9b3db996800e98e79fee6e28cbc7c",
       "mode": "0644"
     },
     "descriptions/commands/docker-networks-import.md": {
