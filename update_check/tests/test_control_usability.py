@@ -129,6 +129,29 @@ class BaseConfiguration(unittest.TestCase):
             )
 
 
+class PostfixQueueHelp(unittest.TestCase):
+    def test_help_explains_delivery_retry_in_both_languages(self):
+        explanations = {
+            'de': ('für alle wartenden Nachrichten', 'löscht keine Nachrichten', 'in der Warteschlange bleiben'),
+            'en': ('for all queued messages', 'does not delete messages', 'may remain in the queue'),
+        }
+        for language, phrases in explanations.items():
+            with self.subTest(language=language):
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / 'scripts/control_runtime.py'),
+                     '--lang', language, 'help', 'postfix-queue-clear'],
+                    cwd=ROOT,
+                    capture_output=True,
+                    text=True,
+                    timeout=15,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn('bin/control postfix-queue-clear', result.stdout)
+                self.assertIn('postqueue -f', result.stdout)
+                for phrase in phrases:
+                    self.assertIn(phrase, result.stdout)
+
+
 class DirectCommandGuidance(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

@@ -3,9 +3,13 @@
   "commands": [
     {
       "name": "postfix-queue-clear",
-      "description": "Postfix-Warteschlange leeren",
+      "description": "Zustellung wartender Postfix-Nachrichten erneut anstoßen",
       "handler": "bin/control.d/postfix-queue-clear.sh",
       "feature": "postfix",
+      "help": {
+        "de": "postqueue -f stößt einen erneuten Zustellversuch für alle wartenden Nachrichten an. Der Befehl löscht keine Nachrichten; unzustellbare Nachrichten können in der Warteschlange bleiben.",
+        "en": "postqueue -f triggers another delivery attempt for all queued messages. The command does not delete messages; undeliverable messages may remain in the queue."
+      },
       "requires": [
         "lib/control/helpers.sh",
         "playbooks/maintenance/clear_postfix_que.yaml"

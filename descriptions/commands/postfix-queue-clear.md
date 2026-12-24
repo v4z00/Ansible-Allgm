@@ -1,10 +1,11 @@
-# Clear the Postfix queue
+# Retry delivery of queued Postfix messages
 
-Clear the Postfix queue
+`postqueue -f` triggers another delivery attempt for all queued messages.
+The command does not delete messages; undeliverable messages may remain in the queue.
 
-Run: `bin/control postfix-queue-clear [options]`.
+Run: `bin/control postfix-queue-clear --limit HOST_OR_GROUP`.
 
-Aliases: `postfix-queue-clear`.
+With `--check`, the playbook skips the `postqueue -f` task.
 
 Feature: postfix. Control checks availability at runtime.
 
@@ -21,19 +22,21 @@ The listed sources define these parameters. Missing documentation is indicated. 
 - `bin/control.d/postfix-queue-clear.json`
 - `bin/control.d/postfix-queue-clear.sh`
 - `lib/control/helpers.sh`
+- `playbooks/maintenance/clear_postfix_que.yaml`
 
 Maintain this description and its source hashes together when the code changes. The database stores a cache.
 
 <details>
 <summary>Deutsch</summary>
 
-# Postfix-Warteschlange leeren
+# Zustellung wartender Postfix-Nachrichten erneut anstoßen
 
-Postfix-Warteschlange leeren
+`postqueue -f` stößt einen erneuten Zustellversuch für alle wartenden Nachrichten an.
+Der Befehl löscht keine Nachrichten; unzustellbare Nachrichten können in der Warteschlange bleiben.
 
-Aufruf: `bin/control postfix-queue-clear [Optionen]`.
+Aufruf: `bin/control postfix-queue-clear --limit HOST_ODER_GRUPPE`.
 
-Vorhandene Kurzformen: `postfix-queue-clear`.
+Mit `--check` überspringt das Playbook die Aufgabe mit `postqueue -f`.
 
 Feature: postfix. Die aktuelle Aktivierung prueft weiterhin Control.
 
@@ -52,6 +55,7 @@ Vertrauliche Werte werden nicht dokumentiert.
 - `bin/control.d/postfix-queue-clear.json`
 - `bin/control.d/postfix-queue-clear.sh`
 - `lib/control/helpers.sh`
+- `playbooks/maintenance/clear_postfix_que.yaml`
 
 Diese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen
 Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
@@ -66,7 +70,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "schema_version": 1,
   "kind": "command",
   "ref": "postfix-queue-clear",
-  "title": "Postfix-Warteschlange leeren",
+  "title": "Zustellung wartender Postfix-Nachrichten erneut anstoßen",
   "documented": true,
   "fields": [
     {
@@ -88,7 +92,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
     {
       "id": "check",
       "label": "check",
-      "description": "Ansible-Check-Mode anfordern. Ob Aktionen diesen vollstaendig unterstuetzen, bestimmt das Playbook.",
+      "description": "Im Ansible-Prüfmodus wird die Aufgabe mit postqueue -f übersprungen.",
       "type": "boolean",
       "required": false,
       "sensitive": false,
@@ -102,17 +106,19 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   "sources": [
     "bin/control.d/postfix-queue-clear.json",
     "bin/control.d/postfix-queue-clear.sh",
-    "lib/control/helpers.sh"
+    "lib/control/helpers.sh",
+    "playbooks/maintenance/clear_postfix_que.yaml"
   ],
   "source_hashes": {
-    "bin/control.d/postfix-queue-clear.json": "a1434416abe511dfd6aa9c31b005d1b98915c3d422060de95c4f28132bca0dee",
+    "bin/control.d/postfix-queue-clear.json": "eae2818751e32b47e8bd91f5e4c58363416419162c8364dd509574d3050df97f",
     "bin/control.d/postfix-queue-clear.sh": "06d8ce52c119bc08af7d7166b95b2f8278006fdc4f677e4d2d12192a29c0ae4b",
-    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049"
+    "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049",
+    "playbooks/maintenance/clear_postfix_que.yaml": "0d721425c97cad842cd67b5c2428983553557597a4818095f4d316c3c447d0da"
   },
   "i18n": {
     "de": {
-      "title": "Postfix-Warteschlange leeren",
-      "description": "# Postfix-Warteschlange leeren\n\nPostfix-Warteschlange leeren\n\nAufruf: `bin/control postfix-queue-clear [Optionen]`.\n\nVorhandene Kurzformen: `postfix-queue-clear`.\n\nFeature: postfix. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/postfix-queue-clear.json`\n- `bin/control.d/postfix-queue-clear.sh`\n- `lib/control/helpers.sh`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
+      "title": "Zustellung wartender Postfix-Nachrichten erneut anstoßen",
+      "description": "# Zustellung wartender Postfix-Nachrichten erneut anstoßen\n\n`postqueue -f` stößt einen erneuten Zustellversuch für alle wartenden Nachrichten an.\nDer Befehl löscht keine Nachrichten; unzustellbare Nachrichten können in der Warteschlange bleiben.\n\nAufruf: `bin/control postfix-queue-clear --limit HOST_ODER_GRUPPE`.\n\nMit `--check` überspringt das Playbook die Aufgabe mit `postqueue -f`.\n\nFeature: postfix. Die aktuelle Aktivierung prueft weiterhin Control.\n\nVoraussetzungen laut Registry:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\n## Parameter und maschinenlesbarer Vertrag\n\nDie Angaben stammen aus den aufgefuehrten Quellen. Fehlende Erklaerungen sind\nals solche markiert. Defaults sind Hinweise und werden nicht automatisch gesetzt.\nVertrauliche Werte werden nicht dokumentiert.\n\n## Quellen und Pflege\n\n- `bin/control.d/postfix-queue-clear.json`\n- `bin/control.d/postfix-queue-clear.sh`\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\nDiese Datei ist die Pflegequelle fuer Mensch und Add-on. Bei Codeaenderungen\nBeschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.",
       "fields": {
         "targets": {
           "label": "targets",
@@ -120,13 +126,13 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
         },
         "check": {
           "label": "check",
-          "description": "Ansible-Check-Mode anfordern. Ob Aktionen diesen vollstaendig unterstuetzen, bestimmt das Playbook."
+          "description": "Im Ansible-Prüfmodus wird die Aufgabe mit postqueue -f übersprungen."
         }
       }
     },
     "en": {
-      "title": "Clear the Postfix queue",
-      "description": "# Clear the Postfix queue\n\nClear the Postfix queue\n\nRun: `bin/control postfix-queue-clear [options]`.\n\nAliases: `postfix-queue-clear`.\n\nFeature: postfix. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/postfix-queue-clear.json`\n- `bin/control.d/postfix-queue-clear.sh`\n- `lib/control/helpers.sh`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
+      "title": "Retry delivery of queued Postfix messages",
+      "description": "# Retry delivery of queued Postfix messages\n\n`postqueue -f` triggers another delivery attempt for all queued messages.\nThe command does not delete messages; undeliverable messages may remain in the queue.\n\nRun: `bin/control postfix-queue-clear --limit HOST_OR_GROUP`.\n\nWith `--check`, the playbook skips the `postqueue -f` task.\n\nFeature: postfix. Control checks availability at runtime.\n\nRegistry prerequisites:\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\n## Parameters\n\nThe listed sources define these parameters. Missing documentation is indicated. Defaults are informational. Credentials are omitted.\n\n## Sources and maintenance\n\n- `bin/control.d/postfix-queue-clear.json`\n- `bin/control.d/postfix-queue-clear.sh`\n- `lib/control/helpers.sh`\n- `playbooks/maintenance/clear_postfix_que.yaml`\n\nMaintain this description and its source hashes together when the code changes. The database stores a cache.",
       "fields": {
         "targets": {
           "label": "Target hosts or groups",
@@ -134,7 +140,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
         },
         "check": {
           "label": "Check mode",
-          "description": "Request Ansible check mode. Coverage depends on the playbook."
+          "description": "Ansible check mode skips the postqueue -f task."
         }
       }
     }

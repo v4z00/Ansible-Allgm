@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE (P3-Postfix):** Hilfe und Katalog für `postfix-queue-clear` beschreiben
+  den erneuten Zustellversuch für alle wartenden Nachrichten. Der Befehl löscht
+  keine Nachrichten; unzustellbare können verbleiben. Keine Umstellung nötig.
+- **EN (P3 Postfix):** Help and catalog for `postfix-queue-clear` explain that
+  it retries delivery of all queued messages. It does not delete messages;
+  undeliverable messages may remain queued. No migration is needed.
+
 - **DE (P3-IP-Auswertung):** `docker-ips` erkennt unquotierte, einfach und
   doppelt quotierte IPv4-Adressen und ignoriert ungültige Werte.
 - **EN (P3 IP audit):** `docker-ips` recognizes unquoted, single-quoted and

@@ -767,7 +767,7 @@
       "mode": "0755"
     },
     "bin/control.d/postfix-queue-clear.json": {
-      "sha256": "a1434416abe511dfd6aa9c31b005d1b98915c3d422060de95c4f28132bca0dee",
+      "sha256": "eae2818751e32b47e8bd91f5e4c58363416419162c8364dd509574d3050df97f",
       "mode": "0644"
     },
     "bin/control.d/postfix-queue-clear.sh": {
@@ -1231,7 +1231,7 @@
       "mode": "0644"
     },
     "descriptions/commands/postfix-queue-clear.md": {
-      "sha256": "48a818c072e0dde1e33e28fd04ccb7ef05c09cf2ae7f7352d792ca71d3fe3c14",
+      "sha256": "68f6ad406319810cf4ac8b7e51088a2210c40e1565d1f2c86f4e15c271275a4d",
       "mode": "0644"
     },
     "descriptions/commands/prepare-paths.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "86c898745da05ab6b62dee34b0403666d8082197a72af043bf5b164c3daa7bc6",
+      "sha256": "629fc5d2ca1e4192d25ccfea849c02cde3be033185d8a6053f090ed5aac9e31e",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -3527,7 +3527,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "0929efc3a871648ebcd89b6792161984150630824f21be19c9f39a68daaa7f15",
+      "sha256": "b3b65ceefe5bf063ce9df8ecdd8c51962f4c095b4b428681a9a2f3aeaa6d18d4",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3547,7 +3547,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "2b08badd0f2db4b0b514e1c28fdbc158452f964f574df5a34adc907d5c9152a2",
+      "sha256": "4c1e3ab204f3af4315e6f76a88f93547ef5260949bf1a0fa0024d4dec54170a9",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3639,7 +3639,7 @@
       "mode": "0644"
     },
     "update_check/tests/test_control_usability.py": {
-      "sha256": "43d6435ced1e8d2cf361590d91a323e253870723acd1a4d84852eb4bb82afccc",
+      "sha256": "ff1fb812f147ae851fdacedfc3c2df5d451ff49bb8268a03fef9f6f9175da2fa",
       "mode": "0644"
     },
     "update_check/tests/test_controller_paths.py": {
