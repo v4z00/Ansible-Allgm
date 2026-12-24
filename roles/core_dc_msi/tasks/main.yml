@@ -1,0 +1,81 @@
+---
+- name: Verify the configured Windows authentication policy
+  ansible.builtin.include_role:
+    name: windows_connection_guard
+
+- name: Inspect the existing CoreDC product and compare the requested version
+  ansible.windows.win_powershell:
+    parameters:
+      Executable: "{{ core_dc_msi_executable }}"
+      Tag: "{{ core_dc_msi_release_tag }}"
+    script: |
+      param([string]$Executable, [string]$Tag)
+      $ErrorActionPreference = 'Stop'
+      $Ansible.Changed = $false
+      $installed = & $Executable version --json | ConvertFrom-Json
+      if ($LASTEXITCODE -ne 0 -or -not $installed.msi_version -or -not $installed.product_code) {
+          throw 'An installed CoreDC MSI is required.'
+      }
+      $target = $null
+      if ($Tag) {
+          $parts = [regex]::Match($Tag, '\A(?:(?<stage>staging)/)?v(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})(?:-test\.([1-9]\d{0,2}))?\z')
+          if (-not $parts.Success -or $parts.Groups['stage'].Success -ne $parts.Groups[4].Success) {
+              throw 'Select an exact Stable or Staging tag.'
+          }
+          $major = [int]$parts.Groups[1].Value
+          $minor = [int]$parts.Groups[2].Value
+          $patch = [int]$parts.Groups[3].Value
+          $sequence = if ($parts.Groups['stage'].Success) { [int]$parts.Groups[4].Value } else { 255 }
+          if ($major -gt 255 -or $minor -gt 255 -or $patch -gt 255 -or ($parts.Groups['stage'].Success -and $sequence -gt 254)) {
+              throw 'Tag is outside the Windows Installer version range.'
+          }
+          $target = [version]::new($major, $minor, ($patch * 256 + $sequence))
+      }
+      $version = [version]$installed.msi_version
+      $decision = if (-not $target) { 'report' } elseif ($version -gt $target) { 'newer' }
+          elseif ($version -eq $target) { 'current' } else { 'upgrade' }
+      $Ansible.Result = @{ Installed = $installed; Decision = $decision }
+  check_mode: false
+  register: core_dc_msi_state
+
+- name: Report the CoreDC package decision
+  ansible.builtin.debug:
+    var: core_dc_msi_state.result
+
+- name: Adopt the explicitly selected newer MSI without replacing CoreDC state
+  ansible.builtin.include_tasks: upgrade.yml
+  when:
+    - not ansible_check_mode
+    - core_dc_msi_state.result.Decision == 'upgrade'
+
+- name: Read the current CoreDC update policy through the CLI
+  ansible.windows.win_command:
+    argv: ["{{ core_dc_msi_executable }}", config, get, --json]
+  changed_when: false
+  check_mode: false
+  register: core_dc_msi_configuration
+
+- name: Apply the requested policy through the CLI
+  ansible.windows.win_command:
+    argv: >-
+      {{ [core_dc_msi_executable, 'config', 'set', core_dc_msi_mode, core_dc_msi_channel]
+      + ([core_dc_msi_pin] if core_dc_msi_mode == 'pinned' else []) }}
+  when:
+    - not ansible_check_mode
+    - core_dc_msi_mode | length > 0
+    - >-
+      (core_dc_msi_configuration.stdout | from_json).mode != core_dc_msi_mode
+      or (core_dc_msi_configuration.stdout | from_json).channel != core_dc_msi_channel
+      or (core_dc_msi_mode == 'pinned' and (core_dc_msi_configuration.stdout | from_json).tag != core_dc_msi_pin)
+  changed_when: true
+
+- name: Query CoreDC job status through the CLI
+  ansible.windows.win_command:
+    argv: ["{{ core_dc_msi_executable }}", jobs, status, --json]
+  changed_when: false
+  check_mode: false
+  register: core_dc_msi_jobs
+
+- name: Report CoreDC job status
+  ansible.builtin.debug:
+    msg: "{{ core_dc_msi_jobs.stdout | from_json }}"

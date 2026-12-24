@@ -1,0 +1,141 @@
+---
+- name: Verify the selected MSI with the deployed CoreDC trust policy
+  ansible.windows.win_powershell:
+    parameters:
+      Executable: "{{ core_dc_msi_executable }}"
+      Tag: "{{ core_dc_msi_release_tag }}"
+      Version: "{{ core_dc_msi_state.result.Installed.msi_version }}"
+    script: |
+      param([string]$Executable, [string]$Tag, [string]$Version)
+      $ErrorActionPreference = 'Stop'
+      $verifier = Join-Path (Split-Path -Parent $Executable) 'Verify-CoreDCPackage.ps1'
+      $result = & $verifier -Tag $Tag -VerifyMsi -KeepVerifiedMsi -InstalledMsiVersion $Version
+      $directory = Split-Path -Parent $result.Path
+      if ((Split-Path -Parent $directory) -ine [Environment]::GetFolderPath('CommonApplicationData') -or
+          (Split-Path -Leaf $directory) -cnotmatch '\ACoreDC-package-[0-9a-f]{32}\z') {
+          throw 'Unexpected directory from the CoreDC verifier.'
+      }
+      $Ansible.Result = @{ Path = $result.Path; Directory = $directory; Version = $result.MsiVersion
+          ProductCode = $result.ProductCode; Sha256 = $result.Sha256 }
+  register: core_dc_msi_candidate
+
+- name: Serialize the verified MSI transaction with the local updater
+  vars:
+    core_dc_msi_ready: "{{ core_dc_msi_candidate.result.Directory }}\\controller-ready"
+    core_dc_msi_done: "{{ core_dc_msi_candidate.result.Directory }}\\controller-done"
+  block:
+    - name: Acquire the same named mutex as CoreDC update apply
+      ansible.windows.win_powershell:
+        executable: powershell.exe
+        parameters:
+          Ready: "{{ core_dc_msi_ready }}"
+          Done: "{{ core_dc_msi_done }}"
+        script: |
+          param([string]$Ready, [string]$Done)
+          $ErrorActionPreference = 'Stop'
+          $Ansible.Changed = $false
+          $security = [Security.AccessControl.MutexSecurity]::new()
+          foreach ($sid in 'S-1-5-18','S-1-5-32-544') {
+              $identity = [Security.Principal.SecurityIdentifier]::new($sid)
+              $security.AddAccessRule([Security.AccessControl.MutexAccessRule]::new($identity,'FullControl','Allow'))
+          }
+          $created = $false
+          $mutex = [Threading.Mutex]::new($false,'Global\CoreDC.UpdateSettings',[ref]$created,$security)
+          $owned = $false
+          try {
+              try { $owned = $mutex.WaitOne(30000) }
+              catch [Threading.AbandonedMutexException] {
+                  $owned = $true
+                  throw 'A prior MSI update was interrupted; validate the installed version.'
+              }
+              if (-not $owned) { throw 'Another CoreDC update is active.' }
+              [IO.File]::WriteAllText($Ready,'locked')
+              $deadline = [DateTime]::UtcNow.AddMinutes(15)
+              while (-not [IO.File]::Exists($Done)) {
+                  if ([DateTime]::UtcNow -gt $deadline) { throw 'Timed out waiting for the controller MSI transaction.' }
+                  Start-Sleep -Milliseconds 250
+              }
+          } finally {
+              if ($owned) { $mutex.ReleaseMutex() }
+              $mutex.Dispose()
+          }
+      async: 960
+      poll: 0
+      register: core_dc_msi_lock
+
+    - name: Wait until the controller owns the update mutex
+      ansible.windows.win_stat:
+        path: "{{ core_dc_msi_ready }}"
+      register: core_dc_msi_handshake
+      until: core_dc_msi_handshake.stat.exists
+      retries: 20
+      delay: 2
+
+    - name: Recheck the installed version while the mutex is held
+      ansible.windows.win_command:
+        argv: ["{{ core_dc_msi_executable }}", version, --json]
+      changed_when: false
+      register: core_dc_msi_locked_version
+
+    - name: Install only when the verified MSI is still newer
+      ansible.windows.win_package:
+        path: "{{ core_dc_msi_candidate.result.Path }}"
+        product_id: "{{ core_dc_msi_candidate.result.ProductCode }}"
+        checksum: "{{ core_dc_msi_candidate.result.Sha256 }}"
+        checksum_algorithm: sha256
+        provider: msi
+        arguments: REBOOT=ReallySuppress
+        expected_return_code: [0, 3010]
+        state: present
+      when: (core_dc_msi_locked_version.stdout | from_json).msi_version is version(core_dc_msi_candidate.result.Version, '<')
+      register: core_dc_msi_install
+
+    - name: Require a separate reboot decision if Windows Installer requests one
+      ansible.builtin.assert:
+        that: not (core_dc_msi_install.reboot_required | default(false))
+        fail_msg: Windows Installer requests a separately authorized reboot. No reboot was started.
+
+    - name: Reconcile CoreDC tasks through the upgraded CLI
+      ansible.windows.win_command:
+        argv: ["{{ core_dc_msi_executable }}", setup]
+      changed_when: true
+      when: core_dc_msi_install.changed | default(false)
+
+    - name: Verify the new MSI identity through the upgraded CLI
+      ansible.windows.win_command:
+        argv: ["{{ core_dc_msi_executable }}", version, --json]
+      changed_when: false
+      register: core_dc_msi_upgraded
+      failed_when: >-
+        core_dc_msi_upgraded.rc != 0
+        or (core_dc_msi_upgraded.stdout | from_json).msi_version != core_dc_msi_candidate.result.Version
+        or ((core_dc_msi_upgraded.stdout | from_json).product_code | lower) != (core_dc_msi_candidate.result.ProductCode | lower)
+      when: core_dc_msi_install.changed | default(false)
+  always:
+    - name: Release the controller update mutex and wait for its owner to exit
+      when: core_dc_msi_lock.ansible_job_id is defined
+      block:
+        - name: Signal that the controller transaction has finished
+          ansible.windows.win_file:
+            path: "{{ core_dc_msi_done }}"
+            state: touch
+
+        - name: Wait for the mutex holder to finish
+          ansible.builtin.async_status:
+            jid: "{{ core_dc_msi_lock.ansible_job_id }}"
+          register: core_dc_msi_lock_exit
+          until: core_dc_msi_lock_exit.finished
+          retries: 20
+          delay: 2
+      always:
+        - name: Remove the async status record
+          ansible.builtin.async_status:
+            jid: "{{ core_dc_msi_lock.ansible_job_id }}"
+            mode: cleanup
+          when: core_dc_msi_lock_exit.finished | default(false)
+
+    - name: Remove the verified package staging directory
+      ansible.windows.win_file:
+        path: "{{ core_dc_msi_candidate.result.Directory }}"
+        state: absent
+      when: core_dc_msi_lock.ansible_job_id is not defined or core_dc_msi_lock_exit.finished | default(false)

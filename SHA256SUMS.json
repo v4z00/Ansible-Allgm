@@ -2330,6 +2330,22 @@
       "sha256": "8e05086e8211fd8fa4d5827681ba8b64ffff2ebc3fc582eb504093fee21e4e11",
       "mode": "0644"
     },
+    "roles/core_dc_msi/README.md": {
+      "sha256": "9662a313eb8dce647f369992a222e2a2001ac6f4fd315afe5ddba6404f60070a",
+      "mode": "0644"
+    },
+    "roles/core_dc_msi/defaults/main.yml": {
+      "sha256": "5635c89e51e2cff9ef81ee409eaec223e8b0ed552c5c58574c8bda09c8bd261e",
+      "mode": "0644"
+    },
+    "roles/core_dc_msi/tasks/main.yml": {
+      "sha256": "5f52a13100615377bcfbdb1f12ca2317c9bd468dca4a04e80aacc8b83cef06ac",
+      "mode": "0644"
+    },
+    "roles/core_dc_msi/tasks/upgrade.yml": {
+      "sha256": "5be94231394eb543114c7248d63c6bc99426a48938c19c9dbb04c27eb2c21714",
+      "mode": "0644"
+    },
     "roles/fail2ban/defaults/main.yml": {
       "sha256": "5bb52f807b33493ab59615b1f8dbae46f3b7c3dce54c959e213a5fc58c098f86",
       "mode": "0644"

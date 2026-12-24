@@ -1,0 +1,6 @@
+---
+core_dc_msi_executable: 'C:\Program Files\CoreDC\CoreDC.exe'
+core_dc_msi_release_tag: ''
+core_dc_msi_mode: ''
+core_dc_msi_channel: stable
+core_dc_msi_pin: ''
