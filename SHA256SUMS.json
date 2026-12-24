@@ -1123,7 +1123,7 @@
       "mode": "0644"
     },
     "descriptions/commands/docker-ips.md": {
-      "sha256": "058199c03af324504d2ae988331edb1572bfbe3eb3bfaeffbfe8e93b8fd7a9fe",
+      "sha256": "3a005a8ea1e4200b49aeba2edda86cb4d3b7e9645b6d6ae88c233d756d50b811",
       "mode": "0644"
     },
     "descriptions/commands/docker-macvlan-prepare.md": {
@@ -1451,7 +1451,7 @@
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__get_docker_ips.md": {
-      "sha256": "afb0080545f50a1c109ff9af111b1d350268c19d5ec196c63afe5b42d300e220",
+      "sha256": "e5cdca06e1217c05460d6f5effcba424569f1ee80420b8b089d1bfe9c946d811",
       "mode": "0644"
     },
     "descriptions/playbooks/playbooks__docker__prepare_deployment.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "6b98d5ac2c8526f2f1d0c2c47fbefc0852d78aaf3ea4a4bef83472ede790b3c5",
+      "sha256": "86c898745da05ab6b62dee34b0403666d8082197a72af043bf5b164c3daa7bc6",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1951,7 +1951,7 @@
       "mode": "0644"
     },
     "playbooks/docker/get_docker_ips.yaml": {
-      "sha256": "f4446933eccca224054ad6f3bc119e5d84870929cb85d154ae2b8aa2bfcb491a",
+      "sha256": "55eab8947848bf9392ae7e580af0db9ef2806f045195c67808e2feb1297eff40",
       "mode": "0644"
     },
     "playbooks/docker/import_networks.yml": {
@@ -3507,7 +3507,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "4028aaf1a74085e786e39f669930bc6cac914168e7dffd2e493e3c949e7c5d10",
+      "sha256": "0929efc3a871648ebcd89b6792161984150630824f21be19c9f39a68daaa7f15",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3527,7 +3527,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "3296c708661ae5e0fe68bb44ea68170822b65c7a6edfdb70693ef07e4b8137d1",
+      "sha256": "2b08badd0f2db4b0b514e1c28fdbc158452f964f574df5a34adc907d5c9152a2",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {
@@ -3644,6 +3644,10 @@
     },
     "update_check/tests/test_docker_deploy.py": {
       "sha256": "dc9ab9cb2936428a615714633960e92528ac689679f536a47a8573bea8eeef5b",
+      "mode": "0644"
+    },
+    "update_check/tests/test_docker_ips.py": {
+      "sha256": "4eeb5731abb934fd2590124aad80bc1657050b34a237a4ce39560419448850ba",
       "mode": "0644"
     },
     "update_check/tests/test_docker_network_import.py": {

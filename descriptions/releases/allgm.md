@@ -2,6 +2,10 @@
 
 ## 1.3.0 – Staging
 
+- **DE (P3-IP-Auswertung):** `docker-ips` erkennt unquotierte, einfach und
+  doppelt quotierte IPv4-Adressen und ignoriert ungültige Werte.
+- **EN (P3 IP audit):** `docker-ips` recognizes unquoted, single-quoted and
+  double-quoted IPv4 addresses and ignores invalid values.
 - **DE (P3-Docker):** Macvlan-Definitionen werden mit dem IP-Filter geprüft.
   `docker-deploy`, `docker-push` und `docker-deploy-all` prüfen mit `--check`
   die Quelldateien auf dem Controller (Docker Compose erforderlich), ohne auf

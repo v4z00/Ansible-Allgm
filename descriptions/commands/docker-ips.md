@@ -8,6 +8,9 @@ Aliases: `docker-ips`.
 
 Feature: docker. Control checks availability at runtime.
 
+The source audit lists valid dotted-decimal `ipv4_address` values in block
+notation, whether unquoted, single-quoted or double-quoted.
+
 Registry prerequisites:
 - `playbooks/docker/vars/paths.yml`
 - `lib/control/helpers.sh`
@@ -37,6 +40,9 @@ Aufruf: `bin/control docker-ips [Optionen]`.
 Vorhandene Kurzformen: `docker-ips`.
 
 Feature: docker. Die aktuelle Aktivierung prueft weiterhin Control.
+
+Die Quellauswertung erfasst gültige `ipv4_address`-Werte in Blockschreibweise
+ohne Anführungszeichen sowie mit einfachen oder doppelten Anführungszeichen.
 
 Voraussetzungen laut Registry:
 - `playbooks/docker/vars/paths.yml`
