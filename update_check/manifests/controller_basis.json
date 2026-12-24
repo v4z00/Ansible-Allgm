@@ -40,7 +40,7 @@
     "bin/control.d/checkmk-uninstall.json": "801e4ab2863e1cdb0d0d31e7f4c487724d1da67a13b31a5e9f13f9926899fb31",
     "bin/control.d/checkmk-uninstall.sh": "ab21cfddbae1de6bd5fc8d62d559347927fc97373797953ba0a834e77fd5e180",
     "bin/control.d/checkmk.json": "55085aba9f84348c08eab9aaa38936139e35b7ef58a9fe7771157e844a7a4776",
-    "bin/control.d/checkmk.sh": "7953de9224175b072df3f86b95673a1e67d634aedd78a48fbbd98ec456a52f18",
+    "bin/control.d/checkmk.sh": "9b3e1e16c90e3ecfc45625b84c426cc882074f3b5fbb8b7c19456df84d0243bb",
     "bin/control.d/chrony-uninstall.json": "6b092ccedd1457db2c221afe30d69a1d71010254da06a38c19dfa3ce903b190d",
     "bin/control.d/chrony-uninstall.sh": "bf6a3bff922417cf705016317d46b3eaa8380877394082f60edb42e00eddc3ea",
     "bin/control.d/crl-renew.json": "d483fac387438dfc42088d876438488349689f8a2c990f906cb818d68a5b9bcf",

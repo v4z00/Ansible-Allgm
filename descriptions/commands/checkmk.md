@@ -122,7 +122,7 @@ Beschreibung und Quellhashs gemeinsam pruefen. Die Datenbank ist nur Cache.
   ],
   "source_hashes": {
     "bin/control.d/checkmk.json": "55085aba9f84348c08eab9aaa38936139e35b7ef58a9fe7771157e844a7a4776",
-    "bin/control.d/checkmk.sh": "7953de9224175b072df3f86b95673a1e67d634aedd78a48fbbd98ec456a52f18",
+    "bin/control.d/checkmk.sh": "9b3e1e16c90e3ecfc45625b84c426cc882074f3b5fbb8b7c19456df84d0243bb",
     "lib/control/helpers.sh": "0c677af37e107d991059f976f9991a1b0bfd36f9543c7932a194f13ae8964049"
   },
   "i18n": {

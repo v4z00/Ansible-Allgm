@@ -1,0 +1,196 @@
+import json
+import os
+from pathlib import Path
+import shutil
+import sys
+from unittest.mock import patch
+
+import pytest
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "scripts"))
+import first_run  # noqa: E402
+
+
+@pytest.fixture
+def fresh(tmp_path):
+    previous = os.umask(0o077)
+    root = tmp_path / "controller"
+    try:
+        shutil.copytree(ROOT / "examples/first_run", root / "examples/first_run")
+        for path, example in first_run.EXAMPLES.items():
+            target = root / path
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(root / "examples/first_run" / example, target)
+        (root / "host_vars").mkdir()
+        for name in ("host_vars", "group_vars"):
+            (root / "inventory" / name).symlink_to(f"../{name}")
+        (root / ".controller-install.json").write_text(
+            json.dumps({"schema": 2, "profile": "Allgm", "modules": {"Allgm": {"release": {"channel": "staging"}}}})
+        )
+        yield root
+    finally:
+        os.umask(previous)
+
+
+def snapshot(root):
+    return {path: (root / path).read_bytes() for path in first_run.EXAMPLES}
+
+
+def test_abort_and_resume_do_not_rewrite_files(fresh):
+    before = snapshot(fresh)
+    with (
+        patch.object(first_run, "control", return_value=""),
+        patch.object(first_run, "confirm", return_value=False),
+        pytest.raises(first_run.FirstRunError),
+    ):
+        first_run.run(fresh, False)
+    assert before == snapshot(fresh)
+    assert not (fresh / ".local").exists()
+    with (
+        patch.object(first_run, "control", return_value="") as control,
+        patch.object(first_run, "confirm", side_effect=[False, False, False, True]),
+    ):
+        assert first_run.run(fresh, False) == 0
+        assert [call.args[1] for call in control.call_args_list] == ["update-check", "doctor"]
+    new = snapshot(fresh)
+    assert not (fresh / first_run.SECRETS).exists()
+    assert "linux01" not in new[first_run.INVENTORY].decode()
+    with patch.object(first_run, "control", return_value="") as control:
+        assert first_run.run(fresh, True) == 0
+        assert [call.args[1] for call in control.call_args_list] == ["doctor"]
+    assert snapshot(fresh) == new
+
+
+def test_refuse_existing_and_changed_user_files(fresh):
+    settings = fresh / first_run.SETTINGS
+    original = settings.read_bytes()
+    settings.write_bytes(original + b"\n# work in progress\n")
+    with patch.object(first_run, "control") as control, pytest.raises(first_run.FirstRunError):
+        first_run.run(fresh, False)
+    control.assert_not_called()
+    assert settings.read_bytes().endswith(b"# work in progress\n")
+    settings.write_bytes(original)
+    with (
+        patch.object(first_run, "control"),
+        patch.object(first_run, "confirm", side_effect=[False, False, False, True]),
+    ):
+        assert first_run.run(fresh, False) == 0
+    (fresh / first_run.INVENTORY).write_text("all: {}\n")
+    with patch.object(first_run, "control") as control, pytest.raises(first_run.FirstRunError):
+        first_run.run(fresh, True)
+    control.assert_not_called()
+    assert (fresh / first_run.INVENTORY).read_text() == "all: {}\n"
+
+
+def test_notification_requires_explicit_send_and_acknowledgement(fresh, capsys):
+    with (
+        patch.object(first_run, "control", return_value=""),
+        patch.object(first_run, "confirm", side_effect=[False, False, True, True]),
+        patch.object(first_run, "ask", side_effect=["https://ntfy.example.invalid", "test-topic", "tk_testfixture"]),
+    ):
+        assert first_run.run(fresh, False) == 0
+    secret = fresh / first_run.SECRETS
+    assert secret.stat().st_mode & 0o777 == 0o600
+    assert yaml.safe_load(secret.read_text())["notification_channels"]["ntfy"]["token"] == "tk_testfixture"
+    assert "tk_testfixture" not in capsys.readouterr().out
+    with patch.object(first_run, "control", return_value="") as control:
+        with patch.object(first_run, "confirm", return_value=False):
+            assert first_run.run(fresh, True) == 1
+        assert [call.args[1] for call in control.call_args_list] == ["doctor"]
+        control.reset_mock()
+        with patch.object(first_run, "confirm", side_effect=[True, False]):
+            assert first_run.run(fresh, True) == 1
+        assert [call.args[1] for call in control.call_args_list] == ["doctor", "notify-test"]
+        control.reset_mock()
+        with patch.object(first_run, "confirm", return_value=True):
+            assert first_run.run(fresh, True) == 0
+        assert [call.args[1] for call in control.call_args_list] == ["doctor"]
+
+
+def test_checkmk_requires_pull_proof_not_just_success(fresh):
+    with (
+        patch.object(first_run, "control", return_value="PLAY RECAP"),
+        patch.object(first_run, "confirm", return_value=True),
+        pytest.raises(first_run.FirstRunError),
+    ):
+        first_run.checkmk(fresh)
+    output = (
+        "TASK [checkmk_agent : Verify the exact enrolled host and UUID with mutual TLS from the Checkmk site] ***\n"
+        f"ok: [{first_run.HOST}]\n\nPLAY RECAP ***\n"
+    )
+    with (
+        patch.object(first_run, "control", side_effect=["preview", output]) as control,
+        patch.object(first_run, "confirm", return_value=True),
+    ):
+        first_run.checkmk(fresh)
+    assert control.call_args_list[0].args[-1] == "--check"
+    assert control.call_args_list[1].args[-1] == f"localhost,{first_run.HOST}"
+
+
+def test_checkmk_and_backup_plan_uses_existing_schema(fresh):
+    with (
+        patch.object(first_run, "control", return_value=""),
+        patch.object(first_run, "confirm", side_effect=[True, True, False, True]),
+        patch.object(
+            first_run,
+            "ask",
+            side_effect=[
+                "192.0.2.12",
+                "agent-test",
+                "/",
+                "automation",
+                "https://checkmk.example.invalid",
+                "checkmk.example.invalid:8000",
+                "testsite",
+                "testsite-ssh",
+                "api",
+                "register",
+                "native",
+                "fixture-api",
+                "fixture-register",
+                "/mnt/test",
+                "test-mount",
+                "tmpfs",
+            ],
+        ),
+    ):
+        assert first_run.run(fresh, False) == 0
+    settings = yaml.safe_load((fresh / first_run.SETTINGS).read_text())
+    inventory = yaml.safe_load((fresh / first_run.INVENTORY).read_text())
+    assert settings["features"]["checkmk"] is True
+    assert settings["checkmk_folders"] == []
+    assert "checkmk_agent_version" not in settings
+    assert settings["controller_backup_retention_enabled"] is False
+    assert settings["controller_backup_target"] == "/mnt/test"
+    assert settings["managed_host_access"][first_run.HOST] == {"user": "automation", "become": True}
+    assert list(inventory["all"]["children"]["checkmk_managed_hosts"]["hosts"]) == [first_run.HOST]
+    assert yaml.safe_load((fresh / first_run.SECRETS).read_text())["checkmk_api_password"] == "fixture-api"
+
+
+def test_backup_attempt_is_journaled_before_writing_and_requires_review(fresh):
+    with (
+        patch.object(first_run, "control", return_value=""),
+        patch.object(first_run, "confirm", side_effect=[False, True, False, True]),
+        patch.object(first_run, "ask", side_effect=["/mnt/test", "test-mount", "tmpfs"]),
+    ):
+        assert first_run.run(fresh, False) == 0
+
+    def fail_write(_root, *args, **_kwargs):
+        if args[0] == "controller-backup" and "--retention-preview" not in args:
+            assert json.loads((fresh / first_run.STATE).read_text())["progress"]["backup"] == "pending"
+            raise first_run.FirstRunError("fixture interrupted")
+        return ""
+
+    with (
+        patch.object(first_run, "control", side_effect=fail_write),
+        patch.object(first_run, "confirm", return_value=True),
+    ):
+        assert first_run.run(fresh, True) == 1
+    with (
+        patch.object(first_run, "control", return_value="") as control,
+        patch.object(first_run, "confirm", return_value=False),
+    ):
+        assert first_run.run(fresh, True) == 1
+        assert [call.args[1] for call in control.call_args_list] == ["doctor"]

@@ -11,6 +11,7 @@
 - [One command](#one-command)
 - [Install through an HTTPS proxy](#install-through-an-https-proxy)
 - [Install offline](#install-offline)
+- [Guided first run](#guided-first-run)
 - [Verify, update and roll back](#verify-update-and-roll-back)
 - [Private launcher distribution, if needed](#private-launcher-distribution-if-needed)
 - [Troubleshooting and migration](#troubleshooting-and-migration)
@@ -22,14 +23,20 @@ Debian-signed package sources for the installed suite, or provision a verified
 offline pool for that suite. Refresh the package lists and review the plan:
 
 ```bash
-sudo apt-get update
-sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install \
-  ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq
+(
+  set -e
+  packages=(ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq)
+  sudo apt-get update
+  sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install "${packages[@]}"
+  read -r -p 'After reviewing sources, package changes and hooks, type yes to install: ' approval
+  [ "$approval" = yes ] || exit 1
+  sudo apt-get --no-upgrade --no-remove --no-install-recommends install "${packages[@]}"
+)
 ```
 
 Check the source, versions, package availability and service hooks. If the
-plan asks for upgrades or removals, stop and resolve them separately. Apply an
-approved plan by repeating the install command without `-s`. The Debian
+plan asks for upgrades or removals, stop and resolve them separately. The block
+only proceeds after an explicit `yes`; also review APT's final prompt. The Debian
 launcher checks all nine packages and stops if one is missing. When you
 invoke `release_bootstrap.py` or `install.sh` directly, the downstream
 `bin/install-controller` can run `apt-get update` and `apt-get install` for a
@@ -40,8 +47,8 @@ so the direct path does not need to fetch packages during installation.
 
 The following example pins the signed Stable release `v1.2.2`. Before running
 it, obtain the **public** Stable signing key via your independently
-authenticated provisioning channel and set `ALLGM_STABLE_KEY` to its absolute
-file path. Confirm the currently authorized Stable and Staging fingerprints
+authenticated provisioning channel and provide its absolute file path when
+prompted (or set `ALLGM_STABLE_KEY`). Confirm the currently authorized Stable and Staging fingerprints
 with that channel. The values in the example are for this release. A key
 downloaded from the unverified Git tree does not establish trust.
 
@@ -60,7 +67,10 @@ and files match the intended source; do not overwrite it with this example.
 (
   set -euo pipefail
   umask 077
-  : "${ALLGM_STABLE_KEY:?Set the path to the independently obtained Stable public key}"
+  if [[ -z ${ALLGM_STABLE_KEY:-} ]]; then
+    read -r -p 'Absolute path to the independently obtained Stable public key: ' ALLGM_STABLE_KEY
+  fi
+  [[ $ALLGM_STABLE_KEY = /* ]]
   stable='SHA256:QkWqD4undjb5t1x/tvhLJ3P60xP5sni8/oDJS4Z/jFI'
   staging='SHA256:VFET3/tT9B/c5mpVH02zNvAsltP7Tz8eHMbqPBMeupw'
   fingerprint() { ssh-keygen -lf "$1" | awk 'NR == 1 {print $2}'; }
@@ -249,6 +259,57 @@ Run as the same administrator from the installed target, with UTF-8:
   .venv/bin/python -m pip check
 )
 ```
+
+## Guided first run
+
+This procedure requires a **signed release that contains `first-run`**.
+The Stable `v1.2.2` example above provisions the reviewed bootstrap, but
+does not contain the new command. For a pilot, use the authorized signed
+Staging tag for the feature and a separate, empty target and trust context.
+An unsigned branch is not an installation source.
+
+On a connected fresh Debian 12/13 host, count these five operator invocations:
+
+1. Run the package preparation block above, review the plan, and confirm.
+2. Run the signed bootstrap provisioning block above with the independently
+   obtained public key; enter its path when prompted.
+3. Run the provisioned launcher with the authorized signed tag and
+   `--target /root/allgm-test --lang en`. For a pilot use `--branch staging
+   --tag staging/vX.Y.Z-test.N`, replacing the example with the approved tag.
+4. Run `sudo /root/allgm-test/bin/control first-run`. Choose the required
+   features in the dialog and confirm the local plan. It creates a minimal
+   inventory, uses the existing private variables, and runs `doctor`.
+5. Run `sudo /root/allgm-test/bin/control first-run --accept`. It runs
+   `doctor` and asks separately before any external or destination write.
+
+The wizard only accepts a fresh signed Allgm base. It supports a single Debian
+Checkmk agent on a dedicated test site, controller backup on a dedicated
+verified mount, and one authenticated HTTPS ntfy channel. Have verified SSH
+and TLS trust in place, an existing Checkmk folder and suitable API and
+registration credentials, a writable mount with known source and filesystem,
+and an accessible test topic. The agent's selected SSH user needs the necessary
+privileges without a password prompt. The dialog collects only the required
+values. Secrets use hidden input and the existing `0600` variables file.
+
+Acceptance means **UUID-bound Checkmk Standard Pull over mutual TLS**, a
+**verified synthetic backup and byte-identical restore** on the configured
+mount, and **operator-confirmed receipt** of one explicitly requested test
+message. It does not back up the real controller as an acceptance fixture.
+The Checkmk apply activates the selected host on the dedicated site and can
+start agent services. Check the agent package hooks and dependencies first;
+do not confirm if a guest reboot cannot be ruled out. Use a site without
+unrelated pending changes and an agent without an existing registration.
+Each declined operation stays open. Repeat `--accept` after fixing a
+failure; completed steps are not repeated. For an interrupted backup
+inspect the mount before confirming a retry. If a message may already have
+been sent, check the recipient and confirm receipt or explicitly approve a
+resend. A changed project is refused rather than rewritten.
+
+Count operator shell invocations, confirmations, prerequisites provided
+outside the host, repairs, elapsed time and per-feature outcomes separately
+on each Debian suite. The five-invocation path assumes usable signed APT
+and runtime sources; the separate offline provisioning and failure recovery
+can require additional invocations and must be measured separately.
 
 ## Verify, update and roll back
 

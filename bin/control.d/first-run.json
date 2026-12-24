@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "commands": [
+    {
+      "name": "first-run",
+      "description": "Neuen Controller einrichten und gewählte Funktionen gezielt abnehmen",
+      "handler": "bin/control.d/first-run.sh",
+      "requires": [
+        "scripts/first_run.py",
+        "tools/controller_transaction.py",
+        "artifacts/script-library/lib/python/notify_config.py"
+      ],
+      "usage": "[--accept]",
+      "menu": {"target": false}
+    }
+  ]
+}

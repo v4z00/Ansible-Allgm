@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** `first-run` richtet eine neue signierte Debian-Basis ohne YAML-Handarbeit
+  ein und prüft `doctor`, Checkmk-Pull, Backup/Restore und die gewählte
+  ntfy-Testmeldung mit getrennten Bestätigungen.
+- **EN:** `first-run` guides a fresh signed Debian setup without hand-editing YAML
+  and verifies `doctor`, Checkmk Pull, backup/restore and the selected ntfy test
+  message with separate confirmations.
+
 - **DE:** Der Debian-Einstieg zeigt den verifizierten Bezug von Bootstrap und
   Launcher, die APT-Voraussetzungen je Einstieg und die getrennte
   Wiederaufnahme der Online- oder Offline-Laufzeit.

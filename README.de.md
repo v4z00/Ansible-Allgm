@@ -133,6 +133,7 @@ unabhängig gelieferte Prüfsumme geprüft werden. Installation und Laufzeitaufb
 brauchen normalerweise Netz. Für einen Debian-Host ohne Netz den
 [Offline-Pfad](INSTALL.de.md#offline-installieren) verwenden; das Release-Bundle
 allein enthält keine Debian-Pakete, Wheels oder Collections.
+Für ein signiertes Release mit `first-run` siehe [geführten Erstlauf](INSTALL.de.md#geführter-erstlauf).
 Bei bestehenden Controllern zuerst das Migrationsverfahren lesen.
 
 Der Launcher unterstützt `--branch`, `--tag` oder `--version`, `--lang`,

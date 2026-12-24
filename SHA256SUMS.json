@@ -475,7 +475,7 @@
       "mode": "0644"
     },
     "bin/control.d/checkmk.sh": {
-      "sha256": "7953de9224175b072df3f86b95673a1e67d634aedd78a48fbbd98ec456a52f18",
+      "sha256": "9b3e1e16c90e3ecfc45625b84c426cc882074f3b5fbb8b7c19456df84d0243bb",
       "mode": "0755"
     },
     "bin/control.d/chrony-uninstall.json": {
@@ -612,6 +612,14 @@
     },
     "bin/control.d/features-check.sh": {
       "sha256": "65f1158880bcb59e81df96beb0ffbdd77be92332244be63efcdeba6abf1b5fe9",
+      "mode": "0755"
+    },
+    "bin/control.d/first-run.json": {
+      "sha256": "fa3b1689bd9f8b8b2821e03b2b7660547cd485c26876cfbddef3f687b8d17117",
+      "mode": "0644"
+    },
+    "bin/control.d/first-run.sh": {
+      "sha256": "3393660fd18ebc5c6fea16acd13414fbf24e4d7a060c6d38a2206975a543a2c2",
       "mode": "0755"
     },
     "bin/control.d/fstab-audit.json": {
@@ -1071,7 +1079,7 @@
       "mode": "0644"
     },
     "descriptions/commands/checkmk.md": {
-      "sha256": "49fe1c03da87d1d63a9ec37a6f723c02914fff71cbb1d21e7a98003d4f0abe86",
+      "sha256": "b08aa4c43dbb2db4667e7f3e6b39dd8673f1a73339d061ca7533053170df34bd",
       "mode": "0644"
     },
     "descriptions/commands/chrony-uninstall.md": {
@@ -1140,6 +1148,10 @@
     },
     "descriptions/commands/features-check.md": {
       "sha256": "44d7dd79158dbf922e7a2236ce422b996ded26c4b0b9fadb33ff3a3b5e7fb223",
+      "mode": "0644"
+    },
+    "descriptions/commands/first-run.md": {
+      "sha256": "87fee2c6ef69b12307547afd14fa0799cb976a7935c657246a5db3557b14bcd3",
       "mode": "0644"
     },
     "descriptions/commands/fstab-audit.md": {
@@ -1631,7 +1643,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "6fca288121885e8461674adb47886d9d70c7cf8287992788ab8d178198d1b7bd",
+      "sha256": "5953482a8e91da0f3d21a3786c64200b40cbd0c6b6961af298e67119e857899f",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1742,6 +1754,10 @@
       "sha256": "847015aa6dafe1ad7d2af606cccde362ed0b96b8154dd01eb4ac9a8a0b90495b",
       "mode": "0644"
     },
+    "lib/i18n/de/first-run.json": {
+      "sha256": "03a6e1de9828b87cbfc93e8ab8c5b79f8f0b0dbcd3553c8e702f6eabc9160cbd",
+      "mode": "0644"
+    },
     "lib/i18n/de/local_register.json": {
       "sha256": "c2c0154472658ecc6c09629542181547509c0a57e8618c1df1322410d40aa685",
       "mode": "0644"
@@ -1764,6 +1780,10 @@
     },
     "lib/i18n/en/errors.json": {
       "sha256": "d9b38b1f039dcc0feefc6d6f2e89c1ca14c597bb56d4b04e1a3f270fd9a1daa7",
+      "mode": "0644"
+    },
+    "lib/i18n/en/first-run.json": {
+      "sha256": "1fe18c1e32ecfd082ef1d5c448266c920e895819f94b5dfa583c1c984f9ed806",
       "mode": "0644"
     },
     "lib/i18n/en/local_register.json": {
@@ -2962,6 +2982,10 @@
       "sha256": "71e359f60b14d5a3143cabd364404c92eeb8f56f57ab0be846ba7e8a278bba88",
       "mode": "0644"
     },
+    "scripts/first_run.py": {
+      "sha256": "52f7aacac7ddc9e4bdab4bfa2e60ccc22cd56dad2b153f401b58aef9aa82077b",
+      "mode": "0644"
+    },
     "scripts/generate_inventory.py": {
       "sha256": "c3326fcf6395acbf2e16f097baf91fbc13b9a649e79adae3309b2134a2356177",
       "mode": "0644"
@@ -3222,6 +3246,10 @@
       "sha256": "3ec010b0fcd14793c8c9f53ae0a0d8ef493363c73f5ead0c728ff98da2da8259",
       "mode": "0644"
     },
+    "tools/job_tests/test_first_run.py": {
+      "sha256": "f630306d8db0a16144172b9a794680ab9896b24455cc907396ca1c721816b880",
+      "mode": "0644"
+    },
     "tools/job_tests/test_gpo_ownership_regression.py": {
       "sha256": "b7385ea298ed8df860cb0b958a0bad5dea989142b56b9e1f2c821f4bdb37ce62",
       "mode": "0644"
@@ -3463,7 +3491,7 @@
       "mode": "0644"
     },
     "update_check/integrity.json": {
-      "sha256": "13addb042f1af8c3a0177c96eb4ceb0501f0e577cc11fa99771aa6cd4aba73d0",
+      "sha256": "c6b522c0643bc31517c3d63cb8043896129eab6d1eb40a53498dc94f851689d3",
       "mode": "0644"
     },
     "update_check/legacy_sss.json": {
@@ -3483,7 +3511,7 @@
       "mode": "0644"
     },
     "update_check/manifests/controller_basis.json": {
-      "sha256": "9bc0417af62f920244880b71dcaf1b6e12e37d2bfa51789183808e8de7e0f569",
+      "sha256": "82c3b68867283b030bc91bab94bac5089e39979034fa159d4232e25b63b4535f",
       "mode": "0644"
     },
     "update_check/manifests/host_updates.json": {

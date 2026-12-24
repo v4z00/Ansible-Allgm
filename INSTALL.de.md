@@ -13,6 +13,7 @@
 - [Optionen](#optionen)
 - [Installation über HTTPS-Proxy](#installation-über-https-proxy)
 - [Offline installieren](#offline-installieren)
+- [Geführter Erstlauf](#geführter-erstlauf)
 - [Prüfen, aktualisieren und zurückrollen](#prüfen-aktualisieren-und-zurückrollen)
 - [Privater Launcher-Bezug](#privater-launcher-bezug)
 - [Fehlersuche und Migration](#fehlersuche-und-migration)
@@ -25,14 +26,20 @@ Offline-Pool derselben Suite bereitstellen. Paketlisten aktualisieren und den
 Plan prüfen:
 
 ```bash
-sudo apt-get update
-sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install \
-  ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq
+(
+  set -e
+  packages=(ca-certificates curl git openssh-client python3 python3-venv python3-yaml rsync jq)
+  sudo apt-get update
+  sudo apt-get -s --no-upgrade --no-remove --no-install-recommends install "${packages[@]}"
+  read -r -p 'Nach Prüfung von Quellen, Paketplan und Hooks mit yes bestätigen: ' approval
+  [ "$approval" = yes ] || exit 1
+  sudo apt-get --no-upgrade --no-remove --no-install-recommends install "${packages[@]}"
+)
 ```
 
 Quelle, Versionen, verfügbare Pakete und Dienst-Hooks prüfen. Bei geplanten
-Upgrades oder Entfernungen anhalten und diese getrennt klären. Einen
-freigegebenen Plan mit demselben Installationsbefehl ohne `-s` anwenden.
+Upgrades oder Entfernungen anhalten und diese getrennt klären. Der Block
+fährt erst nach `yes` fort; auch die abschließende APT-Abfrage prüfen.
 Der Debian-Launcher prüft alle neun Pakete und stoppt, wenn eines fehlt.
 Beim direkten Aufruf von `release_bootstrap.py` oder `install.sh` kann der
 nachgelagerte `bin/install-controller` auf einem frischen Debian-Ziel
@@ -44,8 +51,8 @@ Paketabruf während der Installation nötig ist.
 
 Das Beispiel bindet den Bezug an das signierte Stable-Release `v1.2.2`.
 Zuerst den **öffentlichen** Stable-Signaturschlüssel über den unabhängig
-authentifizierten Bereitstellungskanal beziehen und seinen absoluten
-Dateipfad in `ALLGM_STABLE_KEY` setzen. Die aktuell zugelassenen Stable- und
+authentifizierten Bereitstellungskanal beziehen und den absoluten Dateipfad
+bei der Abfrage eingeben (oder `ALLGM_STABLE_KEY` setzen). Die aktuell zugelassenen Stable- und
 Staging-Fingerabdrücke über denselben vertrauenswürdigen Kanal bestätigen.
 Die Werte im Beispiel gehören zu diesem Release. Ein Schlüssel aus dem noch
 ungeprüften Git-Baum begründet kein Vertrauen.
@@ -65,7 +72,10 @@ weiterverwenden; mit diesem Beispiel nicht überschreiben.
 (
   set -euo pipefail
   umask 077
-  : "${ALLGM_STABLE_KEY:?Pfad zum unabhängig bezogenen Stable-Public-Key setzen}"
+  if [[ -z ${ALLGM_STABLE_KEY:-} ]]; then
+    read -r -p 'Absoluter Pfad zum unabhängig bezogenen Stable-Public-Key: ' ALLGM_STABLE_KEY
+  fi
+  [[ $ALLGM_STABLE_KEY = /* ]]
   stable='SHA256:QkWqD4undjb5t1x/tvhLJ3P60xP5sni8/oDJS4Z/jFI'
   staging='SHA256:VFET3/tT9B/c5mpVH02zNvAsltP7Tz8eHMbqPBMeupw'
   fingerprint() { ssh-keygen -lf "$1" | awk 'NR == 1 {print $2}'; }
@@ -266,6 +276,63 @@ Ziel mit UTF-8 ausführen:
   .venv/bin/python -m pip check
 )
 ```
+
+## Geführter Erstlauf
+
+Voraussetzung ist ein **signiertes Release mit `first-run`**.
+Das Stable-Beispiel `v1.2.2` oben stellt den geprüften Bootstrap bereit,
+enthält den neuen Befehl aber noch nicht. Für einen Pilot den zugelassenen
+signierten Staging-Tag mit der Funktion sowie ein getrenntes, leeres Ziel
+und einen eigenen Vertrauenskontext verwenden. Ein unsignierter Branch ist
+keine Installationsquelle.
+
+Auf einem frischen Debian 12/13 mit Netz zählen diese fünf Bedienaufrufe:
+
+1. Paketblock oben ausführen, Plan prüfen und bestätigen.
+2. Block für den signierten Bootstrap oben ausführen und den Pfad zum
+   unabhängig erhaltenen öffentlichen Schlüssel eingeben.
+3. Bereitgestellten Launcher mit zugelassenem signiertem Tag sowie
+   `--target /root/allgm-test --lang de` aufrufen. Für den Pilot
+   `--branch staging --tag staging/vX.Y.Z-test.N` mit dem tatsächlich
+   freigegebenen Tag verwenden.
+4. `sudo /root/allgm-test/bin/control first-run` aufrufen. Gewünschte
+   Funktionen im Dialog wählen und den lokalen Plan bestätigen. Der
+   Erstlauf legt ein minimales Inventory an, nutzt die bestehenden privaten
+   Variablendateien und führt `doctor` aus.
+5. `sudo /root/allgm-test/bin/control first-run --accept` aufrufen. Der Befehl
+   führt `doctor` aus und fragt vor jedem externen Eingriff oder Schreibzugriff
+   auf das Sicherungsziel getrennt nach.
+
+Der Dialog ist auf eine frisch signiert installierte Allgm-Basis begrenzt.
+Unterstützt werden ein Debian-Agent auf einer eigenen Checkmk-Test-Site,
+Controller-Backup auf einem eigenen geprüften Mount und ein authentifizierter
+HTTPS-ntfy-Kanal. Vorher SSH- und TLS-Vertrauen, vorhandenen Checkmk-Ordner,
+API-/Registrierungszugänge, beschreibbaren Mount mit bekannter Quelle und
+Dateisystemtyp sowie ein erreichbares Testtopic bereitstellen. Der SSH-Benutzer
+des Agenten braucht die nötigen Rechte ohne Passwortabfrage. Der Dialog
+fragt nur die nötigen Werte ab. Geheimnisse werden verdeckt eingegeben und
+in der vorhandenen Variablenstruktur mit Dateimodus `0600` geschützt.
+
+Zur Abnahme gehören **UUID-gebundener Checkmk-Standard-Pull mit gegenseitigem
+TLS**, ein **geprüftes synthetisches Backup mit bytegleichem Restore** auf
+dem eingestellten Mount und der **bestätigte Empfang** einer ausdrücklich
+angeforderten Testmeldung. Die Backup-Abnahme sichert keine echten
+Controller-Daten. Der Checkmk-Apply aktiviert den gewählten Host auf der
+eigenen Site und kann Agentendienste starten. Zuvor Agenten-Paketskripte und
+Abhängigkeiten prüfen; bei nicht ausschließbarem Gastneustart nicht bestätigen.
+Eine Site ohne fremde offene Änderungen und einen Agenten ohne
+bestehende Registrierung verwenden. Abgelehnte Schritte bleiben offen.
+Nach Korrekturen `--accept` wiederholen; erledigte Schritte laufen nicht erneut.
+Bei unterbrochenem Backup zuerst den Mount prüfen. Wenn eine Meldung
+bereits versandt worden sein könnte, Empfänger prüfen und Empfang oder den
+erneuten Versand bewusst bestätigen. Geänderte Projekte werden nicht
+überschrieben.
+
+Pro Suite Bedienbefehle, Bestätigungen, außerhalb des Gasts bereitgestellte
+Voraussetzungen, Korrekturen, Zeit und Ergebnisse je Funktion separat zählen.
+Die fünf Aufrufe setzen nutzbare signierte APT- und Runtime-Quellen voraus;
+vollständig offline oder nach Fehlern können zusätzliche Aufrufe nötig sein,
+die separat zu messen sind.
 
 ## Prüfen, aktualisieren und zurückrollen
 

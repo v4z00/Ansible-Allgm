@@ -119,6 +119,7 @@ must be checked against an independently supplied digest. Installation and
 runtime setup normally require network access. Follow the
 [offline path](INSTALL.md#install-offline) when the Debian host has no network;
 a release bundle alone does not provide Debian packages, wheels, or collections.
+For a signed release with `first-run`, see the [guided first run](INSTALL.md#guided-first-run).
 Existing controllers need the migration procedure before updating.
 
 The launcher supports `--branch`, `--tag` or `--version`, `--lang`, `--target`,
