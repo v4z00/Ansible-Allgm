@@ -4,3 +4,5 @@ core_dc_msi_release_tag: ''
 core_dc_msi_mode: ''
 core_dc_msi_channel: stable
 core_dc_msi_pin: ''
+core_dc_msi_settings_src: ''
+core_dc_msi_settings_dir: 'C:\ProgramData\CoreDCSuite\config'

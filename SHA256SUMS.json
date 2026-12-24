@@ -2331,15 +2331,15 @@
       "mode": "0644"
     },
     "roles/core_dc_msi/README.md": {
-      "sha256": "9662a313eb8dce647f369992a222e2a2001ac6f4fd315afe5ddba6404f60070a",
+      "sha256": "5e984eff1f44ed526ce64c5d34c9097ecc79cfd7c0e7557c52b60588b50000d8",
       "mode": "0644"
     },
     "roles/core_dc_msi/defaults/main.yml": {
-      "sha256": "5635c89e51e2cff9ef81ee409eaec223e8b0ed552c5c58574c8bda09c8bd261e",
+      "sha256": "9284531baf04ecb7219277033aa61dce595cb84d1c1b29e7dd5a9790c094de23",
       "mode": "0644"
     },
     "roles/core_dc_msi/tasks/main.yml": {
-      "sha256": "5f52a13100615377bcfbdb1f12ca2317c9bd468dca4a04e80aacc8b83cef06ac",
+      "sha256": "4634531535465bb14468e40b0377dc5db19ae6ebc5579ea06253505aa6343a2d",
       "mode": "0644"
     },
     "roles/core_dc_msi/tasks/upgrade.yml": {

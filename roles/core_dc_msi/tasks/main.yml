@@ -55,6 +55,12 @@
   check_mode: false
   register: core_dc_msi_configuration
 
+- name: Reconcile the approved private runtime settings through the CLI
+  ansible.builtin.include_tasks: settings.yml
+  when:
+    - not ansible_check_mode
+    - core_dc_msi_settings_src | length > 0
+
 - name: Apply the requested policy through the CLI
   ansible.windows.win_command:
     argv: >-

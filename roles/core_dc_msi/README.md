@@ -11,6 +11,9 @@ in place; `coredc setup` updates the owned task actions after a package upgrade.
   without invoking Windows Installer.
 - Set `core_dc_msi_mode` and `core_dc_msi_channel` only to change local update
   policy. For pinned mode also set `core_dc_msi_pin` to the exact tag.
+- For a reviewed common configuration, set `core_dc_msi_settings_src` to the
+  controller-local private settings file. The CLI replaces the runtime
+  configuration only if its previously read SHA-256 still matches.
 
 The installed CoreDC verifier checks the release and stages it in a protected
 directory. Installation uses `win_package` with the verified product code and
