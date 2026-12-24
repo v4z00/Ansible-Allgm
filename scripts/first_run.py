@@ -24,6 +24,7 @@ from controller_i18n import configure, tr
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(ROOT / "artifacts/script-library/lib/python")]
 import controller_transaction as transaction  # noqa: E402
+import controller_backup  # noqa: E402
 import controller_shell  # noqa: E402
 from notify_config import ConfigurationError, ROUTE_DEFAULTS, resolve  # noqa: E402
 from trusted_source import SourceError, ssh_config_options, ssh_destination  # noqa: E402
@@ -402,40 +403,24 @@ def backup(root, state, selected):
         for path in (project / "config", home, system, restore):
             path.mkdir(parents=True)
         fixture = b'{"allgm_first_run":"backup-restore"}\n'
-        (project / "config" / "first-run.json").write_bytes(fixture)
-        output = control(
-            root,
-            "controller-backup",
-            *mount,
-            "--project",
-            str(project),
-            "--system-root",
-            str(system),
-            error=error,
-            env={"HOME": str(home)},
-        )
-        name = re.search(r"^Controller-Sicherung erstellt: (controller-backup-[0-9TZ-]+[0-9a-f]{8}) ", output, re.M)
-        digest = re.search(r"^Manifest-SHA256: ([0-9a-f]{64})$", output, re.M)
-        if not name or not digest:
+        with (project / "config" / "first-run.json").open("xb") as handle:
+            os.fchmod(handle.fileno(), 0o600)
+            handle.write(fixture)
+        layout = {"project": project, "home": home, "system": system}
+        try:
+            digest = controller_backup.acceptance_roundtrip(
+                target, source, fstype, layout, layout | {"project": restore}
+            )
+        except (OSError, controller_backup.BackupError):
             fail(error)
-        args = (
-            "controller-restore",
-            str(Path(target) / name[1]),
-            "--project",
-            str(restore),
-            "--system-root",
-            str(system),
-            "--category",
-            "settings",
-            "--manifest-sha256",
-            digest[1],
-        )
-        control(root, *args, error=error, env={"HOME": str(home)})
-        control(root, *args, "--apply", error=error, env={"HOME": str(home)})
         recovered = restore / "config" / "first-run.json"
-        if not recovered.is_file() or recovered.read_bytes() != fixture:
+        if (
+            not recovered.is_file()
+            or recovered.read_bytes() != fixture
+            or stat.S_IMODE(recovered.stat().st_mode) != 0o600
+        ):
             fail(error)
-        print(tr("first_run.backup_saved"), name[1])
+        print(tr("first_run.backup_saved"), digest)
 
 
 def acceptance(root, state):

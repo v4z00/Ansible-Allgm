@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 import os
 from pathlib import Path
 import shutil
@@ -242,14 +243,14 @@ def test_backup_attempt_is_journaled_before_writing_and_requires_review(fresh):
     ):
         assert first_run.run(fresh, False) == 0
 
-    def fail_write(_root, *args, **_kwargs):
-        if args[0] == "controller-backup" and "--retention-preview" not in args:
-            assert json.loads((fresh / first_run.STATE).read_text())["progress"]["backup"] == "pending"
-            raise first_run.FirstRunError("fixture interrupted")
-        return ""
+    def fail_write(*_args):
+        assert json.loads((fresh / first_run.STATE).read_text())["progress"]["backup"] == "pending"
+        raise first_run.controller_backup.BackupError("fixture interrupted")
 
     with (
-        patch.object(first_run, "control", side_effect=fail_write),
+        patch.object(first_run, "control"),
+        patch.object(first_run.controller_backup, "open_target", return_value=nullcontext()),
+        patch.object(first_run.controller_backup, "acceptance_roundtrip", side_effect=fail_write),
         patch.object(first_run, "confirm", return_value=True),
     ):
         assert first_run.run(fresh, True) == 1
@@ -259,3 +260,46 @@ def test_backup_attempt_is_journaled_before_writing_and_requires_review(fresh):
     ):
         assert first_run.run(fresh, True) == 1
         assert [call.args[1] for call in control.call_args_list] == ["doctor"]
+
+
+def test_acceptance_really_validates_mount_and_leaves_existing_artifacts(tmp_path, monkeypatch):
+    fixture = os.environ.get("ALLGM_TEST_BACKUP_MOUNT")
+    if not fixture:
+        pytest.skip("disposable Linux tmpfs supplied by Ubuntu CI")
+    mount = Path(fixture)
+    backup = first_run.controller_backup
+    layout = {key: tmp_path / key for key in ("project", "home", "system")}
+    restore = layout | {"project": tmp_path / "restored"}
+    for path in (*layout.values(), restore["project"]):
+        path.mkdir(mode=0o700)
+    data = layout["project"] / "config/first-run.json"
+    data.parent.mkdir(mode=0o700)
+    data.write_bytes(b'{"synthetic":true}\n')
+    data.chmod(0o600)
+    with first_run.tempfile.TemporaryDirectory(prefix="unrelated-fixture-", dir=mount) as tmp:
+        sentinel = Path(tmp) / "manifest.json"
+        sentinel.write_bytes(b"unrelated")
+        before = set(mount.iterdir())
+        marker = mount / ".mount_ok"
+        marker_before = marker.stat() if marker.exists() else None
+        for path, source, fstype in (
+            (tmp, "allgm-fixture", "tmpfs"),
+            (fixture, "wrong", "tmpfs"),
+            (fixture, "allgm-fixture", "wrong"),
+        ):
+            with pytest.raises(backup.BackupError):
+                backup.acceptance_roundtrip(path, source, fstype, layout, restore)
+        digest = backup.acceptance_roundtrip(fixture, "allgm-fixture", "tmpfs", layout, restore)
+        assert backup.valid_hash(digest)
+        assert (restore["project"] / "config/first-run.json").read_bytes() == data.read_bytes()
+        assert set(mount.iterdir()) == before
+
+        def interrupted(*args, **kwargs):
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(backup, "restore_contents", interrupted)
+        with pytest.raises(KeyboardInterrupt):
+            backup.acceptance_roundtrip(fixture, "allgm-fixture", "tmpfs", layout, restore)
+        assert set(mount.iterdir()) == before
+        assert sentinel.read_bytes() == b"unrelated"
+        assert (marker.stat() if marker.exists() else None) == marker_before

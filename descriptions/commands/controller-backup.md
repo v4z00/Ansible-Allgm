@@ -140,7 +140,7 @@ disables rotation even with `--rotate`; if unset, the shared
   "source_hashes": {
     "bin/control.d/controller-backup.json": "b11f2c0b14518b36f3267e0c82787b828389d83eb98057f52eba91a3d634cfbe",
     "bin/control.d/controller-backup.sh": "1e2d0e7d6f1c29ea0d3425340c469f8513db9ba67a97b5b2b4bd8d5dd09974dc",
-    "scripts/controller_backup.py": "6d6f710e5a506bb435dd358d7dea36f727a6d52ae976a5cf211ccb068eb3fbc7",
+    "scripts/controller_backup.py": "0889a2c36e90421b48eb2d734e67c391d7aef005422f33573bcaf319a73b4084",
     "artifacts/script-library/lib/python/backup_target.py": "b7a005e5e800289359d61fa7bd3fb964840087f4f038449822a4c18e904d122e",
     "scripts/backup_retention.py": "cc09643d97a16111c27d6e08e6d3b48662b65a9046ca1b2c4e724354893655dc",
     "scripts/controller_local_settings.py": "1d36aaddb5afda52fb7aa265250da2874ab3dc51542fc03416437940689eb330"

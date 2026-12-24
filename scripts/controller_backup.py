@@ -591,18 +591,7 @@ def backup(args):
             modes = {'dir': require_owned(work_fd, stat.S_ISDIR, group)}
             records, modes['archive'] = write_archive(entries, work_fd, group)
             archive_hash, archive_size = digest_at(work_fd, ARCHIVE)
-            counts = {}
-            for record in records:
-                counts[record['category']] = counts.get(record['category'], 0) + 1
-            manifest = {
-                'format': FORMAT,
-                'created': created.isoformat(timespec='seconds'),
-                **metadata(layout),
-                'archive': {'name': ARCHIVE, 'sha256': archive_hash, 'size': archive_size},
-                'categories': dict(sorted(counts.items())),
-                'entries': records,
-                'skipped': skipped,
-            }
+            manifest = archive_manifest(layout, created, records, skipped, archive_hash, archive_size)
             if group:
                 manifest['access'] = 'smb-group'
             manifest_bytes = json.dumps(manifest, indent=1, sort_keys=True).encode()
@@ -658,7 +647,7 @@ def backup(args):
                 )
     # Only the backup name: the mount path stays out of CLI, cron and job logs.
     print(f'Controller-Sicherung erstellt: {final} (im geprueften Sicherungsziel)')
-    for category, count in sorted(counts.items()):
+    for category, count in manifest['categories'].items():
         print(f'  {category}: {count}')
     if skipped:
         print(f'  uebersprungene Dateien oder unsichere Links: {len(skipped)}')
@@ -675,31 +664,50 @@ def backup(args):
     return 0
 
 
+def archive_manifest(layout, created, records, skipped, archive_hash, archive_size):
+    counts = {}
+    for record in records:
+        counts[record['category']] = counts.get(record['category'], 0) + 1
+    return {
+        'format': FORMAT,
+        'created': created.isoformat(timespec='seconds'),
+        **metadata(layout),
+        'archive': {'name': ARCHIVE, 'sha256': archive_hash, 'size': archive_size},
+        'categories': dict(sorted(counts.items())),
+        'entries': records,
+        'skipped': skipped,
+    }
+
+
 def write_archive(entries, work_fd, group=False):
-    records = []
     fd = os.open(ARCHIVE, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=work_fd)
     with os.fdopen(fd, 'wb') as raw:
         apply_mode(raw.fileno(), 0o600, group)
         mode = require_owned(raw.fileno(), stat.S_ISREG, group)
-        with tarfile.open(fileobj=raw, mode='w:gz') as archive:
-            for entry, path in entries:
-                info = tarinfo(entry)
-                if entry['type'] != 'file':
-                    archive.addfile(info)
-                    records.append(entry)
-                    continue
-                with tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024) as spool:
-                    head = snapshot(path, spool)
-                    entry['category'] = categorize(entry['category'], entry['path'], head)
-                    entry['sha256'] = sha256_file(spool)
-                    spool.seek(0, os.SEEK_END)
-                    info.size = entry['size'] = spool.tell()
-                    spool.seek(0)
-                    archive.addfile(info, spool)
+        return write_archive_stream(entries, raw), mode
+
+
+def write_archive_stream(entries, raw):
+    records = []
+    with tarfile.open(fileobj=raw, mode='w:gz') as archive:
+        for entry, path in entries:
+            info = tarinfo(entry)
+            if entry['type'] != 'file':
+                archive.addfile(info)
                 records.append(entry)
-        raw.flush()
-        os.fsync(raw.fileno())
-    return records, mode
+                continue
+            with tempfile.SpooledTemporaryFile(max_size=16 * 1024 * 1024) as spool:
+                head = snapshot(path, spool)
+                entry['category'] = categorize(entry['category'], entry['path'], head)
+                entry['sha256'] = sha256_file(spool)
+                spool.seek(0, os.SEEK_END)
+                info.size = entry['size'] = spool.tell()
+                spool.seek(0)
+                archive.addfile(info, spool)
+            records.append(entry)
+    raw.flush()
+    os.fsync(raw.fileno())
+    return records
 
 
 def digest_at(dir_fd, name):
@@ -708,6 +716,48 @@ def digest_at(dir_fd, name):
         value = sha256_file(handle)
         handle.seek(0, os.SEEK_END)
         return value, handle.tell()
+
+
+def anonymous_file(dir_fd):
+    """Require unnamed files; even a killed acceptance process leaves no archive."""
+    if not hasattr(os, 'O_TMPFILE'):
+        raise BackupError('Die Sicherungsabnahme erfordert anonyme Linux-Dateien.')
+    fd = os.open('.', os.O_TMPFILE | os.O_EXCL | os.O_RDWR, 0o600, dir_fd=dir_fd)
+    return os.fdopen(fd, 'w+b')
+
+
+def acceptance_roundtrip(target, source, fstype, layout, restored):
+    entries, skipped = collect(layout)
+    # Pin and verify the actual mount. Read-only validation does not create .mount_ok.
+    with (
+        open_target(target, source, fstype, read_only=True) as (mount, verify),
+        anonymous_file(mount) as raw,
+        anonymous_file(mount) as record,
+    ):
+        for handle in (raw, record):
+            require_owned(handle.fileno(), stat.S_ISREG)
+            if os.fstat(handle.fileno()).st_nlink != 0 or mount_id(handle.fileno()) != mount_id(mount):
+                raise BackupError('Die anonyme Testdatei liegt nicht auf dem geprueften Mount.')
+        records = write_archive_stream(entries, raw)
+        size = raw.tell()
+        raw.seek(0)
+        digest = sha256_file(raw)
+        manifest = archive_manifest(layout, now().replace(microsecond=0), records, skipped, digest, size)
+        payload = json.dumps(manifest, sort_keys=True).encode()
+        expected = hashlib.sha256(payload).hexdigest()
+        record.write(payload)
+        record.flush()
+        os.fsync(record.fileno())
+        verify()
+        record.seek(0)
+        readback = record.read(len(payload) + 1)
+        if hashlib.sha256(readback).hexdigest() != expected or sha256_file(raw) != digest:
+            raise BackupError('Integritaetspruefung der anonymen Testsicherung fehlgeschlagen.')
+        for apply in (False, True):
+            raw.seek(0)
+            restore_contents(restored, json.loads(readback), raw, {'settings'}, apply=apply)
+        verify()
+    return expected
 
 
 # --------------------------------------------------------------------------- restore
@@ -996,21 +1046,25 @@ def restore(args):
         raise BackupError('SMB-Gruppenzugriff erfordert root.')
     manifest, raw = load_backup(args.backup, args.manifest_sha256, bool(args.smb_group_access), args.receipt)
     with raw:
-        entries, contents, versions = read_members(manifest, raw)
+        return restore_contents(layout, manifest, raw, set(args.category or ()), apply=args.apply)
+
+
+def restore_contents(layout, manifest, raw, categories, *, apply):
+    entries, contents, versions = read_members(manifest, raw)
     tokens = restored_tokens(versions, manifest)
-    actions = plan(entries, contents, layout, tokens, set(args.category or ()))
+    actions = plan(entries, contents, layout, tokens, categories)
     summary = {}
     for action, entry, _path in actions:
         summary.setdefault(entry['category'], {}).setdefault(action, 0)
         summary[entry['category']][action] += 1
-    mode = 'Wiederherstellung' if args.apply else 'Vorschau (keine Aenderung)'
+    mode = 'Wiederherstellung' if apply else 'Vorschau (keine Aenderung)'
     print(f'{mode}: Sicherung {manifest["created"]}, Integritaet geprueft ({len(entries)} Eintraege)')
     for category, counts in sorted(summary.items()):
         print(f'  {category}: ' + ', '.join(f'{name} {count}' for name, count in sorted(counts.items())))
     for action, entry, _path in actions:
-        if action != 'identical' and not args.apply:
+        if action != 'identical' and not apply:
             print(f'  {action:9} {entry["path"]}')
-    if not args.apply:
+    if not apply:
         print('Zum Schreiben erneut mit --apply aufrufen.')
         return 0
     notes = set()

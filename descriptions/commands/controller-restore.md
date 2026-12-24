@@ -113,7 +113,7 @@ an SMB backup to private local storage.
   "source_hashes": {
     "bin/control.d/controller-restore.json": "95fe0cbfd3a51f9ef8ddc2f4dae89af0d297a618673b1118b78b2006b1855ded",
     "bin/control.d/controller-restore.sh": "b1d4415bd93491701d5bbf61933ac303d6fdac24218b4f3435d6b1dd76324589",
-    "scripts/controller_backup.py": "6d6f710e5a506bb435dd358d7dea36f727a6d52ae976a5cf211ccb068eb3fbc7"
+    "scripts/controller_backup.py": "0889a2c36e90421b48eb2d734e67c391d7aef005422f33573bcaf319a73b4084"
   },
   "i18n": {
     "de": {

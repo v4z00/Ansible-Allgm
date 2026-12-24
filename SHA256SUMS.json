@@ -1091,11 +1091,11 @@
       "mode": "0644"
     },
     "descriptions/commands/controller-backup.md": {
-      "sha256": "31d04d731b11c08364a7f9440300fcb59248580ae62ec5a2efdf7f3c58812c16",
+      "sha256": "3f78a1af9e9299fb9432c21ff44153719b1a39f7b24fa682622782404079b648",
       "mode": "0644"
     },
     "descriptions/commands/controller-restore.md": {
-      "sha256": "bea18328aff1558a7568197d041fed53feaaf3660c77ade2dab816373d120026",
+      "sha256": "569e65f019f46fb12d60550de200b585c52ba4fe453dbe9fd8bb5f28dc13e4ad",
       "mode": "0644"
     },
     "descriptions/commands/crl-renew.md": {
@@ -1155,7 +1155,7 @@
       "mode": "0644"
     },
     "descriptions/commands/first-run.md": {
-      "sha256": "71efcd02277b35321f65ecd5d97bafc51a2f17547d2c1c545ac74ae1d567ff9b",
+      "sha256": "7ae2793eb318debf59b247e8692a66f5ad08a3ce63c5d361134d5752f6a9f600",
       "mode": "0644"
     },
     "descriptions/commands/fstab-audit.md": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "bc308db565d32660dd211a16e2c082e35d824d942b4c47e32d3066b32e485639",
+      "sha256": "a40d06162e073b4444ef85b1182f763f6630a4def17e7499d0abbcac4b01c931",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -1759,7 +1759,7 @@
       "mode": "0644"
     },
     "lib/i18n/de/first-run.json": {
-      "sha256": "5586bdd074e970e34bf2fb3619a10fbecae328b326aa781639fef9d2a28ddb8f",
+      "sha256": "0e4554a26c1f5bc47f5d81fffcec8b1990be5c3dd66ae71e8e5d1afdb8b1fa0b",
       "mode": "0644"
     },
     "lib/i18n/de/local_register.json": {
@@ -1787,7 +1787,7 @@
       "mode": "0644"
     },
     "lib/i18n/en/first-run.json": {
-      "sha256": "b3188963cc56cf82e27e6631a40dcb1b2110246dae7753856e7133e29f86f004",
+      "sha256": "e4b805538463979f06922f62c65d49f67757009f83e330c7523e98fff5e7524b",
       "mode": "0644"
     },
     "lib/i18n/en/local_register.json": {
@@ -2939,7 +2939,7 @@
       "mode": "0644"
     },
     "scripts/controller_backup.py": {
-      "sha256": "6d6f710e5a506bb435dd358d7dea36f727a6d52ae976a5cf211ccb068eb3fbc7",
+      "sha256": "0889a2c36e90421b48eb2d734e67c391d7aef005422f33573bcaf319a73b4084",
       "mode": "0644"
     },
     "scripts/controller_i18n.py": {
@@ -2991,7 +2991,7 @@
       "mode": "0644"
     },
     "scripts/first_run.py": {
-      "sha256": "9c0f20c0107aef7a31ba8f8e250cafef82cb8841293b5b23b90a3e0e8977467c",
+      "sha256": "f12cac338ad05e8a95a0e3b4c7ee96759b2650d883eef8f48fa3400e82083d4b",
       "mode": "0644"
     },
     "scripts/generate_inventory.py": {
@@ -3263,7 +3263,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_first_run.py": {
-      "sha256": "b8842ccf584ee2f2f4f4b3c932408ab050ab6d71a98ffa0b47ce4572d023f9b2",
+      "sha256": "bbc43d957611023c9b573006d923db5f8429eb9a7fa6a7f9640d78f53f79c11a",
       "mode": "0644"
     },
     "tools/job_tests/test_gpo_ownership_regression.py": {

@@ -2,6 +2,13 @@
 
 ## 1.3.0 – Staging
 
+- **DE:** Die Backup-Abnahme prüft den tatsächlichen Mount und verwendet
+  private anonyme Testdateien (`O_TMPFILE`, etwa auf tmpfs). Archiv und
+  Manifest hinterlassen auch beim Abbruch keinen Eintrag auf dem Mount.
+- **EN:** Backup acceptance verifies the actual mount and uses private
+  unnamed files (`O_TMPFILE`, e.g. tmpfs). The archive and manifest leave
+  no mount entries even if the run is interrupted.
+
 - **DE:** `first-run` unterstützt einen eigenen Agenten-SSH-Port und eine
   geprüfte SSH-Konfiguration. Der Checkmk-Nachweis erkennt genau den lokal
   delegierten mTLS-Task; Apply kann den fehlenden Site-eigenen Receiver-Pfad anlegen.
