@@ -991,7 +991,7 @@
       "mode": "0644"
     },
     "config/completion.sh": {
-      "sha256": "1f193d5a9fbd315c42c00f5030e65892700640c32a16b003e803a6fe082a76c5",
+      "sha256": "902e7a06bedb426d2a9a0459b96f5a0707d68616dd47a66a92218259c5d078bf",
       "mode": "0644"
     },
     "config/shell_aliases.sh": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "32bd4f384f775cf3e61b7096ed4e9f91301d0301de8a36892c7466a52dc2b403",
+      "sha256": "5b61098a6652755c85ec11f40d0c2bd00c46ce7f51309545ba2bf9e09cb4f61f",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -3239,7 +3239,7 @@
       "mode": "0644"
     },
     "tools/job_tests/test_control_completion.py": {
-      "sha256": "ec9c039b65aeb1c59b8ca5d731798504cebd679f941fd43fc1299255c32d757a",
+      "sha256": "324f2e1a8962f924e36aaff237baa3374dd5879e908ea24cbff4ed83d0414658",
       "mode": "0644"
     },
     "tools/job_tests/test_controller_backup.py": {

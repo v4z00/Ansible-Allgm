@@ -182,6 +182,8 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
     lines = [
         "PS1='P6> '",
         f"export ANSIBLE_PROJECT_ROOT={project!s}",
+        "alias docker-net-import='control docker-networks-import'",
+        "_CONTROL_MANAGED_ALIASES=docker-net-import",
         *(
             ["autoload -Uz compinit", "compinit -i -D", "compinit() { print UNEXPECTED_COMPINIT; }"]
             if initialized
@@ -192,6 +194,7 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
     ]
     rc.write_text("\n".join(lines) + "\n")
     (project / "p6-native-file").touch()
+    (project / "other inventory.yml").write_text("p6_b: {hosts: {p6-b01: {}}}\n")
     # No user's environment or startup files, no OMZ, and no Enter in a probe.
     pid, fd = pty.fork()
     if pid == 0:
@@ -221,18 +224,22 @@ def test_real_tab_in_isolated_prompt(project, tmp_path, shell):
 
     try:
         assert b"UNEXPECTED_COMPINIT" not in read_until(b"P6> ")
-        os.write(fd, b"my-help inventory-ch")
-        read_until(b"inventory-ch")
-        os.write(fd, b"\t")
-        read_until(b"eck")
-        os.write(fd, b"\x03")
-        read_until(b"P6> ")
-        os.write(fd, b"cat p6-native-fi")
-        read_until(b"p6-native-fi")
-        os.write(fd, b"\t")
-        read_until(b"le")
-        os.write(fd, b"\x03")
-        read_until(b"P6> ")
+        for line, suffix in (
+            (b"my-help inventory-ch", b"eck"),
+            (b"cat p6-native-fi", b"le"),
+            (b"control inventory-check -i oth", b"er\\ inventory.yml"),
+            (b"control inventory-check --inventory=oth", b"er\\ inventory.yml"),
+            (b'control inventory-check -i "other i', b'nventory.yml"'),
+            (b'control docker-networks-import -i "other inventory.yml" --limit p6-', b"b01"),
+            (b'control docker-networks-import --inventory="other inventory.yml" --limit=p6-', b"b01"),
+            (b"docker-net-import --man", b"aged"),
+        ):
+            os.write(fd, line)
+            read_until(line[-4:])
+            os.write(fd, b"\t")
+            read_until(suffix)
+            os.write(fd, b"\x03")
+            read_until(b"P6> ")
     finally:
         os.close(fd)
         with suppress(ProcessLookupError):

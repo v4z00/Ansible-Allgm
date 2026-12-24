@@ -14,7 +14,7 @@ _allgm_candidates() {
 }
 
 _allgm_bash_complete() {
-    local candidate current=${COMP_WORDS[COMP_CWORD]}
+    local candidate current=$2
     COMPREPLY=()
     while IFS= read -r candidate; do
         case "$candidate" in
@@ -41,8 +41,14 @@ _allgm_bash_complete() {
 }
 
 _allgm_zsh_complete() {
-    local candidate
+    local candidate index previous=
     local -a matches
+    # Zsh's completion BUFFER can omit the opening quote. Its words retain
+    # the shell spelling of arguments that precede the active word.
+    for ((index = 1; index < CURRENT; index++)); do
+        # shellcheck disable=SC2154
+        previous+="${words[index]} "
+    done
     while IFS= read -r candidate; do
         if [[ "$candidate" == @files ]]; then
             if [[ "$PREFIX" == --inventory=* ]]; then
@@ -52,7 +58,7 @@ _allgm_zsh_complete() {
             return 0
         fi
         [[ -z "$candidate" ]] || matches+=("$candidate")
-    done < <(_allgm_candidates "${BUFFER[1,CURSOR]}")
+    done < <(_allgm_candidates "${previous}${IPREFIX}${QIPREFIX}${PREFIX}")
     if ((${#matches[@]})); then
         compadd -a matches
     fi
@@ -79,10 +85,10 @@ _allgm_zsh_register() {
 }
 
 if [[ -n ${BASH_VERSION:-} ]]; then
-    complete -F _allgm_bash_complete control bin/control ./bin/control my-help myhelp
+    complete -o filenames -F _allgm_bash_complete control bin/control ./bin/control my-help myhelp
     while IFS= read -r _allgm_alias; do
         if [[ -n "$_allgm_alias" ]] && alias "$_allgm_alias" >/dev/null 2>&1; then
-            complete -F _allgm_bash_complete "$_allgm_alias"
+            complete -o filenames -F _allgm_bash_complete "$_allgm_alias"
         fi
     done <<< "${_CONTROL_MANAGED_ALIASES:-}"
     unset _allgm_alias
