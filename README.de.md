@@ -215,7 +215,7 @@ Ohne Sprachvorgabe verwendet der Controller weiter Deutsch. Für einen einzelnen
 | [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC/blob/main/README.de.md) | PowerShell-Werkzeuge für Domänencontroller |
 | [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.de.md) | SMTP-Relay mit Postfix und Compose (WIP) |
 
-Ich programmiere nur selten selbst und entwickle das Projekt mit KI-Unterstützung. Wenn etwas bei dir anders läuft, schreib mir gern ein Issue mit Befehl, Version und erwartetem Ergebnis. Damit kann ich den Fehler nachstellen. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · [MIT-Lizenz](LICENSE)
+Wenn ein Ablauf anders funktioniert als erwartet, helfen ein Issue mit Befehl, Version und erwartetem Ergebnis bei der Fehlersuche. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · [MIT-Lizenz](LICENSE)
 
 ## Windows-Automatisierung
 

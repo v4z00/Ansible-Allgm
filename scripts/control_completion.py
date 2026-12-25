@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Read-only shell completion: no command handlers, Ansible plugins or network."""
+"""Read-only shell completion: no command handlers, Ansible plugins or network.
+
+For private diagnostics, invoke the helper directly from the project directory:
+    ALLGM_COMPLETION_DEBUG=1 .venv/bin/python3 -I -B scripts/control_completion.py . . 'control ping --limit '
+Skip reasons go to stderr; regular shell completion remains quiet.
+"""
 
 import configparser
 import hashlib
@@ -27,6 +32,8 @@ NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*")
 OPTION = re.compile(r"--?[A-Za-z][A-Za-z0-9-]*")
 INVENTORY = {"-i", "--inventory"}
 LIMIT = {"-l", "--limit"}
+STATIC_YAML = {".yml", ".yaml", ".json"}
+PLAYBOOK_FORWARDER = re.compile(r'(?m)^[ \t]*(?:\w+=\S+[ \t]+)*run_playbook_logged[ \t]+\S+[ \t]+\S+[ \t]+"\$@"')
 
 
 def regular(path):
@@ -36,17 +43,17 @@ def regular(path):
     return path.read_text()
 
 
-def stamp(path):
+def stamp(path, *, follow_symlinks):
     try:
-        info = path.stat()
+        info = path.stat(follow_symlinks=follow_symlinks)
         return [info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
     except OSError:
         return None
 
 
-def cached(root, kind, paths, build):
+def cached(root, kind, paths, build, *, follow_symlinks=True):
     """Cache only names and option metadata, never file contents or variable values."""
-    snapshot = [[str(path), stamp(path)] for path in paths]
+    snapshot = [[str(path), stamp(path, follow_symlinks=follow_symlinks)] for path in paths]
     home = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
     cache = home / "allgm-completion"
     key = hashlib.sha256(f"{root}\0{kind}".encode()).hexdigest()
@@ -82,6 +89,8 @@ def cached(root, kind, paths, build):
 def options(root, name, entry):
     usage = entry.get("usage", "")
     flags = {flag: [] for flag in re.findall(r"(?<![\w-])--?[A-Za-z][A-Za-z0-9-]*", usage)}
+    if entry.get("menu", {}).get("target") or name in {"core-dc", "ping"}:
+        flags.setdefault("--limit", [])
     for key in ("option", "preview", "apply"):
         flag = entry.get("menu", {}).get(key)
         if isinstance(flag, str) and OPTION.fullmatch(flag):
@@ -101,6 +110,13 @@ def options(root, name, entry):
                 ]
     except (OSError, ValueError, TypeError, AttributeError):
         pass
+    if not LIMIT & flags.keys() and entry["handler"].endswith(".sh"):
+        try:
+            handler = regular(runtime.inside(entry["handler"], root=root))
+            if PLAYBOOK_FORWARDER.search(handler):
+                flags["--limit"] = []
+        except (OSError, ValueError):
+            pass
     return flags
 
 
@@ -153,15 +169,16 @@ def metadata(root):
 
 def yaml_names(data):
     groups, hosts = set(), set()
-    if isinstance(data, dict) and "plugin" in data:
-        raise ValueError("Dynamic inventory")
+    visited = set()
 
     def walk(mapping, active):
         if not isinstance(mapping, dict) or id(mapping) in active or len(active) > 32:
             raise ValueError("Invalid group hierarchy")
+        if id(mapping) in visited:
+            return
         active.add(id(mapping))
         for group, spec in mapping.items():
-            if not isinstance(group, str) or not NAME.fullmatch(group) or group.startswith("_"):
+            if not isinstance(group, str) or not NAME.fullmatch(group):
                 continue
             if spec is None:
                 groups.add(group)
@@ -169,15 +186,24 @@ def yaml_names(data):
             if not isinstance(spec, dict) or spec.keys() - {"hosts", "children", "vars"}:
                 raise ValueError("Not static YAML inventory")
             groups.add(group)
-            members = spec.get("hosts") or {}
-            if not isinstance(members, dict):
+            variables = spec.get("vars")
+            if variables is not None and not isinstance(variables, dict):
+                raise ValueError("Invalid group variables")
+            members = spec.get("hosts")
+            if members is not None and not isinstance(members, dict):
                 raise ValueError("Invalid host list")
-            hosts.update(name for name in members if isinstance(name, str) and NAME.fullmatch(name))
-            if children := spec.get("children"):
+            for name, definitions in (members or {}).items():
+                if definitions is not None and not isinstance(definitions, dict):
+                    raise ValueError("Invalid host definition")
+                if isinstance(name, str) and NAME.fullmatch(name):
+                    hosts.add(name)
+            children = spec.get("children")
+            if children is not None:
                 walk(children, active)
         active.remove(id(mapping))
+        visited.add(id(mapping))
 
-    if data:
+    if data is not None:
         walk(data, set())
     return hosts, groups
 
@@ -189,59 +215,120 @@ def ini_names(source):
         line = line.strip()
         if not line or line.startswith(("#", ";")):
             continue
-        if header := re.fullmatch(r"\[([A-Za-z0-9_.-]+)(?::(vars|children))?\]", line):
+        if header := re.fullmatch(r"\[([A-Za-z0-9_][A-Za-z0-9_.-]*)(?::(vars|children))?\]\s*(?:[#;].*)?", line):
             groups.add(header[1])
             kind = header[2]
-        elif kind != "vars" and NAME.fullmatch(name := line.split()[0]):
-            (groups if kind == "children" else hosts).add(name)
+            continue
+        if kind == "vars":
+            if "=" not in line:
+                raise ValueError("Invalid INI group variable")
+            continue
+        if kind == "children":
+            child = re.fullmatch(r"([A-Za-z0-9_][A-Za-z0-9_.-]*)\s*(?:[#;].*)?", line)
+            if child is None:
+                raise ValueError("Invalid INI child group")
+            groups.add(child[1])
+            continue
+        fields = shlex.split(line, comments=True)
+        if not fields:
+            continue
+        name, *variables = fields
+        if name == "---" or name.endswith(":") or any("=" not in field for field in variables):
+            raise ValueError("Invalid INI host definition")
+        host, separator, port = name.rpartition(":")
+        if separator and port.isdecimal() and NAME.fullmatch(host):
+            name = host
+        if NAME.fullmatch(name):
+            hosts.add(name)
+        elif name.startswith("[") and ":" not in name:
+            raise ValueError("Invalid INI section")
     return hosts, groups
 
 
+def inventory_file(path):
+    info = path.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_FILE or info.st_mode & 0o111:
+        return None
+    with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if not stat.S_ISREG(opened.st_mode) or opened.st_mode & 0o111 or opened.st_size > MAX_FILE:
+            return None
+        data = stream.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE or b"\0" in data:
+        return None
+    return data.decode("utf-8-sig")
+
+
 def inventory_names(root, sources):
+    debug = os.environ.get("ALLGM_COMPLETION_DEBUG") == "1"
+
+    def skipped(reason):
+        if debug:
+            print(f"inventory completion: {reason}", file=sys.stderr)
+
     config = root / "ansible.cfg"
     if not sources:
+        configured = os.environ.get("ANSIBLE_INVENTORY")
         parser = configparser.ConfigParser(interpolation=None)
-        if config.is_file():
-            parser.read_string(regular(config))
-        configured = os.environ.get("ANSIBLE_INVENTORY") or parser.get("defaults", "inventory", fallback="inventory")
+        if not configured:
+            try:
+                if config.exists():
+                    parser.read_string(regular(config))
+                configured = parser.get("defaults", "inventory", fallback="inventory")
+            except (OSError, ValueError, configparser.Error):
+                skipped("unreadable or invalid configuration; using default inventory")
+                configured = "inventory"
         sources = [part.strip() for part in configured.split(",")]
     paths, files = [config, root / "inventory_config.yml", Path(__file__)], []
     for source in sources:
         if not source or "://" in source:
             continue
-        path = root / Path(source).expanduser()
+        try:
+            path = root / Path(source).expanduser()
+            candidates = sorted(path.iterdir()) if stat.S_ISDIR(path.lstat().st_mode) else [path]
+        except (OSError, RuntimeError, ValueError):
+            skipped("unavailable source")
+            continue
         paths.append(path)
-        candidates = sorted(path.iterdir())[:512] if path.is_dir() and not path.is_symlink() else [path]
         for candidate in candidates:
             paths.append(candidate)
+            if candidate.name.startswith(".") or candidate.suffix.lower() not in STATIC_YAML | {".ini", ""}:
+                continue
             if {"group_vars", "host_vars"} & set(candidate.parts) or re.search(
                 r"(?:^|[_.-])(secrets?|credentials?|vault)(?:[_.-]|$)", candidate.name, re.I
             ):
                 continue
-            if candidate.suffix.lower() not in {".yml", ".yaml", ".json", ".ini", ""}:
-                continue
-            try:
-                info = candidate.lstat()
-                if stat.S_ISREG(info.st_mode) and not info.st_mode & 0o111 and not candidate.name.startswith("."):
-                    files.append(candidate)
-            except OSError:
-                pass
+            files.append(candidate)
 
     def build():
         hosts, groups = set(), set()
         for path in files:
-            data = regular(path)
-            if path.suffix in {".yml", ".yaml", ".json"}:
-                found_hosts, found_groups = yaml_names(yaml.safe_load(data))
-            elif not data.startswith("#!"):
-                found_hosts, found_groups = ini_names(data)
-            else:
+            try:
+                data = inventory_file(path)
+                if data is None or data.lstrip().startswith("#!"):
+                    skipped("unsafe or executable file")
+                    continue
+                if path.suffix.lower() in STATIC_YAML:
+                    inventory = yaml.safe_load(data)
+                    if isinstance(inventory, dict) and "plugin" in inventory:
+                        skipped("dynamic plugin inventory")
+                        continue
+                    found_hosts, found_groups = yaml_names(inventory)
+                else:
+                    if re.search(r"""(?m)^[ \t]*(['"]?)plugin\1[ \t]*:""", data):
+                        skipped("dynamic plugin inventory")
+                        continue
+                    found_hosts, found_groups = ini_names(data)
+            except (OSError, ValueError, RecursionError, yaml.YAMLError):
+                skipped("unreadable or invalid inventory file")
                 continue
             hosts.update(found_hosts)
             groups.update(found_groups)
         return [sorted(hosts), sorted(groups)]
 
-    return cached(root, "inventory", paths, build)
+    if debug:
+        return build()
+    return cached(root, "inventory", paths, build, follow_symlinks=False)
 
 
 def words(line):

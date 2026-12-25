@@ -11,7 +11,7 @@
       "mode": "0644"
     },
     "VERSION.txt": {
-      "sha256": "64d23f858ef51b0f996e4966d4e27c0371b437e2d2787890b1f7ad22d4ec5663",
+      "sha256": "10e2e117b01523891ca271a615ae36e9d5e52348fd7d642f66727602c1b8dcbe",
       "mode": "0644"
     },
     "artifacts/script-library/bin/backup-target-check": {
@@ -1647,7 +1647,7 @@
       "mode": "0644"
     },
     "descriptions/releases/allgm.md": {
-      "sha256": "009007fbdb62df56dec8d0d1f80952eb5e1b14b02c2c78cdbedcf9ae1dd4339b",
+      "sha256": "fdb9e663ec75ddabe1d096f05f20f6e5f5f834a3cdc6f25bb81769939850c77a",
       "mode": "0644"
     },
     "descriptions/releases/general-1.0.0.txt": {
@@ -2947,7 +2947,7 @@
       "mode": "0644"
     },
     "scripts/control_completion.py": {
-      "sha256": "97bf8d7d8a96bab9e7d892ab2add0d4cf6fb94130dc843bae1ad3bf9f196b901",
+      "sha256": "d11a6f9392a6490eca669dde8a7a18f1a828c1ba4704cfb6dc06234d771ba579",
       "mode": "0644"
     },
     "scripts/control_notify.py": {

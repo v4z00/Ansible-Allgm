@@ -199,7 +199,7 @@ No migration is needed to keep German. To try English for a single command, run 
 | [Windows-Core-DC](https://github.com/v4z00/Windows-Core-DC/blob/main/README.md) | PowerShell tools for domain controllers |
 | [V4Z00-Mail-Relay](https://github.com/v4z00/V4Z00-Mail-Relay/blob/main/README.md) | SMTP relay with Postfix and Compose (WIP) |
 
-I use AI to help write and maintain this project. I do little of the implementation by hand. If a workflow behaves differently on your system, an issue with the command, version and expected result helps me reproduce it. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · MIT licence (`LICENSE` in the source repository)
+If a workflow behaves differently than expected, report the command, version and expected result in an issue to help reproduce the problem. [Issues](https://github.com/v4z00/Ansible-Allgm/issues) · MIT licence (`LICENSE` in the source repository)
 
 ## Windows automation
 

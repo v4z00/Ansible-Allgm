@@ -1,6 +1,16 @@
 # Changelog
 
-## 1.3.0 – Staging
+## 1.3.1 – 2026-12-25
+
+- **DE:** Die Shell-Vervollständigung für `--limit` behält statische Hosts und
+  Gruppen bei, wenn einzelne Inventarquellen fehlerhaft, dynamisch oder
+  unsicher sind. Durchreichende Befehle mit Zielauswahl werden berücksichtigt.
+  Keine Umstellung nötig.
+- **EN:** `--limit` shell completion retains static hosts and groups when
+  individual inventory sources are invalid, dynamic, or unsafe. Commands that
+  forward target options are included. No migration is needed.
+
+## 1.3.0 – 2026-12-24
 
 - **DE (P3-my-help):** Überschriften, lokale Helfer und Footer der Übersicht
   nutzen dieselbe Sprachwahl wie `control`, auch bei `my-help --lang en`.
